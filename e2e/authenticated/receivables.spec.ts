@@ -239,3 +239,45 @@ test("an invoice's due date isn't locked by someone without the payment collecti
   await asLimitedA.page(`/project/projectInvoice.php?id=${project}&type=invoice&dueDate=on&upload=true&lockDueDate=on`);
   expect(dbQuery("SELECT projects_invoiceDueDate d FROM projects WHERE projects_id = ?", [project])[0]).toMatchObject({ d: null });
 });
+
+test("an invoice can be stamped with where its payment is up to", async ({ asA, tenants: { a } }) => {
+  const asset = await newAsset(asA, a);
+  const project = async (month: string, withAsset = true) => {
+    const id = await newProject(asA, a, a.users.full.id, DAYS_3(month)); // Due 30 days after it ends, so long past
+    if (withAsset) expect((await assign(asA, a, id, asset)).json).toMatchObject({ result: true });
+    return id;
+  };
+  // The stamp's wording, and the line under it, as printed - or null when there's no stamp
+  const stamp = async (id: number, query = "&type=invoice&paymentStamp=on") => {
+    const { status, body } = await asA.page(`/project/projectInvoice.php?id=${id}${query}`);
+    expect(status).toBe(200);
+    const main = body.match(/text: ("[^"]*"), noWrap: true, style: \{ bold: true, fontSize: 18, alignment: 'center'/)?.[1];
+    const under = body.match(/text: ("[^"]*"), style: \{ fontSize: 9, alignment: 'center'/)?.[1];
+    return main ? [JSON.parse(main), under ? JSON.parse(under) : null] : null;
+  };
+
+  const unpaid = await project("01");
+  expect(await stamp(unpaid)).toEqual(["OVERDUE", null]);
+  expect((await collection(asA, a, unpaid, { projects_paymentDueDate: "2099-01-01" })).json).toMatchObject({ result: true });
+  expect(await stamp(unpaid), "nothing paid and not due yet").toBeNull();
+  await pay(asA, a, unpaid, "15.00");
+  expect(await stamp(unpaid)).toEqual(["PART PAID", null]);
+  expect((await collection(asA, a, unpaid, { projects_paymentDueDate: "" })).json).toMatchObject({ result: true });
+  expect(await stamp(unpaid), "part paid but past due").toEqual(["OVERDUE", null]);
+  expect((await collection(asA, a, unpaid, { projects_collectionStatus: "WRITTEN_OFF" })).json).toMatchObject({ result: true });
+  expect(await stamp(unpaid), "written off").toBeNull();
+
+  const paid = await project("02");
+  await pay(asA, a, paid, "30.00");
+  expect(await stamp(paid)).toEqual(["PAID", "Paid on 1 Dec 2020"]);
+  // Only when asked for, and only on invoices
+  expect(await stamp(paid, "&type=invoice")).toBeNull();
+  expect(await stamp(paid, "&type=quote&paymentStamp=on")).toBeNull();
+  expect(await stamp(paid, "&type=deliveryNote&paymentStamp=on")).toBeNull();
+
+  const overpaid = await project("03");
+  await pay(asA, a, overpaid, "40.00");
+  expect(await stamp(overpaid)).toEqual(["IN CREDIT", "Credit of £10.00"]);
+
+  expect(await stamp(await project("04", false)), "nothing to pay").toEqual(["NO BALANCE DUE", null]);
+});
