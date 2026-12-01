@@ -55,8 +55,45 @@
         {text: "{{ (DOCUMENTS.reference[documentType] ?: "v{version}")|replace({"{project}": project.projects_id, "{version}": fileNumber})|escape("js") }}", style: { alignment: "right" } },
     {% endif %}
     " ",
+    {% set paymentStamp = (documentType == "invoice" and GET['paymentStamp'] and "PROJECTS:PROJECT_PAYMENTS:VIEW"|instancePermissions and project.projectsTypes_config_finance == 1) ? invoicePaymentStamp(project, FINANCIALS) : null %}
+    {% if paymentStamp %}
+    {
+        columns: [
+            {
+                stack: [
+                    { text: "{{ project.projects_name|escape("js") }}", style: { bold: true, fontSize: 25 } },
+                    { text: "{{ GET['fileType']|escape("js") }}", style: { fontSize: 16 } },
+                ],
+                width: '*'
+            },
+            {
+                {# Like a rubber stamp: a coloured box with the status in capitals, and the date it was paid or what's in credit under it #}
+                table: {
+                    body: [[{
+                        stack: [
+                            { text: {{ (paymentStamp.stamp == "credit" ? DOCUMENTS.labels.stampCredit : paymentStamp.stamp == "noBalance" ? DOCUMENTS.labels.stampNoBalance : paymentStamp.stamp == "partPaid" ? DOCUMENTS.labels.stampPartPaid : paymentStamp.stamp == "overdue" ? DOCUMENTS.labels.stampOverdue : DOCUMENTS.labels.stampPaid)|upper|jsString }}, noWrap: true, style: { bold: true, fontSize: 18, alignment: 'center', color: '{{ paymentStamp.colour }}' } },
+                            {% if paymentStamp.stamp == "paid" and paymentStamp.lastPaymentDate %}
+                                { text: {{ (DOCUMENTS.labels.stampPaidOn ~ ' ' ~ paymentStamp.lastPaymentDate|date(DOCUMENTS.dateFormat))|jsString }}, style: { fontSize: 9, alignment: 'center', color: '{{ paymentStamp.colour }}' } },
+                            {% elseif paymentStamp.stamp == "credit" %}
+                                { text: {{ (DOCUMENTS.labels.stampCreditOf ~ ' ' ~ paymentStamp.credit|money)|jsString }}, style: { fontSize: 9, alignment: 'center', color: '{{ paymentStamp.colour }}' } },
+                            {% endif %}
+                        ],
+                        margin: [8, 4, 8, 4]
+                    }]]
+                },
+                layout: {
+                    hLineWidth: function () { return 2.5; }, vLineWidth: function () { return 2.5; },
+                    hLineColor: function () { return '{{ paymentStamp.colour }}'; }, vLineColor: function () { return '{{ paymentStamp.colour }}'; }
+                },
+                width: 'auto',
+                margin: [10, 4, 0, 0]
+            }
+        ]
+    },
+    {% else %}
     { text: "{{ project.projects_name|escape("js") }}", style: { bold: true, fontSize: 25 } },
     { text: "{{ GET['fileType']|escape("js") }}", style: { fontSize: 16 } },
+    {% endif %}
     {% if DOCUMENTS.accentColour %}
         { canvas: [ { type: 'line', x1: 0, y1: 4, x2: {{ DOCUMENTS.contentWidth }}, y2: 4, lineWidth: 2, lineColor: '{{ DOCUMENTS.accentColour }}' } ] },
     {% endif %}

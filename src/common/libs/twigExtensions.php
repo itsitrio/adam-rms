@@ -248,6 +248,11 @@ $TWIG->addFunction(new \Twig\TwigFunction('documentTimeFormats', function () {
 $TWIG->addFunction(new \Twig\TwigFunction('documentLabels', function () {
     return DOCUMENT_LABELS;
 }));
+//What an invoice for a project is stamped with to show where its payment is up to, or null - see invoicePaymentStamp()
+$TWIG->addFunction(new \Twig\TwigFunction('invoicePaymentStamp', function ($project, $financials) {
+    global $AUTH;
+    return invoicePaymentStamp($project, $financials, projectPaymentDueDate($project, $AUTH->data['instance']['instances_config_paymentDueDays']));
+}));
 $TWIG->addFunction(new \Twig\TwigFunction('documentUserDefaults', function () {
     return documentUserDefaults();
 }));

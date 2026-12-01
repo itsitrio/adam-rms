@@ -877,6 +877,10 @@
                                     <input class="form-check-input" type="checkbox" name="dueDate" checked>
                                     <label class="form-check-label">Invoice &amp; Payment Due Dates</label>
                                 </div>
+                                <div class="form-check" id="pdfPaymentStampOptions">
+                                    <input class="form-check-input" type="checkbox" name="paymentStamp">
+                                    <label class="form-check-label" title="Shows Paid, Part Paid, Overdue, No Balance Due or In Credit by the title, worked out from the payments received. Nothing is shown when nothing has been paid and it isn't due yet">Payment Status Stamp</label>
+                                </div>
                                 {% if "PROJECTS:EDIT:PAYMENT_COLLECTION"|instancePermissions %}
                                     <div class="form-check" id="pdfLockDueDate">
                                         <input class="form-check-input" type="checkbox" name="lockDueDate" {% if project.projects_invoiceDueDate %}checked disabled{% endif %}>
@@ -952,7 +956,7 @@
                         $('#pdfGenerateModal input[name="type"]').val("invoice");
                     }
                 }
-                $("#pdfDueDateOptions, #pdfLockDueDate").toggle($('#pdfGenerateModal input[name="type"]').val() == "invoice");
+                $("#pdfDueDateOptions, #pdfPaymentStampOptions, #pdfLockDueDate").toggle($('#pdfGenerateModal input[name="type"]').val() == "invoice");
                 //The saved defaults for this type of document - not for options this type doesn't offer
                 var type = $('#pdfGenerateModal input[name="type"]').val();
                 $.each($.extend({}, pdfGenerateDefaults.business[type], pdfGenerateDefaults.mine[type]), function (name, checked) {

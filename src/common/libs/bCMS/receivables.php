@@ -133,3 +133,33 @@ function projectPaidShare($balance)
     if (!$balance['total']->isPositive()) return 1.0;
     return min(1.0, max(0.0, (float) $balance['received']->getAmount() / (float) $balance['total']->getAmount()));
 }
+
+/** The stamps an invoice can be printed with to show where its payment is up to, and the colour of each */
+const INVOICE_PAYMENT_STAMPS = ["paid" => "#28a745", "credit" => "#28a745", "noBalance" => "#6c757d", "partPaid" => "#d39e00", "overdue" => "#dc3545"];
+
+/**
+ * What a project's invoice is stamped with: paid, in credit (more received than charged), no balance due (nothing
+ * charged), part paid, or overdue - the same past due as receivables counts. Null when none fits: nothing has been
+ * paid and it isn't due yet, or it has been written off.
+ *
+ * @param array $financials The project's FINANCIALS, from projectFinancials()
+ * @param string|null $dueDate Y-m-d, from projectPaymentDueDate()
+ * @return array|null ["stamp" => a key of INVOICE_PAYMENT_STAMPS, "colour", "lastPaymentDate" => of the latest payment received or null, "credit" => Money or null]
+ */
+function invoicePaymentStamp($project, $financials, $dueDate)
+{
+    $received = $financials['payments']['received']['total'];
+    $outstanding = $financials['payments']['total'];
+    $lastPaymentDate = null;
+    foreach ($financials['payments']['received']['ledger'] as $payment) {
+        if (!empty($payment['payments_date']) and ($lastPaymentDate === null or strtotime($payment['payments_date']) > strtotime($lastPaymentDate))) $lastPaymentDate = $payment['payments_date'];
+    }
+    $stamp = null;
+    if ($outstanding->isPositive() and ($project['projects_collectionStatus'] ?? null) == "WRITTEN_OFF") return null;
+    if ($outstanding->isNegative()) $stamp = "credit";
+    elseif ($outstanding->isZero()) $stamp = $received->isZero() ? "noBalance" : "paid";
+    elseif (in_array(projectCollectionState($project, $outstanding, $dueDate), ["PAST_DUE", "COLLECTIONS"])) $stamp = "overdue";
+    elseif ($received->isPositive()) $stamp = "partPaid";
+    if ($stamp === null) return null;
+    return ["stamp" => $stamp, "colour" => INVOICE_PAYMENT_STAMPS[$stamp], "lastPaymentDate" => $lastPaymentDate, "credit" => $stamp == "credit" ? $outstanding->absolute() : null];
+}
