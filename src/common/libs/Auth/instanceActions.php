@@ -489,6 +489,17 @@ $instanceActions = [
     'LEGACY-ID' => 11,
     'LEGACY-Sort Rank' => 117,
   ],
+  'BUSINESS:SETTINGS:EDIT:REQUIRE_MFA' => [
+    'Category' => 'Business',
+    'Table' => 'Settings',
+    'Type' => 'Edit',
+    'Detail' => 'Require Two-Step Verification',
+    'Combined Text Description' => 'Business - Settings: Edit  - Require Two-Step Verification',
+    'Dependencies' => ['BUSINESS:BUSINESS_SETTINGS:VIEW'],
+    'Comment' => null,
+    'Supported Token Types' => ["web-session"],
+    'Caution' => 'Can make every user in the business set up two-step verification for password logins',
+  ],
   'BUSINESS:SETTINGS:EDIT:TRUSTED_DOMAINS' => [
     'Category' => 'Business',
     'Table' => 'Settings',

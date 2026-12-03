@@ -54,7 +54,7 @@ class bID
         $DBLIB->where('authTokens_token', $GLOBALS['bCMS']->sanitizeString($token));
         $DBLIB->where("authTokens_valid", '1');
         $DBLIB->where("authTokens_type", $tokenType);
-        $tokenCheck = $DBLIB->getOne("authTokens", ["authTokens_token", "authTokens_created", "authTokens_ipAddress", "users_userid", "authTokens_adminId", "authTokens_type", "authTokens_id"]);
+        $tokenCheck = $DBLIB->getOne("authTokens", ["authTokens_token", "authTokens_created", "authTokens_ipAddress", "users_userid", "authTokens_adminId", "authTokens_type", "authTokens_id", "authTokens_deviceType"]);
 
         if (!$tokenCheck) {
             throw new AuthFail('Token not found in DB');
@@ -98,6 +98,8 @@ class bID
             }
 
             $this->data['authTokens_id'] = $this->token["authTokens_id"];
+            $this->data['authTokens_type'] = $this->token["authTokens_type"];
+            $this->data['authTokens_deviceType'] = $this->token["authTokens_deviceType"];
 
             $this->login = true;
         } catch (AuthFail $e) {
@@ -201,6 +203,21 @@ class bID
     }
 
     
+
+    /**
+     * Whether this session must set up two-step verification before going any further: a business the user is in
+     * requires it, they logged in to the website with their password (not Google/Microsoft, the mobile app, or an
+     * administrator viewing the site as them), and they haven't set it up.
+     */
+    public function mfaSetupRequired() {
+        if (!$this->login) return false;
+        if ($this->data['authTokens_type'] != "web-session" or $this->data['authTokens_deviceType'] != "Web" or $this->data['viewSiteAs']) return false;
+        $required = false;
+        foreach ($this->data['instances'] as $instance) {
+            if (isset($instance['instancePositions_id']) and $instance['instances_mfaRequired'] == 1) $required = true; //Not businesses a server admin is only visiting
+        }
+        return $required and !mfa::enabled($this->data['users_userid']);
+    }
 
     public function serverPermissionCheck($permissionKey) {
         if (!$this->login) return false; //Not logged in

@@ -85,6 +85,17 @@ class mfa
         return self::getTotp($userid) or count(self::getPasskeys($userid)) > 0;
     }
 
+    /** What the settings page shows: assets/templates/mfaSettings.twig. Passkey names only for the user themselves. */
+    public static function settings($userid, bool $ownAccount): array
+    {
+        return [
+            "enabled" => self::enabled($userid),
+            "recoveryCodesLeft" => self::recoveryCodesLeft($userid),
+            "totp" => (bool) self::getTotp($userid),
+            "passkeys" => $ownAccount ? array_map(fn($passkey) => array_intersect_key($passkey, array_flip(["usersPasskeys_id", "usersPasskeys_name", "usersPasskeys_created", "usersPasskeys_lastUsed"])), self::getPasskeys($userid)) : [],
+        ];
+    }
+
     /** Called when a method is added: the first one comes with recovery codes, which are returned */
     public static function recoveryCodesForNewMethod($userid): array
     {

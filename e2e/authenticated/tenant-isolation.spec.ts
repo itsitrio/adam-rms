@@ -245,6 +245,7 @@ const writeCases: WriteCase[] = [
   { endpoint: "/api/instances/addUser.php", params: (t, self) => ({ rolegroup: t.positions.limited, rolename: "e2e", users: [self.users.deleted.id] }) },
   // These only ever change the caller's own business, whatever is sent
   { endpoint: "/api/instances/editInstance.php", params: () => ({ formData: formData({ instances_phone: "01234 567890" }) }) },
+  { endpoint: "/api/instances/editInstanceMfaPolicy.php", params: (t) => ({ instances_mfaRequired: 1, instances_id: t.instanceId }) },
   { endpoint: "/api/instances/editCalendarSettings.php", params: () => ({ formData: formData({ defaultView: "timeGridWeek" }) }) },
   { endpoint: "/api/projects/documentDefaults.php", params: (t) => ({ defaultsType: "quote", defaults: { venue: t.marker.endsWith("A_SECRET") ? "true" : "false" } }) },
   { endpoint: "/api/instances/editInstanceDocuments.php", params: (t) => ({ footerText: `Changed by e2e for ${t.marker}` }) },

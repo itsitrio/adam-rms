@@ -59,6 +59,11 @@ if ($CONFIG['LINKS_TERMSOFSERVICEURL'] and ($PAGEDATA['USERDATA']['users_termsAc
     $PAGEDATA['pageConfig'] = ["TITLE" => "Verify Email Address", "BREADCRUMB" => false, "NOMENU" => true];
     $PAGEDATA['fromEmail'] = $CONFIGCLASS->get('EMAILS_FROMEMAIL');
     die($TWIG->render('index_emailVerified.twig', $PAGEDATA));
+} elseif ($AUTH->mfaSetupRequired()) {
+    $PAGEDATA['pageConfig'] = ["TITLE" => "Set Up Two-Step Verification", "BREADCRUMB" => false, "NOMENU" => true];
+    $PAGEDATA['mfa'] = mfa::settings($AUTH->data['users_userid'], true);
+    $PAGEDATA['mfaRequiredBy'] = array_values(array_filter($AUTH->data['instances'], fn($instance) => isset($instance['instancePositions_id']) and $instance['instances_mfaRequired'] == 1));
+    die($TWIG->render('index_mfaRequired.twig', $PAGEDATA));
 } elseif ($PAGEDATA['USERDATA']['users_changepass'] == 1) {
     $PAGEDATA['pageConfig'] = ["TITLE" => "Change Password", "BREADCRUMB" => false, "NOMENU" => true];
     die($TWIG->render('index_forceChangePassword.twig', $PAGEDATA));
