@@ -75,6 +75,27 @@
                 {% endif %}
             </script>
         </div>
+        <div class="card" id="mfaPolicy">
+            <div class="card-header">
+                <h3 class="card-title">Security</h3>
+            </div>
+            <div class="card-body">
+                <div class="custom-control custom-switch">
+                    <input type="checkbox" class="custom-control-input" id="instances_mfaRequired" {{ USERDATA.instance.instances_mfaRequired == 1 ? "checked" }} {{ not ("BUSINESS:SETTINGS:EDIT:REQUIRE_MFA"|instancePermissions) ? "disabled" }}>
+                    <label class="custom-control-label" for="instances_mfaRequired">Require two-step verification</label>
+                </div>
+                <small class="form-text text-muted">Everyone in the business who logs in with a password, including you, will have to set up an authenticator app or a passkey before they can carry on. Logging in with Google or Microsoft, and the mobile app, aren't affected. {{ mfaUsersWithout }} user{{ mfaUsersWithout == 1 ? " hasn't" : "s haven't" }} set it up yet.</small>
+            </div>
+            {% if "BUSINESS:SETTINGS:EDIT:REQUIRE_MFA"|instancePermissions %}
+            <script>
+                $(document).ready(function() {
+                    $("#instances_mfaRequired").on("change", function () {
+                        ajaxcall("instances/editInstanceMfaPolicy.php", {"instances_mfaRequired": this.checked ? 1 : 0});
+                    });
+                });
+            </script>
+            {% endif %}
+        </div>
     </div>
 </div>
 {% endblock %}

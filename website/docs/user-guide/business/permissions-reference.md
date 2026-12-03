@@ -91,6 +91,7 @@ The `ASSETS:TRANSFER` permission allows a user to move assets out of your busine
 | `BUSINESS:ROLES_AND_PERMISSIONS:CREATE` | Create | -- | Add new role groups | `BUSINESS:ROLES_AND_PERMISSIONS:VIEW` | -- |
 | `BUSINESS:ROLES_AND_PERMISSIONS:EDIT` | Edit | -- | Edit role group permissions | -- | Super Administrator position -- can give anyone (including themselves) any permissions |
 | `BUSINESS:ROLES_AND_PERMISSIONS:VIEW` | View | -- | View a list of roles and their permissions | -- | -- |
+| `BUSINESS:SETTINGS:EDIT:REQUIRE_MFA` | Edit | Require Two-Step Verification | Require everyone in the business who logs in with a password to set up [two-step verification](../account#two-step-verification) | `BUSINESS:BUSINESS_SETTINGS:VIEW` | Can make every user in the business set up two-step verification for password logins |
 | `BUSINESS:SETTINGS:EDIT:TRUSTED_DOMAINS` | Edit | Trusted Domains | Manage trusted domains for automatic user sign-up | -- | -- |
 | `BUSINESS:USER_SIGNUP_CODES:CREATE` | Create | -- | Add a new signup code | `BUSINESS:USER_SIGNUP_CODES:VIEW` | -- |
 | `BUSINESS:USER_SIGNUP_CODES:DELETE` | Delete | -- | Delete a signup code | `BUSINESS:USER_SIGNUP_CODES:VIEW` | -- |

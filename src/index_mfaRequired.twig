@@ -1,0 +1,21 @@
+{% extends "assets/template.twig" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12 col-md-8 offset-md-2">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">Set up two-step verification</h3>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    {{ mfaRequiredBy|map(i => i.instances_name)|join(", ") }} {{ mfaRequiredBy|length == 1 ? "requires" : "require" }} everyone who logs in with a password to use two-step verification. Please set it up to carry on.
+                </div>
+                {% include 'assets/templates/mfaSettings.twig' with {'mfaUser': USERDATA} %}
+                <hr/>
+                <a href="{{ CONFIG.ROOTURL }}/login/?logout" class="btn btn-default">Logout</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

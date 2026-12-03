@@ -34,6 +34,16 @@ The Basic Settings page includes the following information:
 - Asset Statuses - used for asset dispatch
 - Calendar Settings - configure how calendars are displayed across the dashboard
 
+### Requiring two-step verification
+
+:::note Permissions Required
+BUSINESS:SETTINGS:EDIT:REQUIRE_MFA
+:::
+
+Turn on **Require two-step verification** under **Security** to make everyone in your business who logs in with a password set up [two-step verification](../account#two-step-verification) (an authenticator app or a passkey). Users who haven't are shown a page to set it up when they next open AdamRMS, and can't carry on until they have. This includes you. The page shows how many of your users still need to set it up.
+
+Users who log in with Google or Microsoft, and the mobile app, aren't affected. If a user belongs to more than one business, they have to set it up if any of their businesses requires it.
+
 ## Generated Documents
 ---
 The Invoices settings page also controls how quotes, invoices and delivery notes are generated. A preview beside the settings shows one of your projects' documents as you change them, before anything is saved.
