@@ -280,6 +280,116 @@ paths:
                   result: { description: 'Whether the request was successful', type: boolean }
                   error: { description: 'An Array containing an error code and a message', type: array }
                 type: object
+  /account/mfa/adminReset.php:
+    post:
+      tags:
+        - account
+      summary: "Reset a User's Two-Step Verification"
+      description: "Remove a user's authenticator app and recovery codes. Requires the USERS:EDIT server permission."
+      operationId: mfaAdminReset
+      parameters:
+        -
+          name: users_userid
+          in: query
+          description: 'The user to reset'
+          required: 'true'
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: 'OK or Error'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
+  /account/mfa/disable.php:
+    post:
+      tags:
+        - account
+      summary: 'Turn Off Two-Step Verification'
+      description: "Remove the current user's authenticator app and recovery codes"
+      operationId: mfaDisable
+      parameters:
+        -
+          name: password
+          in: query
+          description: "The user's current password"
+          required: 'true'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 'OK or Error'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
+  /account/mfa/recoveryCodes.php:
+    post:
+      tags:
+        - account
+      summary: 'Regenerate Recovery Codes'
+      description: "Replace the current user's recovery codes with new ones, which are returned and not shown again"
+      operationId: mfaRecoveryCodes
+      parameters:
+        -
+          name: password
+          in: query
+          description: "The user's current password"
+          required: 'true'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 'OK or Error'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
+  /account/mfa/totpConfirm.php:
+    post:
+      tags:
+        - account
+      summary: 'Confirm Authenticator App'
+      description: "Turn on the authenticator app started with totpSetup.php, using a code from it. Returns the user's recovery codes, which are not shown again."
+      operationId: mfaTotpConfirm
+      parameters:
+        -
+          name: code
+          in: query
+          description: '6 digit code from the authenticator app'
+          required: 'true'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 'OK or Error'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
+  /account/mfa/totpSetup.php:
+    post:
+      tags:
+        - account
+      summary: 'Start Authenticator App Setup'
+      description: "Create a new authenticator app secret for the current user, returned with an otpauth:// URI and a QR code of it. It isn't used to log in until confirmed with totpConfirm.php."
+      operationId: mfaTotpSetup
+      parameters:
+        -
+          name: password
+          in: query
+          description: "The user's current password"
+          required: 'true'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 'OK or Error'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
   /account/notifications.php:
     post:
       tags:
@@ -4517,6 +4627,28 @@ paths:
           in: query
           description: 'Source to redirect to, must be on allowed list in production'
           required: 'false'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
+  /login/mfa.php:
+    post:
+      tags:
+        - authentication
+      summary: 'Login - Second Step'
+      description: "Finish a password login with a code from the user's authenticator app, or one of their recovery codes. Only needed when login.php responds with mfaRequired."
+      operationId: loginMfa
+      parameters:
+        -
+          name: code
+          in: query
+          description: '6 digit authenticator app code, or a recovery code'
+          required: 'true'
           schema:
             type: string
       responses:
