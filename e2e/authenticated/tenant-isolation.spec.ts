@@ -430,6 +430,8 @@ test.describe("a deleted account that is still a member", () => {
 
 test.describe("a member whose role has been deleted", () => {
   test("can't be made a project manager", async ({ asA, tenants: { a } }) => {
+    // An earlier spec can leave the shared project with another manager, so start from the seeded one
+    dbQuery("UPDATE projects SET projects_manager = ? WHERE projects_id = ?", [a.users.full.id, a.projectId]);
     dbQuery("UPDATE instancePositions SET instancePositions_deleted = 1 WHERE instancePositions_id = ?", [a.positions.limited]);
     await asA.api("/api/projects/changeProjectManager.php", { projects_id: a.projectId, users_userid: a.users.limited.id });
     const [project] = dbQuery<{ projects_manager: number }>("SELECT projects_manager FROM projects WHERE projects_id = ?", [a.projectId]);
