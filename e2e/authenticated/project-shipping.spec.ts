@@ -60,7 +60,7 @@ test("the project page and the clients page show and edit them", async ({ page, 
   dbQuery("UPDATE projectsTypes SET projectsTypes_config_client = 1 WHERE projectsTypes_id = (SELECT projectsTypes_id FROM projects WHERE projects_id = ?)", [project]);
 
   // Marking a client as a carrier from the clients page
-  await page.goto("/clients.php");
+  await page.goto(`/clients.php?q=${encodeURIComponent(name)}`);
   await page.locator(`button[data-target="#clientModal${carrier}"]`).click();
   await page.locator(`#clientIsCarrier${carrier}`).check();
   await page.locator(`.saveClientEdit-button[data-clientid="${carrier}"]`).click();
