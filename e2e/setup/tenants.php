@@ -80,6 +80,7 @@ function user(string $email, string $name1, string $name2): int {
     // A test may have turned on two-step verification, which would stop the others logging in with just a password
     $db->prepare("UPDATE usersMfaTotp SET usersMfaTotp_deleted = 1 WHERE users_userid = ?")->execute([$id]);
     $db->prepare("UPDATE usersMfaRecoveryCodes SET usersMfaRecoveryCodes_deleted = 1 WHERE users_userid = ?")->execute([$id]);
+    $db->prepare("UPDATE usersPasskeys SET usersPasskeys_deleted = 1 WHERE users_userid = ?")->execute([$id]);
     // Auth adds up every server position a user has (it ignores userPositions_end), so remove any others
     $db->prepare("DELETE FROM userPositions WHERE users_userid = ? AND (positions_id IS NULL OR positions_id != ?)")->execute([$id, $devPosition]);
     upsert("userPositions", "userPositions_id", ["users_userid" => $id, "positions_id" => $devPosition], [

@@ -40,6 +40,7 @@ $db->prepare("UPDATE users SET users_changepass = 0, users_suspended = 0, users_
     ->execute([$userId]);
 // The tests log in with just the password
 $db->prepare("UPDATE usersMfaTotp SET usersMfaTotp_deleted = 1 WHERE users_userid = ?")->execute([$userId]);
+$db->prepare("UPDATE usersPasskeys SET usersPasskeys_deleted = 1 WHERE users_userid = ?")->execute([$userId]);
 
 // Position 1 is the super administrator position created by PositionsSeeder
 $statement = $db->prepare("SELECT COUNT(*) FROM userPositions WHERE users_userid = ? AND positions_id = 1 AND userPositions_start <= NOW() AND (userPositions_end IS NULL OR userPositions_end > NOW())");

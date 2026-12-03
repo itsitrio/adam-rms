@@ -26,7 +26,10 @@ if (isset($_GET['app-oauth'])) {
 	die('<meta http-equiv="refresh" content="0; url="' . $CONFIG['ROOTURL'] . "/" . '" />');
 } 
 
-if (isset($_GET['mfa']) and mfa::pendingChallenge()) echo $TWIG->render('login/mfa.twig', $PAGEDATA);
+if (isset($_GET['mfa']) and $pendingMfa = mfa::pendingChallenge()) {
+	$PAGEDATA['mfaMethods'] = ["totp" => (bool) mfa::getTotp($pendingMfa['users_userid']), "passkey" => count(mfa::getPasskeys($pendingMfa['users_userid'])) > 0];
+	echo $TWIG->render('login/mfa.twig', $PAGEDATA);
+}
 elseif ($PAGEDATA['signupEnabled'] && isset($_GET['signup'])) echo $TWIG->render('login/signup.twig', $PAGEDATA);
 elseif (isset($_GET['app-magiclink']) and (in_array($_GET['app-magiclink'], $GLOBALS['AUTH']->VALIDMAGICLINKREDIRECTS) or $CONFIG['DEV'])) {
 	if (isset($_GET['magic-token'])) {

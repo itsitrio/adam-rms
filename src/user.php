@@ -97,6 +97,8 @@ if ($PAGEDATA['user']['users_userid'] == $AUTH->data['users_userid'] and $AUTH->
 $PAGEDATA['mfa'] = [
    "enabled" => mfa::enabled($PAGEDATA['user']['users_userid']),
    "recoveryCodesLeft" => mfa::recoveryCodesLeft($PAGEDATA['user']['users_userid']),
+   "totp" => (bool) mfa::getTotp($PAGEDATA['user']['users_userid']),
+   "passkeys" => $PAGEDATA['user']['users_userid'] == $AUTH->data['users_userid'] ? array_map(fn($passkey) => array_intersect_key($passkey, array_flip(["usersPasskeys_id", "usersPasskeys_name", "usersPasskeys_created", "usersPasskeys_lastUsed"])), mfa::getPasskeys($PAGEDATA['user']['users_userid'])) : [],
 ];
 
 echo $TWIG->render('user.twig', $PAGEDATA);
