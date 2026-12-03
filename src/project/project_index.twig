@@ -182,6 +182,22 @@
                                                                         {% endfor %}
                                                                     </select>
                                                                 {% endif %}
+                                                                <p class="text-sm mt-2 mb-1">Ship to <small>(if not the client)</small></p>
+                                                                <select class="form-control" id="editProjectShipTo">
+                                                                    <option value="">Same as the client</option>
+                                                                    {% for client in clients|filter(c => c.clients_archived == 0 or c.clients_id == project.shipToClients_id) %}
+                                                                        <option value="{{ client.clients_id }}" {{ project.shipToClients_id == client.clients_id ? 'selected' }}>{{ client.clients_name }}</option>
+                                                                    {% endfor %}
+                                                                </select>
+                                                                <p class="text-sm mt-2 mb-1">Carrier <small>(clients marked as carriers)</small></p>
+                                                                <select class="form-control" id="editProjectCarrier">
+                                                                    <option value="">No carrier</option>
+                                                                    {% for client in clients|filter(c => c.clients_isCarrier == 1 and (c.clients_archived == 0 or c.clients_id == project.carrierClients_id)) %}
+                                                                        <option value="{{ client.clients_id }}" {{ project.carrierClients_id == client.clients_id ? 'selected' }}>{{ client.clients_name }}</option>
+                                                                    {% endfor %}
+                                                                </select>
+                                                                <p class="text-sm mt-2 mb-1">Waybill / tracking reference</p>
+                                                                <input type="text" class="form-control" id="editProjectTracking" maxlength="200" value="{{ project.projects_trackingReference }}">
                                                             {% elseif project.projectsTypes_config_client == 1  %}
                                                                 <p class="text-sm">Client
                                                                     <b class="d-block">
@@ -194,6 +210,9 @@
                                                                         <b class="d-block">{{ project.clientsBrands_name }}</b>
                                                                     </p>
                                                                 {% endif %}
+                                                                {% if project.shipTo_name %}<p class="text-sm">Ship to <b class="d-block">{{ project.shipTo_name }}</b></p>{% endif %}
+                                                                {% if project.carrier_name %}<p class="text-sm">Carrier <b class="d-block">{{ project.carrier_name }}</b></p>{% endif %}
+                                                                {% if project.projects_trackingReference %}<p class="text-sm">Waybill / tracking reference <b class="d-block">{{ project.projects_trackingReference }}</b></p>{% endif %}
                                                             {% endif %}
                                                         </div>
                                                         <div id="projectManagerContainer">
@@ -1085,6 +1104,15 @@
                 }, function (data) {
                     location.reload();
                 });
+            });
+            $('#editProjectShipTo').on("change", function () {
+                ajaxcall("projects/changeShipping.php", {"shipToClients_id": $(this).val(), "projects_id": "{{ project.projects_id }}"}, function () { location.reload(); });
+            });
+            $('#editProjectCarrier').on("change", function () {
+                ajaxcall("projects/changeShipping.php", {"carrierClients_id": $(this).val(), "projects_id": "{{ project.projects_id }}"}, function () { location.reload(); });
+            });
+            $('#editProjectTracking').on("change", function () {
+                ajaxcall("projects/changeShipping.php", {"projects_trackingReference": $(this).val(), "projects_id": "{{ project.projects_id }}"}, function () { location.reload(); });
             });
             $('#editProjectBrand').on("change", function (e) {
                 ajaxcall("projects/changeBrand.php", {

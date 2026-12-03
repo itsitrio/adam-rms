@@ -261,6 +261,7 @@ const writeCases: WriteCase[] = [
   { endpoint: "/api/clients/brands/delete.php", params: (t) => ({ clients_id: t.clientId, clientsBrands_id: t.clientBrandId }) },
   // An empty brand removes the project's brand
   { endpoint: "/api/projects/changeBrand.php", params: (t) => ({ projects_id: t.projectId, clientsBrands_id: "" }) },
+  { endpoint: "/api/projects/changeShipping.php", params: (t) => ({ projects_id: t.projectId, shipToClients_id: "", carrierClients_id: "", projects_trackingReference: "Changed by e2e" }) },
   // Locations
   { endpoint: "/api/locations/edit.php", params: (t) => ({ formData: formData({ locations_id: t.locationId, locations_name: "Renamed by e2e" }) }) },
   { endpoint: "/api/locations/archive.php", params: (t) => ({ locations_id: t.locationId }) },
@@ -316,6 +317,7 @@ const linkCases: LinkCase[] = [
   { endpoint: "/api/projects/quote/newLine.php", params: (t, a) => ({ projects_id: a.projectId, projectsQuoteLines_text: "Line by e2e", projectsQuoteSections_id: t.quoteSectionId }), linked: (b, a) => ["SELECT COUNT(*) n FROM projectsQuoteLines WHERE projects_id = ? AND projectsQuoteSections_id = ? AND projectsQuoteLines_deleted = 0", [a.projectId, b.quoteSectionId]] },
   { endpoint: "/api/projects/quote/editLine.php", params: (t, a) => ({ projectsQuoteLines_id: a.quoteLineId, projectsQuoteSections_id: t.quoteSectionId }), linked: (b, a) => ["SELECT COUNT(*) n FROM projectsQuoteLines WHERE projectsQuoteLines_id = ? AND projectsQuoteSections_id = ?", [a.quoteLineId, b.quoteSectionId]] },
   { endpoint: "/api/projects/changeClient.php", params: (t, a) => ({ projects_id: a.projectId, clients_id: t.clientId }), linked: (b, a) => ["SELECT COUNT(*) n FROM projects WHERE projects_id = ? AND clients_id = ?", [a.projectId, b.clientId]] },
+  { endpoint: "/api/projects/changeShipping.php", params: (t, a) => ({ projects_id: a.projectId, shipToClients_id: t.clientId }), label: "ship-to", linked: (b, a) => ["SELECT COUNT(*) n FROM projects WHERE projects_id = ? AND shipToClients_id = ?", [a.projectId, b.clientId]] },
   { endpoint: "/api/projects/changeBrand.php", params: (t, a) => ({ projects_id: a.projectId, clientsBrands_id: t.clientBrandId }), linked: (b, a) => ["SELECT COUNT(*) n FROM projects WHERE projects_id = ? AND clientsBrands_id = ?", [a.projectId, b.clientBrandId]] },
   { endpoint: "/api/clients/brands/new.php", params: (t) => ({ clients_id: t.clientId, clientsBrands_name: "Brand by e2e" }), linked: (b, a) => ["SELECT COUNT(*) n FROM clientsBrands WHERE instances_id = ? AND clients_id = ?", [a.instanceId, b.clientId]] },
   { endpoint: "/api/projects/changeVenue.php", params: (t, a) => ({ projects_id: a.projectId, locations_id: t.locationId }), linked: (b, a) => ["SELECT COUNT(*) n FROM projects WHERE projects_id = ? AND locations_id = ?", [a.projectId, b.locationId]] },
