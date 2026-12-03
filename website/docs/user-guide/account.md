@@ -73,14 +73,21 @@ We recommend using a password manager such as [Bitwarden](https://bitwarden.com)
 
 ### Two-Step Verification {#two-step-verification}
 
-Two-step verification protects your account if someone learns your password: when you log in with your password, AdamRMS also asks for a 6-digit code from an authenticator app on your phone, such as Google Authenticator, Microsoft Authenticator or 1Password. Logging in with Google or Microsoft, and the mobile app, aren't affected.
+Two-step verification protects your account if someone learns your password: when you log in with your password, AdamRMS also asks for a passkey, or a 6-digit code from an authenticator app on your phone such as Google Authenticator, Microsoft Authenticator or 1Password. You can set up either or both. Logging in with Google or Microsoft, and the mobile app, aren't affected.
 
-To turn it on:
+To set up an authenticator app:
 1. Go to the **Password & Sign-in** tab and click **Set up an authenticator app**.
 2. Enter your current password.
 3. Scan the QR code with your authenticator app, or type in the key shown under it.
 4. Enter the 6-digit code your app shows and click **Turn on**.
 5. Save the ten **recovery codes** somewhere safe, such as your password manager. They're only shown once.
+
+To add a passkey, which uses your device's fingerprint, face or screen lock, or a security key, instead of a code:
+1. Go to the **Password & Sign-in** tab and click **Add a passkey**.
+2. Enter your current password, then follow your browser's prompts.
+3. Give the passkey a name, such as the device it's on.
+
+When you log in, click **Use a passkey** after entering your password. Your passkeys are listed on the tab, where you can remove ones you no longer use. You get recovery codes with the first method you set up, whichever it is.
 
 If you lose your phone, enter one of your recovery codes instead of a code from the app when you log in. Each recovery code works once. You can get a new set at any time with **Get new recovery codes**, which stops the old ones working. If you've lost both, a server administrator can turn two-step verification off for you from your user page.
 

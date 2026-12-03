@@ -7,6 +7,7 @@ use OTPHP\TOTP;
  * - Authenticator app codes (TOTP, RFC 6238: HMAC-SHA1, 6 digits, 30 second steps, from spomky-labs/otphp),
  *   which every mainstream authenticator app supports. A code is accepted one step either side of now to allow
  *   for clock drift, and never for a step at or before the last one accepted, so it can't be replayed.
+ * - Passkeys (WebAuthn) - see webauthn.php.
  * - Recovery codes: ten one-time codes, stored hashed, shown to the user once when generated.
  *
  * Google/Microsoft logins and mobile app tokens don't use this - see api/login/login.php.
@@ -68,10 +69,27 @@ class mfa
         return $DBLIB->getOne("usersMfaTotp");
     }
 
+    /** The user's passkeys */
+    public static function getPasskeys($userid): array
+    {
+        global $DBLIB;
+        $DBLIB->where("users_userid", $userid);
+        $DBLIB->where("usersPasskeys_deleted", 0);
+        $DBLIB->orderBy("usersPasskeys_created", "ASC");
+        return $DBLIB->get("usersPasskeys");
+    }
+
     /** Whether a password login for this user needs a second step */
     public static function enabled($userid): bool
     {
-        return (bool) self::getTotp($userid);
+        return self::getTotp($userid) or count(self::getPasskeys($userid)) > 0;
+    }
+
+    /** Called when a method is added: the first one comes with recovery codes, which are returned */
+    public static function recoveryCodesForNewMethod($userid): array
+    {
+        if (self::recoveryCodesLeft($userid) > 0) return [];
+        return self::generateRecoveryCodes($userid);
     }
 
     public static function recoveryCodesLeft($userid): int
@@ -153,10 +171,57 @@ class mfa
     public static function disable($userid): void
     {
         global $DBLIB;
+        self::removeTotp($userid);
+        $DBLIB->where("users_userid", $userid);
+        $DBLIB->where("usersPasskeys_deleted", 0);
+        $DBLIB->update("usersPasskeys", ["usersPasskeys_deleted" => 1]);
+        self::deleteRecoveryCodes($userid);
+    }
+
+    /** Removes the authenticator app, and the recovery codes too if no other method is left */
+    public static function removeTotp($userid): void
+    {
+        global $DBLIB;
         $DBLIB->where("users_userid", $userid);
         $DBLIB->where("usersMfaTotp_deleted", 0);
         $DBLIB->update("usersMfaTotp", ["usersMfaTotp_deleted" => 1]);
-        self::deleteRecoveryCodes($userid);
+        if (!self::enabled($userid)) self::deleteRecoveryCodes($userid);
+    }
+
+    /** Whether too many wrong passwords or codes have been tried for this login recently */
+    public static function lockedOut(array $pending): bool
+    {
+        global $DBLIB;
+        $DBLIB->where("loginAttempts_timestamp >= ?", [date('Y-m-d G:i:s', strtotime('-5 minutes'))]);
+        $DBLIB->where("loginAttempts_successful", 0);
+        $DBLIB->where("loginAttempts_textEntered", $pending['input']);
+        return $DBLIB->getValue("loginAttempts", "count(*)") > 6;
+    }
+
+    /** Wrong codes count towards the same limit as wrong passwords, so the password step locks too */
+    public static function recordFailure(array $pending): void
+    {
+        global $DBLIB;
+        if (isset($_SERVER["HTTP_CF_CONNECTING_IP"])) $ipAddress = $_SERVER["HTTP_CF_CONNECTING_IP"];
+        elseif (isset($_SERVER["HTTP_X_FORWARDED_FOR"])) $ipAddress = explode(",", $_SERVER["HTTP_X_FORWARDED_FOR"])[0];
+        else $ipAddress = $_SERVER["REMOTE_ADDR"];
+        $DBLIB->insert('loginAttempts', [
+            "loginAttempts_ip" => $ipAddress,
+            "loginAttempts_textEntered" => $pending['input'],
+            "loginAttempts_timestamp" => date('Y-m-d G:i:s'),
+            "loginAttempts_blocked" => '0',
+            "loginAttempts_successful" => '0'
+        ]);
+    }
+
+    /** Whether the user waiting to log in can still do so */
+    public static function pendingUserActive(array $pending): bool
+    {
+        global $DBLIB;
+        $DBLIB->where("users_userid", $pending['users_userid']);
+        $DBLIB->where("users_deleted", 0);
+        $DBLIB->where("users_suspended", 0);
+        return (bool) $DBLIB->getValue("users", "users_userid");
     }
 
     /** Called once the password is right: the user is half logged in until they enter a code */

@@ -2,6 +2,7 @@
 require_once __DIR__ . '/instanceActions.php';
 require_once __DIR__ . '/serverActions.php';
 require_once __DIR__ . '/mfa.php';
+require_once __DIR__ . '/webauthn.php';
 require_once __DIR__ . '/../Telemetry/Telemetry.php';
 date_default_timezone_set($CONFIG['TIMEZONE']);
 use \Firebase\JWT\JWT;

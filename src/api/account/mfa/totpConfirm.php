@@ -21,14 +21,14 @@ if ($step === false) finish(false, ["code" => "MFA-WRONG", "message" => "That co
 
 $DBLIB->where("usersMfaTotp_id", $totp['usersMfaTotp_id']);
 if (!$DBLIB->update("usersMfaTotp", ["usersMfaTotp_confirmed" => 1, "usersMfaTotp_lastStep" => $step])) finish(false);
-$codes = mfa::generateRecoveryCodes($AUTH->data['users_userid']);
+$codes = mfa::recoveryCodesForNewMethod($AUTH->data['users_userid']); //Empty if they already have some from a passkey
 $bCMS->auditLog("INSERT", "usersMfaTotp", "Authenticator app set up", $AUTH->data['users_userid'], $AUTH->data['users_userid'], null, $totp['usersMfaTotp_id']);
 finish(true, null, ["recoveryCodes" => $codes]);
 
 /** @OA\Post(
  *     path="/account/mfa/totpConfirm.php",
  *     summary="Confirm Authenticator App",
- *     description="Turn on the authenticator app started with totpSetup.php, using a code from it. Returns the user's recovery codes, which are not shown again.",
+ *     description="Turn on the authenticator app started with totpSetup.php, using a code from it. Returns the user's recovery codes if this is their first method, which are not shown again.",
  *     operationId="mfaTotpConfirm",
  *     tags={"account"},
  *     @OA\Response(response="200", description="OK or Error", @OA\MediaType(mediaType="application/json", @OA\Schema(ref="#/components/schemas/SimpleResponse"))),

@@ -4,16 +4,66 @@
         <span class="sr-only">Loading...</span>
     </div>
     <form id="mfaForm">
-        <p>Enter the 6-digit code from your authenticator app.</p>
         <div id="errorMessageBox" class="alert alert-danger" style="display: none;"></div>
+        {% if mfaMethods.passkey %}
+            <button type="button" class="btn btn-secondary btn-lg btn-block" id="mfaPasskeyButton">Use a passkey</button>
+            <p class="mt-3">or enter {{ mfaMethods.totp ? "the 6-digit code from your authenticator app, or " }}one of your recovery codes.</p>
+        {% else %}
+            <p>Enter the 6-digit code from your authenticator app.</p>
+        {% endif %}
         <input class="form-control form-control-lg" id="mfaCodeInput" aria-label="Verification code" placeholder="Code" autocomplete="one-time-code" inputmode="numeric" type="text" required style="margin-top: 10px; margin-bottom: 10px;" autofocus>
-        <p class="text-muted"><small>Lost your device? Enter one of your recovery codes instead.</small></p>
+        {% if not mfaMethods.passkey %}<p class="text-muted"><small>Lost your device? Enter one of your recovery codes instead.</small></p>{% endif %}
         <div style="width: 100%; text-align:right;">
             <a href="{{ CONFIG.ROOTURL }}/login/?logout" class="btn btn-default">Cancel</a>
             <button class="btn btn-secondary" type="submit" value="Submit">Verify</button>
         </div>
     </form>
     <script>
+        function mfaBase64url(buffer) {
+            return btoa(String.fromCharCode.apply(null, new Uint8Array(buffer))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+        }
+        function mfaFromBase64url(value) {
+            return Uint8Array.from(atob(value.replace(/-/g, "+").replace(/_/g, "/")), function (c) { return c.charCodeAt(0); });
+        }
+        function mfaFinished(result) {
+            if (result.result) {
+                window.location.href = result.response.redirect;
+            } else if (result.error.redirect) {
+                window.location.href = result.error.redirect;
+            } else {
+                $("#mfaForm").show();
+                $("#loadingOverlay").hide();
+                $("#errorMessageBox").text(result.error.message).show();
+            }
+        }
+        $("#mfaPasskeyButton").click(function () {
+            $("#errorMessageBox").hide();
+            if (!window.PublicKeyCredential) {
+                $("#errorMessageBox").text("This browser can't use passkeys - please enter a code instead").show();
+                return;
+            }
+            $.post("../api/login/passkeyOptions.php", {}, null, "json").done(function (result) {
+                if (!result.result) return mfaFinished(result);
+                var options = result.response.publicKey;
+                options.challenge = mfaFromBase64url(options.challenge);
+                (options.allowCredentials || []).forEach(function (credential) { credential.id = mfaFromBase64url(credential.id); });
+                navigator.credentials.get({publicKey: options}).then(function (credential) {
+                    $("#mfaForm").hide();
+                    $("#loadingOverlay").show();
+                    var response = {
+                        "clientDataJSON": mfaBase64url(credential.response.clientDataJSON),
+                        "authenticatorData": mfaBase64url(credential.response.authenticatorData),
+                        "signature": mfaBase64url(credential.response.signature)
+                    };
+                    if (credential.response.userHandle) response.userHandle = mfaBase64url(credential.response.userHandle);
+                    $.post("../api/login/passkey.php", {
+                        "credential": JSON.stringify({"id": mfaBase64url(credential.rawId), "rawId": mfaBase64url(credential.rawId), "type": "public-key", "response": response})
+                    }, mfaFinished, "json");
+                }).catch(function () {
+                    $("#errorMessageBox").text("The passkey wasn't used - please try again").show();
+                });
+            });
+        });
         $("#mfaForm").submit(function(e){
             e.preventDefault();
             $("#mfaForm").hide();

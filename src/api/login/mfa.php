@@ -6,34 +6,17 @@ $pending = mfa::pendingChallenge();
 if (!$pending) finish(false, ["code" => "MFA-EXPIRED", "message" => "Please log in again", "redirect" => $CONFIG['ROOTURL'] . "/login/"]);
 if (!isset($_POST['code']) or !is_string($_POST['code']) or trim($_POST['code']) == "") finish(false, ["code" => "PARAM-ERROR", "message" => "Please enter a code"]);
 
-//Wrong codes count towards the same limit as wrong passwords, so the password step locks too
-$DBLIB->where("loginAttempts_timestamp >= ?", [date('Y-m-d G:i:s', strtotime('-5 minutes'))]);
-$DBLIB->where("loginAttempts_successful", 0);
-$DBLIB->where("loginAttempts_textEntered", $pending['input']);
-if ($DBLIB->getValue("loginAttempts", "count(*)") > 6) {
+if (mfa::lockedOut($pending)) {
     mfa::endChallenge();
     finish(false, ["code" => "MFA-LOCKED", "message" => "Sorry - you've tried too many times to login - please try again in 5 minutes", "redirect" => $CONFIG['ROOTURL'] . "/login/"]);
 }
-
-$DBLIB->where("users_userid", $pending['users_userid']);
-$DBLIB->where("users_deleted", 0);
-$DBLIB->where("users_suspended", 0);
-if (!$DBLIB->getValue("users", "users_userid")) {
+if (!mfa::pendingUserActive($pending)) {
     mfa::endChallenge();
     finish(false, ["code" => "MFA-EXPIRED", "message" => "Please log in again", "redirect" => $CONFIG['ROOTURL'] . "/login/"]);
 }
 
 if (!mfa::verifyCode($pending['users_userid'], $_POST['code'])) {
-    if (isset($_SERVER["HTTP_CF_CONNECTING_IP"])) $ipAddress = $_SERVER["HTTP_CF_CONNECTING_IP"];
-    elseif (isset($_SERVER["HTTP_X_FORWARDED_FOR"])) $ipAddress = explode(",", $_SERVER["HTTP_X_FORWARDED_FOR"])[0];
-    else $ipAddress = $_SERVER["REMOTE_ADDR"];
-    $DBLIB->insert('loginAttempts', [
-        "loginAttempts_ip" => $ipAddress,
-        "loginAttempts_textEntered" => $pending['input'],
-        "loginAttempts_timestamp" => date('Y-m-d G:i:s'),
-        "loginAttempts_blocked" => '0',
-        "loginAttempts_successful" => '0'
-    ]);
+    mfa::recordFailure($pending);
     finish(false, ["code" => "MFA-WRONG", "message" => "That code isn't right - please try again"]);
 }
 
@@ -45,7 +28,7 @@ finish(true, null, ["redirect" => (isset($_SESSION['return']) && $_SESSION['retu
  *  @OA\Post(
  *      path="/login/mfa.php",
  *      summary="Login - Second Step",
- *      description="Finish a password login with a code from the user's authenticator app, or one of their recovery codes. Only needed when login.php responds with mfaRequired.",
+ *      description="Finish a password login with a code from the user's authenticator app, or one of their recovery codes. Only needed when login.php responds with mfaRequired. See passkey.php for passkeys.",
  *      operationId="loginMfa",
  *      tags={"authentication"},
  *      @OA\Response(
