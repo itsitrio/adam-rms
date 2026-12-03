@@ -1,5 +1,5 @@
 import { assign, newAsset, newProject, pipelineStatus } from "../projects";
-import { dbQuery, expect, formData, test } from "../tenants";
+import { dbQuery, expect, formData, succeeded, test } from "../tenants";
 
 /**
  * An asset's page shows the revenue it has brought in: what it's priced at on each project it's booked on. Only
@@ -85,9 +85,13 @@ test("a project status's pipeline stage can be set, and must be one of the five 
   expect((await asA.page("/instances/projectStatuses.php")).body).toContain('name="projectsStatuses_pipelineStage"');
 });
 
-test("a new business's default statuses are given their pipeline stages", async () => {
+test("a new business's default statuses are given their pipeline stages", async ({ asA }) => {
   // The migration gives statuses with the default names their stage; new businesses get them from instances/new.php.
-  // Matched on description too, as other tests make statuses of their own.
+  // Makes its own business, as the seeded ones aren't made through instances/new.php.
+  const businessName = `E2E pipeline defaults ${Date.now()}`;
+  const created = await asA.api("/api/instances/new.php", { instances_name: businessName, role: "e2e" });
+  expect(succeeded(created), created.body.slice(0, 300)).toBe(true);
+  const [{ instances_id }] = dbQuery<{ instances_id: number }>("SELECT instances_id FROM instances WHERE instances_name = ?", [businessName]);
   const defaults: [string, string, string][] = [
     ["Quote Sent", "Waiting for client confirmation", "OPPORTUNITY"],
     ["Confirmed", "Booked in with client", "WON"],
@@ -97,10 +101,11 @@ test("a new business's default statuses are given their pipeline stages", async 
   ];
   for (const [name, description, stage] of defaults) {
     const rows = dbQuery<{ stage: string }>(
-      "SELECT projectsStatuses_pipelineStage stage FROM projectsStatuses WHERE projectsStatuses_name = ? AND projectsStatuses_description = ?",
-      [name, description],
+      "SELECT projectsStatuses_pipelineStage stage FROM projectsStatuses WHERE instances_id = ? AND projectsStatuses_name = ? AND projectsStatuses_description = ?",
+      [instances_id, name, description],
     );
     expect(rows.length, `a default "${name}" status`).toBeGreaterThan(0);
     for (const row of rows) expect(row.stage, name).toBe(stage);
   }
+  dbQuery("UPDATE instances SET instances_deleted = 1 WHERE instances_id = ?", [instances_id]);
 });
