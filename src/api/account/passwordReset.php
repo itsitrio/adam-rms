@@ -48,6 +48,13 @@ $DBLIB->update('passwordResetCodes', ["passwordResetCodes_valid" => "0", "passwo
 notify(1, $code['users_userid'], false, "Password changed for " . $CONFIG['PROJECT_NAME'] . ' using a forgot password link');
 
 $bCMS->auditLog("UPDATE", "users", "PASSWORD RESET", $code['users_userid'], $code['users_userid']);
+if (mfa::enabled($code['users_userid'])) {
+	//The email alone mustn't get past two-step verification: ask for a code, then the new password (users_changepass)
+	$DBLIB->where('users_userid', $code['users_userid']);
+	mfa::startChallenge($code['users_userid'], (string) $DBLIB->getValue('users', 'users_email'));
+	header('Location: ' . $CONFIG['ROOTURL'] . '/login/?mfa');
+	exit;
+}
 $AUTH->generateToken($code['users_userid'], false, "Web", "web-session");
 $AUTH->redirectToReturnAddress();
 exit;

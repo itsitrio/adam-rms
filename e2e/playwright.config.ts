@@ -1,6 +1,6 @@
 import fs from "fs";
 import { defineConfig, devices } from "@playwright/test";
-import { APP_ENV, BASE_URL, FAKE_S3_PORT, FAKE_S3_URL, PHP_BINARY, PORT } from "./env";
+import { APP_ENV, BASE_URL, FAKE_OAUTH_PORT, FAKE_OAUTH_URL, FAKE_S3_PORT, FAKE_S3_URL, PHP_BINARY, PORT } from "./env";
 
 /**
  * E2E Test Configuration
@@ -85,6 +85,11 @@ export default defineConfig({
     {
       command: `${PHP_BINARY} -S 127.0.0.1:${FAKE_S3_PORT} setup/fakeS3.php`,
       url: `${FAKE_S3_URL}/_log`,
+      reuseExistingServer: !process.env.CI,
+    },
+    {
+      command: `${PHP_BINARY} -S 127.0.0.1:${FAKE_OAUTH_PORT} setup/fakeOAuth.php`,
+      url: `${FAKE_OAUTH_URL}/_profile`,
       reuseExistingServer: !process.env.CI,
     },
   ],

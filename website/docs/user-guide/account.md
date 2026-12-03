@@ -5,7 +5,7 @@ title: Your Account
 
 # Your Account
 
-The account page is where you manage your personal details, notification preferences, profile picture, password, authentication providers, and calendar export. You can access it by clicking on your name or profile picture in the side menu.
+The account page is where you manage your personal details, notification preferences, profile picture, password, two-step verification, authentication providers, and calendar export. You can access it by clicking on your name or profile picture in the side menu.
 
 ![User Information Page](/img/tutorial/base/gettingStarted-user.png "Account Settings")
 *Account Settings*
@@ -70,6 +70,19 @@ To update your profile picture:
 :::tip
 We recommend using a password manager such as [Bitwarden](https://bitwarden.com) to generate and store secure passwords.
 :::
+
+### Two-Step Verification {#two-step-verification}
+
+Two-step verification protects your account if someone learns your password: when you log in with your password, AdamRMS also asks for a 6-digit code from an authenticator app on your phone, such as Google Authenticator, Microsoft Authenticator or 1Password. Logging in with Google or Microsoft, and the mobile app, aren't affected.
+
+To turn it on:
+1. Go to the **Password & Sign-in** tab and click **Set up an authenticator app**.
+2. Enter your current password.
+3. Scan the QR code with your authenticator app, or type in the key shown under it.
+4. Enter the 6-digit code your app shows and click **Turn on**.
+5. Save the ten **recovery codes** somewhere safe, such as your password manager. They're only shown once.
+
+If you lose your phone, enter one of your recovery codes instead of a code from the app when you log in. Each recovery code works once. You can get a new set at any time with **Get new recovery codes**, which stops the old ones working. If you've lost both, a server administrator can turn two-step verification off for you from your user page.
 
 ### Authentication Providers
 

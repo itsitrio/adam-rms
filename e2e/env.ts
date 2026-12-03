@@ -13,6 +13,10 @@ export const BASE_URL = `http://127.0.0.1:${PORT}`;
 export const FAKE_S3_PORT = process.env.E2E_FAKE_S3_PORT ?? "9100";
 export const FAKE_S3_URL = `http://127.0.0.1:${FAKE_S3_PORT}`;
 
+/** A stand-in for Google's side of "Login with Google" (e2e/setup/fakeOAuth.php) */
+export const FAKE_OAUTH_PORT = process.env.E2E_FAKE_OAUTH_PORT ?? "9101";
+export const FAKE_OAUTH_URL = `http://127.0.0.1:${FAKE_OAUTH_PORT}`;
+
 export const APP_ENV: Record<string, string> = {
   DB_HOSTNAME: process.env.DB_HOSTNAME ?? "127.0.0.1",
   DB_DATABASE: process.env.DB_DATABASE ?? "db",
@@ -21,6 +25,7 @@ export const APP_ENV: Record<string, string> = {
   DB_PORT: process.env.DB_PORT ?? "3306",
   DEV_MODE: "true",
   CONFIG_ROOTURL: BASE_URL,
+  E2E_FAKE_OAUTH_URL: FAKE_OAUTH_URL,
 };
 
 /** Seeded by db/seeds/DefaultUserSeeder.php */
