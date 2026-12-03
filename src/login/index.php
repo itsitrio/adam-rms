@@ -26,7 +26,8 @@ if (isset($_GET['app-oauth'])) {
 	die('<meta http-equiv="refresh" content="0; url="' . $CONFIG['ROOTURL'] . "/" . '" />');
 } 
 
-if ($PAGEDATA['signupEnabled'] && isset($_GET['signup'])) echo $TWIG->render('login/signup.twig', $PAGEDATA);
+if (isset($_GET['mfa']) and mfa::pendingChallenge()) echo $TWIG->render('login/mfa.twig', $PAGEDATA);
+elseif ($PAGEDATA['signupEnabled'] && isset($_GET['signup'])) echo $TWIG->render('login/signup.twig', $PAGEDATA);
 elseif (isset($_GET['app-magiclink']) and (in_array($_GET['app-magiclink'], $GLOBALS['AUTH']->VALIDMAGICLINKREDIRECTS) or $CONFIG['DEV'])) {
 	if (isset($_GET['magic-token'])) {
 		$url = $_GET['app-magiclink'] . "?token=" . $_GET['magic-token'] . "&referer=" . urlencode($CONFIG['ROOTURL']);

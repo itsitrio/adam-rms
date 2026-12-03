@@ -93,5 +93,11 @@ if ($PAGEDATA['user']['users_userid'] == $AUTH->data['users_userid'] and $AUTH->
    $PAGEDATA['personas'] = $DBLIB->get("usersPersonas", null, ["usersPersonas_id", "usersPersonas_name", "usersPersonas_email"]);
 }
 
+//Two-step verification is managed by the user themselves, or reset by a server administrator
+$PAGEDATA['mfa'] = [
+   "enabled" => mfa::enabled($PAGEDATA['user']['users_userid']),
+   "recoveryCodesLeft" => mfa::recoveryCodesLeft($PAGEDATA['user']['users_userid']),
+];
+
 echo $TWIG->render('user.twig', $PAGEDATA);
 ?>

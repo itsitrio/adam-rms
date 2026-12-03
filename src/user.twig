@@ -158,6 +158,23 @@
                                     <input type="hidden" name="users_userid" value="{{ user.users_userid }}" />
                                     <button type="submit" class="btn btn-default">Save</button>
                                 </form>
+                                {% if user.users_userid != USERDATA.users_userid and "USERS:EDIT"|serverPermissions and mfa.enabled %}
+                                    <hr/>
+                                    <p>This user has two-step verification turned on. If they've lost their device and their recovery codes, you can turn it off so they can log in with just their password.</p>
+                                    <button class="btn btn-danger" id="mfaAdminResetButton">Turn off two-step verification</button>
+                                    <script>
+                                        $(document).ready(function() {
+                                            $("#mfaAdminResetButton").on("click", function () {
+                                                bootbox.confirm("Turn off two-step verification for this user?", function (confirmed) {
+                                                    if (!confirmed) return;
+                                                    ajaxcall("account/mfa/adminReset.php", {"users_userid": "{{ user.users_userid }}"}, function () {
+                                                        location.reload();
+                                                    });
+                                                });
+                                            });
+                                        });
+                                    </script>
+                                {% endif %}
                                 <script>
                                     $(document).ready(function() {
                                         $("#account-form").on("submit", function(e){
@@ -271,6 +288,78 @@
                                                 location.reload();
                                             });
                                         }
+                                    });
+                                });
+                            </script>
+                            <hr/>
+                            <h2>Two-step verification</h2>
+                            <p>When you log in with your password, also ask for a code from an authenticator app on your phone, such as Google Authenticator, Microsoft Authenticator or 1Password. Logging in with Google or Microsoft isn't affected.</p>
+                            <div id="mfaSection">
+                            {% if mfa.enabled %}
+                                <p><span class="badge badge-success">On</span> Your account is protected by an authenticator app. You have {{ mfa.recoveryCodesLeft }} unused recovery code{{ mfa.recoveryCodesLeft == 1 ? "" : "s" }}.</p>
+                                <button class="btn btn-default" id="mfaRecoveryCodesButton">Get new recovery codes</button>
+                                <button class="btn btn-danger" id="mfaDisableButton">Turn off two-step verification</button>
+                            {% elseif user.users_password %}
+                                <button class="btn btn-success" id="mfaSetupButton">Set up an authenticator app</button>
+                            {% else %}
+                                <p class="text-muted">Set a password above to use two-step verification.</p>
+                            {% endif %}
+                            </div>
+                            <div id="mfaSetupBox" style="display: none;">
+                                <p>Scan this QR code with your authenticator app, or enter the key <code id="mfaSecret"></code> by hand. Then enter the 6-digit code it shows.</p>
+                                <img id="mfaQr" alt="QR code for your authenticator app" style="width: 200px; height: 200px; background: white; padding: 8px;"/>
+                                <div class="form-group mt-2">
+                                    <label for="mfaConfirmCode">Code from your app</label>
+                                    <input type="text" class="form-control" id="mfaConfirmCode" autocomplete="one-time-code" inputmode="numeric" style="max-width: 200px;"/>
+                                </div>
+                                <button class="btn btn-success" id="mfaConfirmButton">Turn on</button>
+                            </div>
+                            <div id="mfaRecoveryBox" style="display: none;">
+                                <div class="alert alert-warning">Save these recovery codes somewhere safe, such as your password manager. Each one can be used once to log in if you lose your device. They won't be shown again.</div>
+                                <pre id="mfaRecoveryCodes" class="p-2 border"></pre>
+                                <button class="btn btn-default" onclick="location.reload();">I've saved them</button>
+                            </div>
+                            <script>
+                                $(document).ready(function() {
+                                    function mfaAskPassword(message, callback) {
+                                        bootbox.prompt({title: message, inputType: "password", callback: function (password) {
+                                            if (password !== null && password !== "") callback(password);
+                                        }});
+                                    }
+                                    function mfaShowRecoveryCodes(codes) {
+                                        $("#mfaSection, #mfaSetupBox").hide();
+                                        $("#mfaRecoveryCodes").text(codes.join("\n"));
+                                        $("#mfaRecoveryBox").show();
+                                    }
+                                    $("#mfaSetupButton").on("click", function () {
+                                        mfaAskPassword("Enter your current password to set up an authenticator app", function (password) {
+                                            ajaxcall("account/mfa/totpSetup.php", {"password": password}, function (data) {
+                                                $("#mfaSecret").text(data.response.secret);
+                                                $("#mfaQr").attr("src", data.response.qr);
+                                                $("#mfaSection").hide();
+                                                $("#mfaSetupBox").show();
+                                                $("#mfaConfirmCode").focus();
+                                            }, false);
+                                        });
+                                    });
+                                    $("#mfaConfirmButton").on("click", function () {
+                                        ajaxcall("account/mfa/totpConfirm.php", {"code": $("#mfaConfirmCode").val()}, function (data) {
+                                            mfaShowRecoveryCodes(data.response.recoveryCodes);
+                                        }, false);
+                                    });
+                                    $("#mfaRecoveryCodesButton").on("click", function () {
+                                        mfaAskPassword("Enter your current password to get new recovery codes. Your old ones will stop working.", function (password) {
+                                            ajaxcall("account/mfa/recoveryCodes.php", {"password": password}, function (data) {
+                                                mfaShowRecoveryCodes(data.response.recoveryCodes);
+                                            }, false);
+                                        });
+                                    });
+                                    $("#mfaDisableButton").on("click", function () {
+                                        mfaAskPassword("Enter your current password to turn off two-step verification", function (password) {
+                                            ajaxcall("account/mfa/disable.php", {"password": password}, function () {
+                                                location.reload();
+                                            });
+                                        });
                                     });
                                 });
                             </script>

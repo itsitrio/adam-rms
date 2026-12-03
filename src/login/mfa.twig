@@ -1,0 +1,46 @@
+{% extends "login/login_template.twig" %}
+{% block content %}
+    <div class="spinner-border" role="status" id="loadingOverlay" style="display: none;">
+        <span class="sr-only">Loading...</span>
+    </div>
+    <form id="mfaForm">
+        <p>Enter the 6-digit code from your authenticator app.</p>
+        <div id="errorMessageBox" class="alert alert-danger" style="display: none;"></div>
+        <input class="form-control form-control-lg" id="mfaCodeInput" aria-label="Verification code" placeholder="Code" autocomplete="one-time-code" inputmode="numeric" type="text" required style="margin-top: 10px; margin-bottom: 10px;" autofocus>
+        <p class="text-muted"><small>Lost your device? Enter one of your recovery codes instead.</small></p>
+        <div style="width: 100%; text-align:right;">
+            <a href="{{ CONFIG.ROOTURL }}/login/?logout" class="btn btn-default">Cancel</a>
+            <button class="btn btn-secondary" type="submit" value="Submit">Verify</button>
+        </div>
+    </form>
+    <script>
+        $("#mfaForm").submit(function(e){
+            e.preventDefault();
+            $("#mfaForm").hide();
+            $("#loadingOverlay").show();
+            $.ajax({
+                url: "../api/login/mfa.php",
+                type: "POST",
+                dataType: 'json',
+                data: {"code": $("#mfaCodeInput").val()},
+                success: function(result) {
+                    if (result.result) {
+                        window.location.href = result.response.redirect;
+                    } else if (result.error.redirect) {
+                        window.location.href = result.error.redirect;
+                    } else {
+                        $("#mfaForm").show();
+                        $("#loadingOverlay").hide();
+                        $("#mfaCodeInput").val("").focus();
+                        $("#errorMessageBox").text(result.error.message).show();
+                    }
+                },
+                error: function(){
+                    $("#mfaForm").show();
+                    $("#loadingOverlay").hide();
+                    $("#errorMessageBox").text("Please refresh the page and check your internet connection").show();
+                }
+            });
+        });
+    </script>
+{% endblock %}

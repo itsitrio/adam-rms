@@ -20,6 +20,14 @@ $configObject = [
 	],
 	"scope" => $CONFIGCLASS->get("AUTH_PROVIDERS_GOOGLE_SCOPE"),
 ];
+// Test-only: the e2e suite sends Google's side of the login to a stand-in (e2e/setup/fakeOAuth.php)
+if ($CONFIG['DEV'] and getenv('E2E_FAKE_OAUTH_URL')) {
+	$configObject['endpoints'] = [
+		"api_base_url" => getenv('E2E_FAKE_OAUTH_URL') . "/",
+		"authorize_url" => getenv('E2E_FAKE_OAUTH_URL') . "/authorize",
+		"access_token_url" => getenv('E2E_FAKE_OAUTH_URL') . "/token",
+	];
+}
 $adapter = new Hybridauth\Provider\Google($configObject);
 /**
  * 3. Sign in a user with Google
