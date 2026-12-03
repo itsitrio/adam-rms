@@ -7,7 +7,8 @@ use Phinx\Db\Adapter\MysqlAdapter;
 
 /**
  * Passkeys (WebAuthn) as a second step for password logins, alongside authenticator apps (usersMfaTotp).
- * Only the public key is stored.
+ * Each is stored as web-auth/webauthn-lib's credential record (public key, signature counter, flags) - no
+ * private key material.
  */
 final class UserPasskeys extends AbstractMigration
 {
@@ -39,12 +40,9 @@ final class UserPasskeys extends AbstractMigration
                 'null' => false,
                 'limit' => 1400,
             ])
-            ->addColumn('usersPasskeys_publicKey', 'text', [
+            // JSON, as the library serialises it
+            ->addColumn('usersPasskeys_record', 'text', [
                 'null' => false,
-            ])
-            ->addColumn('usersPasskeys_signCount', 'biginteger', [
-                'null' => false,
-                'default' => 0,
             ])
             ->addColumn('usersPasskeys_created', 'datetime', [
                 'null' => false,

@@ -10,7 +10,7 @@ if ($name === "") $name = "Passkey";
 if (mb_strlen($name) > 255) finish(false, ["code" => "PARAM-ERROR", "message" => "Please give the passkey a name of up to 255 characters"]);
 
 try {
-    $credential = webauthn::verifyRegistration($_POST['clientDataJSON'] ?? null, $_POST['attestationObject'] ?? null);
+    $credential = webauthn::verifyRegistration($_POST['credential'] ?? null);
 } catch (WebAuthnError $e) {
     finish(false, ["code" => "PASSKEY-INVALID", "message" => "That passkey couldn't be added: " . $e->getMessage()]);
 }
@@ -23,8 +23,7 @@ $passkeyId = $DBLIB->insert("usersPasskeys", [
     "users_userid" => $AUTH->data['users_userid'],
     "usersPasskeys_name" => $name,
     "usersPasskeys_credentialId" => $credential['credentialId'],
-    "usersPasskeys_publicKey" => $credential['publicKey'],
-    "usersPasskeys_signCount" => $credential['signCount'],
+    "usersPasskeys_record" => $credential['record'],
     "usersPasskeys_created" => date('Y-m-d H:i:s'),
 ]);
 if (!$passkeyId) finish(false, ["code" => "PASSKEY-FAIL", "message" => "Could not save the passkey"]);
@@ -34,12 +33,11 @@ finish(true, null, ["usersPasskeys_id" => $passkeyId, "recoveryCodes" => mfa::re
 /** @OA\Post(
  *     path="/account/mfa/passkeyAdd.php",
  *     summary="Add a Passkey",
- *     description="Save the passkey made with the options from passkeyOptions.php. Returns recovery codes if this is the user's first method, which are not shown again. Binary values are base64url.",
+ *     description="Save the passkey made with the options from passkeyOptions.php. Returns recovery codes if this is the user's first method, which are not shown again.",
  *     operationId="mfaPasskeyAdd",
  *     tags={"account"},
  *     @OA\Response(response="200", description="OK or Error", @OA\MediaType(mediaType="application/json", @OA\Schema(ref="#/components/schemas/SimpleResponse"))),
  *     @OA\Parameter(name="name", in="query", description="A name for the passkey, such as the device it's on", required="false", @OA\Schema(type="string")),
- *     @OA\Parameter(name="clientDataJSON", in="query", description="From the attestation response", required="true", @OA\Schema(type="string")),
- *     @OA\Parameter(name="attestationObject", in="query", description="From the attestation response", required="true", @OA\Schema(type="string")),
+ *     @OA\Parameter(name="credential", in="query", description="The JSON of the PublicKeyCredential from navigator.credentials.create(), as PublicKeyCredential.toJSON() makes it", required="true", @OA\Schema(type="string")),
  * )
  */

@@ -46,15 +46,18 @@
                 if (!result.result) return mfaFinished(result);
                 var options = result.response.publicKey;
                 options.challenge = mfaFromBase64url(options.challenge);
-                options.allowCredentials.forEach(function (credential) { credential.id = mfaFromBase64url(credential.id); });
+                (options.allowCredentials || []).forEach(function (credential) { credential.id = mfaFromBase64url(credential.id); });
                 navigator.credentials.get({publicKey: options}).then(function (credential) {
                     $("#mfaForm").hide();
                     $("#loadingOverlay").show();
-                    $.post("../api/login/passkey.php", {
-                        "id": mfaBase64url(credential.rawId),
+                    var response = {
                         "clientDataJSON": mfaBase64url(credential.response.clientDataJSON),
                         "authenticatorData": mfaBase64url(credential.response.authenticatorData),
                         "signature": mfaBase64url(credential.response.signature)
+                    };
+                    if (credential.response.userHandle) response.userHandle = mfaBase64url(credential.response.userHandle);
+                    $.post("../api/login/passkey.php", {
+                        "credential": JSON.stringify({"id": mfaBase64url(credential.rawId), "rawId": mfaBase64url(credential.rawId), "type": "public-key", "response": response})
                     }, mfaFinished, "json");
                 }).catch(function () {
                     $("#errorMessageBox").text("The passkey wasn't used - please try again").show();

@@ -399,13 +399,21 @@
                                                 var options = data.response.publicKey;
                                                 options.challenge = mfaFromBase64url(options.challenge);
                                                 options.user.id = mfaFromBase64url(options.user.id);
-                                                options.excludeCredentials.forEach(function (credential) { credential.id = mfaFromBase64url(credential.id); });
+                                                (options.excludeCredentials || []).forEach(function (credential) { credential.id = mfaFromBase64url(credential.id); });
                                                 navigator.credentials.create({publicKey: options}).then(function (credential) {
                                                     bootbox.prompt({title: "Give this passkey a name, such as the device it's on", value: "Passkey", callback: function (name) {
                                                         ajaxcall("account/mfa/passkeyAdd.php", {
                                                             "name": name === null ? "" : name,
-                                                            "clientDataJSON": mfaBase64url(credential.response.clientDataJSON),
-                                                            "attestationObject": mfaBase64url(credential.response.attestationObject)
+                                                            "credential": JSON.stringify({
+                                                                "id": mfaBase64url(credential.rawId),
+                                                                "rawId": mfaBase64url(credential.rawId),
+                                                                "type": "public-key",
+                                                                "response": {
+                                                                    "clientDataJSON": mfaBase64url(credential.response.clientDataJSON),
+                                                                    "attestationObject": mfaBase64url(credential.response.attestationObject),
+                                                                    "transports": credential.response.getTransports ? credential.response.getTransports() : []
+                                                                }
+                                                            })
                                                         }, function (result) {
                                                             if (result.response.recoveryCodes.length > 0) mfaShowRecoveryCodes(result.response.recoveryCodes);
                                                             else location.reload();

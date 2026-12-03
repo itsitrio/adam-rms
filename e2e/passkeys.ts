@@ -68,15 +68,26 @@ export class SoftwarePasskey {
     return Buffer.from(JSON.stringify({ type, challenge, origin, crossOrigin: false }));
   }
 
-  /** The response to navigator.credentials.create(), as AdamRMS's pages post it. `tamper` breaks one part. */
-  create(options: Options, tamper: { challenge?: string; origin?: string; rpId?: string } = {}) {
+  /** The parts of the response to navigator.credentials.create(). `tamper` breaks one part. */
+  createParts(options: Options, tamper: { challenge?: string; origin?: string; rpId?: string } = {}) {
     const clientDataJSON = this.clientData("webauthn.create", tamper.challenge ?? options.challenge, tamper.origin);
     const attestationObject = cbor(new Map<string, unknown>([["fmt", "none"], ["attStmt", new Map()], ["authData", this.authData(true, tamper.rpId)]]));
-    return { clientDataJSON: b64url(clientDataJSON), attestationObject: b64url(attestationObject) };
+    return { id: this.id, clientDataJSON: b64url(clientDataJSON), attestationObject: b64url(attestationObject) };
   }
 
-  /** The response to navigator.credentials.get(). `signWith` signs with another passkey's key instead. */
-  get(options: Options, { signWith, bumpCounter = true }: { signWith?: SoftwarePasskey; bumpCounter?: boolean } = {}) {
+  /** The response to navigator.credentials.create(), as AdamRMS's pages post it (PublicKeyCredential.toJSON()) */
+  create(options: Options, tamper: { challenge?: string; origin?: string; rpId?: string } = {}) {
+    const { id, ...response } = this.createParts(options, tamper);
+    return { credential: JSON.stringify({ id, rawId: id, type: "public-key", response }) };
+  }
+
+  /** The response to navigator.credentials.get(), as AdamRMS's pages post it. `signWith` signs with another passkey's key instead. */
+  get(options: Options, settings: { signWith?: SoftwarePasskey; bumpCounter?: boolean } = {}) {
+    const { id, ...response } = this.getParts(options, settings);
+    return { credential: JSON.stringify({ id, rawId: id, type: "public-key", response }) };
+  }
+
+  getParts(options: Options, { signWith, bumpCounter = true }: { signWith?: SoftwarePasskey; bumpCounter?: boolean } = {}) {
     if (bumpCounter && this.signCount > 0) this.signCount++;
     const clientDataJSON = this.clientData("webauthn.get", options.challenge);
     const authenticatorData = this.authData(false);
@@ -88,7 +99,7 @@ export class SoftwarePasskey {
 
 /** Replaces navigator.credentials in the page with `passkey`, as if the user had one on their device */
 export async function usePasskeyInBrowser(page: Page, passkey: SoftwarePasskey) {
-  await page.exposeFunction("e2ePasskey", (kind: "create" | "get", options: Options) => (kind === "create" ? passkey.create(options) : passkey.get(options)));
+  await page.exposeFunction("e2ePasskey", (kind: "create" | "get", options: Options) => (kind === "create" ? passkey.createParts(options) : passkey.getParts(options)));
   await page.addInitScript(() => {
     const toB64url = (buffer: ArrayBuffer | ArrayBufferView) => {
       const bytes = buffer instanceof ArrayBuffer ? new Uint8Array(buffer) : new Uint8Array(buffer.buffer, buffer.byteOffset, buffer.byteLength);
@@ -101,7 +112,7 @@ export async function usePasskeyInBrowser(page: Page, passkey: SoftwarePasskey) 
       value: {
         create: async ({ publicKey }: any) => {
           const response = await call("create", { challenge: toB64url(publicKey.challenge) });
-          return { rawId: new ArrayBuffer(0), response: { clientDataJSON: toBuffer(response.clientDataJSON), attestationObject: toBuffer(response.attestationObject) } };
+          return { rawId: toBuffer(response.id), type: "public-key", response: { clientDataJSON: toBuffer(response.clientDataJSON), attestationObject: toBuffer(response.attestationObject) } };
         },
         get: async ({ publicKey }: any) => {
           const response = await call("get", { challenge: toB64url(publicKey.challenge) });

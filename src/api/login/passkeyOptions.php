@@ -7,13 +7,7 @@ if (!$pending) finish(false, ["code" => "MFA-EXPIRED", "message" => "Please log 
 $passkeys = mfa::getPasskeys($pending['users_userid']);
 if (count($passkeys) < 1) finish(false, ["code" => "MFA-NO-PASSKEY", "message" => "You haven't set up a passkey - please use a code instead"]);
 
-finish(true, null, ["publicKey" => [
-    "challenge" => webauthn::newChallenge("login"),
-    "rpId" => webauthn::rpId(),
-    "timeout" => webauthn::TIMEOUT * 1000,
-    "userVerification" => "preferred",
-    "allowCredentials" => array_map(fn($passkey) => ["type" => "public-key", "id" => $passkey['usersPasskeys_credentialId']], $passkeys),
-]]);
+finish(true, null, ["publicKey" => webauthn::requestOptions("login", array_column($passkeys, "usersPasskeys_credentialId"))]);
 
 /**
  *  @OA\Post(

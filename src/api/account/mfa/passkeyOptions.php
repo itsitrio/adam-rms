@@ -7,20 +7,7 @@ if (!$AUTH->data['users_password']) finish(false, ["code" => "MFA-NO-PASSWORD", 
 if (!mfa::checkPassword($AUTH->data, $_POST['password'] ?? null)) finish(false, ["code" => "PASSWORD-INCORRECT", "message" => "Current Password Incorrect"]);
 
 //The options for navigator.credentials.create() to add a passkey (see passkeyAdd.php)
-finish(true, null, ["publicKey" => [
-    "challenge" => webauthn::newChallenge("register"),
-    "rp" => ["name" => $CONFIG['PROJECT_NAME'], "id" => webauthn::rpId()],
-    "user" => [
-        "id" => webauthn::base64urlEncode((string) $AUTH->data['users_userid']),
-        "name" => $AUTH->data['users_email'] ?: $AUTH->data['users_username'],
-        "displayName" => trim($AUTH->data['users_name1'] . " " . $AUTH->data['users_name2']),
-    ],
-    "pubKeyCredParams" => [["type" => "public-key", "alg" => webauthn::ALG_ES256], ["type" => "public-key", "alg" => webauthn::ALG_RS256]],
-    "timeout" => webauthn::TIMEOUT * 1000,
-    "attestation" => "none",
-    "authenticatorSelection" => ["residentKey" => "preferred", "userVerification" => "preferred"],
-    "excludeCredentials" => array_map(fn($passkey) => ["type" => "public-key", "id" => $passkey['usersPasskeys_credentialId']], mfa::getPasskeys($AUTH->data['users_userid'])),
-]]);
+finish(true, null, ["publicKey" => webauthn::creationOptions($AUTH->data, $CONFIG['PROJECT_NAME'], array_column(mfa::getPasskeys($AUTH->data['users_userid']), "usersPasskeys_credentialId"))]);
 
 /** @OA\Post(
  *     path="/account/mfa/passkeyOptions.php",

@@ -56,7 +56,8 @@ test("adding a passkey needs the password and a response for this site and chall
   expect(succeeded(await session.api("/api/account/mfa/passkeyAdd.php", new SoftwarePasskey().create({ challenge: "AAAA" })))).toBe(false);
 
   const options = (await session.api("/api/account/mfa/passkeyOptions.php", { password })).json.response.publicKey;
-  expect(options).toMatchObject({ rp: { id: "127.0.0.1" }, user: { id: Buffer.from(String(a.users.limited.id)).toString("base64url") }, attestation: "none", excludeCredentials: [] });
+  expect(options).toMatchObject({ rp: { id: "127.0.0.1" }, user: { id: Buffer.from(String(a.users.limited.id)).toString("base64url") }, attestation: "none" });
+  expect(options.excludeCredentials ?? []).toEqual([]);
   expect(options.pubKeyCredParams.map((p: any) => p.alg)).toEqual([-7, -257]);
 
   for (const tamper of [{ origin: "https://attacker.example" }, { rpId: "attacker.example" }, { challenge: "AAAA" }]) {
@@ -74,10 +75,11 @@ test("adding a passkey needs the password and a response for this site and chall
   expect(first.recoveryCodes).toHaveLength(10);
   const second = await addPasskey(session, password, new SoftwarePasskey("RS256"), "Security key");
   expect(second.recoveryCodes).toEqual([]);
-  // Only the public key is kept
+  // Only the public key is kept, in the library's credential record
   const stored = dbQuery<Record<string, any>>("SELECT * FROM usersPasskeys WHERE users_userid = ? AND usersPasskeys_deleted = 0 ORDER BY usersPasskeys_id", [a.users.limited.id]);
   expect(stored.map((row) => row.usersPasskeys_name)).toEqual(["Phone", "Security key"]);
-  expect(stored[0].usersPasskeys_publicKey).toContain("BEGIN PUBLIC KEY");
+  expect(JSON.parse(stored[0].usersPasskeys_record)).toMatchObject({ credentialPublicKey: expect.any(String), counter: 0 });
+  expect(stored[0].usersPasskeys_record).not.toMatch(/private/i);
 
   // The same passkey can't be added twice
   const again = (await session.api("/api/account/mfa/passkeyOptions.php", { password })).json.response.publicKey;
@@ -170,7 +172,7 @@ test("the passkey challenge needs the password step first", async ({ playwright 
   contexts.push(request);
   const session = new Session(request);
   expect((await session.api("/api/login/passkeyOptions.php")).json).toMatchObject({ result: false, error: { code: "MFA-EXPIRED" } });
-  expect((await session.api("/api/login/passkey.php", { id: "AAAA" })).json).toMatchObject({ result: false, error: { code: "MFA-EXPIRED" } });
+  expect((await session.api("/api/login/passkey.php", { credential: "{}" })).json).toMatchObject({ result: false, error: { code: "MFA-EXPIRED" } });
 });
 
 test("adding a passkey and logging in with it in the browser", async ({ page, tenants: { a, password } }) => {
