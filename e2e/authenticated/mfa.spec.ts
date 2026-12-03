@@ -59,7 +59,11 @@ test("setting up an authenticator app needs the current password and a code from
   expect((await session.api("/api/account/mfa/totpSetup.php", { password: "wrong password" })).json).toMatchObject({ result: false, error: { code: "PASSWORD-INCORRECT" } });
 
   const setup = await session.api("/api/account/mfa/totpSetup.php", { password });
-  expect(setup.json.response.uri).toMatch(new RegExp(`^otpauth://totp/.+\\?secret=${setup.json.response.secret}&`));
+  const uri = new URL(setup.json.response.uri);
+  expect(uri.protocol).toBe("otpauth:");
+  expect(decodeURIComponent(uri.pathname)).toContain(a.users.limited.email);
+  expect(uri.searchParams.get("secret")).toBe(setup.json.response.secret);
+  expect(uri.searchParams.get("issuer")).toBeTruthy();
   expect(setup.json.response.qr).toMatch(/^data:image\/svg\+xml;base64,/);
   const secret = setup.json.response.secret;
 

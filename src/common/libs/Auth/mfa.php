@@ -1,9 +1,11 @@
 <?php
+use OTPHP\TOTP;
+
 /**
  * Multi-factor authentication for password logins.
  *
- * - Authenticator app codes (TOTP, RFC 6238: HMAC-SHA1, 6 digits, 30 second steps), which every
- *   mainstream authenticator app supports. A code is accepted one step either side of now to allow
+ * - Authenticator app codes (TOTP, RFC 6238: HMAC-SHA1, 6 digits, 30 second steps, from spomky-labs/otphp),
+ *   which every mainstream authenticator app supports. A code is accepted one step either side of now to allow
  *   for clock drift, and never for a step at or before the last one accepted, so it can't be replayed.
  * - Recovery codes: ten one-time codes, stored hashed, shown to the user once when generated.
  *
@@ -17,47 +19,12 @@ class mfa
     const RECOVERY_CODE_COUNT = 10;
     /** Seconds a user has to enter their code after entering their password */
     const PENDING_LIFETIME = 300;
-    private const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
     /** No 0/1/l/o, so a code read off paper can't be mistyped */
     private const RECOVERY_ALPHABET = 'abcdefghijkmnpqrstuvwxyz23456789';
 
     public static function generateSecret(): string
     {
-        return self::base32Encode(random_bytes(20));
-    }
-
-    public static function base32Encode(string $data): string
-    {
-        $bits = '';
-        foreach (str_split($data) as $char) $bits .= str_pad(decbin(ord($char)), 8, '0', STR_PAD_LEFT);
-        $output = '';
-        foreach (str_split($bits, 5) as $chunk) $output .= self::BASE32_ALPHABET[bindec(str_pad($chunk, 5, '0'))];
-        return $output;
-    }
-
-    public static function base32Decode(string $data): string
-    {
-        $data = strtoupper(preg_replace('/[\s=]/', '', $data));
-        $bits = '';
-        foreach (str_split($data) as $char) {
-            $value = strpos(self::BASE32_ALPHABET, $char);
-            if ($value === false) return '';
-            $bits .= str_pad(decbin($value), 5, '0', STR_PAD_LEFT);
-        }
-        $output = '';
-        foreach (str_split($bits, 8) as $byte) {
-            if (strlen($byte) == 8) $output .= chr(bindec($byte));
-        }
-        return $output;
-    }
-
-    /** The code for a 30-second step (RFC 4226 HOTP with the step as the counter) */
-    public static function totpCode(string $secret, int $step): string
-    {
-        $hash = hash_hmac('sha1', pack('J', $step), self::base32Decode($secret), true);
-        $offset = ord($hash[19]) & 0x0f;
-        $value = ((ord($hash[$offset]) & 0x7f) << 24) | (ord($hash[$offset + 1]) << 16) | (ord($hash[$offset + 2]) << 8) | ord($hash[$offset + 3]);
-        return str_pad((string) ($value % (10 ** self::TOTP_DIGITS)), self::TOTP_DIGITS, '0', STR_PAD_LEFT);
+        return TOTP::generate(null, 20)->getSecret();
     }
 
     /** The step a code matches, or false. Steps at or before $lastStep have been used already. */
@@ -65,19 +32,22 @@ class mfa
     {
         $code = preg_replace('/\s+/', '', $code);
         if (!preg_match('/^\d{' . self::TOTP_DIGITS . '}$/', $code)) return false;
+        $totp = TOTP::createFromSecret($secret);
         $now = intdiv(time(), self::TOTP_PERIOD);
+        // Checked step by step, rather than with TOTP::verify(), so the step can be remembered and not accepted again
         for ($step = $now - self::TOTP_WINDOW; $step <= $now + self::TOTP_WINDOW; $step++) {
             if ($lastStep !== null and $step <= $lastStep) continue;
-            if (hash_equals(self::totpCode($secret, $step), $code)) return $step;
+            if (hash_equals($totp->at($step * self::TOTP_PERIOD), $code)) return $step;
         }
         return false;
     }
 
     public static function provisioningUri(string $secret, string $accountName, string $issuer): string
     {
-        return 'otpauth://totp/' . rawurlencode($issuer) . ':' . rawurlencode($accountName)
-            . '?secret=' . $secret . '&issuer=' . rawurlencode($issuer)
-            . '&algorithm=SHA1&digits=' . self::TOTP_DIGITS . '&period=' . self::TOTP_PERIOD;
+        $totp = TOTP::createFromSecret($secret);
+        $totp->setLabel($accountName);
+        $totp->setIssuer($issuer);
+        return $totp->getProvisioningUri();
     }
 
     /** Whether $password is the current password of $user (a row of the users table) */
