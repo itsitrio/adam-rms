@@ -24,7 +24,7 @@ function projectDetails($projectsId) {
     $DBLIB->where("projects.projects_id", $projectsId);
     $DBLIB->join("projectsTypes", "projects.projectsTypes_id=projectsTypes.projectsTypes_id", "LEFT");
     $DBLIB->join("clients", "projects.clients_id=clients.clients_id", "LEFT");
-    $DBLIB->join("clientsBrands", "projects.clientsBrands_id=clientsBrands.clientsBrands_id AND clientsBrands.clients_id=projects.clients_id AND clientsBrands.clientsBrands_deleted=0", "LEFT");
+    $DBLIB->join("clientsBrands", "projects.clientsBrands_id=clientsBrands.clientsBrands_id AND (clientsBrands.clients_id IS NULL OR clientsBrands.clients_id=projects.clients_id) AND clientsBrands.clientsBrands_deleted=0", "LEFT");
     $DBLIB->join("clients shipTo", "projects.shipToClients_id=shipTo.clients_id AND shipTo.instances_id=projects.instances_id", "LEFT");
     $DBLIB->join("clients carrier", "projects.carrierClients_id=carrier.clients_id AND carrier.instances_id=projects.instances_id", "LEFT");
     $DBLIB->join("users", "projects.projects_manager=users.users_userid", "LEFT");

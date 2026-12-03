@@ -32,15 +32,13 @@ if ($AUTH->instancePermissionCheck("PROJECTS:EDIT:CLIENT")) {
     $DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
     $PAGEDATA['clients'] = $DBLIB->get("clients", null, ["clients_id", "clients_name", "clients_archived", "clients_isCarrier"]);
 
-    //The project's client's event brands
-    $PAGEDATA['clientBrands'] = [];
-    if ($PAGEDATA['project']['clients_id']) {
-        $DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
-        $DBLIB->where("clients_id", $PAGEDATA['project']['clients_id']);
-        $DBLIB->where("clientsBrands_deleted", 0);
-        $DBLIB->orderBy("clientsBrands_name", "ASC");
-        $PAGEDATA['clientBrands'] = $DBLIB->get("clientsBrands", null, ["clientsBrands_id", "clientsBrands_name"]);
-    }
+    //The brands the project can have: its client's, and the shared ones
+    $DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
+    if ($PAGEDATA['project']['clients_id']) $DBLIB->where("(clients_id IS NULL OR clients_id = ?)", [$PAGEDATA['project']['clients_id']]);
+    else $DBLIB->where("clients_id", NULL, "IS");
+    $DBLIB->where("clientsBrands_deleted", 0);
+    $DBLIB->orderBy("clientsBrands_name", "ASC");
+    $PAGEDATA['clientBrands'] = $DBLIB->get("clientsBrands", null, ["clientsBrands_id", "clients_id", "clientsBrands_name"]);
 }
 
 //Edit Options - Locations list

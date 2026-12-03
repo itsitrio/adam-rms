@@ -55,12 +55,12 @@
                         </thead>
                         <tbody>
                         {% for group in brandGroups|merge([noBrand]) %}
-                            {% if group.brand or group.projects|length > 0 %}
+                            {% if (group.brand and group.brand.clients_id) or group.projects|length > 0 %}
                             {% set rowId = "brandProjects" ~ (group.brand ? group.brand.clientsBrands_id : "None") %}
                             <tr class="brandRow" data-brand="{{ group.brand ? group.brand.clientsBrands_name : '' }}">
                                 <td>
                                     {% if group.brand %}
-                                        <b>{{ group.brand.clientsBrands_name }}</b>
+                                        <b>{{ group.brand.clientsBrands_name }}</b>{% if not group.brand.clients_id %} <span class="badge badge-secondary" title="Shared by all of the business's clients">Shared</span>{% endif %}
                                         {% if group.brand.clientsBrands_notes %}<br/><small class="text-muted">{{ group.brand.clientsBrands_notes|nl2br }}</small>{% endif %}
                                     {% else %}
                                         <i>No brand</i>
@@ -75,7 +75,7 @@
                                     {% if group.projects|length > 0 %}
                                         <button type="button" class="btn btn-default btn-sm" data-toggle="collapse" data-target="#{{ rowId }}" title="Show projects"><i class="fas fa-caret-down"></i></button>
                                     {% endif %}
-                                    {% if group.brand and "CLIENTS:EDIT"|instancePermissions %}
+                                    {% if group.brand and group.brand.clients_id and "CLIENTS:EDIT"|instancePermissions %}
                                         <button type="button" class="btn btn-default btn-sm brandEditButton" data-id="{{ group.brand.clientsBrands_id }}" data-name="{{ group.brand.clientsBrands_name }}" data-notes="{{ group.brand.clientsBrands_notes }}" title="Edit"><i class="fas fa-edit"></i></button>
                                         <button type="button" class="btn btn-danger btn-sm brandDeleteButton" data-id="{{ group.brand.clientsBrands_id }}" title="Delete"><i class="fas fa-trash"></i></button>
                                     {% endif %}

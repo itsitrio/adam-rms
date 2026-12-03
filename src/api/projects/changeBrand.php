@@ -9,16 +9,16 @@ $DBLIB->where("projects.projects_id", $_POST['projects_id']);
 $project = $DBLIB->getone("projects", ["projects_id", "clients_id"]);
 if (!$project) die("404");
 
-//An empty clientsBrands_id removes the project's brand. Otherwise the brand must belong to the project's own client, in this business
+//An empty clientsBrands_id removes the project's brand. Otherwise the brand must be a shared brand, or belong to the project's own client, in this business
 $brand = null;
 if (isset($_POST['clientsBrands_id']) and strlen($_POST['clientsBrands_id']) > 0) {
-    if ($project['clients_id'] === null) finish(false, ["code" => "PARAM-ERROR", "message" => "Set the project's client first"]);
     $DBLIB->where("clientsBrands.instances_id", $AUTH->data['instance']['instances_id']);
-    $DBLIB->where("clientsBrands.clients_id", $project['clients_id']);
+    if ($project['clients_id'] === null) $DBLIB->where("clientsBrands.clients_id", NULL, "IS");
+    else $DBLIB->where("(clientsBrands.clients_id IS NULL OR clientsBrands.clients_id = ?)", [$project['clients_id']]);
     $DBLIB->where("clientsBrands.clientsBrands_id", $_POST['clientsBrands_id']);
     $DBLIB->where("clientsBrands.clientsBrands_deleted", 0);
     $brand = $DBLIB->getone("clientsBrands", ["clientsBrands_id", "clientsBrands_name"]);
-    if (!$brand) finish(false, ["code" => "PARAM-ERROR", "message" => "Brand not found for this project's client"]);
+    if (!$brand) finish(false, ["code" => "PARAM-ERROR", "message" => "Brand not found for this project"]);
 }
 
 $DBLIB->where("projects.instances_id", $AUTH->data['instance']['instances_id']);
@@ -31,7 +31,7 @@ finish(true);
 /** @OA\Post(
  *     path="/projects/changeBrand.php",
  *     summary="Change Brand",
- *     description="Tag a project with one of its client's event brands, or remove its brand
+ *     description="Tag a project with a shared brand or one of its client's event brands, or remove its brand
 Requires Instance Permission PROJECTS:EDIT:CLIENT
 ",
  *     operationId="changeBrand",
@@ -66,7 +66,7 @@ Requires Instance Permission PROJECTS:EDIT:CLIENT
  *     @OA\Parameter(
  *         name="clientsBrands_id",
  *         in="query",
- *         description="Brand ID, which must belong to the project's client. Empty to remove the brand.",
+ *         description="Brand ID, which must be a shared brand (no client) or belong to the project's client. Empty to remove the brand.",
  *         required="false",
  *         @OA\Schema(
  *             type="number"),

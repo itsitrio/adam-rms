@@ -5,6 +5,10 @@ import { BASE_URL } from "../env";
 import { newProject } from "../projects";
 import { dbQuery, expect, formData, newSession, type Session, type Tenant, test } from "../tenants";
 
+/** The clients these tests create are put away afterwards, so the clients page's first page stays the seeded ones */
+test.afterEach(() => { dbQuery("UPDATE clients SET clients_deleted = 1 WHERE clients_name LIKE 'BillCo %' OR clients_name LIKE 'ShipCo %' OR clients_name LIKE 'CarrierCo %'"); });
+
+
 /**
  * Each business chooses how its generated documents (quotes, invoices, delivery notes) look - what each is called,
  * the page size, the text in the page header and footer and which options are ticked to start with - and whether

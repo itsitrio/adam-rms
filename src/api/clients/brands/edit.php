@@ -4,9 +4,10 @@ require_once __DIR__ . '/../../apiHeadSecure.php';
 if (!$AUTH->instancePermissionCheck("CLIENTS:EDIT") or !isset($_POST['clientsBrands_id']) or !isset($_POST['clients_id']) or !isset($_POST['clientsBrands_name'])) die("404");
 if (strlen(trim($_POST['clientsBrands_name'])) < 1) finish(false, ["code" => "PARAM-ERROR", "message" => "Please give the brand a name"]);
 
-//The brand must belong to this client, in this business
+//The brand must belong to this client (or be a shared brand if none is given), in this business
 $DBLIB->where("clientsBrands.instances_id", $AUTH->data['instance']['instances_id']);
-$DBLIB->where("clientsBrands.clients_id", $_POST['clients_id']);
+if (strlen($_POST['clients_id']) > 0) $DBLIB->where("clientsBrands.clients_id", $_POST['clients_id']);
+else $DBLIB->where("clientsBrands.clients_id", NULL, "IS"); //an empty client is the business's shared brands
 $DBLIB->where("clientsBrands.clientsBrands_id", $_POST['clientsBrands_id']);
 $DBLIB->where("clientsBrands.clientsBrands_deleted", 0);
 $brand = $DBLIB->getone("clientsBrands", ["clientsBrands_id"]);

@@ -21,10 +21,10 @@ function clientBrandGroup($brand) {
 }
 
 $DBLIB->where("clientsBrands.instances_id", $AUTH->data['instance']['instances_id']);
-$DBLIB->where("clientsBrands.clients_id", $PAGEDATA['client']['clients_id']);
+$DBLIB->where("(clientsBrands.clients_id = ? OR clientsBrands.clients_id IS NULL)", [$PAGEDATA['client']['clients_id']]); //its own brands, and the shared ones its projects use
 $DBLIB->where("clientsBrands.clientsBrands_deleted", 0);
 $DBLIB->orderBy("clientsBrands.clientsBrands_name", "ASC");
-$brands = $DBLIB->get("clientsBrands", null, ["clientsBrands_id", "clientsBrands_name", "clientsBrands_notes"]);
+$brands = $DBLIB->get("clientsBrands", null, ["clientsBrands_id", "clients_id", "clientsBrands_name", "clientsBrands_notes"]);
 $groups = [];
 foreach ($brands as $brand) $groups[$brand['clientsBrands_id']] = clientBrandGroup($brand);
 $noBrand = clientBrandGroup(null);
@@ -84,7 +84,7 @@ foreach ($projects as $project) {
     }
     unset($group);
 }
-$PAGEDATA['brandGroups'] = array_values($groups);
+$PAGEDATA['brandGroups'] = array_values(array_filter($groups, fn($group) => $group['brand']['clients_id'] !== null or count($group['projects']) > 0)); //shared brands only when this client's projects use them
 $PAGEDATA['noBrand'] = $noBrand;
 
 echo $TWIG->render('client.twig', $PAGEDATA);
