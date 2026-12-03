@@ -105,6 +105,7 @@ function projectQuoteLayout($project, $sections, $allocations, $assets, $assetsA
             $item['formattedPrice'] = $moneyFormatter->format($item['price']);
             $item['formattedDiscountPrice'] = $moneyFormatter->format($item['discountPrice']);
             $item['formattedMass'] = formatMass($item['mass']);
+            $item['rateBreakdownText'] = projectFinance::rateBreakdownTimes($asset['rateBreakdown'], $part['quantity']);
 
             //Lines shown by their published name are grouped by it rather than by what they really are
             $group = $asset['assetTypes_id'];
@@ -145,6 +146,9 @@ function projectQuoteLayout($project, $sections, $allocations, $assets, $assetsA
             $types[$key]['totals']['formattedPrice'] = $moneyFormatter->format($types[$key]['totals']['price']);
             $types[$key]['totals']['formattedDiscountPrice'] = $moneyFormatter->format($types[$key]['totals']['discountPrice']);
             $types[$key]['totals']['formattedMass'] = formatMass($types[$key]['totals']['mass']);
+            //How the type's units were priced, if they all were priced the same way
+            $unitBreakdowns = array_unique(array_map(function ($item) { return (string) $item['rateBreakdown']; }, $type['assets']));
+            $types[$key]['totals']['rateBreakdownText'] = (count($unitBreakdowns) == 1 and $unitBreakdowns[0] !== "") ? projectFinance::rateBreakdownTimes($unitBreakdowns[0], $types[$key]['totals']['quantity']) : null;
         }
         return $types;
     };
@@ -290,6 +294,7 @@ function projectFinancials($project) {
             $asset['price'] = $asset['price']->add((new Money(projectFinance::assignmentRate($asset, 'dayRate'), new Currency($AUTH->data['instance']['instances_config_currency'])))->multiply($return['priceMaths']['days']));
             $asset['price'] = $asset['price']->add((new Money(projectFinance::assignmentRate($asset, 'weekRate'), new Currency($AUTH->data['instance']['instances_config_currency'])))->multiply($return['priceMaths']['weeks']));
         } else $asset['price'] = new Money($asset['assetsAssignments_customPrice'],new Currency($AUTH->data['instance']['instances_config_currency']));
+        $asset['rateBreakdown'] = projectFinance::rateBreakdown($asset, $return['priceMaths'], $moneyFormatter, new Currency($AUTH->data['instance']['instances_config_currency']));
         $asset['unitPrice'] = $asset['price'];
         $asset['price'] = $asset['price']->multiply($asset['assetsAssignments_quantity']);
 

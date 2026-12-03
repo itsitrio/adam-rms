@@ -688,7 +688,7 @@ function moneyLocale($currency = null)
 }
 const DOCUMENT_TYPES = ["invoice", "quote", "deliveryNote"];
 //The tick boxes on the generate PDF form that defaults can be saved for
-const DOCUMENT_OPTIONS = ["instancelogo", "addresses", "pmdetails", "totalmass", "totalvalue", "venue", "invoiceNotes", "assets", "showAll", "flagsBlocks", "checkboxes", "comments", "masses", "publishedNames", "mergePublishedNames", "finance", "prices", "discounts", "subHires", "sales", "staff", "paymentTerms", "dueDate", "coverPage"];
+const DOCUMENT_OPTIONS = ["instancelogo", "addresses", "pmdetails", "totalmass", "totalvalue", "venue", "invoiceNotes", "assets", "showAll", "flagsBlocks", "checkboxes", "comments", "masses", "publishedNames", "mergePublishedNames", "finance", "prices", "discounts", "rateBreakdown", "subHires", "sales", "staff", "paymentTerms", "dueDate", "coverPage"];
 //The parties a document can print at the top left, and which a business prints on each type of document unless it chooses otherwise
 const DOCUMENT_PARTIES = ["billTo" => "Bill to", "shipTo" => "Ship to", "carrier" => "Carrier"];
 const DOCUMENT_PARTY_DEFAULTS = ["invoice" => ["billTo"], "quote" => ["billTo"], "deliveryNote" => ["shipTo", "carrier"]];

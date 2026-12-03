@@ -19,6 +19,27 @@ class projectFinance
   {
     return $row['assets_' . $rate] ?? $row['assetTypes_' . $rate] ?? null;
   }
+  /**
+   * How one unit of an asset assignment was priced, to show on documents - e.g. "1 wk × £50.00 + 3 days × £10.00",
+   * "Fixed price" if it was given a custom price, "Not charged" if it's excluded from the totals, or null if the
+   * project's duration is nothing. $priceMaths is what durationMaths() gives
+   */
+  public static function rateBreakdown($asset, $priceMaths, $moneyFormatter, $currency)
+  {
+    if ($asset['assetsAssignments_excludedFromTotals'] == 1) return "Not charged";
+    if ($asset['assetsAssignments_customPrice'] != null) return "Fixed price"; //As the price works it out, a custom price of 0 is none
+    $parts = [];
+    if (intval($priceMaths['weeks']) > 0) $parts[] = intval($priceMaths['weeks']) . (intval($priceMaths['weeks']) == 1 ? " wk" : " wks") . " × " . $moneyFormatter->format(new Money(self::assignmentRate($asset, 'weekRate') ?? 0, $currency));
+    if (intval($priceMaths['days']) > 0) $parts[] = intval($priceMaths['days']) . (intval($priceMaths['days']) == 1 ? " day" : " days") . " × " . $moneyFormatter->format(new Money(self::assignmentRate($asset, 'dayRate') ?? 0, $currency));
+    return count($parts) > 0 ? implode(" + ", $parts) : null;
+  }
+  /** A unit's rateBreakdown() for a number of units: "(1 wk × £50.00 + 3 days × £10.00) × 2" */
+  public static function rateBreakdownTimes($unitBreakdown, $quantity)
+  {
+    if ($unitBreakdown === null or $quantity <= 1 or $unitBreakdown == "Not charged") return $unitBreakdown;
+    if ($unitBreakdown == "Fixed price") return "Fixed price × " . $quantity;
+    return (str_contains($unitBreakdown, " + ") ? "(" . $unitBreakdown . ")" : $unitBreakdown) . " × " . $quantity;
+  }
   public function durationMathsByDates($start, $end)
   {
     $start = strtotime(date("d F Y 00:00:00", strtotime($start)));

@@ -129,6 +129,9 @@
     {% endif %}
     {% if GET['assets'] and project.projectsTypes_config_assets == 1 %}
         { text: {{ DOCUMENTS.labels.equipment|jsString }}, style: { fontSize: 20, bold: true }, pageBreak: 'before' },
+        {% if GET['rateBreakdown'] and GET['prices'] and project.projectsTypes_config_finance == 1 %}
+            { text: "Equipment is priced for {{ FINANCIALS.priceMaths.weeks }} week{{ FINANCIALS.priceMaths.weeks != 1 ? 's' }} and {{ FINANCIALS.priceMaths.days }} day{{ FINANCIALS.priceMaths.days != 1 ? 's' }}, at each item's week and day rates", style: { fontSize: 9, color: '#666666' }, margin: [ 0, 2, 0, 0 ] },
+        {% endif %}
 
         {% set columnCount = 2 %}
         {% set priceColumnCount = 0 %}
