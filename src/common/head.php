@@ -119,32 +119,203 @@ function generateNewTag()
     } else
         return "A-0001";
 }
-function assetFlagsAndBlocks($assetid)
+/** What a hold does at one stage of an asset's life on a project, from least to most strict */
+const ASSET_HOLD_MODES = ["ALLOW" => "Allow", "WARN" => "Warn", "BLOCK" => "Block"];
+/** The stages a hold has a rule for: adding the asset to a project, and sending it out (a status that leaves the warehouse) */
+const ASSET_HOLD_STAGES = ["assign" => "Adding to a project", "dispatch" => "Sending out"];
+/** What a status says about where the gear is. Reaching a status that leaves the warehouse is sending it out, and going past one has to say whether it went out; a status that returns the gear to the warehouse is where the gear that went out comes back to */
+const ASSET_STATUS_EFFECTS = ["LEAVES_WAREHOUSE" => "Gear leaves the warehouse", "RETURNS_TO_WAREHOUSE" => "Gear returns to the warehouse"];
+
+/**
+ * Every active hold on an asset, from the maintenance jobs it's on and the holds put on it directly, each with the
+ * rule it has for adding the asset to a project (assign) and for sending it out (dispatch).
+ *
+ * A maintenance job's assign rule comes from its flag and block settings: a block blocks, a flag warns.
+ *
+ * @return array[] Each with source (JOB or HOLD), maintenanceJobs_id or assetHolds_id, title, description, assign,
+ *                 dispatch and overridable (whether the dispatch rule can be signed off by whoever is sending it)
+ */
+function assetHolds($assetid)
 {
     global $DBLIB;
+    $holds = [];
     $DBLIB->where("maintenanceJobs.maintenanceJobs_deleted", 0);
-    $DBLIB->where("(maintenanceJobs.maintenanceJobs_blockAssets = 1 OR maintenanceJobs.maintenanceJobs_flagAssets = 1)");
+    $DBLIB->where("(maintenanceJobs.maintenanceJobs_blockAssets = 1 OR maintenanceJobs.maintenanceJobs_flagAssets = 1 OR maintenanceJobs.maintenanceJobs_dispatchMode != 'ALLOW')");
     $DBLIB->where("(FIND_IN_SET(?, maintenanceJobs.maintenanceJobs_assets) > 0)", [$assetid]);
     $DBLIB->join("maintenanceJobsStatuses", "maintenanceJobs.maintenanceJobsStatuses_id=maintenanceJobsStatuses.maintenanceJobsStatuses_id", "LEFT");
-    //$DBLIB->join("users AS userCreator", "userCreator.users_userid=maintenanceJobs.maintenanceJobs_user_creator", "LEFT");
-    //$DBLIB->join("users AS userAssigned", "userAssigned.users_userid=maintenanceJobs.maintenanceJobs_user_assignedTo", "LEFT");
     $DBLIB->orderBy("maintenanceJobs.maintenanceJobs_priority", "DESC");
-    $jobs = $DBLIB->get('maintenanceJobs', null, ["maintenanceJobs.maintenanceJobs_id", "maintenanceJobs.maintenanceJobs_faultDescription", "maintenanceJobs.maintenanceJobs_title", "maintenanceJobs.maintenanceJobs_faultDescription", "maintenanceJobs.maintenanceJobs_flagAssets", "maintenanceJobs.maintenanceJobs_blockAssets", "maintenanceJobsStatuses.maintenanceJobsStatuses_name"]);
+    $jobs = $DBLIB->get('maintenanceJobs', null, ["maintenanceJobs.maintenanceJobs_id", "maintenanceJobs.maintenanceJobs_faultDescription", "maintenanceJobs.maintenanceJobs_title", "maintenanceJobs.maintenanceJobs_flagAssets", "maintenanceJobs.maintenanceJobs_blockAssets", "maintenanceJobs.maintenanceJobs_dispatchMode", "maintenanceJobs.maintenanceJobs_dispatchOverridable", "maintenanceJobsStatuses.maintenanceJobsStatuses_name"]);
+    foreach ($jobs ?: [] as $job) {
+        $holds[] = $job + [
+            "source" => "JOB", "title" => $job["maintenanceJobs_title"], "description" => $job["maintenanceJobs_faultDescription"],
+            "assign" => $job["maintenanceJobs_blockAssets"] == 1 ? "BLOCK" : ($job["maintenanceJobs_flagAssets"] == 1 ? "WARN" : "ALLOW"),
+            "dispatch" => array_key_exists($job["maintenanceJobs_dispatchMode"], ASSET_HOLD_MODES) ? $job["maintenanceJobs_dispatchMode"] : "ALLOW",
+            "overridable" => $job["maintenanceJobs_dispatchOverridable"] == 1,
+        ];
+    }
+    $DBLIB->where("assetHolds.assets_id", $assetid);
+    $DBLIB->where("assetHolds.assetHolds_deleted", 0);
+    $DBLIB->orderBy("assetHolds.assetHolds_id", "ASC");
+    foreach ($DBLIB->get("assetHolds") ?: [] as $hold) {
+        $holds[] = $hold + [
+            "source" => "HOLD", "maintenanceJobs_id" => null, "title" => "On hold", "description" => $hold["assetHolds_reason"],
+            "maintenanceJobs_title" => "On hold", "maintenanceJobs_faultDescription" => $hold["assetHolds_reason"],
+            "assign" => array_key_exists($hold["assetHolds_assignMode"], ASSET_HOLD_MODES) ? $hold["assetHolds_assignMode"] : "ALLOW",
+            "dispatch" => array_key_exists($hold["assetHolds_dispatchMode"], ASSET_HOLD_MODES) ? $hold["assetHolds_dispatchMode"] : "ALLOW",
+            "overridable" => $hold["assetHolds_overridable"] == 1,
+        ];
+    }
+    return $holds;
+}
+
+/**
+ * The flags and blocks on an asset that apply when adding it to a project - its holds with a WARN (a flag) or a BLOCK
+ * for that stage. Everything that decides whether an asset can be assigned, or shows a flag or block, goes through this.
+ */
+function assetFlagsAndBlocks($assetid)
+{
     $return = ["BLOCK" => [], "FLAG" => [], "COUNT" => ["BLOCK" => 0, "FLAG" => 0]];
-    if (!$jobs)
-        return $return;
-    foreach ($jobs as $job) {
-        if ($job["maintenanceJobs_blockAssets"] == 1) {
-            $return['BLOCK'][] = $job;
+    foreach (assetHolds($assetid) as $hold) {
+        if ($hold["assign"] == "BLOCK") {
+            $return['BLOCK'][] = $hold;
             $return['COUNT']['BLOCK'] += 1;
-        }
-        if ($job["maintenanceJobs_flagAssets"] == 1) {
-            $return['FLAG'][] = $job;
+        } elseif ($hold["assign"] == "WARN") {
+            $return['FLAG'][] = $hold;
             $return['COUNT']['FLAG'] += 1;
         }
     }
     return $return;
 }
+
+/**
+ * Whether an asset can be sent out: its holds with a rule for the dispatch stage.
+ *
+ * @return array ["mode" => the strictest rule (ALLOW, WARN or BLOCK), "overridable" => whether every blocking hold
+ *               can be signed off, "holds" => the holds that aren't ALLOW]
+ */
+function assetDispatchHolds($assetid)
+{
+    $result = ["mode" => "ALLOW", "overridable" => true, "holds" => []];
+    foreach (assetHolds($assetid) as $hold) {
+        if ($hold["dispatch"] == "ALLOW") continue;
+        $result["holds"][] = $hold;
+        if ($hold["dispatch"] == "BLOCK") {
+            $result["mode"] = "BLOCK";
+            if (!$hold["overridable"]) $result["overridable"] = false;
+        } elseif ($result["mode"] == "ALLOW") $result["mode"] = "WARN";
+    }
+    return $result;
+}
+
+/**
+ * Check that some assets can be sent out before an assignment is given a status that takes them out of the warehouse.
+ * Finishes the request with the reason if they can't: a hold that can't be overridden, or holds that need someone to
+ * confirm (PARAM holdOverride) that they're happy to send the asset anyway - the packer has tested it, say.
+ *
+ * @param int[] $assetIds The assets whose assignments are changing to a status that leaves the warehouse
+ * @param int|null $projectId The project, for the audit log
+ */
+function assetDispatchHoldsCheckOrFinish($assetIds, $projectId = null)
+{
+    global $AUTH, $bCMS, $DBLIB;
+    $problems = [];
+    $needsSignOff = false;
+    $absolute = false;
+    foreach (array_unique($assetIds) as $assetId) {
+        $check = assetDispatchHolds($assetId);
+        if ($check["mode"] == "ALLOW") continue;
+        $problems[$assetId] = $check;
+        if ($check["mode"] == "BLOCK" and !$check["overridable"]) $absolute = true;
+        $needsSignOff = true;
+    }
+    if (!$needsSignOff) return;
+    $tags = [];
+    foreach ($problems as $assetId => $check) {
+        $DBLIB->where("assets_id", $assetId);
+        $tags[$assetId] = $bCMS->aTag($DBLIB->getValue("assets", "assets_tag"));
+    }
+    $describe = function ($holds) { return implode("; ", array_map(function ($hold) { return $hold["title"] . ($hold["description"] ? " - " . strip_tags($hold["description"]) : ""); }, $holds)); };
+    $summary = [];
+    foreach ($problems as $assetId => $check) $summary[] = ["assets_id" => $assetId, "assets_tag" => $tags[$assetId], "mode" => $check["mode"], "overridable" => $check["overridable"], "holds" => array_map(function ($hold) { return ["title" => $hold["title"], "description" => $hold["description"], "mode" => $hold["dispatch"], "overridable" => $hold["overridable"]]; }, $check["holds"])];
+    $messages = [];
+    foreach ($problems as $assetId => $check) $messages[] = $tags[$assetId] . ": " . $describe($check["holds"]);
+    if ($absolute) finish(false, ["code" => "HOLD-BLOCKED", "message" => "Can't be sent out: " . implode(" | ", $messages), "holds" => $summary]);
+    if (empty($_POST['holdOverride'])) {
+        $blocked = count(array_filter($problems, function ($check) { return $check["mode"] == "BLOCK"; })) > 0;
+        finish(false, ["code" => $blocked ? "HOLD-BLOCKED-OVERRIDABLE" : "HOLD-WARNING", "message" => ($blocked ? "Shouldn't be sent out: " : "Held: ") . implode(" | ", $messages), "holds" => $summary]);
+    }
+    //Someone has signed them off - say who did and what they were told
+    $bCMS->auditLog("SIGN-OFF-HOLD", "projects", "Sent out despite: " . implode(" | ", $messages), $AUTH->data['users_userid'], null, $projectId);
+}
+
+/**
+ * Before assignments are given a status, check whether the change sends gear out of the warehouse.
+ *
+ * - Reaching a status that leaves the warehouse is sending it out, so the holds on the assets are checked.
+ * - Skipping past one - reaching a status later in the business's order, whatever it is, from before it or from no
+ *   status at all - might have been sent out or might not, and whoever is doing it has to say which (POST wentOut:
+ *   1 or 0): either the gear went, and the system needs to know, or it stayed on the shelf and they are tidying up
+ *   the statuses. That's asked whether or not there's a hold. If it did go out the holds can't stop it - it's
+ *   happened, and it's logged with them - but if it didn't and the status is still one that has it out, the holds
+ *   are checked as for sending it out.
+ * - Assets already on a status that leaves the warehouse aren't asked about or checked again.
+ *
+ * Finishes the request with the question, or the reason it can't, if there's one.
+ *
+ * @param int[] $assignmentIds The assignments being changed
+ * @param int $newStatusId The status they're being changed to
+ * @param int|null $projectId The project, for the audit log
+ */
+function assetDispatchHoldsForStatusChange($assignmentIds, $newStatusId, $projectId = null)
+{
+    global $DBLIB, $AUTH, $bCMS;
+    if (count($assignmentIds) < 1) return;
+    $DBLIB->where("assetsAssignmentsStatus_id", $newStatusId);
+    $new = $DBLIB->getOne("assetsAssignmentsStatus", ["assetsAssignmentsStatus_order", "assetsAssignmentsStatus_effect", "assetsAssignmentsStatus_name", "instances_id"]);
+    if (!$new) return;
+    $leaves = $new["assetsAssignmentsStatus_effect"] == "LEAVES_WAREHOUSE";
+    $leavesOrders = [];
+    if (!$leaves) {
+        $DBLIB->where("instances_id", $new["instances_id"]);
+        $DBLIB->where("assetsAssignmentsStatus_deleted", 0);
+        $DBLIB->where("assetsAssignmentsStatus_effect", "LEAVES_WAREHOUSE");
+        $leavesOrders = array_column($DBLIB->get("assetsAssignmentsStatus", null, ["assetsAssignmentsStatus_order"]) ?: [], "assetsAssignmentsStatus_order");
+        if (count($leavesOrders) < 1) return; //Nothing the business has set up sends gear out
+    }
+    $DBLIB->where("assetsAssignments.assetsAssignments_id", $assignmentIds, "IN");
+    $DBLIB->join("assetsAssignmentsStatus", "assetsAssignments.assetsAssignmentsStatus_id=assetsAssignmentsStatus.assetsAssignmentsStatus_id", "LEFT");
+    $DBLIB->join("assets", "assetsAssignments.assets_id=assets.assets_id", "LEFT");
+    $assignments = $DBLIB->get("assetsAssignments", null, ["assetsAssignments.assets_id", "assets.assets_tag", "assetsAssignmentsStatus.assetsAssignmentsStatus_order AS oldOrder", "assetsAssignmentsStatus.assetsAssignmentsStatus_effect AS oldEffect"]) ?: [];
+    $sending = []; //Assets being sent out
+    $skipped = []; //Assets moved past a status that sends them out
+    foreach ($assignments as $assignment) {
+        if ($assignment["oldEffect"] == "LEAVES_WAREHOUSE") continue; //Already out
+        if ($leaves) {
+            $sending[] = $assignment["assets_id"];
+            continue;
+        }
+        $oldOrder = $assignment["oldOrder"] === null ? -1 : intval($assignment["oldOrder"]);
+        $passes = array_filter($leavesOrders, function ($order) use ($oldOrder, $new) { return $order > $oldOrder && $order <= $new["assetsAssignmentsStatus_order"]; });
+        if (count($passes) > 0) $skipped[$assignment["assets_id"]] = $assignment["assets_tag"];
+    }
+    if (count($skipped) > 0) {
+        if (!isset($_POST['wentOut']) or ($_POST['wentOut'] !== '1' and $_POST['wentOut'] !== '0')) {
+            finish(false, ["code" => "DISPATCH-SKIPPED", "message" => "Skipped sending out: " . implode(", ", array_map(function ($tag) use ($bCMS) { return $bCMS->aTag($tag); }, $skipped)) . " - say whether it went out or stayed in the warehouse", "assets" => array_map(function ($id, $tag) use ($bCMS) { return ["assets_id" => $id, "assets_tag" => $bCMS->aTag($tag)]; }, array_keys($skipped), array_values($skipped))]);
+        }
+        $wentOut = $_POST['wentOut'] === '1';
+        $tags = implode(", ", array_map(function ($tag) use ($bCMS) { return $bCMS->aTag($tag); }, $skipped));
+        $holdNotes = [];
+        foreach ($skipped as $assetId => $tag) {
+            $check = assetDispatchHolds($assetId);
+            if (count($check["holds"]) > 0) $holdNotes[] = $bCMS->aTag($tag) . " was held: " . implode("; ", array_map(function ($hold) { return $hold["title"] . ($hold["description"] ? " - " . strip_tags($hold["description"]) : ""); }, $check["holds"]));
+        }
+        $bCMS->auditLog($wentOut ? "WENT-OUT-SKIPPED-DISPATCH" : "STAYED-IN-SKIPPED-DISPATCH", "projects", $tags . " was moved straight to " . $new["assetsAssignmentsStatus_name"] . ", skipping being sent out - " . ($wentOut ? "it did go out" : "it stayed in the warehouse") . (($wentOut && count($holdNotes) > 0) ? ". " . implode(" | ", $holdNotes) : ""), $AUTH->data['users_userid'], null, $projectId);
+        //Still on a status that has the gear out, though they say it didn't go: the holds apply as for sending it out
+        if (!$wentOut and $new["assetsAssignmentsStatus_effect"] != "RETURNS_TO_WAREHOUSE") $sending = array_keys($skipped);
+    }
+    assetDispatchHoldsCheckOrFinish($sending, $projectId);
+}
+
 /**
  * The stages of the sales pipeline a project status can belong to (projectsStatuses_pipelineStage). Only Won projects
  * count as revenue; Lead and Opportunity are still being chased; Lost and Cancelled have fallen through.

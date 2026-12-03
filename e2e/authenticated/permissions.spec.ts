@@ -16,6 +16,7 @@ const writeCases: ApiCase[] = [
   { endpoint: "/api/projects/new.php", permission: "PROJECTS:CREATE", params: (a) => ({ projects_name: "New by e2e", projects_manager: a.users.full.id, projectsType_id: a.projectTypeId }) },
   { endpoint: "/api/projects/changeName.php", permission: "PROJECTS:EDIT:NAME", params: (a) => ({ projects_id: a.projectId, projects_name: "Renamed by e2e" }) },
   { endpoint: "/api/projects/changePaymentCollection.php", permission: "PROJECTS:EDIT:PAYMENT_COLLECTION", params: (a) => ({ projects_id: a.projectId, projects_collectionStatus: "COLLECTIONS", projects_paymentDueDate: "2030-02-01" }) },
+  { endpoint: "/api/projects/changeInvoiceDueDate.php", permission: "PROJECTS:EDIT:PAYMENT_COLLECTION", params: (a) => ({ projects_id: a.projectId, action: "lock", projects_invoiceDueDate: "2030-02-01" }) },
   { endpoint: "/api/projects/changePublishedNames.php", permission: "PROJECTS:PROJECT_ASSETS:EDIT:QUOTE_SECTIONS_AND_LINES", params: (a) => ({ projects_id: a.projectId, projects_publishedNames: 1 }) },
   { endpoint: "/api/projects/changeStatus.php", permission: "PROJECTS:EDIT:STATUS", params: (a) => ({ projects_id: a.projectId, projectsStatuses_id: a.projectStatusIds.second }) },
   { endpoint: "/api/projects/archive.php", permission: "PROJECTS:ARCHIVE", params: (a) => ({ projects_id: a.projectId }) },
@@ -23,6 +24,7 @@ const writeCases: ApiCase[] = [
   { endpoint: "/api/projects/newNote.php", permission: "PROJECTS:PROJECT_NOTES:CREATE:NOTES", params: (a) => ({ projects_id: a.projectId, projectsNotes_title: "Note by e2e" }) },
   { endpoint: "/api/projects/newPayment.php", permission: "PROJECTS:PROJECT_PAYMENTS:CREATE", params: (a) => ({ formData: formData({ projects_id: a.projectId, payments_amount: "1.00", payments_type: 1, payments_date: "2024-02-01" }) }) },
   { endpoint: "/api/projects/deletePayment.php", permission: "PROJECTS:PROJECT_PAYMENTS:DELETE", params: (a) => ({ payments_id: a.paymentId }) },
+  { endpoint: "/api/projects/editPayment.php", permission: "PROJECTS:PROJECT_PAYMENTS:CREATE", params: (a) => ({ formData: formData({ payments_id: a.paymentId, payments_amount: "99.00" }) }) },
   { endpoint: "/api/projects/assets/setComment.php", permission: "PROJECTS:PROJECT_ASSETS:EDIT:ASSIGNMNET_COMMENT", params: (a) => ({ assetsAssignments: [a.assignmentId], assetsAssignments_comment: "Changed by e2e" }) },
   { endpoint: "/api/projects/assets/unassign.php", permission: "PROJECTS:PROJECT_ASSETS:CREATE:ASSIGN_AND_UNASSIGN", params: (a) => ({ assetsAssignments: [a.assignmentId] }) },
   { endpoint: "/api/projects/crew/edit.php", permission: "PROJECTS:PROJECT_CREW:EDIT", params: (a) => ({ crewAssignments_id: a.crewAssignmentId, crewAssignments_comment: "Changed by e2e" }) },
@@ -36,6 +38,7 @@ const writeCases: ApiCase[] = [
   { endpoint: "/api/projects/assets/swap.php", permission: "PROJECTS:PROJECT_ASSETS:CREATE:ASSIGN_AND_UNASSIGN", params: (a) => ({ assetsAssignments_id: a.assignmentId, assets_id: a.spareAssetId }) },
   { endpoint: "/api/projects/assets/setHidden.php", permission: "PROJECTS:PROJECT_ASSETS:EDIT:QUOTE_SECTIONS_AND_LINES", params: (a) => ({ assetsAssignments: [a.assignmentId], assetsAssignments_hidden: 1 }) },
   { endpoint: "/api/projects/assets/setHidden.php", permission: "PROJECTS:PROJECT_ASSETS:EDIT:CUSTOM_PRICE", params: (a) => ({ assetsAssignments: [a.assignmentId], assetsAssignments_excludedFromTotals: 1 }) },
+  { endpoint: "/api/projects/assets/refreshRates.php", permission: "PROJECTS:PROJECT_ASSETS:EDIT:CUSTOM_PRICE", params: (a) => ({ projects_id: a.projectId }) },
   { endpoint: "/api/projects/assets/setPublishedName.php", permission: "PROJECTS:PROJECT_ASSETS:EDIT:QUOTE_SECTIONS_AND_LINES", params: (a) => ({ assetsAssignments: [a.assignmentId], assetsAssignments_publishedName: 1 }) },
   // Quote layout
   ...([
@@ -105,6 +108,11 @@ const writeCases: ApiCase[] = [
   { endpoint: "/api/clients/new.php", permission: "CLIENTS:CREATE", params: () => ({ clients_name: "New by e2e" }) },
   { endpoint: "/api/clients/edit.php", permission: "CLIENTS:EDIT", params: (a) => ({ formData: formData({ clients_id: a.clientId, clients_name: "Renamed by e2e" }) }) },
   { endpoint: "/api/clients/archive.php", permission: "CLIENTS:EDIT", params: (a) => ({ clients_id: a.clientId }) },
+  { endpoint: "/api/clients/brands/new.php", permission: "CLIENTS:EDIT", params: (a) => ({ clients_id: a.clientId, clientsBrands_name: "Brand by e2e" }) },
+  { endpoint: "/api/clients/brands/edit.php", permission: "CLIENTS:EDIT", params: (a) => ({ clients_id: a.clientId, clientsBrands_id: a.clientBrandId, clientsBrands_name: "Renamed by e2e" }) },
+  { endpoint: "/api/clients/brands/delete.php", permission: "CLIENTS:EDIT", params: (a) => ({ clients_id: a.clientId, clientsBrands_id: a.clientBrandId }) },
+  { endpoint: "/api/projects/changeBrand.php", permission: "PROJECTS:EDIT:CLIENT", params: (a) => ({ projects_id: a.projectId, clientsBrands_id: "" }) },
+  { endpoint: "/api/projects/changeShipping.php", permission: "PROJECTS:EDIT:CLIENT", params: (a) => ({ projects_id: a.projectId, projects_trackingReference: "" }) },
   // Locations
   { endpoint: "/api/locations/new.php", permission: "LOCATIONS:CREATE", params: () => ({ formData: formData({ locations_name: "New by e2e" }) }) },
   { endpoint: "/api/locations/edit.php", permission: "LOCATIONS:EDIT", params: (a) => ({ formData: formData({ locations_id: a.locationId, locations_name: "Renamed by e2e" }) }) },
@@ -112,6 +120,9 @@ const writeCases: ApiCase[] = [
   // Maintenance
   { endpoint: "/api/maintenance/job/changeName.php", permission: "MAINTENANCE_JOBS:EDIT:NAME", params: (a) => ({ maintenanceJobs_id: a.maintenanceJobId, maintenanceJobs_title: "Renamed by e2e" }) },
   { endpoint: "/api/maintenance/job/changeCost.php", permission: "MAINTENANCE_JOBS:EDIT:COST", params: (a) => ({ maintenanceJobs_id: a.maintenanceJobId, maintenanceJobs_cost: "12.34" }) },
+  { endpoint: "/api/maintenance/job/changeDispatchHold.php", permission: "MAINTENANCE_JOBS:EDIT:ASSET_BLOCKS", params: (a) => ({ maintenanceJobs_id: a.maintenanceJobId, maintenanceJobs_dispatchMode: "WARN" }) },
+  { endpoint: "/api/assets/holds/save.php", permission: "MAINTENANCE_JOBS:EDIT:ASSET_BLOCKS", params: (a) => ({ assetHolds_id: a.holdId, assetHolds_dispatchMode: "WARN" }) },
+  { endpoint: "/api/assets/holds/delete.php", permission: "MAINTENANCE_JOBS:EDIT:ASSET_BLOCKS", params: (a) => ({ assetHolds_id: a.holdId }) },
   // Reports
   { endpoint: "/api/reports/expenses/save.php", permission: "FINANCE:EXPENSES:EDIT", params: () => ({ expenses_date: "2024-02-01", expenses_category: "Added by e2e", expenses_amount: "1.00" }) },
   { endpoint: "/api/reports/liabilities/save.php", permission: "FINANCE:LIABILITIES:EDIT", params: () => ({ liabilities_name: "Added by e2e", liabilities_type: "LOAN", liabilities_amount: "5.00", liabilities_startDate: "2024-01-01" }) },
@@ -196,5 +207,13 @@ test.describe("a user with only view permissions", () => {
 
   test("can view maintenance jobs (MAINTENANCE_JOBS:VIEW)", async ({ asLimitedA, tenants: { a } }) => {
     expect(mentions(await asLimitedA.page(`/maintenance/job.php?id=${a.maintenanceJobId}`), `${a.marker} maintenance job`)).toBe(true);
+  });
+
+  test("can view a client's event brands, but not change them (CLIENTS:VIEW)", async ({ asA, asLimitedA, tenants: { a } }) => {
+    expect(mentions(await asLimitedA.api("/api/clients/brands/list.php", { clients_id: a.clientId }), `${a.marker} brand`)).toBe(true);
+    const page = await asLimitedA.page(`/client.php?id=${a.clientId}`);
+    expect(mentions(page, `${a.marker} brand`)).toBe(true);
+    expect(mentions(page, "brandEditButton")).toBe(false);
+    expect(mentions(await asA.page(`/client.php?id=${a.clientId}`), "brandEditButton"), "control: the full-access user can").toBe(true);
   });
 });

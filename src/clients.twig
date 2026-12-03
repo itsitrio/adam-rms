@@ -66,7 +66,8 @@
 
                                         <a {% if "PROJECTS:VIEW"|instancePermissions %}href="{{ CONFIG.ROOTURL }}/project/list.php?client={{ client.clients_id }}"{% endif %}>
                                             {{ client.clients_name }}
-                                        </a>
+                                        </a>{% if client.clients_isCarrier %} <span class="badge badge-info">Carrier</span>{% endif %}
+                                        <a class="btn btn-default btn-xs ml-1" href="{{ CONFIG.ROOTURL }}/client.php?id={{ client.clients_id }}" title="Event brands and history"><i class="fas fa-chart-bar"></i></a>
                                     </td>
                                     <td>
                                         {% if client.clients_address %}
@@ -130,6 +131,11 @@
                                                                     <span class="input-group-text">Email</span>
                                                                 </div>
                                                                 <input type="text" class="form-control" name="clients_email" value="{{ client.clients_email }}">
+                                                            </div>
+                                                            <div class="form-check" style="margin-bottom: 5px;">
+                                                                <input type="hidden" name="clients_isCarrier" value="0"/>
+                                                                <input type="checkbox" class="form-check-input" id="clientIsCarrier{{ client.clients_id }}" name="clients_isCarrier" value="1" {{ client.clients_isCarrier ? 'checked' }}>
+                                                                <label class="form-check-label" for="clientIsCarrier{{ client.clients_id }}">A carrier (can be chosen to deliver a project)</label>
                                                             </div>
                                                             <div class="input-group" style="margin-bottom: 5px;">
                                                                 <div class="input-group-prepend"><span class="input-group-text">Notes</span></div>

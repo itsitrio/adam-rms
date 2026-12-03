@@ -9,6 +9,13 @@ $client = $DBLIB->getone("clients",["clients_id", "clients_name"]);
 if (!$client) die("404");
 
 
+//A brand belonging to one client can't stay on a project of another client, so moving the project removes it. Shared brands stay
+$DBLIB->where("projects.instances_id", $AUTH->data['instance']['instances_id']);
+$DBLIB->where("projects.projects_deleted", 0);
+$DBLIB->where("projects.projects_id", $_POST['projects_id']);
+$DBLIB->where("projects.clientsBrands_id IN (SELECT clientsBrands_id FROM clientsBrands WHERE clients_id IS NOT NULL AND clients_id != ?)", [$client['clients_id']]);
+$DBLIB->update("projects", ["projects.clientsBrands_id" => null]);
+
 $DBLIB->where("projects.instances_id", $AUTH->data['instance']['instances_id']);
 $DBLIB->where("projects.projects_deleted", 0);
 $DBLIB->where("projects.projects_id", $_POST['projects_id']);

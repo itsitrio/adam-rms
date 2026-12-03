@@ -135,6 +135,9 @@ function tenant(string $letter): array {
         "clients_name" => "$marker client", "clients_deleted" => 0, "clients_archived" => 0, "clients_notes" => "$marker client notes",
         "clients_website" => null, "clients_address" => null, "clients_phone" => null,
     ], $remembered['clientId'] ?? null);
+    $t['clientBrandId'] = upsert("clientsBrands", "clientsBrands_id", ["instances_id" => $instance, "clientsBrands_notes" => "$marker brand notes"], [
+        "clients_id" => $t['clientId'], "clientsBrands_name" => "$marker brand", "clientsBrands_deleted" => 0,
+    ], $remembered['clientBrandId'] ?? null);
     $t['locationId'] = upsert("locations", "locations_id", ["instances_id" => $instance, "locations_notes" => "$marker location notes"], [
         "locations_name" => "$marker location", "clients_id" => $t['clientId'], "locations_deleted" => 0, "locations_archived" => 0,
         "locations_subOf" => null, "locations_address" => "$marker location address",
@@ -199,13 +202,13 @@ function tenant(string $letter): array {
         "assetsAssignmentsStatus_order" => 0, "assetsAssignmentsStatus_deleted" => 0,
     ], $remembered['assignmentStatusId'] ?? null);
     $project = [
-        "projects_manager" => $manager, "projects_deleted" => 0, "projects_archived" => 0, "clients_id" => $t['clientId'], "locations_id" => $t['locationId'],
+        "projects_manager" => $manager, "projects_deleted" => 0, "projects_archived" => 0, "clients_id" => $t['clientId'], "clientsBrands_id" => $t['clientBrandId'], "locations_id" => $t['locationId'],
         "projectsStatuses_id" => $t['projectStatusIds']['first'], "projectsTypes_id" => $t['projectTypeId'], "projects_status_follow_parent" => 0,
         "projects_invoiceNotes" => "$marker invoice notes", "projects_deliveryNotes" => "$marker delivery notes",
         "projects_dates_use_start" => "2030-01-02 09:00:00", "projects_dates_use_end" => "2030-01-04 18:00:00",
         "projects_dates_deliver_start" => "2030-01-01 09:00:00", "projects_dates_deliver_end" => "2030-01-05 18:00:00",
         "projects_dates_finances_days" => null, "projects_dates_finances_weeks" => null, "projects_defaultDiscount" => 0,
-        "projects_paymentDueDate" => null, "projects_collectionStatus" => null,
+        "projects_paymentDueDate" => null, "projects_collectionStatus" => null, "projects_invoiceIssueDate" => null, "projects_invoiceDueDate" => null, "projects_invoiceTermsDays" => null,
     ];
     $t['projectId'] = upsert("projects", "projects_id", ["instances_id" => $instance, "projects_description" => "$marker project description"],
         ["projects_name" => "$marker project", "projects_created" => "2024-01-01 00:00:00", "projects_parent_project_id" => null] + $project, $remembered['projectId'] ?? null);
@@ -224,6 +227,8 @@ function tenant(string $letter): array {
     $t['assignmentId'] = upsert("assetsAssignments", "assetsAssignments_id", ["assets_id" => $t['assetId'], "projects_id" => $t['projectId']], [
         "assetsAssignments_comment" => "$marker assignment comment", "assetsAssignments_customPrice" => 0, "assetsAssignments_discount" => 0,
         "assetsAssignments_deleted" => 0, "assetsAssignmentsStatus_id" => null, "assetsAssignments_linkedTo" => null,
+        // No saved rates, so it's priced at the asset's current rates until refreshRates.php saves them
+        "assetsAssignments_dayRate" => null, "assetsAssignments_weekRate" => null,
     ], $remembered['assignmentId'] ?? null);
     // Tests assign the spare asset (assign.php); it starts off free
     $db->prepare("UPDATE assetsAssignments SET assetsAssignments_deleted = 1 WHERE assets_id = ? AND assetsAssignments_id != ?")->execute([$t['spareAssetId'], $t['assignmentId']]);
@@ -288,6 +293,11 @@ function tenant(string $letter): array {
         "maintenanceJobs_timestamp_due" => null, "maintenanceJobs_priority" => 5, "maintenanceJobs_deleted" => 0, "maintenanceJobsStatuses_id" => 1,
         "maintenanceJobs_flagAssets" => 0, "maintenanceJobs_blockAssets" => 0,
     ], $remembered['maintenanceJobId'] ?? null);
+    //A hold that does nothing (it allows everything) so tests can change and remove it without disturbing what else uses the asset
+    $t['holdId'] = upsert("assetHolds", "assetHolds_id", ["instances_id" => $instance, "assetHolds_reason" => "$marker hold"], [
+        "assets_id" => $t['assetId'], "assetHolds_assignMode" => "ALLOW", "assetHolds_dispatchMode" => "ALLOW", "assetHolds_overridable" => 1,
+        "users_userid" => $manager, "assetHolds_deleted" => 0,
+    ], $remembered['holdId'] ?? null);
     $t['maintenanceMessageId'] = upsert("maintenanceJobsMessages", "maintenanceJobsMessages_id", ["maintenanceJobs_id" => $t['maintenanceJobId'], "maintenanceJobsMessages_text" => "$marker message"], [
         "users_userid" => $manager, "maintenanceJobsMessages_deleted" => 0, "maintenanceJobsMessages_timestamp" => "2024-01-01 00:00:00",
     ], $remembered['maintenanceMessageId'] ?? null);

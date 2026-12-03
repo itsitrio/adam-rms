@@ -74,7 +74,7 @@
                     {% for assetAssignment in FINANCIALS.assetsAssigned %}
                         {% for flag in assetAssignment.flagsblocks.BLOCK %}
                             <div class="alert alert-danger">
-                                <a href="{{ CONFIG.ROOTURL }}/maintenance/job.php?id={{ flag.maintenanceJobs_id }}" type="button" style="text-decoration: none;" class="close"><i class="fas fa-info-circle"></i></a>
+                                <a href="{{ flag.maintenanceJobs_id ? CONFIG.ROOTURL ~ '/maintenance/job.php?id=' ~ flag.maintenanceJobs_id : '#assetHolds' }}" type="button" style="text-decoration: none;" class="close"><i class="fas fa-info-circle"></i></a>
                                 <h5> <i class="fas fa-ban"></i> {{ assetAssignment.assets_tag|aTag }}: {{ assetAssignment.manufacturers_name }} - {{ assetAssignment.assetTypes_name }}</h5>
                                 {{ flag.maintenanceJobs_title }} - {{ flag.maintenanceJobs_faultDescription }}
                             </div>
@@ -173,13 +173,47 @@
                                                                         {% endif %}
                                                                     {% endfor %}
                                                                 </select>
+                                                                <div class="d-flex flex-row mt-2">
+                                                                    <p class="text-sm mb-1">Event brand{% if project.clients_id and "CLIENTS:VIEW"|instancePermissions %} <a href="{{ CONFIG.ROOTURL }}/client.php?id={{ project.clients_id }}" class="ml-1">(manage)</a>{% endif %}</p>
+                                                                    {% if "CLIENTS:EDIT"|instancePermissions %}<button type="button" class="btn btn-link btn-sm ml-auto p-0" id="newSharedBrandButton" title="A brand that any project can use, whatever its client">New shared brand</button>{% endif %}
+                                                                </div>
+                                                                <select class="form-control" id="editProjectBrand">
+                                                                    <option value="">No brand</option>
+                                                                    {% for brand in clientBrands %}
+                                                                        <option value="{{ brand.clientsBrands_id }}" {{ project.clientsBrands_id == brand.clientsBrands_id ? 'selected' }}>{{ brand.clientsBrands_name }}{{ brand.clients_id ? '' : ' (shared)' }}</option>
+                                                                    {% endfor %}
+                                                                </select>
+                                                                <p class="text-sm mt-2 mb-1">Ship to <small>(if not the client)</small></p>
+                                                                <select class="form-control" id="editProjectShipTo">
+                                                                    <option value="">Same as the client</option>
+                                                                    {% for client in clients|filter(c => c.clients_archived == 0 or c.clients_id == project.shipToClients_id) %}
+                                                                        <option value="{{ client.clients_id }}" {{ project.shipToClients_id == client.clients_id ? 'selected' }}>{{ client.clients_name }}</option>
+                                                                    {% endfor %}
+                                                                </select>
+                                                                <p class="text-sm mt-2 mb-1">Carrier <small>(clients marked as carriers)</small></p>
+                                                                <select class="form-control" id="editProjectCarrier">
+                                                                    <option value="">No carrier</option>
+                                                                    {% for client in clients|filter(c => c.clients_isCarrier == 1 and (c.clients_archived == 0 or c.clients_id == project.carrierClients_id)) %}
+                                                                        <option value="{{ client.clients_id }}" {{ project.carrierClients_id == client.clients_id ? 'selected' }}>{{ client.clients_name }}</option>
+                                                                    {% endfor %}
+                                                                </select>
+                                                                <p class="text-sm mt-2 mb-1">Waybill / tracking reference</p>
+                                                                <input type="text" class="form-control" id="editProjectTracking" maxlength="200" value="{{ project.projects_trackingReference }}">
                                                             {% elseif project.projectsTypes_config_client == 1  %}
                                                                 <p class="text-sm">Client
                                                                     <b class="d-block">
-                                                                        <a  style="color: inherit; text-decoration: inherit;"  {% if "CLIENTS:VIEW"|instancePermissions %}href="{{ CONFIG.ROOTURL }}/clients.php"{% endif %}>
+                                                                        <a  style="color: inherit; text-decoration: inherit;"  {% if "CLIENTS:VIEW"|instancePermissions %}href="{{ CONFIG.ROOTURL }}/client.php?id={{ project.clients_id }}"{% endif %}>
                                                                             {{ project.clients_name }}</a>
                                                                     </b>
                                                                 </p>
+                                                                {% if project.clientsBrands_name %}
+                                                                    <p class="text-sm">Event brand
+                                                                        <b class="d-block">{{ project.clientsBrands_name }}</b>
+                                                                    </p>
+                                                                {% endif %}
+                                                                {% if project.shipTo_name %}<p class="text-sm">Ship to <b class="d-block">{{ project.shipTo_name }}</b></p>{% endif %}
+                                                                {% if project.carrier_name %}<p class="text-sm">Carrier <b class="d-block">{{ project.carrier_name }}</b></p>{% endif %}
+                                                                {% if project.projects_trackingReference %}<p class="text-sm">Waybill / tracking reference <b class="d-block">{{ project.projects_trackingReference }}</b></p>{% endif %}
                                                             {% endif %}
                                                         </div>
                                                         <div id="projectManagerContainer">
@@ -477,6 +511,7 @@
                 <form id="newPaymentModal-form">
                     <input type="hidden" id="newPaymentModal-form-type" name="payments_type" value="1"/>
                     <input type="hidden" name="projects_id" value="{{ project.projects_id }}"/>
+                    <input type="hidden" name="payments_id" id="newPaymentModal-form-id" value="" disabled/>
                     <div class="input-group newPaymentModal-paymentOnly" style="margin-bottom: 5px;">
                         <div class="input-group-prepend">
                             <span class="input-group-text">Date</span>
@@ -858,6 +893,16 @@
                                     <input class="form-check-input" type="checkbox" name="paymentTerms" checked>
                                     <label class="form-check-label">Footer Text</label>
                                 </div>
+                                <div class="form-check" id="pdfDueDateOptions">
+                                    <input class="form-check-input" type="checkbox" name="dueDate" checked>
+                                    <label class="form-check-label">Invoice &amp; Payment Due Dates</label>
+                                </div>
+                                {% if "PROJECTS:EDIT:PAYMENT_COLLECTION"|instancePermissions %}
+                                    <div class="form-check" id="pdfLockDueDate">
+                                        <input class="form-check-input" type="checkbox" name="lockDueDate" {% if project.projects_invoiceDueDate %}checked disabled{% endif %}>
+                                        <label class="form-check-label" title="Keeps the invoice date and due date on the project, so later changes to the project's dates or the payment terms don't move them. Applies when you generate the PDF, not for a draft printout">{% if project.projects_invoiceDueDate %}Due date locked in ({{ project.projects_invoiceDueDate|date("d M Y") }}){% else %}Lock in the due date when generating the PDF{% endif %}</label>
+                                    </div>
+                                {% endif %}
                             {% endif %}
                         </div>
                         {% if USERDATA.instance.userInstances_id %}
@@ -898,7 +943,7 @@
         function pdfGenerateOptions() {
             var options = {};
             $('#pdfGenerateModal input[type="checkbox"]').each(function () {
-                if ($(this).attr('name') != "subProjects" && !$(this).prop('disabled') && $(this).parent().css('display') != 'none') options[$(this).attr('name')] = $(this).prop('checked');
+                if ($(this).attr('name') != "subProjects" && $(this).attr('name') != "lockDueDate" && !$(this).prop('disabled') && $(this).parent().css('display') != 'none') options[$(this).attr('name')] = $(this).prop('checked');
             });
             return options;
         }
@@ -927,6 +972,7 @@
                         $('#pdfGenerateModal input[name="type"]').val("invoice");
                     }
                 }
+                $("#pdfDueDateOptions, #pdfLockDueDate").toggle($('#pdfGenerateModal input[name="type"]').val() == "invoice");
                 //The saved defaults for this type of document - not for options this type doesn't offer
                 var type = $('#pdfGenerateModal input[name="type"]').val();
                 $.each($.extend({}, pdfGenerateDefaults.business[type], pdfGenerateDefaults.mine[type]), function (name, checked) {
@@ -1055,6 +1101,36 @@
             $('#editProjectClient').on("change", function (e) {
                 ajaxcall("projects/changeClient.php", {
                     "clients_id": $(this).val(),
+                    "projects_id": "{{ project.projects_id }}"
+                }, function (data) {
+                    location.reload();
+                });
+            });
+            $('#editProjectShipTo').on("change", function () {
+                ajaxcall("projects/changeShipping.php", {"shipToClients_id": $(this).val(), "projects_id": "{{ project.projects_id }}"}, function () { location.reload(); });
+            });
+            $('#editProjectCarrier').on("change", function () {
+                ajaxcall("projects/changeShipping.php", {"carrierClients_id": $(this).val(), "projects_id": "{{ project.projects_id }}"}, function () { location.reload(); });
+            });
+            $('#editProjectTracking').on("change", function () {
+                ajaxcall("projects/changeShipping.php", {"projects_trackingReference": $(this).val(), "projects_id": "{{ project.projects_id }}"}, function () { location.reload(); });
+            });
+            {% if "CLIENTS:EDIT"|instancePermissions %}
+            $("#newSharedBrandButton").click(function () {
+                bootbox.prompt("Name of the shared brand", function (result) {
+                    if (result && result.trim().length > 0) {
+                        ajaxcall("clients/brands/new.php", {"clientsBrands_name": result}, function (data) {
+                            if (data.result && data.response.clientsBrands_id) {
+                                ajaxcall("projects/changeBrand.php", {"clientsBrands_id": data.response.clientsBrands_id, "projects_id": "{{ project.projects_id }}"}, function () { location.reload(); });
+                            }
+                        });
+                    }
+                });
+            });
+            {% endif %}
+            $('#editProjectBrand').on("change", function (e) {
+                ajaxcall("projects/changeBrand.php", {
+                    "clientsBrands_id": $(this).val(),
                     "projects_id": "{{ project.projects_id }}"
                 }, function (data) {
                     location.reload();
@@ -1516,8 +1592,7 @@
                 startDate: "{{ "now"|date("j M Y h:i:sa") }}",
                 maxDate:"{{ "now"|date("j M Y h:i:sa") }}",
             });
-            $(".newPayment").click(function () {
-                var type = $(this).data("type");
+            function showPaymentModal(type) {
                 $("#newPaymentModal-form-type").val(type);
                 $("#newPaymentModal").modal('show');
                 $(".newPaymentModal-paymentOnly").hide();
@@ -1538,15 +1613,33 @@
                         $("#newPaymentModal-title").html("Add Staff cost");
                         break;
                 }
+            }
+            $(".newPayment").click(function () {
+                $("#newPaymentModal-form")[0].reset();
+                $("#newPaymentModal-form-id").val("").prop("disabled", true);
+                $("#newPaymentModal-form-date").data("daterangepicker").setStartDate(moment());
+                showPaymentModal($(this).data("type"));
+            });
+            $(".editPaymentButton").click(function () {
+                var payment = $(this).data("payment");
+                var form = $("#newPaymentModal-form");
+                form[0].reset();
+                $("#newPaymentModal-form-id").val(payment.payments_id).prop("disabled", false);
+                $.each(["payments_quantity", "payments_supplier", "payments_comment", "payments_amount", "payments_cost", "payments_reference", "payments_method"], function (i, field) {
+                    form.find("[name=" + field + "]").val(payment[field] === null ? "" : payment[field]);
+                });
+                if (payment.payments_date) $("#newPaymentModal-form-date").data("daterangepicker").setStartDate(moment(payment.payments_date));
+                showPaymentModal(parseInt(payment.payments_type));
+                $("#newPaymentModal-title").html(parseInt(payment.payments_type) === 1 ? "Edit payment received" : "Edit line");
             });
             $("#newPaymentModal-button").click(function () {
                 var formData = $("#newPaymentModal-form").serializeArray();
-                ajaxcall("projects/newPayment.php", {formData}, function (data) {
+                var editing = !$("#newPaymentModal-form-id").prop("disabled");
+                ajaxcall(editing ? "projects/editPayment.php" : "projects/newPayment.php", {formData}, function (data) {
                     location.reload();
                 });
             });
             {% endif %}
-            {% if "PROJECTS:PROJECT_PAYMENTS:DELETE"|instancePermissions %}
             {% if "PROJECTS:PROJECT_PAYMENTS:CREATE"|instancePermissions and "FINANCE:PAYMENTS_LEDGER:VIEW"|instancePermissions %}
             $(".paymentCostButton").click(function (event) {
                 event.preventDefault();
@@ -1564,6 +1657,7 @@
                 });
             });
             {% endif %}
+            {% if "PROJECTS:PROJECT_PAYMENTS:DELETE"|instancePermissions %}
             $(".deletePaymentButton").click(function () {
                 var id = $(this).data("paymentid");
                 bootbox.confirm({
@@ -1880,6 +1974,7 @@
             })
         });
     </script>
+{% include 'project/twigIncludes/refreshRatesScript.twig' %}
 {% embed 'assets/templates/fileBoxJS.twig' %}
 
     {% endembed %}

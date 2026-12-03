@@ -24,11 +24,14 @@ function projectDetails($projectsId) {
     $DBLIB->where("projects.projects_id", $projectsId);
     $DBLIB->join("projectsTypes", "projects.projectsTypes_id=projectsTypes.projectsTypes_id", "LEFT");
     $DBLIB->join("clients", "projects.clients_id=clients.clients_id", "LEFT");
+    $DBLIB->join("clientsBrands", "projects.clientsBrands_id=clientsBrands.clientsBrands_id AND (clientsBrands.clients_id IS NULL OR clientsBrands.clients_id=projects.clients_id) AND clientsBrands.clientsBrands_deleted=0", "LEFT");
+    $DBLIB->join("clients shipTo", "projects.shipToClients_id=shipTo.clients_id AND shipTo.instances_id=projects.instances_id", "LEFT");
+    $DBLIB->join("clients carrier", "projects.carrierClients_id=carrier.clients_id AND carrier.instances_id=projects.instances_id", "LEFT");
     $DBLIB->join("users", "projects.projects_manager=users.users_userid", "LEFT");
     $DBLIB->join("locations","locations.locations_id=projects.locations_id","LEFT");
     $DBLIB->join("projectsStatuses", "projects.projectsStatuses_id=projectsStatuses.projectsStatuses_id", "LEFT");
     $personaColumns = $bCMS->projectManagerPersonaJoin();
-    return $DBLIB->getone("projects", [...$personaColumns, "projects.*", "projectsTypes.*", "clients.clients_id", "clients_name","clients_website","clients_email","clients_notes","clients_address","clients_phone","users.users_userid", "users.users_name1", "users.users_name2", "users.users_email","locations.locations_name","locations.locations_address","projectsStatuses.projectsStatuses_id", "projectsStatuses.projectsStatuses_name", "projectsStatuses.projectsStatuses_foregroundColour","projectsStatuses.projectsStatuses_backgroundColour","projectsStatuses.projectsStatuses_assetsReleased","projectsStatuses.projectsStatuses_description","projectsStatuses.projectsStatuses_pipelineStage"]);
+    return $DBLIB->getone("projects", [...$personaColumns, "projects.*", "projectsTypes.*", "clients.clients_id", "clients.clients_name", "clientsBrands.clientsBrands_name","shipTo.clients_name AS shipTo_name","shipTo.clients_address AS shipTo_address","carrier.clients_name AS carrier_name","clients.clients_website","clients.clients_email","clients.clients_notes","clients.clients_address","clients.clients_phone","users.users_userid", "users.users_name1", "users.users_name2", "users.users_email","locations.locations_name","locations.locations_address","projectsStatuses.projectsStatuses_id", "projectsStatuses.projectsStatuses_name", "projectsStatuses.projectsStatuses_foregroundColour","projectsStatuses.projectsStatuses_backgroundColour","projectsStatuses.projectsStatuses_assetsReleased","projectsStatuses.projectsStatuses_description","projectsStatuses.projectsStatuses_pipelineStage"]);
 }
 $PAGEDATA['project'] = projectDetails($_GET['id']);
 if (!$PAGEDATA['project']) $PAGEDATA['USE_TWIG_404'] ? die($TWIG->render('404.twig', $PAGEDATA)) : die("404");
@@ -284,8 +287,8 @@ function projectFinancials($project) {
         if ($asset['assetsAssignments_customPrice'] == null) {
             //The actual pricing calculator
             $asset['price'] = new Money(null, new Currency($AUTH->data['instance']['instances_config_currency']));
-            $asset['price'] = $asset['price']->add((new Money(($asset['assets_dayRate'] !== null ? $asset['assets_dayRate'] : $asset['assetTypes_dayRate']), new Currency($AUTH->data['instance']['instances_config_currency'])))->multiply($return['priceMaths']['days']));
-            $asset['price'] = $asset['price']->add((new Money(($asset['assets_weekRate'] !== null ? $asset['assets_weekRate'] : $asset['assetTypes_weekRate']), new Currency($AUTH->data['instance']['instances_config_currency'])))->multiply($return['priceMaths']['weeks']));
+            $asset['price'] = $asset['price']->add((new Money(projectFinance::assignmentRate($asset, 'dayRate'), new Currency($AUTH->data['instance']['instances_config_currency'])))->multiply($return['priceMaths']['days']));
+            $asset['price'] = $asset['price']->add((new Money(projectFinance::assignmentRate($asset, 'weekRate'), new Currency($AUTH->data['instance']['instances_config_currency'])))->multiply($return['priceMaths']['weeks']));
         } else $asset['price'] = new Money($asset['assetsAssignments_customPrice'],new Currency($AUTH->data['instance']['instances_config_currency']));
         $asset['unitPrice'] = $asset['price'];
         $asset['price'] = $asset['price']->multiply($asset['assetsAssignments_quantity']);

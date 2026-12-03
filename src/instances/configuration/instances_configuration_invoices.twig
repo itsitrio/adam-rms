@@ -36,7 +36,7 @@
                         <label for="instances_config_paymentDueDays">Payment due</label>
                         <div class="input-group" style="max-width: 320px;">
                             <input type="number" min="0" max="365" step="1" class="form-control" id="instances_config_paymentDueDays" value="{{ USERDATA.instance.instances_config_paymentDueDays }}">
-                            <div class="input-group-append"><span class="input-group-text">days after a project ends</span></div>
+                            <div class="input-group-append"><span class="input-group-text">days after a project's last date</span></div>
                         </div>
                         <small class="form-text text-muted">Once this has passed, anything still owed on a won project shows as past due. A project can have its own due date instead, set on its Finance tab.</small>
                     </div>
@@ -186,6 +186,16 @@
                                     <td><input type="text" class="form-control form-control-sm" name="name_deliveryNote" maxlength="50" value="{{ stored.names.deliveryNote }}" placeholder="Delivery Note"></td>
                                 </tr>
                                 <tr>
+                                    <td>Parties printed <i class="fas fa-info-circle" title="Who is named at the top left of the document. A project's client is who is billed; it can also have a ship-to client and a carrier. If a project has no ship-to, the client is printed in its place."></i></td>
+                                    {% for type, name in types %}
+                                        <td>
+                                            {% for party, partyName in documentParties() %}
+                                                <div class="form-check"><input class="form-check-input documentParty" type="checkbox" id="party_{{ type }}_{{ party }}" data-type="{{ type }}" data-party="{{ party }}" {{ party in documents.parties[type] ? 'checked' }}><label class="form-check-label small" for="party_{{ type }}_{{ party }}">{{ partyName }}</label></div>
+                                            {% endfor %}
+                                        </td>
+                                    {% endfor %}
+                                </tr>
+                                <tr>
                                     <td>Reference <i class="fas fa-info-circle" title="What is printed as the document's reference. {project} is the project's number and {version} counts up each time the document is generated, so INV-{project}-{version} gives INV-1042-2."></i></td>
                                     {% for type, name in types %}
                                         <td><input type="text" class="form-control form-control-sm" name="reference_{{ type }}" maxlength="50" value="{{ stored.reference[type] }}" placeholder="v{version}"></td>
@@ -304,6 +314,9 @@
             e.preventDefault();
             var data = {};
             $.each($("#documentSettings").serializeArray(), function (i, field) { data[field.name] = field.value; });
+            $.each(["invoice", "quote", "deliveryNote"], function (i, type) {
+                data["parties_" + type] = $(".documentParty[data-type=" + type + "]:checked").map(function () { return $(this).data("party"); }).get().join(",");
+            });
             ajaxcall("instances/editInstanceDocuments.php", data, function (data) {
                 location.reload();
             }, false);

@@ -1,0 +1,106 @@
+<?php
+require_once __DIR__ . '/../apiHeadSecure.php';
+
+if (!$AUTH->instancePermissionCheck("PROJECTS:EDIT:CLIENT") or !isset($_POST['projects_id'])) die("404");
+
+$DBLIB->where("projects.instances_id", $AUTH->data['instance']['instances_id']);
+$DBLIB->where("projects.projects_deleted", 0);
+$DBLIB->where("projects.projects_id", $_POST['projects_id']);
+$project = $DBLIB->getone("projects", ["projects_id"]);
+if (!$project) die("404");
+
+//Each field that's sent is changed, and an empty value clears it. A ship-to or carrier must be a client of this business; a carrier must be marked as one
+$update = [];
+$described = [];
+foreach (["shipToClients_id" => ["Ship-to", false], "carrierClients_id" => ["Carrier", true]] as $field => [$label, $mustBeCarrier]) {
+    if (!isset($_POST[$field])) continue;
+    if (strlen($_POST[$field]) < 1) {
+        $update["projects." . $field] = null;
+        $described[] = "removed the " . $label;
+        continue;
+    }
+    $DBLIB->where("clients.instances_id", $AUTH->data['instance']['instances_id']);
+    $DBLIB->where("clients.clients_id", $_POST[$field]);
+    $DBLIB->where("clients.clients_deleted", 0);
+    if ($mustBeCarrier) $DBLIB->where("clients.clients_isCarrier", 1);
+    $client = $DBLIB->getone("clients", ["clients_id", "clients_name"]);
+    if (!$client) finish(false, ["code" => "PARAM-ERROR", "message" => $label . " client not found" . ($mustBeCarrier ? " (a carrier has to be marked as one on its client page)" : "")]);
+    $update["projects." . $field] = $client['clients_id'];
+    $described[] = "set the " . $label . " to " . $client['clients_name'];
+}
+if (isset($_POST['projects_trackingReference'])) {
+    $reference = trim($_POST['projects_trackingReference']);
+    if (strlen($reference) > 200) finish(false, ["code" => "PARAM-ERROR", "message" => "The tracking reference is too long"]);
+    $update["projects.projects_trackingReference"] = $reference === "" ? null : $reference;
+    $described[] = $reference === "" ? "removed the tracking reference" : "set the tracking reference to " . $reference;
+}
+if (count($update) == 0) finish(false, ["code" => "PARAM-ERROR", "message" => "No data for action"]);
+
+$DBLIB->where("projects.instances_id", $AUTH->data['instance']['instances_id']);
+$DBLIB->where("projects.projects_id", $project['projects_id']);
+if (!$DBLIB->update("projects", $update)) finish(false);
+
+$bCMS->auditLog("CHANGE-SHIPPING", "projects", ucfirst(implode(", ", $described)), $AUTH->data['users_userid'], null, $project['projects_id']);
+finish(true);
+
+/** @OA\Post(
+ *     path="/projects/changeShipping.php",
+ *     summary="Change Shipping",
+ *     description="Set or clear a project's ship-to client, carrier and tracking reference. Only the fields sent are changed; an empty value clears one.
+Requires Instance Permission PROJECTS:EDIT:CLIENT
+",
+ *     operationId="changeShipping",
+ *     tags={"projects"},
+ *     @OA\Response(
+ *         response="200",
+ *         description="Success",
+ *         @OA\MediaType(
+ *             mediaType="application/json",
+ *             @OA\Schema(
+ *                 type="object",
+ *                 @OA\Property(
+ *                     property="result",
+ *                     type="boolean",
+ *                     description="Whether the request was successful",
+ *                 ),
+ *             ),
+ *         ),
+ *     ),
+ *     @OA\Response(
+ *         response="404",
+ *         description="Permission Error",
+ *     ),
+ *     @OA\Parameter(
+ *         name="projects_id",
+ *         in="query",
+ *         description="Project ID",
+ *         required="true",
+ *         @OA\Schema(
+ *             type="number"),
+ *         ),
+ *     @OA\Parameter(
+ *         name="shipToClients_id",
+ *         in="query",
+ *         description="Client ID of where the gear is going. Empty to remove.",
+ *         required="false",
+ *         @OA\Schema(
+ *             type="number"),
+ *         ),
+ *     @OA\Parameter(
+ *         name="carrierClients_id",
+ *         in="query",
+ *         description="Client ID of the carrier, which must be marked as a carrier. Empty to remove.",
+ *         required="false",
+ *         @OA\Schema(
+ *             type="number"),
+ *         ),
+ *     @OA\Parameter(
+ *         name="projects_trackingReference",
+ *         in="query",
+ *         description="Waybill or tracking reference. Empty to remove.",
+ *         required="false",
+ *         @OA\Schema(
+ *             type="string"),
+ *         ),
+ * )
+ */

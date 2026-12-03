@@ -76,6 +76,7 @@ const readCases: ReadCase[] = [
   { endpoint: "/api/instances/users.php", params: () => ({}), method: "GET", shows: (t) => t.users.limited.email },
   { endpoint: "/api/instances/list.php", params: () => ({}), shows: (t) => `${t.marker} Ltd` },
   { endpoint: "/api/projects/getComments.php", params: (t) => ({ projects_id: t.projectId }), shows: (t) => `${t.marker} quick comment` },
+  { endpoint: "/api/clients/brands/list.php", params: (t) => ({ clients_id: t.clientId }), shows: (t) => `${t.marker} brand` },
 ];
 
 const pageCases: PageCase[] = [
@@ -89,6 +90,7 @@ const pageCases: PageCase[] = [
   { file: "asset.php", url: (t) => `/asset.php?id=${t.assetTypeId}`, shows: (t) => `${t.marker} asset type` },
   { file: "assets.php", url: () => `/assets.php`, shows: (t) => `${t.marker} asset type` },
   { file: "clients.php", url: () => `/clients.php`, shows: (t) => `${t.marker} client` },
+  { file: "client.php", url: (t) => `/client.php?id=${t.clientId}`, shows: (t) => `${t.marker} brand` },
   { file: "location/index.php", url: () => `/location/`, shows: (t) => `${t.marker} location` },
   { file: "maintenance/index.php", url: () => `/maintenance/`, shows: (t) => `${t.marker} maintenance job` },
   { file: "maintenance/job.php", url: (t) => `/maintenance/job.php?id=${t.maintenanceJobId}`, shows: (t) => `${t.marker} maintenance job` },
@@ -130,6 +132,7 @@ const writeCases: WriteCase[] = [
   // Projects
   { endpoint: "/api/projects/changeName.php", params: (t) => ({ projects_id: t.projectId, projects_name: "Renamed by e2e" }) },
   { endpoint: "/api/projects/changePaymentCollection.php", params: (t) => ({ projects_id: t.projectId, projects_collectionStatus: "WRITTEN_OFF", projects_paymentDueDate: "2030-02-01" }) },
+  { endpoint: "/api/projects/changeInvoiceDueDate.php", params: (t) => ({ projects_id: t.projectId, action: "lock", projects_invoiceDueDate: "2030-02-01" }) },
   { endpoint: "/api/projects/changePublishedNames.php", params: (t) => ({ projects_id: t.projectId, projects_publishedNames: 1 }) },
   { endpoint: "/api/projects/changeDescription.php", params: (t) => ({ projects_id: t.projectId, projects_description: "Changed by e2e" }) },
   { endpoint: "/api/projects/changeDeliveryNotes.php", params: (t) => ({ projects_id: t.projectId, projects_deliveryNotes: "Changed by e2e" }) },
@@ -150,6 +153,7 @@ const writeCases: WriteCase[] = [
   { endpoint: "/api/projects/editNote.php", params: (t) => ({ projects_id: t.projectId, projectsNotes_id: t.noteId, projectsNotes_text: "Changed by e2e" }) },
   { endpoint: "/api/projects/newPayment.php", params: (t) => ({ formData: formData({ projects_id: t.projectId, payments_amount: "1.00", payments_type: 1, payments_date: "2024-02-01" }) }) },
   { endpoint: "/api/projects/deletePayment.php", params: (t) => ({ payments_id: t.paymentId }) },
+  { endpoint: "/api/projects/editPayment.php", params: (t) => ({ formData: formData({ payments_id: t.paymentId, payments_amount: "99.00" }) }) },
   { endpoint: "/api/reports/expenses/save.php", params: (t) => ({ expenses_id: t.expenseId, expenses_date: "2024-02-01", expenses_category: "Changed by e2e", expenses_amount: "1.00" }) },
   { endpoint: "/api/reports/expenses/delete.php", params: (t) => ({ expenses_id: t.expenseId }) },
   { endpoint: "/api/reports/liabilities/save.php", params: (t) => ({ liabilities_id: t.liabilityId, liabilities_name: "Changed by e2e", liabilities_type: "LOAN", liabilities_amount: "5.00", liabilities_startDate: "2024-01-01" }) },
@@ -163,6 +167,7 @@ const writeCases: WriteCase[] = [
   { endpoint: "/api/projects/assets/setDiscount.php", params: (t) => ({ assetsAssignments: [t.assignmentId], assetsAssignments_discount: 10 }) },
   { endpoint: "/api/projects/assets/setPrice.php", params: (t) => ({ assetsAssignments: [t.assignmentId], assetsAssignments_customPrice: "5.00" }) },
   { endpoint: "/api/projects/assets/setHidden.php", params: (t) => ({ assetsAssignments: [t.assignmentId], assetsAssignments_hidden: 1, assetsAssignments_excludedFromTotals: 1 }) },
+  { endpoint: "/api/projects/assets/refreshRates.php", params: (t) => ({ projects_id: t.projectId }) },
   { endpoint: "/api/projects/assets/setPublishedName.php", params: (t) => ({ assetsAssignments: [t.assignmentId], assetsAssignments_publishedName: 1 }) },
   { endpoint: "/api/projects/assets/setStatus.php", params: (t) => ({ assetsAssignments_id: t.assignmentId, assetsAssignments_status: t.assignmentStatusId }) },
   { endpoint: "/api/projects/assets/unassign.php", params: (t) => ({ assetsAssignments: [t.assignmentId] }) },
@@ -251,6 +256,12 @@ const writeCases: WriteCase[] = [
   { endpoint: "/api/clients/edit.php", params: (t) => ({ formData: formData({ clients_id: t.clientId, clients_name: "Renamed by e2e" }) }) },
   { endpoint: "/api/clients/archive.php", params: (t) => ({ clients_id: t.clientId }) },
   { endpoint: "/api/clients/unarchive.php", params: (t) => ({ clients_id: t.clientId }), control: false },
+  { endpoint: "/api/clients/brands/new.php", params: (t) => ({ clients_id: t.clientId, clientsBrands_name: "Brand by e2e" }) },
+  { endpoint: "/api/clients/brands/edit.php", params: (t) => ({ clients_id: t.clientId, clientsBrands_id: t.clientBrandId, clientsBrands_name: "Renamed by e2e" }) },
+  { endpoint: "/api/clients/brands/delete.php", params: (t) => ({ clients_id: t.clientId, clientsBrands_id: t.clientBrandId }) },
+  // An empty brand removes the project's brand
+  { endpoint: "/api/projects/changeBrand.php", params: (t) => ({ projects_id: t.projectId, clientsBrands_id: "" }) },
+  { endpoint: "/api/projects/changeShipping.php", params: (t) => ({ projects_id: t.projectId, shipToClients_id: "", carrierClients_id: "", projects_trackingReference: "Changed by e2e" }) },
   // Locations
   { endpoint: "/api/locations/edit.php", params: (t) => ({ formData: formData({ locations_id: t.locationId, locations_name: "Renamed by e2e" }) }) },
   { endpoint: "/api/locations/archive.php", params: (t) => ({ locations_id: t.locationId }) },
@@ -261,6 +272,9 @@ const writeCases: WriteCase[] = [
   { endpoint: "/api/maintenance/job/changeDueDate.php", params: (t) => ({ maintenanceJobs_id: t.maintenanceJobId, maintenanceJobs_timestamp_due: "2031-01-01" }) },
   { endpoint: "/api/maintenance/job/changeFlag.php", params: (t) => ({ maintenanceJobs_id: t.maintenanceJobId, maintenanceJobs_flagAssets: 1 }) },
   { endpoint: "/api/maintenance/job/changeBlock.php", params: (t) => ({ maintenanceJobs_id: t.maintenanceJobId, maintenanceJobs_blockAssets: 1 }) },
+  { endpoint: "/api/maintenance/job/changeDispatchHold.php", params: (t) => ({ maintenanceJobs_id: t.maintenanceJobId, maintenanceJobs_dispatchMode: "BLOCK" }) },
+  { endpoint: "/api/assets/holds/save.php", params: (t) => ({ assetHolds_id: t.holdId, assetHolds_dispatchMode: "BLOCK" }) },
+  { endpoint: "/api/assets/holds/delete.php", params: (t) => ({ assetHolds_id: t.holdId }) },
   { endpoint: "/api/maintenance/job/changeJobStatus.php", params: (t) => ({ maintenanceJobs_id: t.maintenanceJobId, maintenanceJobsStatuses_id: 2 }) },
   { endpoint: "/api/maintenance/job/removeAsset.php", params: (t) => ({ maintenanceJobs_id: t.maintenanceJobId, assets_id: t.assetId }) },
   { endpoint: "/api/maintenance/job/sendMessage.php", params: (t) => ({ maintenanceJobs_id: t.maintenanceJobId, maintenanceJobsMessages_text: "Message by e2e" }) },
@@ -303,6 +317,9 @@ const linkCases: LinkCase[] = [
   { endpoint: "/api/projects/quote/newLine.php", params: (t, a) => ({ projects_id: a.projectId, projectsQuoteLines_text: "Line by e2e", projectsQuoteSections_id: t.quoteSectionId }), linked: (b, a) => ["SELECT COUNT(*) n FROM projectsQuoteLines WHERE projects_id = ? AND projectsQuoteSections_id = ? AND projectsQuoteLines_deleted = 0", [a.projectId, b.quoteSectionId]] },
   { endpoint: "/api/projects/quote/editLine.php", params: (t, a) => ({ projectsQuoteLines_id: a.quoteLineId, projectsQuoteSections_id: t.quoteSectionId }), linked: (b, a) => ["SELECT COUNT(*) n FROM projectsQuoteLines WHERE projectsQuoteLines_id = ? AND projectsQuoteSections_id = ?", [a.quoteLineId, b.quoteSectionId]] },
   { endpoint: "/api/projects/changeClient.php", params: (t, a) => ({ projects_id: a.projectId, clients_id: t.clientId }), linked: (b, a) => ["SELECT COUNT(*) n FROM projects WHERE projects_id = ? AND clients_id = ?", [a.projectId, b.clientId]] },
+  { endpoint: "/api/projects/changeShipping.php", params: (t, a) => ({ projects_id: a.projectId, shipToClients_id: t.clientId }), label: "ship-to", linked: (b, a) => ["SELECT COUNT(*) n FROM projects WHERE projects_id = ? AND shipToClients_id = ?", [a.projectId, b.clientId]] },
+  { endpoint: "/api/projects/changeBrand.php", params: (t, a) => ({ projects_id: a.projectId, clientsBrands_id: t.clientBrandId }), linked: (b, a) => ["SELECT COUNT(*) n FROM projects WHERE projects_id = ? AND clientsBrands_id = ?", [a.projectId, b.clientBrandId]] },
+  { endpoint: "/api/clients/brands/new.php", params: (t) => ({ clients_id: t.clientId, clientsBrands_name: "Brand by e2e" }), linked: (b, a) => ["SELECT COUNT(*) n FROM clientsBrands WHERE instances_id = ? AND clients_id = ?", [a.instanceId, b.clientId]] },
   { endpoint: "/api/projects/changeVenue.php", params: (t, a) => ({ projects_id: a.projectId, locations_id: t.locationId }), linked: (b, a) => ["SELECT COUNT(*) n FROM projects WHERE projects_id = ? AND locations_id = ?", [a.projectId, b.locationId]] },
   { endpoint: "/api/projects/changeProjectType.php", params: (t, a) => ({ projects_id: a.projectId, projectsTypes_id: t.projectTypeId }), linked: (b, a) => ["SELECT COUNT(*) n FROM projects WHERE projects_id = ? AND projectsTypes_id = ?", [a.projectId, b.projectTypeId]] },
   { endpoint: "/api/projects/changeStatus.php", params: (t, a) => ({ projects_id: a.projectId, projectsStatuses_id: t.projectStatusIds.second }), linked: (b, a) => ["SELECT COUNT(*) n FROM projects WHERE projects_id = ? AND projectsStatuses_id = ?", [a.projectId, b.projectStatusIds.second]] },
@@ -415,6 +432,8 @@ test.describe("a deleted account that is still a member", () => {
 
 test.describe("a member whose role has been deleted", () => {
   test("can't be made a project manager", async ({ asA, tenants: { a } }) => {
+    // An earlier spec can leave the shared project with another manager, so start from the seeded one
+    dbQuery("UPDATE projects SET projects_manager = ? WHERE projects_id = ?", [a.users.full.id, a.projectId]);
     dbQuery("UPDATE instancePositions SET instancePositions_deleted = 1 WHERE instancePositions_id = ?", [a.positions.limited]);
     await asA.api("/api/projects/changeProjectManager.php", { projects_id: a.projectId, users_userid: a.users.limited.id });
     const [project] = dbQuery<{ projects_manager: number }>("SELECT projects_manager FROM projects WHERE projects_id = ?", [a.projectId]);

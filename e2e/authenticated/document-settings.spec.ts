@@ -2,7 +2,12 @@ import fs from "fs";
 import { cacheCdn } from "../cdn";
 import { login } from "../fixtures";
 import { BASE_URL } from "../env";
+import { newProject } from "../projects";
 import { dbQuery, expect, formData, newSession, type Session, type Tenant, test } from "../tenants";
+
+/** The clients these tests create are put away afterwards, so the clients page's first page stays the seeded ones */
+test.afterEach(() => { dbQuery("UPDATE clients SET clients_deleted = 1 WHERE clients_name LIKE 'BillCo %' OR clients_name LIKE 'ShipCo %' OR clients_name LIKE 'CarrierCo %'"); });
+
 
 /**
  * Each business chooses how its generated documents (quotes, invoices, delivery notes) look - what each is called,
@@ -349,4 +354,52 @@ test("a cover can hold pages of terms", async ({ asA, tenants: { a } }) => {
   await ok(asA.api("/api/instances/editInstanceDocuments.php", { cover_quote: "x".repeat(30010) }), "saving a cover that is too long");
   const cut = JSON.parse(dbQuery<{ json: string }>("SELECT instances_config_documents json FROM instances WHERE instances_id = ?", [a.instanceId])[0].json);
   expect(cut.cover.quote).toHaveLength(30000);
+});
+
+test("a business chooses which of the bill-to, ship-to and carrier each document names", async ({ asA, tenants: { a } }) => {
+  const stamp = Date.now();
+  const client = async (name: string, extra: Record<string, unknown> = {}) => {
+    const id = (await asA.api("/api/clients/new.php", { instances_id: a.instanceId, clients_name: `${name} ${stamp}` })).json.response.clients_id as number;
+    if (extra.carrier) dbQuery("UPDATE clients SET clients_isCarrier = 1 WHERE clients_id = ?", [id]);
+    return { id, name: `${name} ${stamp}` };
+  };
+  const billTo = await client("BillCo"), shipTo = await client("ShipCo"), carrier = await client("CarrierCo", { carrier: true });
+  const project = await newProject(asA, a, a.users.full.id, { start: "2037-07-01 09:00:00", end: "2037-07-01 18:00:00" });
+  const [{ type }] = dbQuery<{ type: number }>("SELECT projectsTypes_id type FROM projects WHERE projects_id = ?", [project]);
+  const [{ was }] = dbQuery<{ was: number }>("SELECT projectsTypes_config_client was FROM projectsTypes WHERE projectsTypes_id = ?", [type]);
+  dbQuery("UPDATE projectsTypes SET projectsTypes_config_client = 1 WHERE projectsTypes_id = ?", [type]);
+  try {
+    await ok(asA.api("/api/projects/changeClient.php", { instances_id: a.instanceId, projects_id: project, clients_id: billTo.id }), "bill-to");
+    const doc = async (kind: string) => (await asA.page(`/project/projectInvoice.php?id=${project}&type=${kind}&assets=1`)).body;
+    const names = (body: string) => [billTo, shipTo, carrier].filter((c) => body.includes(`text: "${jsEscaped(c.name)}",\n                            style: { bold: true}`)).map((c) => c.name);
+
+    // Without a ship-to, every document names the client, as they did before there were ship-to clients
+    for (const kind of ["quote", "invoice", "deliveryNote"]) expect(names(await doc(kind)), `${kind} before a ship-to`).toEqual([billTo.name]);
+
+    await ok(asA.api("/api/projects/changeShipping.php", { instances_id: a.instanceId, projects_id: project, shipToClients_id: shipTo.id, carrierClients_id: carrier.id }), "ship-to and carrier");
+    expect(names(await doc("quote"))).toEqual([billTo.name]);
+    expect(names(await doc("invoice"))).toEqual([billTo.name]);
+    const delivery = await doc("deliveryNote");
+    expect(names(delivery)).toEqual([shipTo.name, carrier.name]);
+    expect(delivery).toContain(`text: "Ship to"`);
+    expect(delivery).toContain(`text: "Carrier"`);
+
+    // The business's own choice, and its own wording for the labels
+    await ok(asA.api("/api/instances/editInstanceDocuments.php", { instances_id: a.instanceId, parties_quote: "billTo,shipTo", parties_deliveryNote: "billTo,carrier", label_shipTo: "Deliver to" }), "choosing parties");
+    expect(names(await doc("quote"))).toEqual([billTo.name, shipTo.name]);
+    expect(await doc("quote")).toContain(`text: "Deliver to"`);
+    expect(names(await doc("deliveryNote"))).toEqual([billTo.name, carrier.name]);
+    expect(names(await doc("invoice"))).toEqual([billTo.name]);
+    await ok(asA.api("/api/instances/editInstanceDocuments.php", { instances_id: a.instanceId, parties_invoice: "" }), "no parties");
+    expect(names(await doc("invoice"))).toEqual([]);
+
+    // Unknown parties are refused and change nothing, and the settings page shows the choice
+    expect((await asA.api("/api/instances/editInstanceDocuments.php", { instances_id: a.instanceId, parties_quote: "billTo,everyone" })).json).toMatchObject({ result: false });
+    expect(names(await doc("quote"))).toEqual([billTo.name, shipTo.name]);
+    const settingsPage = (await asA.page("/instances/configuration/invoices.php")).body;
+    expect(settingsPage).toMatch(/id="party_quote_shipTo"[^>]*checked/);
+    expect(settingsPage).not.toMatch(/id="party_invoice_billTo"[^>]*checked/);
+  } finally {
+    dbQuery("UPDATE projectsTypes SET projectsTypes_config_client = ? WHERE projectsTypes_id = ?", [was, type]);
+  }
 });
