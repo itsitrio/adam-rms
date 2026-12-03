@@ -689,6 +689,9 @@ function moneyLocale($currency = null)
 const DOCUMENT_TYPES = ["invoice", "quote", "deliveryNote"];
 //The tick boxes on the generate PDF form that defaults can be saved for
 const DOCUMENT_OPTIONS = ["instancelogo", "addresses", "pmdetails", "totalmass", "totalvalue", "venue", "invoiceNotes", "assets", "showAll", "flagsBlocks", "checkboxes", "comments", "masses", "publishedNames", "mergePublishedNames", "finance", "prices", "discounts", "subHires", "sales", "staff", "paymentTerms", "dueDate", "coverPage"];
+//The parties a document can print at the top left, and which a business prints on each type of document unless it chooses otherwise
+const DOCUMENT_PARTIES = ["billTo" => "Bill to", "shipTo" => "Ship to", "carrier" => "Carrier"];
+const DOCUMENT_PARTY_DEFAULTS = ["invoice" => ["billTo"], "quote" => ["billTo"], "deliveryNote" => ["shipTo", "carrier"]];
 const DOCUMENT_DATE_FORMATS = ["j M Y", "M j, Y", "d/m/Y", "m/d/Y", "Y-m-d"];
 const DOCUMENT_TIME_FORMATS = ["h:ia", "g:i A", "H:i"];
 const DOCUMENT_LOGO_WIDTHS = ["small" => 120, "medium" => 200, "large" => 300];
@@ -697,7 +700,7 @@ const DOCUMENT_LABELS = [
   "reference" => "Our Reference", "deliver" => "Deliver", "start" => "Start", "finish" => "Finish", "collect" => "Collect", "invoiceDate" => "Invoice Date", "paymentDue" => "Payment Due",
   "massEstimate" => "Mass Estimate", "valueEstimate" => "Value Estimate", "venue" => "Venue", "notes" => "Notes",
   "equipment" => "Equipment", "item" => "Item", "mass" => "Mass", "price" => "Price", "discount" => "Disc", "otherItems" => "Other Items",
-  "totalItems" => "Total Items", "additionalHires" => "Additional Hire Items", "sales" => "Sales", "staff" => "Staff", "summary" => "Summary",
+  "shipTo" => "Ship to", "carrier" => "Carrier", "totalItems" => "Total Items", "additionalHires" => "Additional Hire Items", "sales" => "Sales", "staff" => "Staff", "summary" => "Summary",
   "grandTotal" => "Grand Total", "grandTotalOutstanding" => "Grand Total Outstanding", "signature" => "Signature", "date" => "Date", "preparedFor" => "Prepared for", "preparedBy" => "Prepared by",
 ];
 //Free text settings and how long each can be. Those ending _ are one for each type of document
@@ -753,6 +756,11 @@ function documentSettingsNormalise($stored)
   foreach (DOCUMENT_LABELS as $key => $default) {
     $settings['labels'][$key] = (is_array($stored['labels'] ?? null) and isset($stored['labels'][$key]) and is_string($stored['labels'][$key])) ? $stored['labels'][$key] : "";
   }
+  foreach (DOCUMENT_TYPES as $type) {
+    $parties = DOCUMENT_PARTY_DEFAULTS[$type];
+    if (is_array($stored['parties'][$type] ?? null)) $parties = array_values(array_filter(array_keys(DOCUMENT_PARTIES), fn($party) => in_array($party, $stored['parties'][$type], true)));
+    $settings['parties'][$type] = $parties;
+  }
   $settings['defaults'] = documentDefaultsNormalise($stored['defaults'] ?? null);
   return $settings;
 }
@@ -783,10 +791,47 @@ function documentSettingsFromInput($settings, $input)
       if ($text($field, $limit) !== null) $settings[$key][$type] = $text($field, $limit);
     }
   }
+  foreach (DOCUMENT_TYPES as $type) {
+    //Sent as parties_quote etc: the parties to print, separated by commas, which can be none
+    if (!isset($input["parties_" . $type]) or !is_string($input["parties_" . $type])) continue;
+    $chosen = array_filter(explode(",", $input["parties_" . $type]), fn($party) => $party !== "");
+    if (count(array_diff($chosen, array_keys(DOCUMENT_PARTIES))) > 0) return "Party to print not recognised";
+    $settings['parties'][$type] = array_values(array_filter(array_keys(DOCUMENT_PARTIES), fn($party) => in_array($party, $chosen, true)));
+  }
   foreach (DOCUMENT_LABELS as $key => $default) {
     if ($text("label_" . $key, 50) !== null) $settings['labels'][$key] = $text("label_" . $key, 50);
   }
   return $settings;
+}
+/**
+ * The parties to print at the top of a document of this type for this project, in order, as the business has chosen:
+ * each with a label (empty when it is the only one printed), name and contact details. The bill-to is the project's
+ * client. If a document is meant to print the ship-to but the project has none, the client is printed in its place, as
+ * documents did before there were ship-to clients.
+ */
+function documentParties($project, $type, $settings)
+{
+  global $DBLIB, $AUTH;
+  $chosen = $settings['parties'][$type] ?? DOCUMENT_PARTY_DEFAULTS[$type] ?? ["billTo"];
+  $client = function ($id) use ($DBLIB, $AUTH) {
+    if (!$id) return null;
+    $DBLIB->where("clients_id", $id);
+    $DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
+    $DBLIB->where("clients_deleted", 0);
+    $found = $DBLIB->getone("clients", ["clients_name", "clients_address", "clients_website", "clients_email", "clients_phone"]);
+    return $found ?: null;
+  };
+  $billTo = ($project['projectsTypes_config_client'] == 1 and ($project['clients_name'] ?? "") !== "") ? array_intersect_key($project, array_flip(["clients_name", "clients_address", "clients_website", "clients_email", "clients_phone"])) : null;
+  $parties = [];
+  foreach (array_keys(DOCUMENT_PARTIES) as $party) {
+    if (!in_array($party, $chosen, true)) continue;
+    if ($party == "billTo") $found = $billTo;
+    elseif ($party == "shipTo") $found = $client($project['shipToClients_id'] ?? null) ?: (in_array("billTo", $chosen, true) ? null : $billTo);
+    else $found = $client($project['carrierClients_id'] ?? null);
+    if ($found) $parties[] = ["key" => $party, "name" => $found['clients_name'], "address" => $found['clients_address'], "website" => $found['clients_website'], "email" => $found['clients_email'], "phone" => $found['clients_phone']];
+  }
+  foreach ($parties as &$printed) $printed['label'] = (count($parties) > 1 and $printed['key'] != "billTo") ? ($settings['labels'][$printed['key']] ?? DOCUMENT_PARTIES[$printed['key']]) : "";
+  return $parties;
 }
 /**
  * Settings worked out from the ones a business chooses, for the templates
