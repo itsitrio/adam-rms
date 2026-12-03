@@ -67,25 +67,18 @@
                 width: '*'
             },
             {
-                {# Like a rubber stamp: a coloured box with the status in capitals, and the date it was paid or what's in credit under it #}
-                table: {
-                    body: [[{
-                        stack: [
-                            { text: {{ (paymentStamp.stamp == "credit" ? DOCUMENTS.labels.stampCredit : paymentStamp.stamp == "noBalance" ? DOCUMENTS.labels.stampNoBalance : paymentStamp.stamp == "partPaid" ? DOCUMENTS.labels.stampPartPaid : paymentStamp.stamp == "overdue" ? DOCUMENTS.labels.stampOverdue : DOCUMENTS.labels.stampPaid)|upper|jsString }}, noWrap: true, style: { bold: true, fontSize: 18, alignment: 'center', color: '{{ paymentStamp.colour }}' } },
-                            {% if paymentStamp.stamp == "paid" and paymentStamp.lastPaymentDate %}
-                                { text: {{ (DOCUMENTS.labels.stampPaidOn ~ ' ' ~ paymentStamp.lastPaymentDate|date(DOCUMENTS.dateFormat))|jsString }}, style: { fontSize: 9, alignment: 'center', color: '{{ paymentStamp.colour }}' } },
-                            {% elseif paymentStamp.stamp == "credit" %}
-                                { text: {{ (DOCUMENTS.labels.stampCreditOf ~ ' ' ~ paymentStamp.credit|money)|jsString }}, style: { fontSize: 9, alignment: 'center', color: '{{ paymentStamp.colour }}' } },
-                            {% endif %}
-                        ],
-                        margin: [8, 4, 8, 4]
-                    }]]
-                },
-                layout: {
-                    hLineWidth: function () { return 2.5; }, vLineWidth: function () { return 2.5; },
-                    hLineColor: function () { return '{{ paymentStamp.colour }}'; }, vLineColor: function () { return '{{ paymentStamp.colour }}'; }
-                },
-                width: 'auto',
+                {# A rubber stamp, tilted: the status in capitals in a double-bordered box, and the date it was paid or what's in credit under it.
+                   pdfmake can't rotate its own text or tables, but it draws SVG with the document's fonts. The box is sized from the wording's length #}
+                {% set stampText = (paymentStamp.stamp == "credit" ? DOCUMENTS.labels.stampCredit : paymentStamp.stamp == "noBalance" ? DOCUMENTS.labels.stampNoBalance : paymentStamp.stamp == "partPaid" ? DOCUMENTS.labels.stampPartPaid : paymentStamp.stamp == "overdue" ? DOCUMENTS.labels.stampOverdue : DOCUMENTS.labels.stampPaid)|upper %}
+                {% set stampUnder = paymentStamp.stamp == "paid" and paymentStamp.lastPaymentDate ? DOCUMENTS.labels.stampPaidOn ~ ' ' ~ paymentStamp.lastPaymentDate|date(DOCUMENTS.dateFormat) : (paymentStamp.stamp == "credit" ? DOCUMENTS.labels.stampCreditOf ~ ' ' ~ paymentStamp.credit|money : "") %}
+                {% set stampW = max(stampText|length * 13, stampUnder|length * 5) + 28 %}
+                {% set stampH = stampUnder != "" ? 50 : 36 %}
+                {# The space the box takes up once turned 8 degrees #}
+                {% set svgW = (stampW * 0.990 + stampH * 0.139 + 6)|round %}
+                {% set svgH = (stampW * 0.139 + stampH * 0.990 + 6)|round %}
+                {% set stampSvg %}<svg xmlns="http://www.w3.org/2000/svg" width="{{ svgW }}" height="{{ svgH }}" viewBox="0 0 {{ svgW }} {{ svgH }}"><g transform="rotate(-8 {{ svgW / 2 }} {{ svgH / 2 }}) translate({{ (svgW - stampW) / 2 }} {{ (svgH - stampH) / 2 }})" fill="none" stroke="{{ paymentStamp.colour }}" opacity="0.85"><rect x="0" y="0" width="{{ stampW }}" height="{{ stampH }}" rx="4" stroke-width="3"/><rect x="4" y="4" width="{{ stampW - 8 }}" height="{{ stampH - 8 }}" rx="2" stroke-width="1"/><text x="{{ stampW / 2 }}" y="27" text-anchor="middle" font-family="Roboto" font-weight="bold" font-size="20" fill="{{ paymentStamp.colour }}" stroke="none">{{ stampText }}</text>{% if stampUnder != "" %}<text x="{{ stampW / 2 }}" y="41" text-anchor="middle" font-family="Roboto" font-size="9" fill="{{ paymentStamp.colour }}" stroke="none">{{ stampUnder }}</text>{% endif %}</g></svg>{% endset %}
+                svg: {{ stampSvg|jsString }},
+                width: {{ svgW }}, {# Its own width: pdfmake never finishes laying out an SVG in an 'auto' column #}
                 margin: [10, 4, 0, 0]
             }
         ]
