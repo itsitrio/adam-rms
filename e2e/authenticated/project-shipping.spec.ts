@@ -3,6 +3,10 @@ import { login } from "../fixtures";
 import { newProject } from "../projects";
 import { dbQuery, expect, formData, test, type Session } from "../tenants";
 
+/** The clients these tests create are put away afterwards, so the clients page's first page stays the seeded ones */
+test.afterEach(() => { dbQuery("UPDATE clients SET clients_deleted = 1 WHERE clients_name LIKE 'Bill-to %' OR clients_name LIKE 'Ship-to %' OR clients_name LIKE 'Carrier %' OR clients_name LIKE 'Carrier page %'"); });
+
+
 /**
  * Bill-to, ship-to and carrier. The project's client is who's billed; it can also have a ship-to client, a carrier
  * (a client marked as one) and a waybill or tracking reference.
@@ -66,15 +70,17 @@ test("the project page and the clients page show and edit them", async ({ page, 
   await page.locator(`.saveClientEdit-button[data-clientid="${carrier}"]`).click();
   await expect.poll(() => dbQuery("SELECT clients_isCarrier c FROM clients WHERE clients_id = ?", [carrier])[0]).toEqual({ c: 1 });
 
-  // Choosing it, and a tracking reference, on the project page
+  // Choosing it, and a tracking reference, on the project page - which reloads itself after each change
   await page.goto(`/project/?id=${project}`);
+  let reloaded = page.waitForEvent("load");
   await page.locator("#editProjectCarrier").selectOption(String(carrier));
-  await expect.poll(() => row(project).carrier).toBe(carrier);
-  await page.goto(`/project/?id=${project}`);
+  await reloaded;
+  expect(row(project).carrier).toBe(carrier);
+  reloaded = page.waitForEvent("load");
   await page.locator("#editProjectTracking").fill("TRACK-9");
   await page.locator("#editProjectTracking").blur();
-  await expect.poll(() => row(project).tracking).toBe("TRACK-9");
-  await page.goto(`/project/?id=${project}`);
+  await reloaded;
+  expect(row(project).tracking).toBe("TRACK-9");
   await expect(page.locator("#editProjectCarrier option:checked")).toHaveText(name);
   await expect(page.locator("#editProjectTracking")).toHaveValue("TRACK-9");
 });

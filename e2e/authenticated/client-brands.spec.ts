@@ -1,6 +1,10 @@
 import { assign, newAsset, newProject } from "../projects";
 import { dbQuery, expect, formData, succeeded, test, type Session } from "../tenants";
 
+/** The clients these tests create are put away afterwards, so the clients page's first page stays the seeded ones */
+test.afterEach(() => { dbQuery("UPDATE clients SET clients_deleted = 1 WHERE clients_name LIKE 'Shared brands one %' OR clients_name LIKE 'Shared brands two %'"); });
+
+
 /**
  * Event brands: a client's recurring events (one convention every year, or a company that runs several), which its
  * projects can be tagged with. client.php shows, per brand, how many projects it had, when, how much kit went out on
@@ -130,4 +134,68 @@ test("a client's event brands show how often each one hires kit, and what it com
     await ok(api("/api/projects/changeBrand.php", { projects_id: blfc2031, clientsBrands_id: "" }), "removing the brand");
     expect(dbQuery("SELECT clientsBrands_id FROM projects WHERE projects_id = ?", [blfc2031])[0].clientsBrands_id).toBeNull();
   });
+});
+
+test("a shared brand has no client: any project can use it, whether or not it has a client", async ({ asA, tenants: { a, b } }) => {
+  const ok = async (request: ReturnType<Session["api"]>, what: string) => {
+    const response = await request;
+    expect(response.json, what).toMatchObject({ result: true });
+    return response.json;
+  };
+  const api = (endpoint: string, params: Parameters<Session["api"]>[1]) => asA.api(endpoint, { instances_id: a.instanceId, ...params });
+  const stamp = Date.now();
+  const client = async (name: string) => (await ok(api("/api/clients/new.php", { clients_name: `${name} ${stamp}` }), "creating a client")).response.clients_id as number;
+  const first = await client("Shared brands one"), second = await client("Shared brands two");
+  const own = (await ok(api("/api/clients/brands/new.php", { clients_id: first, clientsBrands_name: "Owned by one" }), "a client's brand")).response.clientsBrands_id as number;
+  const shared = (await ok(api("/api/clients/brands/new.php", { clientsBrands_name: "Subrental brand" }), "a shared brand")).response.clientsBrands_id as number;
+  expect(dbQuery("SELECT clients_id c, instances_id i FROM clientsBrands WHERE clientsBrands_id = ?", [shared])).toEqual([{ c: null, i: a.instanceId }]);
+
+  const brandOf = (project: number) => dbQuery<{ b: number | null }>("SELECT clientsBrands_id b FROM projects WHERE projects_id = ?", [project])[0].b;
+  const project = async (day: string) => newProject(asA, a, a.users.full.id, { start: `2037-08-${day} 09:00:00`, end: `2037-08-${day} 18:00:00` });
+  const withoutClient = await project("01");
+  const withClient = await project("02");
+  await ok(api("/api/projects/changeClient.php", { projects_id: withClient, clients_id: first }), "setting the client");
+
+  // A project with no client can have a shared brand, but not a client's
+  await ok(api("/api/projects/changeBrand.php", { projects_id: withoutClient, clientsBrands_id: shared }), "shared brand, no client");
+  expect(brandOf(withoutClient)).toBe(shared);
+  expect(succeeded(await api("/api/projects/changeBrand.php", { projects_id: withoutClient, clientsBrands_id: own }))).toBe(false);
+  expect(brandOf(withoutClient)).toBe(shared);
+
+  // With a client, either its own brand or a shared one; and the shared one survives a change of client
+  await ok(api("/api/projects/changeBrand.php", { projects_id: withClient, clientsBrands_id: own }), "the client's own brand");
+  await ok(api("/api/projects/changeBrand.php", { projects_id: withClient, clientsBrands_id: shared }), "shared brand, with a client");
+  await ok(api("/api/projects/changeClient.php", { projects_id: withClient, clients_id: second }), "moving to the other client");
+  expect(brandOf(withClient)).toBe(shared);
+  await ok(api("/api/projects/changeBrand.php", { projects_id: withClient, clientsBrands_id: "" }), "clearing");
+  expect(succeeded(await api("/api/projects/changeBrand.php", { projects_id: withClient, clientsBrands_id: own }))).toBe(false); // now the other client's
+
+  // The project page offers the shared brand, marked as shared; the client page lists it only for clients whose projects use it
+  await ok(api("/api/projects/changeBrand.php", { projects_id: withClient, clientsBrands_id: shared }), "shared again");
+  expect((await asA.page(`/project/?id=${withClient}`)).body).toContain(`<option value="${shared}" selected>Subrental brand (shared)</option>`);
+  expect((await asA.page(`/project/?id=${withoutClient}`)).body).toContain(`<option value="${shared}" selected>Subrental brand (shared)</option>`);
+  const secondRows = (await brandRows(asA, second)).rows;
+  expect(secondRows["Subrental brand"].projects).toBe("1");
+  expect((await brandRows(asA, first)).rows["Subrental brand"], "a client whose projects don't use it").toBeUndefined();
+  expect((await asA.page(`/client.php?id=${second}`)).body).toContain("Shared</span>");
+
+  // Shared brands are edited and deleted with no client; a client's id is refused for them
+  expect(succeeded(await api("/api/clients/brands/edit.php", { clients_id: first, clientsBrands_id: shared, clientsBrands_name: "Nope" }))).toBe(false);
+  await ok(api("/api/clients/brands/edit.php", { clients_id: "", clientsBrands_id: shared, clientsBrands_name: "Subrental brand 2" }), "renaming");
+  expect(dbQuery("SELECT clientsBrands_name n FROM clientsBrands WHERE clientsBrands_id = ?", [shared])).toEqual([{ n: "Subrental brand 2" }]);
+
+  // Another business's shared brand can't be used, edited or deleted
+  dbQuery("INSERT INTO clientsBrands (clients_id, instances_id, clientsBrands_name) VALUES (NULL, ?, 'B shared e2e')", [b.instanceId]);
+  const theirs = dbQuery<{ id: number }>("SELECT MAX(clientsBrands_id) id FROM clientsBrands WHERE instances_id = ?", [b.instanceId])[0].id;
+  try {
+    expect(succeeded(await api("/api/projects/changeBrand.php", { projects_id: withoutClient, clientsBrands_id: theirs }))).toBe(false);
+    expect(succeeded(await api("/api/clients/brands/edit.php", { clients_id: "", clientsBrands_id: theirs, clientsBrands_name: "Taken" }))).toBe(false);
+    expect(succeeded(await api("/api/clients/brands/delete.php", { clients_id: "", clientsBrands_id: theirs }))).toBe(false);
+    expect(dbQuery("SELECT clientsBrands_name n, clientsBrands_deleted d FROM clientsBrands WHERE clientsBrands_id = ?", [theirs])).toEqual([{ n: "B shared e2e", d: 0 }]);
+  } finally {
+    dbQuery("UPDATE projects SET clientsBrands_id = NULL WHERE clientsBrands_id = ?", [theirs]);
+    dbQuery("DELETE FROM clientsBrands WHERE clientsBrands_id = ?", [theirs]);
+  }
+  await ok(api("/api/clients/brands/delete.php", { clients_id: "", clientsBrands_id: shared }), "deleting the shared brand");
+  expect((await brandRows(asA, second)).rows["Subrental brand 2"], "a deleted brand's projects count as having none").toBeUndefined();
 });

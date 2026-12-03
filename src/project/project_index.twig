@@ -173,15 +173,16 @@
                                                                         {% endif %}
                                                                     {% endfor %}
                                                                 </select>
-                                                                {% if project.clients_id %}
-                                                                    <p class="text-sm mt-2 mb-1">Event brand{% if "CLIENTS:VIEW"|instancePermissions %} <a href="{{ CONFIG.ROOTURL }}/client.php?id={{ project.clients_id }}" class="ml-1">(manage)</a>{% endif %}</p>
-                                                                    <select class="form-control" id="editProjectBrand">
-                                                                        <option value="">No brand</option>
-                                                                        {% for brand in clientBrands %}
-                                                                            <option value="{{ brand.clientsBrands_id }}" {{ project.clientsBrands_id == brand.clientsBrands_id ? 'selected' }}>{{ brand.clientsBrands_name }}</option>
-                                                                        {% endfor %}
-                                                                    </select>
-                                                                {% endif %}
+                                                                <div class="d-flex flex-row mt-2">
+                                                                    <p class="text-sm mb-1">Event brand{% if project.clients_id and "CLIENTS:VIEW"|instancePermissions %} <a href="{{ CONFIG.ROOTURL }}/client.php?id={{ project.clients_id }}" class="ml-1">(manage)</a>{% endif %}</p>
+                                                                    {% if "CLIENTS:EDIT"|instancePermissions %}<button type="button" class="btn btn-link btn-sm ml-auto p-0" id="newSharedBrandButton" title="A brand that any project can use, whatever its client">New shared brand</button>{% endif %}
+                                                                </div>
+                                                                <select class="form-control" id="editProjectBrand">
+                                                                    <option value="">No brand</option>
+                                                                    {% for brand in clientBrands %}
+                                                                        <option value="{{ brand.clientsBrands_id }}" {{ project.clientsBrands_id == brand.clientsBrands_id ? 'selected' }}>{{ brand.clientsBrands_name }}{{ brand.clients_id ? '' : ' (shared)' }}</option>
+                                                                    {% endfor %}
+                                                                </select>
                                                                 <p class="text-sm mt-2 mb-1">Ship to <small>(if not the client)</small></p>
                                                                 <select class="form-control" id="editProjectShipTo">
                                                                     <option value="">Same as the client</option>
@@ -1114,6 +1115,19 @@
             $('#editProjectTracking').on("change", function () {
                 ajaxcall("projects/changeShipping.php", {"projects_trackingReference": $(this).val(), "projects_id": "{{ project.projects_id }}"}, function () { location.reload(); });
             });
+            {% if "CLIENTS:EDIT"|instancePermissions %}
+            $("#newSharedBrandButton").click(function () {
+                bootbox.prompt("Name of the shared brand", function (result) {
+                    if (result && result.trim().length > 0) {
+                        ajaxcall("clients/brands/new.php", {"clientsBrands_name": result}, function (data) {
+                            if (data.result && data.response.clientsBrands_id) {
+                                ajaxcall("projects/changeBrand.php", {"clientsBrands_id": data.response.clientsBrands_id, "projects_id": "{{ project.projects_id }}"}, function () { location.reload(); });
+                            }
+                        });
+                    }
+                });
+            });
+            {% endif %}
             $('#editProjectBrand').on("change", function (e) {
                 ajaxcall("projects/changeBrand.php", {
                     "clientsBrands_id": $(this).val(),
