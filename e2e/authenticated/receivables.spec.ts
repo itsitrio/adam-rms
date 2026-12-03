@@ -251,9 +251,10 @@ test("an invoice can be stamped with where its payment is up to", async ({ asA, 
   const stamp = async (id: number, query = "&type=invoice&paymentStamp=on") => {
     const { status, body } = await asA.page(`/project/projectInvoice.php?id=${id}${query}`);
     expect(status).toBe(200);
-    const main = body.match(/text: ("[^"]*"), noWrap: true, style: \{ bold: true, fontSize: 18, alignment: 'center'/)?.[1];
-    const under = body.match(/text: ("[^"]*"), style: \{ fontSize: 9, alignment: 'center'/)?.[1];
-    return main ? [JSON.parse(main), under ? JSON.parse(under) : null] : null;
+    const svg = body.match(/svg: ("(?:[^"\\]|\\.)*")/)?.[1];
+    if (!svg) return null;
+    const lines = [...(JSON.parse(svg) as string).matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]);
+    return [lines[0], lines[1] ?? null];
   };
 
   const unpaid = await project("01");
