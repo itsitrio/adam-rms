@@ -336,7 +336,7 @@ paths:
       tags:
         - account
       summary: 'Add a Passkey'
-      description: "Save the passkey made with the options from passkeyOptions.php. Returns recovery codes if this is the user's first method, which are not shown again. Binary values are base64url."
+      description: "Save the passkey made with the options from passkeyOptions.php. Returns recovery codes if this is the user's first method, which are not shown again."
       operationId: mfaPasskeyAdd
       parameters:
         -
@@ -347,16 +347,9 @@ paths:
           schema:
             type: string
         -
-          name: clientDataJSON
+          name: credential
           in: query
-          description: 'From the attestation response'
-          required: 'true'
-          schema:
-            type: string
-        -
-          name: attestationObject
-          in: query
-          description: 'From the attestation response'
+          description: 'The JSON of the PublicKeyCredential from navigator.credentials.create(), as PublicKeyCredential.toJSON() makes it'
           required: 'true'
           schema:
             type: string
@@ -3789,6 +3782,28 @@ paths:
                 properties:
                   result: { description: 'Whether the request was successful', type: boolean }
                 type: object
+  /instances/editInstanceMfaPolicy.php:
+    post:
+      tags:
+        - instances
+      summary: 'Require Two-Step Verification'
+      description: "Turn on or off the business's requirement for users who log in with a password to set up two-step verification. Requires the BUSINESS:SETTINGS:EDIT:REQUIRE_MFA instance permission."
+      operationId: editInstanceMfaPolicy
+      parameters:
+        -
+          name: instances_mfaRequired
+          in: query
+          description: '1 to require it, 0 not to'
+          required: 'true'
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: 'OK or Error'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
   /instances/editInstancePublicData.php:
     post:
       tags:
@@ -4757,34 +4772,13 @@ paths:
       tags:
         - authentication
       summary: 'Login - Second Step with a Passkey'
-      description: 'Finish a password login with the response to the challenge from passkeyOptions.php. Binary values are base64url.'
+      description: 'Finish a password login with the response to the challenge from passkeyOptions.php.'
       operationId: loginPasskey
       parameters:
         -
-          name: id
+          name: credential
           in: query
-          description: 'Credential ID'
-          required: 'true'
-          schema:
-            type: string
-        -
-          name: clientDataJSON
-          in: query
-          description: 'From the assertion response'
-          required: 'true'
-          schema:
-            type: string
-        -
-          name: authenticatorData
-          in: query
-          description: 'From the assertion response'
-          required: 'true'
-          schema:
-            type: string
-        -
-          name: signature
-          in: query
-          description: 'From the assertion response'
+          description: 'The JSON of the PublicKeyCredential from navigator.credentials.get(), as PublicKeyCredential.toJSON() makes it'
           required: 'true'
           schema:
             type: string
