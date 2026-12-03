@@ -6312,7 +6312,7 @@ paths:
       tags:
         - projects
       summary: 'Change Brand'
-      description: "Tag a project with one of its client's event brands, or remove its brand\nRequires Instance Permission PROJECTS:EDIT:CLIENT\n"
+      description: "Tag a project with a shared brand or one of its client's event brands, or remove its brand\nRequires Instance Permission PROJECTS:EDIT:CLIENT\n"
       operationId: changeBrand
       parameters:
         -
@@ -6325,7 +6325,7 @@ paths:
         -
           name: clientsBrands_id
           in: query
-          description: "Brand ID, which must belong to the project's client. Empty to remove the brand."
+          description: "Brand ID, which must be a shared brand (no client) or belong to the project's client. Empty to remove the brand."
           required: 'false'
           schema:
             type: number
@@ -6864,6 +6864,53 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SimpleResponse'
+  /projects/changeShipping.php:
+    post:
+      tags:
+        - projects
+      summary: 'Change Shipping'
+      description: "Set or clear a project's ship-to client, carrier and tracking reference. Only the fields sent are changed; an empty value clears one.\nRequires Instance Permission PROJECTS:EDIT:CLIENT\n"
+      operationId: changeShipping
+      parameters:
+        -
+          name: projects_id
+          in: query
+          description: 'Project ID'
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: shipToClients_id
+          in: query
+          description: 'Client ID of where the gear is going. Empty to remove.'
+          required: 'false'
+          schema:
+            type: number
+        -
+          name: carrierClients_id
+          in: query
+          description: 'Client ID of the carrier, which must be marked as a carrier. Empty to remove.'
+          required: 'false'
+          schema:
+            type: number
+        -
+          name: projects_trackingReference
+          in: query
+          description: 'Waybill or tracking reference. Empty to remove.'
+          required: 'false'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
+                type: object
+        '404':
+          description: 'Permission Error'
   /projects/changeStatus.php:
     post:
       tags:
