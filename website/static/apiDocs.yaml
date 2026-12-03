@@ -307,8 +307,102 @@ paths:
       tags:
         - account
       summary: 'Turn Off Two-Step Verification'
-      description: "Remove the current user's authenticator app and recovery codes"
+      description: "Remove the current user's authenticator app, passkeys and recovery codes, or with method=totp just the authenticator app"
       operationId: mfaDisable
+      parameters:
+        -
+          name: password
+          in: query
+          description: "The user's current password"
+          required: 'true'
+          schema:
+            type: string
+        -
+          name: method
+          in: query
+          description: 'totp to remove just the authenticator app'
+          required: 'false'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 'OK or Error'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
+  /account/mfa/passkeyAdd.php:
+    post:
+      tags:
+        - account
+      summary: 'Add a Passkey'
+      description: "Save the passkey made with the options from passkeyOptions.php. Returns recovery codes if this is the user's first method, which are not shown again. Binary values are base64url."
+      operationId: mfaPasskeyAdd
+      parameters:
+        -
+          name: name
+          in: query
+          description: "A name for the passkey, such as the device it's on"
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: clientDataJSON
+          in: query
+          description: 'From the attestation response'
+          required: 'true'
+          schema:
+            type: string
+        -
+          name: attestationObject
+          in: query
+          description: 'From the attestation response'
+          required: 'true'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 'OK or Error'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
+  /account/mfa/passkeyDelete.php:
+    post:
+      tags:
+        - account
+      summary: 'Remove a Passkey'
+      description: "Remove one of the current user's passkeys"
+      operationId: mfaPasskeyDelete
+      parameters:
+        -
+          name: password
+          in: query
+          description: "The user's current password"
+          required: 'true'
+          schema:
+            type: string
+        -
+          name: usersPasskeys_id
+          in: query
+          description: 'The passkey to remove'
+          required: 'true'
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: 'OK or Error'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
+  /account/mfa/passkeyOptions.php:
+    post:
+      tags:
+        - account
+      summary: 'Start Adding a Passkey'
+      description: 'The options for navigator.credentials.create() to add a passkey for the current user. Binary values are base64url.'
+      operationId: mfaPasskeyOptions
       parameters:
         -
           name: password
@@ -351,7 +445,7 @@ paths:
       tags:
         - account
       summary: 'Confirm Authenticator App'
-      description: "Turn on the authenticator app started with totpSetup.php, using a code from it. Returns the user's recovery codes, which are not shown again."
+      description: "Turn on the authenticator app started with totpSetup.php, using a code from it. Returns the user's recovery codes if this is their first method, which are not shown again."
       operationId: mfaTotpConfirm
       parameters:
         -
@@ -4641,7 +4735,7 @@ paths:
       tags:
         - authentication
       summary: 'Login - Second Step'
-      description: "Finish a password login with a code from the user's authenticator app, or one of their recovery codes. Only needed when login.php responds with mfaRequired."
+      description: "Finish a password login with a code from the user's authenticator app, or one of their recovery codes. Only needed when login.php responds with mfaRequired. See passkey.php for passkeys."
       operationId: loginMfa
       parameters:
         -
@@ -4651,6 +4745,63 @@ paths:
           required: 'true'
           schema:
             type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
+  /login/passkey.php:
+    post:
+      tags:
+        - authentication
+      summary: 'Login - Second Step with a Passkey'
+      description: 'Finish a password login with the response to the challenge from passkeyOptions.php. Binary values are base64url.'
+      operationId: loginPasskey
+      parameters:
+        -
+          name: id
+          in: query
+          description: 'Credential ID'
+          required: 'true'
+          schema:
+            type: string
+        -
+          name: clientDataJSON
+          in: query
+          description: 'From the assertion response'
+          required: 'true'
+          schema:
+            type: string
+        -
+          name: authenticatorData
+          in: query
+          description: 'From the assertion response'
+          required: 'true'
+          schema:
+            type: string
+        -
+          name: signature
+          in: query
+          description: 'From the assertion response'
+          required: 'true'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
+  /login/passkeyOptions.php:
+    post:
+      tags:
+        - authentication
+      summary: 'Login - Passkey Challenge'
+      description: 'The options for navigator.credentials.get() to finish a password login with a passkey. Binary values are base64url. Only available when login.php responds with mfaRequired.'
+      operationId: loginPasskeyOptions
       responses:
         '200':
           description: Success
