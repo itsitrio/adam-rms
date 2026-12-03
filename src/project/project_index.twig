@@ -876,6 +876,10 @@
                                         <input class="form-check-input" type="checkbox" name="discounts" checked>
                                         <label class="form-check-label">Equipment Discounts</label>
                                     </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" name="rateBreakdown">
+                                        <label class="form-check-label" title="Shows how each line's price was worked out from the project's duration and the item's week and day rates, e.g. 1 wk × £50.00 + 3 days × £10.00">Rate Breakdown</label>
+                                    </div>
                                 {% endif %}
                                 <div class="form-check">
                                     <input class="form-check-input" type="checkbox" name="subHires" checked>
@@ -958,11 +962,13 @@
                     $('#pdfGenerateModal input[name="finance"]').prop('checked', false).parent().hide();
                     $('#pdfGenerateModal input[name="prices"]').prop('checked', false).parent().hide();
                     $('#pdfGenerateModal input[name="discounts"]').prop('checked', false).parent().hide();
+                    $('#pdfGenerateModal input[name="rateBreakdown"]').prop('checked', false).parent().hide();
                     $('#pdfGenerateModal input[name="flagsBlocks"]').prop('checked', false).parent().hide();
                 } else {
                     $('#pdfGenerateModal input[name="finance"]').prop('checked', true).parent().show();
                     $('#pdfGenerateModal input[name="prices"]').prop('checked', true).parent().show();
                     $('#pdfGenerateModal input[name="discounts"]').prop('checked', true).parent().show();
+                    $('#pdfGenerateModal input[name="rateBreakdown"]').prop('checked', false).parent().show();
                     $('#pdfGenerateModal input[name="flagsBlocks"]').prop('checked', false).parent().show();
                     if ($(e.relatedTarget).data('quote')) {
                         $("#pdfGenerateModal .modal-title").text("Create {{ documentName('quote', 'Quote')|escape("js") }}");

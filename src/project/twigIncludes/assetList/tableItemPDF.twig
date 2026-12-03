@@ -1,8 +1,9 @@
+{% set showRates = GET['rateBreakdown'] and GET['prices'] and project.projectsTypes_config_finance == 1 %}
 {% if type['assets']|length > 1 %}{# If there's just one item then just display it on its own below, otherwise display just a header #}
 [
     {% if GET['checkboxes'] %}'[  ]',{% endif %}
     { 
-        text: "{{ type['totals']['quantity'] }}x {{ type['assets'][0].manufacturers_id != 1 ? type['assets'][0].manufacturers_name|escape("js") ~ " - " : "" }}{{ type['assets'][0].assetTypes_name|escape("js") }}", 
+        text: [ "{{ type['totals']['quantity'] }}x {{ type['assets'][0].manufacturers_id != 1 ? type['assets'][0].manufacturers_name|escape("js") ~ " - " : "" }}{{ type['assets'][0].assetTypes_name|escape("js") }}"{% if showRates and type['totals']['rateBreakdownText'] %}, { text: "\n{{ type['totals']['rateBreakdownText']|escape("js") }}", bold: false, fontSize: 8, color: '#666666' }{% endif %} ],
         style: { bold: true },
         colSpan: {{ GET['comments'] ? 3 : 2 }}
     },
@@ -25,7 +26,7 @@
     [
         {% if GET['checkboxes'] %}'[  ]',{% endif %}
         { 
-            text: "{% if assetAssignment.assetsAssignments_quantity > 1 %}{{ assetAssignment.assetsAssignments_quantity }}x {% endif %}{% if type['assets']|length == 1 %}{{ assetAssignment.manufacturers_id != 1 ? assetAssignment.manufacturers_name|escape("js") ~ " - " : "" }}{{ assetAssignment.assetTypes_name|escape("js") }}{% else %}{% endif %}{% if GET['showAll'] and not assetAssignment.publishedNameShown %}{{ assetAssignment.assets_tag|aTag|escape("js") }}{% endif %} {% if GET['flagsBlocks'] %}{% for flag in assetAssignment.flagsblocks.FLAG %}[F]{% endfor %}{% for flag in assetAssignment.flagsblocks.BLOCK %}[B]{% endfor %}{% endif %}{% if assetAssignment.assetsAssignments_linkedTo %}[L]{% endif %}",
+            text: [ "{% if assetAssignment.assetsAssignments_quantity > 1 %}{{ assetAssignment.assetsAssignments_quantity }}x {% endif %}{% if type['assets']|length == 1 %}{{ assetAssignment.manufacturers_id != 1 ? assetAssignment.manufacturers_name|escape("js") ~ " - " : "" }}{{ assetAssignment.assetTypes_name|escape("js") }}{% else %}{% endif %}{% if GET['showAll'] and not assetAssignment.publishedNameShown %}{{ assetAssignment.assets_tag|aTag|escape("js") }}{% endif %} {% if GET['flagsBlocks'] %}{% for flag in assetAssignment.flagsblocks.FLAG %}[F]{% endfor %}{% for flag in assetAssignment.flagsblocks.BLOCK %}[B]{% endfor %}{% endif %}{% if assetAssignment.assetsAssignments_linkedTo %}[L]{% endif %}"{% if showRates and assetAssignment.rateBreakdownText %}, { text: "\n{{ assetAssignment.rateBreakdownText|escape("js") }}", fontSize: 8, color: '#666666' }{% endif %} ],
             colSpan: {{ (assetAssignment.assetsAssignments_comment and GET['comments'] ? 1 : assetAssignment.assetTypes_definableFields_ARRAY|length > 0 ? (GET['comments'] ? 2 : 1) : (GET['comments'] ? 3 : 2)) }}
         },
         {{ (assetAssignment.assetsAssignments_comment and GET['comments'] ? '' : assetAssignment.assetTypes_definableFields_ARRAY|length > 0 ? (GET['comments'] ? '{},' : '') : (GET['comments'] ? '{},{},' : '{},')) }}
