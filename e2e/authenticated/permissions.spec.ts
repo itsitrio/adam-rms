@@ -16,7 +16,7 @@ const writeCases: ApiCase[] = [
   { endpoint: "/api/projects/new.php", permission: "PROJECTS:CREATE", params: (a) => ({ projects_name: "New by e2e", projects_manager: a.users.full.id, projectsType_id: a.projectTypeId }) },
   { endpoint: "/api/projects/changeName.php", permission: "PROJECTS:EDIT:NAME", params: (a) => ({ projects_id: a.projectId, projects_name: "Renamed by e2e" }) },
   { endpoint: "/api/projects/changePaymentCollection.php", permission: "PROJECTS:EDIT:PAYMENT_COLLECTION", params: (a) => ({ projects_id: a.projectId, projects_collectionStatus: "COLLECTIONS", projects_paymentDueDate: "2030-02-01" }) },
-  { endpoint: "/api/projects/changeInvoiceDueDate.php", permission: "PROJECTS:EDIT:PAYMENT_COLLECTION", params: (a) => ({ projects_id: a.projectId, action: "unlock" }) },
+  { endpoint: "/api/projects/changeInvoiceDueDate.php", permission: "PROJECTS:EDIT:PAYMENT_COLLECTION", params: (a) => ({ projects_id: a.projectId, action: "lock", projects_invoiceDueDate: "2030-02-01" }) },
   { endpoint: "/api/projects/changePublishedNames.php", permission: "PROJECTS:PROJECT_ASSETS:EDIT:QUOTE_SECTIONS_AND_LINES", params: (a) => ({ projects_id: a.projectId, projects_publishedNames: 1 }) },
   { endpoint: "/api/projects/changeStatus.php", permission: "PROJECTS:EDIT:STATUS", params: (a) => ({ projects_id: a.projectId, projectsStatuses_id: a.projectStatusIds.second }) },
   { endpoint: "/api/projects/archive.php", permission: "PROJECTS:ARCHIVE", params: (a) => ({ projects_id: a.projectId }) },
@@ -112,6 +112,7 @@ const writeCases: ApiCase[] = [
   { endpoint: "/api/clients/brands/edit.php", permission: "CLIENTS:EDIT", params: (a) => ({ clients_id: a.clientId, clientsBrands_id: a.clientBrandId, clientsBrands_name: "Renamed by e2e" }) },
   { endpoint: "/api/clients/brands/delete.php", permission: "CLIENTS:EDIT", params: (a) => ({ clients_id: a.clientId, clientsBrands_id: a.clientBrandId }) },
   { endpoint: "/api/projects/changeBrand.php", permission: "PROJECTS:EDIT:CLIENT", params: (a) => ({ projects_id: a.projectId, clientsBrands_id: "" }) },
+  { endpoint: "/api/projects/changeShipping.php", permission: "PROJECTS:EDIT:CLIENT", params: (a) => ({ projects_id: a.projectId, projects_trackingReference: "" }) },
   // Locations
   { endpoint: "/api/locations/new.php", permission: "LOCATIONS:CREATE", params: () => ({ formData: formData({ locations_name: "New by e2e" }) }) },
   { endpoint: "/api/locations/edit.php", permission: "LOCATIONS:EDIT", params: (a) => ({ formData: formData({ locations_id: a.locationId, locations_name: "Renamed by e2e" }) }) },

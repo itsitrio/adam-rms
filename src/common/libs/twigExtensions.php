@@ -233,6 +233,10 @@ $TWIG->addFunction(new \Twig\TwigFunction('massUnit', function () {
 $TWIG->addFunction(new \Twig\TwigFunction('documentName', function ($type, $fallback) {
     return documentName($type, $fallback);
 }));
+$TWIG->addFunction(new \Twig\TwigFunction('documentParties', function ($project = null, $type = null, $settings = null) {
+    if ($project === null) return DOCUMENT_PARTIES; //the parties a document can print, for the settings page
+    return documentParties($project, $type, $settings);
+}));
 $TWIG->addFunction(new \Twig\TwigFunction('documentSettings', function () {
     return documentSettings();
 }));

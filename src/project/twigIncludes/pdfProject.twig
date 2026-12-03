@@ -11,19 +11,21 @@
         columns: [
             {
                 stack: [
-                    {% if project.projectsTypes_config_client == 1 %}
+                    {% for party in documentParties(project, documentType, DOCUMENTS) %}
+                        {% if party.label %}{ text: {{ party.label|jsString }}, style: { fontSize: 9 } },{% endif %}
                         {
-                            text: "{{ project.clients_name|escape("js") }}",
+                            text: "{{ party.name|escape("js") }}",
                             style: { bold: true}
                         },
                         {% if GET['addresses'] %}
-                            "{{ project.clients_address|escape("js") }}",
+                            "{{ party.address|escape("js") }}",
                             " ",
-                            "{{ project.clients_website|escape("js") }}",
-                            "{{ project.clients_email|escape("js") }}",
-                            "{{ project.clients_phone|escape("js") }}"
+                            "{{ party.website|escape("js") }}",
+                            "{{ party.email|escape("js") }}",
+                            "{{ party.phone|escape("js") }}",
                         {% endif %}
-                    {% endif %}
+                        {% if not loop.last %}" ",{% endif %}
+                    {% endfor %}
                 ],
                 width: "50%"
             },
