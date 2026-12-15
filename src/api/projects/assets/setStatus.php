@@ -34,7 +34,7 @@ $validAssignmentIds = array_column(array_filter($matchedAssignments, function ($
 if (empty($validAssignmentIds)) finish(false, ["message" => "Status not found", "code" => "STATUSNOTFOUND"]);
 
 // Gear that's about to leave the warehouse can be held back, or need someone to sign it off
-assetDispatchHoldsForStatusChange($validAssignmentIds, $_POST['assetsAssignments_status'], $_POST['projects_id'] ?? null);
+$wentOut = assetDispatchHoldsForStatusChange($validAssignmentIds, $_POST['assetsAssignments_status'], $_POST['projects_id'] ?? null);
 
 // Re-apply the same scoping as the original match, in case any of these assignments were released/unassigned
 // in the time since the initial query above
@@ -46,7 +46,9 @@ $DBLIB->join("projects", "assetsAssignments.projects_id=projects.projects_id", "
 $assignment = $DBLIB->update("assetsAssignments", ["assetsAssignmentsStatus_id" => $_POST['assetsAssignments_status']]);
 
 if (!$assignment) finish(false);
-else finish(true);
+// Where the status has moved the gear to
+assetMovementsForStatusChange($validAssignmentIds, $_POST['assetsAssignments_status'], $wentOut);
+finish(true);
 
 /** @OA\Post(
  *     path="/projects/assets/setStatus.php", 

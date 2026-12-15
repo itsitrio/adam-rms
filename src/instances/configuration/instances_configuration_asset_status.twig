@@ -59,10 +59,17 @@
                                         <input type="text" class="assetStatusName form-control" name="{{ status.assetsAssignmentsStatus_id }}" value="{{ status.assetsAssignmentsStatus_name }}" />
                                     </td>
                                     <td class="assetStatusEffectCell">
-                                        <select class="assetStatusEffect form-control" data-status="{{ status.assetsAssignmentsStatus_id }}" title="What this status means for where the gear is. Holds on an asset can stop it reaching a status that leaves the warehouse, or going past one - unless it ends on a status marked as returning it to the warehouse." {% if not ("BUSINESS:BUSINESS_SETTINGS:EDIT"|instancePermissions) %}disabled{% endif %}>
+                                        <select class="assetStatusEffect form-control" data-status="{{ status.assetsAssignmentsStatus_id }}" title="What this status means for where the gear is, which moves the gear when an asset is given it. Leaves warehouse has it out on the project; returns to warehouse puts it back in its home location; moves to a location puts it where you choose. Holds on an asset can stop it reaching a status that leaves the warehouse, or going past one - unless it ends on a status marked as returning it to the warehouse." {% if not ("BUSINESS:BUSINESS_SETTINGS:EDIT"|instancePermissions) %}disabled{% endif %}>
                                             <option value="">No effect</option>
                                             <option value="LEAVES_WAREHOUSE" {{ status.assetsAssignmentsStatus_effect == "LEAVES_WAREHOUSE" ? "selected" : "" }}>Leaves warehouse</option>
                                             <option value="RETURNS_TO_WAREHOUSE" {{ status.assetsAssignmentsStatus_effect == "RETURNS_TO_WAREHOUSE" ? "selected" : "" }}>Returns to warehouse</option>
+                                            <option value="MOVES_TO_LOCATION" {{ status.assetsAssignmentsStatus_effect == "MOVES_TO_LOCATION" ? "selected" : "" }}>Moves to a location</option>
+                                        </select>
+                                        <select class="assetStatusLocation form-control mt-1" data-status="{{ status.assetsAssignmentsStatus_id }}" title="Where this status moves the gear to" {% if status.assetsAssignmentsStatus_effect != "MOVES_TO_LOCATION" %}style="display: none;"{% endif %} {% if not ("BUSINESS:BUSINESS_SETTINGS:EDIT"|instancePermissions) %}disabled{% endif %}>
+                                            <option value="">Choose a location...</option>
+                                            {% for location in locations %}
+                                                <option value="{{ location.locations_id }}" {{ status.assetsAssignmentsStatus_locations_id == location.locations_id ? "selected" : "" }}>{{ location.locations_name }}{{ location.locations_archived == 1 ? " (archived)" : "" }}</option>
+                                            {% endfor %}
                                         </select>
                                     </td>
                                     <td class="text-right border-left assetStatusDeleteCell">
@@ -109,10 +116,16 @@
                             }
                         });
                     });
-                    $(".assetStatusEffect").on("change", function () {
+                    //A status that moves gear to a location is saved once it has a location to move it to
+                    $(".assetStatusEffect, .assetStatusLocation").on("change", function () {
+                        var id = $(this).data("status");
+                        var effect = $('.assetStatusEffect[data-status="' + id + '"]').val();
+                        var location = $('.assetStatusLocation[data-status="' + id + '"]');
+                        location.toggle(effect == "MOVES_TO_LOCATION");
+                        if (effect == "MOVES_TO_LOCATION" && !location.val()) return;
                         ajaxcall(
                             "instances/assetAssignmentStatus/edit.php",
-                            {"statusName": $('.assetStatusName[name="' + $(this).data("status") + '"]').val(), "statusId": $(this).data("status"), "statusEffect": $(this).val()},
+                            {"statusName": $('.assetStatusName[name="' + id + '"]').val(), "statusId": id, "statusEffect": effect, "statusLocation": location.val()},
                             null,
                             true
                         );
