@@ -27,7 +27,8 @@ if (isset($_GET['app-oauth'])) {
 } 
 
 if (isset($_GET['mfa']) and $pendingMfa = mfa::pendingChallenge()) {
-	$PAGEDATA['mfaMethods'] = ["totp" => (bool) mfa::getTotp($pendingMfa['users_userid']), "passkey" => count(mfa::getPasskeys($pendingMfa['users_userid'])) > 0];
+	$PAGEDATA['mfaMethods'] = mfa::methods($pendingMfa['users_userid']);
+	$PAGEDATA['mfaRememberAllowed'] = true; //Whether the business they end up in accepts it is checked once they're in
 	echo $TWIG->render('login/mfa.twig', $PAGEDATA);
 }
 elseif ($PAGEDATA['signupEnabled'] && isset($_GET['signup'])) echo $TWIG->render('login/signup.twig', $PAGEDATA);

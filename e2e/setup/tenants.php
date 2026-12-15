@@ -81,6 +81,7 @@ function user(string $email, string $name1, string $name2): int {
     $db->prepare("UPDATE usersMfaTotp SET usersMfaTotp_deleted = 1 WHERE users_userid = ?")->execute([$id]);
     $db->prepare("UPDATE usersMfaRecoveryCodes SET usersMfaRecoveryCodes_deleted = 1 WHERE users_userid = ?")->execute([$id]);
     $db->prepare("UPDATE usersPasskeys SET usersPasskeys_deleted = 1 WHERE users_userid = ?")->execute([$id]);
+    $db->prepare("UPDATE usersMfaDevices SET usersMfaDevices_deleted = 1 WHERE users_userid = ?")->execute([$id]);
     // Auth adds up every server position a user has (it ignores userPositions_end), so remove any others
     $db->prepare("DELETE FROM userPositions WHERE users_userid = ? AND (positions_id IS NULL OR positions_id != ?)")->execute([$id, $devPosition]);
     upsert("userPositions", "userPositions_id", ["users_userid" => $id, "positions_id" => $devPosition], [
@@ -102,7 +103,7 @@ function tenant(string $letter): array {
     $t['instanceId'] = $instance = upsert("instances", "instances_id", ["instances_name" => "$marker Ltd"], [
         "instances_deleted" => 0, "instances_suspended" => 0, "instances_suspendedReason" => null, "instances_suspendedReasonType" => null,
         "instances_address" => "$marker address", "instances_email" => "e2e-tenant-$lower@example.com",
-        "instances_config_currency" => "GBP", "instances_config_massUnit" => "kg", "instances_mfaRequired" => 0, "instances_config_paymentDueDays" => 30, "instances_config_documents" => null, "instances_storageLimit" => 0, "instances_storageEnabled" => 1,
+        "instances_config_currency" => "GBP", "instances_config_massUnit" => "kg", "instances_mfaRequired" => 0, "instances_mfaRememberDays" => 30, "instances_config_paymentDueDays" => 30, "instances_config_documents" => null, "instances_storageLimit" => 0, "instances_storageEnabled" => 1,
         "instances_assetLimit" => 0, "instances_userLimit" => 0, "instances_projectLimit" => 0, "instances_planName" => "",
         "instances_calendarConfig" => '{"showProjectStatus":true,"showSubProjects":true,"useCustomWeekNumbers":true,"defaultView":"dayGridMonth"}',
         "instances_calendarHash" => "e2e-calendar-hash-$lower", "instances_publicConfig" => null, "instances_trustedDomains" => null,

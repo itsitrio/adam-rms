@@ -48,6 +48,7 @@ $DBLIB->update('passwordResetCodes', ["passwordResetCodes_valid" => "0", "passwo
 notify(1, $code['users_userid'], false, "Password changed for " . $CONFIG['PROJECT_NAME'] . ' using a forgot password link');
 
 $bCMS->auditLog("UPDATE", "users", "PASSWORD RESET", $code['users_userid'], $code['users_userid']);
+mfa::forgetDevices($code['users_userid']);
 if (mfa::enabled($code['users_userid'])) {
 	//The email alone mustn't get past two-step verification: ask for a code, then the new password (users_changepass)
 	$DBLIB->where('users_userid', $code['users_userid']);

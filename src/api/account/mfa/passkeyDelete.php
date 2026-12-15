@@ -16,7 +16,7 @@ if (!$passkey) finish(false, ["code" => "PARAM-ERROR", "message" => "Passkey not
 
 $DBLIB->where("usersPasskeys_id", $passkey['usersPasskeys_id']);
 if (!$DBLIB->update("usersPasskeys", ["usersPasskeys_deleted" => 1])) finish(false);
-if (!mfa::enabled($AUTH->data['users_userid'])) mfa::deleteRecoveryCodes($AUTH->data['users_userid']);
+mfa::methodRemoved($AUTH->data['users_userid']);
 $bCMS->auditLog("DELETE", "usersPasskeys", "Passkey removed: " . $passkey['usersPasskeys_name'], $AUTH->data['users_userid'], $AUTH->data['users_userid'], null, $passkey['usersPasskeys_id']);
 finish(true);
 

@@ -20,8 +20,8 @@ if (!mfa::verifyCode($pending['users_userid'], $_POST['code'])) {
     finish(false, ["code" => "MFA-WRONG", "message" => "That code isn't right - please try again"]);
 }
 
-mfa::endChallenge();
-$AUTH->generateToken($pending['users_userid'], false, "Web", "web-session");
+if (($_POST['remember'] ?? null) == "1") mfa::rememberDevice($pending['users_userid']);
+mfa::completeLogin($pending['users_userid']);
 finish(true, null, ["redirect" => (isset($_SESSION['return']) && $_SESSION['return'] ? $_SESSION['return'] : $CONFIG['ROOTURL'])]);
 
 /**
@@ -48,5 +48,6 @@ finish(true, null, ["redirect" => (isset($_SESSION['return']) && $_SESSION['retu
  *              type="string",
  *          ),
  *      ),
+ *      @OA\Parameter(name="remember", in="query", description="1 to not ask for a code on this device again for 30 days, in businesses that allow it", required="false", @OA\Schema(type="integer")),
  *  )
  */

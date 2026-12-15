@@ -4,6 +4,9 @@
         <span class="sr-only">Loading...</span>
     </div>
     <form id="mfaForm">
+        {% if mfaStepUp %}
+            <p><strong>{{ mfaStepUp.instances_name }}</strong> needs you to verify it's you again.</p>
+        {% endif %}
         <div id="errorMessageBox" class="alert alert-danger" style="display: none;"></div>
         {% if mfaMethods.passkey %}
             <button type="button" class="btn btn-secondary btn-lg btn-block" id="mfaPasskeyButton">Use a passkey</button>
@@ -13,6 +16,13 @@
         {% endif %}
         <input class="form-control form-control-lg" id="mfaCodeInput" aria-label="Verification code" placeholder="Code" autocomplete="one-time-code" inputmode="numeric" type="text" required style="margin-top: 10px; margin-bottom: 10px;" autofocus>
         {% if not mfaMethods.passkey %}<p class="text-muted"><small>Lost your device? Enter one of your recovery codes instead.</small></p>{% endif %}
+        {% if mfaRememberAllowed %}
+        <div class="custom-control custom-checkbox text-left mb-2">
+            <input type="checkbox" class="custom-control-input" id="mfaRemember">
+            <label class="custom-control-label" for="mfaRemember">Don't ask again on this device for 30 days</label>
+            <small class="form-text text-muted">Only on a device you trust. Some businesses may still ask, or ask sooner.</small>
+        </div>
+        {% endif %}
         <div style="width: 100%; text-align:right;">
             <a href="{{ CONFIG.ROOTURL }}/login/?logout" class="btn btn-default">Cancel</a>
             <button class="btn btn-secondary" type="submit" value="Submit">Verify</button>
@@ -24,6 +34,9 @@
         }
         function mfaFromBase64url(value) {
             return Uint8Array.from(atob(value.replace(/-/g, "+").replace(/_/g, "/")), function (c) { return c.charCodeAt(0); });
+        }
+        function mfaRemember() {
+            return $("#mfaRemember").is(":checked") ? 1 : 0;
         }
         function mfaFinished(result) {
             if (result.result) {
@@ -42,7 +55,7 @@
                 $("#errorMessageBox").text("This browser can't use passkeys - please enter a code instead").show();
                 return;
             }
-            $.post("../api/login/passkeyOptions.php", {}, null, "json").done(function (result) {
+            $.post("{{ CONFIG.ROOTURL }}/api/login/passkeyOptions.php", {}, null, "json").done(function (result) {
                 if (!result.result) return mfaFinished(result);
                 var options = result.response.publicKey;
                 options.challenge = mfaFromBase64url(options.challenge);
@@ -56,8 +69,9 @@
                         "signature": mfaBase64url(credential.response.signature)
                     };
                     if (credential.response.userHandle) response.userHandle = mfaBase64url(credential.response.userHandle);
-                    $.post("../api/login/passkey.php", {
-                        "credential": JSON.stringify({"id": mfaBase64url(credential.rawId), "rawId": mfaBase64url(credential.rawId), "type": "public-key", "response": response})
+                    $.post("{{ CONFIG.ROOTURL }}/api/login/passkey.php", {
+                        "credential": JSON.stringify({"id": mfaBase64url(credential.rawId), "rawId": mfaBase64url(credential.rawId), "type": "public-key", "response": response}),
+                        "remember": mfaRemember()
                     }, mfaFinished, "json");
                 }).catch(function () {
                     $("#errorMessageBox").text("The passkey wasn't used - please try again").show();
@@ -69,10 +83,10 @@
             $("#mfaForm").hide();
             $("#loadingOverlay").show();
             $.ajax({
-                url: "../api/login/mfa.php",
+                url: "{{ CONFIG.ROOTURL }}/api/login/mfa.php",
                 type: "POST",
                 dataType: 'json',
-                data: {"code": $("#mfaCodeInput").val()},
+                data: {"code": $("#mfaCodeInput").val(), "remember": mfaRemember()},
                 success: function(result) {
                     if (result.result) {
                         window.location.href = result.response.redirect;

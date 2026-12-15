@@ -91,6 +91,14 @@ When you log in, click **Use a passkey** after entering your password. Your pass
 
 If you lose your phone, enter one of your recovery codes instead of a code from the app when you log in. Each recovery code works once. You can get a new set at any time with **Get new recovery codes**, which stops the old ones working. If you've lost both, a server administrator can turn two-step verification off for you from your user page.
 
+#### Remembering a device
+
+When you enter a code or use a passkey, you can tick **Don't ask again on this device for 30 days**. Logging in with your password on that browser then skips the code for 30 days. Only do this on a device you trust.
+
+Each business chooses whether it goes along with that, and for how long (30 days, 7 days, or always asking). If you move into a business that asks more often, or that always asks, you're asked for a code when you move into it.
+
+Your remembered devices are listed on the **Password & Sign-in** tab, where you can forget one or all of them. They're all forgotten when you change or reset your password, or turn two-step verification off.
+
 ### Authentication Providers
 
 If your AdamRMS installation has Google or Microsoft OAuth configured, you can link or unlink these accounts from the Password & Sign-in tab:

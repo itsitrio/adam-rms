@@ -34,6 +34,27 @@
     {% endif %}
     <button class="btn btn-success" id="mfaAddPasskeyButton">Add a passkey</button>
     {% if mfa.enabled %}
+        <h4 class="mt-3">Remembered devices</h4>
+        {% if mfa.devices|length > 0 %}
+            <p>These devices don't ask for a code when you log in, until the date shown. Some businesses may ask anyway.</p>
+            <table class="table table-sm" id="mfaDevicesTable">
+                <thead><tr><th>Browser</th><th>Remembered</th><th>Last used</th><th>Until</th><th></th></tr></thead>
+                <tbody>
+                {% for device in mfa.devices %}
+                    <tr data-deviceid="{{ device.usersMfaDevices_id }}">
+                        <td><small>{{ device.usersMfaDevices_name }}</small>{% if device.current %} <span class="badge badge-info">This device</span>{% endif %}</td>
+                        <td>{{ device.usersMfaDevices_created|date("d M Y") }}</td>
+                        <td>{{ device.usersMfaDevices_lastUsed ? device.usersMfaDevices_lastUsed|date("d M Y H:i") : "Never" }}</td>
+                        <td>{{ device.usersMfaDevices_expires|date("d M Y") }}</td>
+                        <td class="text-right"><button type="button" class="btn btn-sm btn-default mfaDeviceForget">Forget</button></td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            <button class="btn btn-default" id="mfaForgetAllDevicesButton">Forget all devices</button>
+        {% else %}
+            <p class="text-muted">None. Tick "Don't ask again on this device" when you enter a code to skip it on that device for 30 days.</p>
+        {% endif %}
         <hr/>
         <button class="btn btn-default" id="mfaRecoveryCodesButton">Get new recovery codes</button>
         <button class="btn btn-danger" id="mfaDisableButton">Turn off two-step verification</button>
@@ -136,6 +157,19 @@
             var passkeyId = $(this).closest("tr").data("passkeyid");
             mfaAskPassword("Enter your current password to remove this passkey", function (password) {
                 ajaxcall("account/mfa/passkeyDelete.php", {"password": password, "usersPasskeys_id": passkeyId}, function () {
+                    location.reload();
+                });
+            });
+        });
+        $("#mfaDevicesTable").on("click", ".mfaDeviceForget", function () {
+            ajaxcall("account/mfa/forgetDevices.php", {"usersMfaDevices_id": $(this).closest("tr").data("deviceid")}, function () {
+                location.reload();
+            });
+        });
+        $("#mfaForgetAllDevicesButton").on("click", function () {
+            bootbox.confirm("Forget all your remembered devices? Each will ask for a code at the next login.", function (confirmed) {
+                if (!confirmed) return;
+                ajaxcall("account/mfa/forgetDevices.php", {}, function () {
                     location.reload();
                 });
             });

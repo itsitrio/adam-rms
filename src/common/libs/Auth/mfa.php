@@ -20,6 +20,9 @@ class mfa
     const RECOVERY_CODE_COUNT = 10;
     /** Seconds a user has to enter their code after entering their password */
     const PENDING_LIFETIME = 300;
+    /** The longest a device is remembered for. Each business accepts remembered devices for this, 7 days, or not at all. */
+    const REMEMBER_DAYS = 30;
+    const REMEMBER_DAY_OPTIONS = [30, 7, 0];
     /** No 0/1/l/o, so a code read off paper can't be mistyped */
     private const RECOVERY_ALPHABET = 'abcdefghijkmnpqrstuvwxyz23456789';
 
@@ -85,6 +88,12 @@ class mfa
         return self::getTotp($userid) or count(self::getPasskeys($userid)) > 0;
     }
 
+    /** Which methods the code page (login/mfa.twig) offers the user */
+    public static function methods($userid): array
+    {
+        return ["totp" => (bool) self::getTotp($userid), "passkey" => count(self::getPasskeys($userid)) > 0];
+    }
+
     /** What the settings page shows: assets/templates/mfaSettings.twig. Passkey names only for the user themselves. */
     public static function settings($userid, bool $ownAccount): array
     {
@@ -93,6 +102,7 @@ class mfa
             "recoveryCodesLeft" => self::recoveryCodesLeft($userid),
             "totp" => (bool) self::getTotp($userid),
             "passkeys" => $ownAccount ? array_map(fn($passkey) => array_intersect_key($passkey, array_flip(["usersPasskeys_id", "usersPasskeys_name", "usersPasskeys_created", "usersPasskeys_lastUsed"])), self::getPasskeys($userid)) : [],
+            "devices" => $ownAccount ? self::rememberedDevices($userid) : [],
         ];
     }
 
@@ -178,7 +188,7 @@ class mfa
         return false;
     }
 
-    /** Turns off every method and removes the recovery codes */
+    /** Turns off every method and removes the recovery codes and remembered devices */
     public static function disable($userid): void
     {
         global $DBLIB;
@@ -186,7 +196,7 @@ class mfa
         $DBLIB->where("users_userid", $userid);
         $DBLIB->where("usersPasskeys_deleted", 0);
         $DBLIB->update("usersPasskeys", ["usersPasskeys_deleted" => 1]);
-        self::deleteRecoveryCodes($userid);
+        self::methodRemoved($userid);
     }
 
     /** Removes the authenticator app, and the recovery codes too if no other method is left */
@@ -196,7 +206,122 @@ class mfa
         $DBLIB->where("users_userid", $userid);
         $DBLIB->where("usersMfaTotp_deleted", 0);
         $DBLIB->update("usersMfaTotp", ["usersMfaTotp_deleted" => 1]);
-        if (!self::enabled($userid)) self::deleteRecoveryCodes($userid);
+        self::methodRemoved($userid);
+    }
+
+    /** Once the last method has gone, the recovery codes and remembered devices go too */
+    public static function methodRemoved($userid): void
+    {
+        if (self::enabled($userid)) return;
+        self::deleteRecoveryCodes($userid);
+        self::forgetDevices($userid);
+    }
+
+    /** The cookie a device remembered for this user keeps its token in. One per user, so people sharing a computer each have their own. */
+    private static function deviceCookieName($userid): string
+    {
+        global $CONFIG;
+        return 'mfaDevice_' . substr(hash_hmac('sha256', (string) $userid, $CONFIG['AUTH_JWTKey']), 0, 16);
+    }
+
+    /** Remembers this browser for the user, so password logins on it skip the code for REMEMBER_DAYS */
+    public static function rememberDevice($userid): void
+    {
+        global $DBLIB, $CONFIG;
+        $token = bin2hex(random_bytes(32));
+        $expires = time() + self::REMEMBER_DAYS * 86400;
+        $DBLIB->insert("usersMfaDevices", [
+            "users_userid" => $userid,
+            "usersMfaDevices_tokenHash" => hash('sha256', $token),
+            "usersMfaDevices_name" => mb_substr(trim($_SERVER['HTTP_USER_AGENT'] ?? '') ?: "Unknown browser", 0, 255),
+            "usersMfaDevices_created" => date('Y-m-d H:i:s'),
+            "usersMfaDevices_expires" => date('Y-m-d H:i:s', $expires),
+        ]);
+        setcookie(self::deviceCookieName($userid), $token, [
+            "expires" => $expires,
+            "path" => parse_url($CONFIG['ROOTURL'], PHP_URL_PATH) ?: "/",
+            "secure" => parse_url($CONFIG['ROOTURL'], PHP_URL_SCHEME) === "https",
+            "httponly" => true,
+            "samesite" => "Lax",
+        ]);
+    }
+
+    /** The device row this browser's cookie remembers for the user, if it's still valid */
+    public static function rememberedDevice($userid)
+    {
+        global $DBLIB;
+        $token = $_COOKIE[self::deviceCookieName($userid)] ?? null;
+        if (!is_string($token) or strlen($token) != 64) return false;
+        $DBLIB->where("users_userid", $userid);
+        $DBLIB->where("usersMfaDevices_tokenHash", hash('sha256', $token));
+        $DBLIB->where("usersMfaDevices_deleted", 0);
+        $DBLIB->where("usersMfaDevices_expires > ?", [date('Y-m-d H:i:s')]);
+        return $DBLIB->getOne("usersMfaDevices");
+    }
+
+    /** The user's remembered devices, for their account page */
+    public static function rememberedDevices($userid): array
+    {
+        global $DBLIB;
+        $current = self::rememberedDevice($userid);
+        $DBLIB->where("users_userid", $userid);
+        $DBLIB->where("usersMfaDevices_deleted", 0);
+        $DBLIB->where("usersMfaDevices_expires > ?", [date('Y-m-d H:i:s')]);
+        $DBLIB->orderBy("usersMfaDevices_created", "DESC");
+        $devices = $DBLIB->get("usersMfaDevices", null, ["usersMfaDevices_id", "usersMfaDevices_name", "usersMfaDevices_created", "usersMfaDevices_expires", "usersMfaDevices_lastUsed"]);
+        foreach ($devices as &$device) $device['current'] = $current && $current['usersMfaDevices_id'] == $device['usersMfaDevices_id'];
+        return $devices;
+    }
+
+    /** Forgets one of the user's remembered devices, or all of them. Sessions started with a forgotten device are asked for a code. */
+    public static function forgetDevices($userid, $deviceId = null): int
+    {
+        global $DBLIB;
+        $DBLIB->where("users_userid", $userid);
+        $DBLIB->where("usersMfaDevices_deleted", 0);
+        if ($deviceId !== null) $DBLIB->where("usersMfaDevices_id", $deviceId);
+        $DBLIB->update("usersMfaDevices", ["usersMfaDevices_deleted" => 1]);
+        return (int) $DBLIB->count;
+    }
+
+    /**
+     * Starts the web session once the second step is done. $device is the remembered device that stood in for a
+     * code, if one did: the session then only works in businesses that accept it (see bID::mfaStepUpRequired()).
+     */
+    public static function completeLogin($userid, $device = false): void
+    {
+        global $AUTH, $DBLIB;
+        self::endChallenge();
+        // A step-up replaces the session's token, so the old one can't be used without the code
+        if (isset($_SESSION['token'])) {
+            $DBLIB->where("authTokens_token", $_SESSION['token']);
+            $DBLIB->update("authTokens", ["authTokens_valid" => 0]);
+        }
+        if ($device) {
+            $_SESSION['mfaRememberedDevice'] = $device['usersMfaDevices_id'];
+            $DBLIB->where("usersMfaDevices_id", $device['usersMfaDevices_id']);
+            $DBLIB->update("usersMfaDevices", ["usersMfaDevices_lastUsed" => date('Y-m-d H:i:s')]);
+        } else unset($_SESSION['mfaRememberedDevice']);
+        $AUTH->generateToken($userid, false, "Web", "web-session");
+    }
+
+    /**
+     * Whether a session that skipped the code with a remembered device may be used in $instance (an instances row):
+     * the business must accept remembered devices for at least as long ago as this one was remembered, and the
+     * device must still be remembered. Sessions that entered a code (or didn't need one) always may.
+     */
+    public static function sessionAcceptedBy($instance): bool
+    {
+        global $DBLIB;
+        if (!isset($_SESSION['mfaRememberedDevice'])) return true;
+        $DBLIB->where("usersMfaDevices_id", $_SESSION['mfaRememberedDevice']);
+        $DBLIB->where("usersMfaDevices_deleted", 0);
+        $DBLIB->where("usersMfaDevices_expires > ?", [date('Y-m-d H:i:s')]);
+        $device = $DBLIB->getOne("usersMfaDevices", ["usersMfaDevices_created"]);
+        if (!$device) return false;
+        if (!$instance) return true;
+        $days = (int) ($instance['instances_mfaRememberDays'] ?? self::REMEMBER_DAYS);
+        return $days > 0 and strtotime($device['usersMfaDevices_created']) + $days * 86400 > time();
     }
 
     /** Whether too many wrong passwords or codes have been tried for this login recently */
