@@ -331,6 +331,28 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SimpleResponse'
+  /account/mfa/forgetDevices.php:
+    post:
+      tags:
+        - account
+      summary: 'Forget Remembered Devices'
+      description: "Forget one of the current user's remembered devices, or all of them if no ID is given, so they're asked for a two-step verification code there again"
+      operationId: mfaForgetDevices
+      parameters:
+        -
+          name: usersMfaDevices_id
+          in: query
+          description: 'The device to forget. Leave out to forget them all.'
+          required: 'false'
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: 'OK or Error'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
   /account/mfa/passkeyAdd.php:
     post:
       tags:
@@ -3786,15 +3808,22 @@ paths:
     post:
       tags:
         - instances
-      summary: 'Require Two-Step Verification'
-      description: "Turn on or off the business's requirement for users who log in with a password to set up two-step verification. Requires the BUSINESS:SETTINGS:EDIT:REQUIRE_MFA instance permission."
+      summary: 'Two-Step Verification Policy'
+      description: 'Set whether users who log in with a password must set up two-step verification, and how long the business accepts a remembered device. Send either or both. Requires the BUSINESS:SETTINGS:EDIT:REQUIRE_MFA instance permission.'
       operationId: editInstanceMfaPolicy
       parameters:
         -
           name: instances_mfaRequired
           in: query
           description: '1 to require it, 0 not to'
-          required: 'true'
+          required: 'false'
+          schema:
+            type: integer
+        -
+          name: instances_mfaRememberDays
+          in: query
+          description: 'Days a remembered device is accepted for: 30, 7, or 0 to always ask for a code'
+          required: 'false'
           schema:
             type: integer
       responses:
@@ -4760,6 +4789,13 @@ paths:
           required: 'true'
           schema:
             type: string
+        -
+          name: remember
+          in: query
+          description: '1 to not ask for a code on this device again for 30 days, in businesses that allow it'
+          required: 'false'
+          schema:
+            type: integer
       responses:
         '200':
           description: Success
@@ -4782,6 +4818,13 @@ paths:
           required: 'true'
           schema:
             type: string
+        -
+          name: remember
+          in: query
+          description: '1 to not ask for a code on this device again for 30 days, in businesses that allow it'
+          required: 'false'
+          schema:
+            type: integer
       responses:
         '200':
           description: Success
