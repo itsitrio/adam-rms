@@ -3466,6 +3466,20 @@ paths:
           required: 'true'
           schema:
             type: string
+        -
+          name: statusEffect
+          in: query
+          description: 'What the status does to where the gear is: LEAVES_WAREHOUSE, RETURNS_TO_WAREHOUSE, MOVES_TO_LOCATION, or empty for no effect'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: statusLocation
+          in: query
+          description: 'The location a MOVES_TO_LOCATION status moves gear to'
+          required: 'false'
+          schema:
+            type: integer
       responses:
         '200':
           description: Success
@@ -3504,6 +3518,20 @@ paths:
           in: query
           description: 'The status order'
           required: 'true'
+          schema:
+            type: integer
+        -
+          name: statusEffect
+          in: query
+          description: 'What the status does to where the gear is: LEAVES_WAREHOUSE, RETURNS_TO_WAREHOUSE, MOVES_TO_LOCATION, or empty for no effect'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: statusLocation
+          in: query
+          description: 'The location a MOVES_TO_LOCATION status moves gear to'
+          required: 'false'
           schema:
             type: integer
       responses:

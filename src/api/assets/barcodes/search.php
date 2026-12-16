@@ -49,21 +49,7 @@ if ($hasType) {
 }
 
 //Where the asset is being scanned: a location barcode or an asset in this business, or a place typed in by hand
-$scanLocation = ["locationsBarcodes_id" => null, "location_assets_id" => null, "assetsBarcodes_customLocation" => null];
-if (isset($_POST['locationType']) and isset($_POST['location'])) {
-    if ($_POST['locationType'] == "barcode" and is_numeric($_POST['location'])) {
-        $DBLIB->where("locationsBarcodes.locationsBarcodes_id", intval($_POST['location']));
-        $DBLIB->where("locationsBarcodes.locationsBarcodes_deleted", 0);
-        $DBLIB->where("locations.instances_id", $AUTH->data['instance']['instances_id']);
-        $DBLIB->join("locations", "locations.locations_id=locationsBarcodes.locations_id", "LEFT");
-        $scanLocation['locationsBarcodes_id'] = $DBLIB->getValue("locationsBarcodes", "locationsBarcodes.locationsBarcodes_id") ?: null;
-    } elseif ($_POST['locationType'] == "asset" and is_numeric($_POST['location'])) {
-        $DBLIB->where("assets_id", intval($_POST['location']));
-        $DBLIB->where("assets_deleted", 0);
-        $DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
-        $scanLocation['location_assets_id'] = $DBLIB->getValue("assets", "assets_id") ?: null;
-    } elseif ($_POST['locationType'] == "Custom") $scanLocation['assetsBarcodes_customLocation'] = $_POST['location'];
-}
+$scanLocation = scanLocationFromPost();
 
 //See if Barcode is in database
 if ($hasType) {
@@ -84,7 +70,8 @@ if ($hasType) {
             "assetsBarcodesScans_barcodeWasScanned" => (isset($_POST['scanned']) && $_POST['scanned'] == "true" ? 1 : 0),
             "assetsBarcodesScans_validation" => isset($_POST['validation']) ? $_POST['validation'] : null,
         ];
-        $DBLIB->insert("assetsBarcodesScans", $scan);
+        $scanId = $DBLIB->insert("assetsBarcodesScans", $scan);
+        assetMovementForScan($barcode['assets_id'], $scanLocation, $scanId, $scan['assetsBarcodesScans_barcodeWasScanned'] == 1);
     } else {
         $barcode = false;
     }
@@ -118,7 +105,8 @@ if ($hasType) {
             "assetsBarcodesScans_barcodeWasScanned" => (isset($_POST['scanned']) && $_POST['scanned'] == "true" ? 1 : 0),
             "assetsBarcodesScans_validation" => isset($_POST['validation']) ? $_POST['validation'] : null,
         ];
-        $DBLIB->insert("assetsBarcodesScans", $scan);
+        $scanId = $DBLIB->insert("assetsBarcodesScans", $scan);
+        assetMovementForScan($barcode['assets_id'], $scanLocation, $scanId, $scan['assetsBarcodesScans_barcodeWasScanned'] == 1);
     } else {
         $barcode = false;
     }

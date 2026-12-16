@@ -13,15 +13,15 @@ $DBLIB->where("assets.instances_id", $AUTH->data['instance']['instances_id']);
 $DBLIB->join("assets", "assets.assets_id=assetsBarcodes.assets_id", "LEFT");
 $barcode = $DBLIB->getone("assetsBarcodes", ["assetsBarcodes.assets_id", "assetsBarcodes.assetsBarcodes_id"]);
 if ($barcode and $barcode['assets_id'] != null) {
+    //Where it's being scanned - only a location barcode or an asset of this business's
+    $scanLocation = scanLocationFromPost();
     $scan = [
         "assetsBarcodes_id" => $barcode['assetsBarcodes_id'],
         "users_userid" => $AUTH->data['users_userid'],
         "assetsBarcodesScans_timestamp" => date('Y-m-d H:i:s'),
-        "locationsBarcodes_id" => (isset($_POST['locationType']) && $_POST['locationType'] == "barcode" && isset($_POST['location']) ? $_POST['location'] : null),
-        "location_assets_id" => (isset($_POST['locationType']) && $_POST['locationType'] == "asset" && isset($_POST['location']) ? $_POST['location'] : null),
-        "assetsBarcodes_customLocation" => (isset($_POST['locationType']) && $_POST['locationType'] == "Custom" && isset($_POST['location']) ? $_POST['location'] : null)
-    ];
-    $DBLIB->insert("assetsBarcodesScans", $scan);
+    ] + $scanLocation;
+    $scanId = $DBLIB->insert("assetsBarcodesScans", $scan);
+    assetMovementForScan($barcode['assets_id'], $scanLocation, $scanId);
 
     $DBLIB->where("assetsAssignments.assets_id", $barcode['assets_id']);
     $DBLIB->where("assetsAssignments.projects_id", $_POST['projects_id']);
@@ -49,7 +49,7 @@ if ($barcode and $barcode['assets_id'] != null) {
     if (!$status or $status['assetsAssignmentsStatus_id'] == null) finish(false, ["message" => "Status not found", "code" => "STATUSNOTFOUND"]);
 
     // Gear that's about to leave the warehouse can be held back, or need someone to sign it off
-    assetDispatchHoldsForStatusChange([$currentAssignment['assetsAssignments_id']], $status['assetsAssignmentsStatus_id'], $_POST['projects_id']);
+    $wentOut = assetDispatchHoldsForStatusChange([$currentAssignment['assetsAssignments_id']], $status['assetsAssignmentsStatus_id'], $_POST['projects_id']);
 
     // Update using the assignment ID while also asserting the originally matched
     // asset/project identity still holds, so a concurrent swap cannot cause this
@@ -76,6 +76,9 @@ if ($barcode and $barcode['assets_id'] != null) {
         $confirm = $DBLIB->getone("assetsAssignments", ["assetsAssignments_id"]);
         if (!$confirm) finish(false, ["message" => "Asset not assigned to project", "code" => "NOTASSIGNED", "assets_id" => $barcode['assets_id']]);
     }
+
+    // Where the status has moved the gear to
+    assetMovementsForStatusChange([$currentAssignment['assetsAssignments_id']], $status['assetsAssignmentsStatus_id'], $wentOut);
 
     $bCMS->auditLog("EDIT-STATUS", "assetsAssignments", "set to " . $_POST['assetsAssignments_status'] . " by barcode scan", $AUTH->data['users_userid'], null, $_POST['projects_id']);
     finish(true, null, ["assets_id" => $barcode['assets_id']]);

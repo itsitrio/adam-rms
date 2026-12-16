@@ -124,7 +124,9 @@ const ASSET_HOLD_MODES = ["ALLOW" => "Allow", "WARN" => "Warn", "BLOCK" => "Bloc
 /** The stages a hold has a rule for: adding the asset to a project, and sending it out (a status that leaves the warehouse) */
 const ASSET_HOLD_STAGES = ["assign" => "Adding to a project", "dispatch" => "Sending out"];
 /** What a status says about where the gear is. Reaching a status that leaves the warehouse is sending it out, and going past one has to say whether it went out; a status that returns the gear to the warehouse is where the gear that went out comes back to */
-const ASSET_STATUS_EFFECTS = ["LEAVES_WAREHOUSE" => "Gear leaves the warehouse", "RETURNS_TO_WAREHOUSE" => "Gear returns to the warehouse"];
+const ASSET_STATUS_EFFECTS = ["LEAVES_WAREHOUSE" => "Gear leaves the warehouse", "RETURNS_TO_WAREHOUSE" => "Gear returns to the warehouse", "MOVES_TO_LOCATION" => "Gear moves to a set location"];
+/** Where an asset can be moved to (assetsMovements_to): out on a project, a location, the warehouse with no particular spot, inside another asset, or somewhere typed in by hand */
+const ASSET_MOVEMENT_DESTINATIONS = ["PROJECT" => "Out on a project", "LOCATION" => "At a location", "WAREHOUSE" => "In the warehouse", "ASSET" => "Inside another asset", "CUSTOM" => "Somewhere else"];
 
 /**
  * Every active hold on an asset, from the maintenance jobs it's on and the holds put on it directly, each with the
@@ -265,14 +267,16 @@ function assetDispatchHoldsCheckOrFinish($assetIds, $projectId = null)
  * @param int[] $assignmentIds The assignments being changed
  * @param int $newStatusId The status they're being changed to
  * @param int|null $projectId The project, for the audit log
+ * @return int[] The assets moved past a status that sends them out which did go out, so assetMovementsForStatusChange()
+ *               can record that they did
  */
 function assetDispatchHoldsForStatusChange($assignmentIds, $newStatusId, $projectId = null)
 {
     global $DBLIB, $AUTH, $bCMS;
-    if (count($assignmentIds) < 1) return;
+    if (count($assignmentIds) < 1) return [];
     $DBLIB->where("assetsAssignmentsStatus_id", $newStatusId);
     $new = $DBLIB->getOne("assetsAssignmentsStatus", ["assetsAssignmentsStatus_order", "assetsAssignmentsStatus_effect", "assetsAssignmentsStatus_name", "instances_id"]);
-    if (!$new) return;
+    if (!$new) return [];
     $leaves = $new["assetsAssignmentsStatus_effect"] == "LEAVES_WAREHOUSE";
     $leavesOrders = [];
     if (!$leaves) {
@@ -280,7 +284,7 @@ function assetDispatchHoldsForStatusChange($assignmentIds, $newStatusId, $projec
         $DBLIB->where("assetsAssignmentsStatus_deleted", 0);
         $DBLIB->where("assetsAssignmentsStatus_effect", "LEAVES_WAREHOUSE");
         $leavesOrders = array_column($DBLIB->get("assetsAssignmentsStatus", null, ["assetsAssignmentsStatus_order"]) ?: [], "assetsAssignmentsStatus_order");
-        if (count($leavesOrders) < 1) return; //Nothing the business has set up sends gear out
+        if (count($leavesOrders) < 1) return []; //Nothing the business has set up sends gear out
     }
     $DBLIB->where("assetsAssignments.assetsAssignments_id", $assignmentIds, "IN");
     $DBLIB->join("assetsAssignmentsStatus", "assetsAssignments.assetsAssignmentsStatus_id=assetsAssignmentsStatus.assetsAssignmentsStatus_id", "LEFT");
@@ -288,6 +292,7 @@ function assetDispatchHoldsForStatusChange($assignmentIds, $newStatusId, $projec
     $assignments = $DBLIB->get("assetsAssignments", null, ["assetsAssignments.assets_id", "assets.assets_tag", "assetsAssignmentsStatus.assetsAssignmentsStatus_order AS oldOrder", "assetsAssignmentsStatus.assetsAssignmentsStatus_effect AS oldEffect"]) ?: [];
     $sending = []; //Assets being sent out
     $skipped = []; //Assets moved past a status that sends them out
+    $wentOutAssets = [];
     foreach ($assignments as $assignment) {
         if ($assignment["oldEffect"] == "LEAVES_WAREHOUSE") continue; //Already out
         if ($leaves) {
@@ -303,6 +308,7 @@ function assetDispatchHoldsForStatusChange($assignmentIds, $newStatusId, $projec
             finish(false, ["code" => "DISPATCH-SKIPPED", "message" => "Skipped sending out: " . implode(", ", array_map(function ($tag) use ($bCMS) { return $bCMS->aTag($tag); }, $skipped)) . " - say whether it went out or stayed in the warehouse", "assets" => array_map(function ($id, $tag) use ($bCMS) { return ["assets_id" => $id, "assets_tag" => $bCMS->aTag($tag)]; }, array_keys($skipped), array_values($skipped))]);
         }
         $wentOut = $_POST['wentOut'] === '1';
+        if ($wentOut) $wentOutAssets = array_keys($skipped);
         $tags = implode(", ", array_map(function ($tag) use ($bCMS) { return $bCMS->aTag($tag); }, $skipped));
         $holdNotes = [];
         foreach ($skipped as $assetId => $tag) {
@@ -314,6 +320,193 @@ function assetDispatchHoldsForStatusChange($assignmentIds, $newStatusId, $projec
         if (!$wentOut and $new["assetsAssignmentsStatus_effect"] != "RETURNS_TO_WAREHOUSE") $sending = array_keys($skipped);
     }
     assetDispatchHoldsCheckOrFinish($sending, $projectId);
+    return $wentOutAssets;
+}
+
+/**
+ * Record that an asset has moved, unless its latest movement already has it there.
+ *
+ * @param int $assetId
+ * @param array $to Where it's gone: ["to" => a key of ASSET_MOVEMENT_DESTINATIONS] with projects_id for PROJECT,
+ *                  locations_id for LOCATION (or WAREHOUSE, optionally), location_assets_id for ASSET or
+ *                  assetsMovements_customLocation for CUSTOM
+ * @param array $source What moved it: ["source" => STATUS, SCAN or MANUAL] with any of assetsAssignments_id,
+ *                      assetsAssignmentsStatus_id and assetsBarcodesScans_id
+ * @return bool Whether a movement was recorded
+ */
+function assetMove($assetId, $to, $source)
+{
+    global $DBLIB, $AUTH;
+    if (!array_key_exists($to["to"] ?? null, ASSET_MOVEMENT_DESTINATIONS)) return false;
+    $DBLIB->where("assets_id", $assetId);
+    $instanceId = $DBLIB->getValue("assets", "instances_id");
+    if (!$instanceId) return false;
+    $where = [
+        "assetsMovements_to" => $to["to"],
+        "projects_id" => $to["projects_id"] ?? null,
+        "locations_id" => $to["locations_id"] ?? null,
+        "location_assets_id" => $to["location_assets_id"] ?? null,
+        "assetsMovements_customLocation" => $to["assetsMovements_customLocation"] ?? null,
+    ];
+    $latest = assetLatestMovement($assetId);
+    if ($latest) {
+        $same = true;
+        foreach ($where as $field => $value) if ((string) $latest[$field] !== (string) $value) $same = false;
+        if ($same) return false;
+    }
+    return (bool) $DBLIB->insert("assetsMovements", $where + [
+        "instances_id" => $instanceId,
+        "assets_id" => $assetId,
+        "assetsMovements_source" => $source["source"],
+        "assetsAssignments_id" => $source["assetsAssignments_id"] ?? null,
+        "assetsAssignmentsStatus_id" => $source["assetsAssignmentsStatus_id"] ?? null,
+        "assetsBarcodesScans_id" => $source["assetsBarcodesScans_id"] ?? null,
+        "users_userid" => $AUTH->data['users_userid'] ?? null,
+        "assetsMovements_timestamp" => date('Y-m-d H:i:s'),
+    ]);
+}
+
+/** An asset's latest movement, or null if it has never been moved */
+function assetLatestMovement($assetId)
+{
+    global $DBLIB;
+    $DBLIB->where("assets_id", $assetId);
+    $DBLIB->orderBy("assetsMovements_timestamp", "DESC");
+    $DBLIB->orderBy("assetsMovements_id", "DESC");
+    return $DBLIB->getOne("assetsMovements") ?: null;
+}
+
+/**
+ * After assignments have been given a status, record where that has moved their gear:
+ *
+ * - Assets that were moved past a status that sends them out, and did go out, went out on the project.
+ * - A status that leaves the warehouse has the gear out on the project.
+ * - A status that returns the gear to the warehouse puts it back in its home location, or in the warehouse with no
+ *   particular spot if it doesn't have one.
+ * - A status that moves the gear to a set location puts it there.
+ *
+ * Gear that's out on a different project isn't brought back or moved by a status on this one - tidying up an old
+ * project's statuses mustn't move gear that has since gone out on the next. A status with no effect doesn't move it.
+ *
+ * @param int[] $assignmentIds The assignments that were changed
+ * @param int $statusId The status they were given
+ * @param int[] $wentOut What assetDispatchHoldsForStatusChange() returned
+ */
+function assetMovementsForStatusChange($assignmentIds, $statusId, $wentOut = [])
+{
+    global $DBLIB;
+    if (count($assignmentIds) < 1) return;
+    $DBLIB->where("assetsAssignmentsStatus_id", $statusId);
+    $status = $DBLIB->getOne("assetsAssignmentsStatus", ["assetsAssignmentsStatus_effect", "assetsAssignmentsStatus_locations_id", "instances_id"]);
+    if (!$status) return;
+    //Only the assignments that are now on the status - any released or changed since are left alone
+    $DBLIB->where("assetsAssignments.assetsAssignments_id", $assignmentIds, "IN");
+    $DBLIB->where("assetsAssignments.assetsAssignments_deleted", 0);
+    $DBLIB->where("assetsAssignments.assetsAssignmentsStatus_id", $statusId);
+    $DBLIB->join("assets", "assetsAssignments.assets_id=assets.assets_id", "LEFT");
+    $assignments = $DBLIB->get("assetsAssignments", null, ["assetsAssignments.assetsAssignments_id", "assetsAssignments.assets_id", "assetsAssignments.projects_id", "assets.assets_storageLocation", "assets.instances_id"]) ?: [];
+    $target = null;
+    if ($status["assetsAssignmentsStatus_effect"] == "MOVES_TO_LOCATION") {
+        $target = assetMovementLocation($status["assetsAssignmentsStatus_locations_id"], $status["instances_id"]);
+        if (!$target) return; //Its location has been deleted since it was set: nowhere to move the gear to
+    }
+    foreach ($assignments as $assignment) {
+        $source = ["source" => "STATUS", "assetsAssignments_id" => $assignment["assetsAssignments_id"], "assetsAssignmentsStatus_id" => $statusId];
+        $outHere = ["to" => "PROJECT", "projects_id" => $assignment["projects_id"]];
+        if (in_array($assignment["assets_id"], $wentOut)) assetMove($assignment["assets_id"], $outHere, $source);
+        if ($status["assetsAssignmentsStatus_effect"] == "LEAVES_WAREHOUSE") {
+            assetMove($assignment["assets_id"], $outHere, $source);
+            continue;
+        }
+        if (!in_array($status["assetsAssignmentsStatus_effect"], ["RETURNS_TO_WAREHOUSE", "MOVES_TO_LOCATION"])) continue;
+        $latest = assetLatestMovement($assignment["assets_id"]);
+        if ($latest and $latest["assetsMovements_to"] == "PROJECT" and $latest["projects_id"] != $assignment["projects_id"]) continue; //Out on another project
+        if ($status["assetsAssignmentsStatus_effect"] == "MOVES_TO_LOCATION") assetMove($assignment["assets_id"], $target, $source);
+        else {
+            $home = assetMovementLocation($assignment["assets_storageLocation"], $assignment["instances_id"]);
+            assetMove($assignment["assets_id"], $home ? ["to" => "LOCATION", "locations_id" => $home["locations_id"]] : ["to" => "WAREHOUSE"], $source);
+        }
+    }
+}
+
+/**
+ * The location a status moves gear to, from POST statusLocation, for a status being given an effect. Only a status
+ * that moves gear to a set location has one, and it has to be one of the business's locations that isn't deleted or
+ * archived - the request finishes with an error if it isn't.
+ *
+ * @return int|null
+ */
+function assetStatusLocationFromPost($effect)
+{
+    global $DBLIB, $AUTH;
+    if ($effect != "MOVES_TO_LOCATION") return null;
+    if (!isset($_POST['statusLocation']) or !is_numeric($_POST['statusLocation'])) finish(false, ["code" => "PARAM-ERROR", "message" => "Choose the location this status moves gear to"]);
+    $DBLIB->where("locations_id", intval($_POST['statusLocation']));
+    $DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
+    $DBLIB->where("locations_deleted", 0);
+    $DBLIB->where("locations_archived", 0);
+    $id = $DBLIB->getValue("locations", "locations_id");
+    if (!$id) finish(false, ["code" => "PARAM-ERROR", "message" => "Location not found"]);
+    return $id;
+}
+
+/** A location of the business's that gear can be moved to, as ["to" => "LOCATION", "locations_id"], or null if there isn't one */
+function assetMovementLocation($locationId, $instanceId)
+{
+    global $DBLIB;
+    if (!$locationId) return null;
+    $DBLIB->where("locations_id", $locationId);
+    $DBLIB->where("instances_id", $instanceId);
+    $DBLIB->where("locations_deleted", 0);
+    $id = $DBLIB->getValue("locations", "locations_id");
+    return $id ? ["to" => "LOCATION", "locations_id" => $id] : null;
+}
+
+/**
+ * Where an asset is being scanned, from POST locationType and location: a location barcode or an asset of the
+ * business's, or a place typed in by hand. Anything that isn't the business's is ignored.
+ *
+ * @return array ["locationsBarcodes_id", "location_assets_id", "assetsBarcodes_customLocation"], each null if not given
+ */
+function scanLocationFromPost()
+{
+    global $DBLIB, $AUTH;
+    $scanLocation = ["locationsBarcodes_id" => null, "location_assets_id" => null, "assetsBarcodes_customLocation" => null];
+    if (!isset($_POST['locationType']) or !isset($_POST['location'])) return $scanLocation;
+    if ($_POST['locationType'] == "barcode" and is_numeric($_POST['location'])) {
+        $DBLIB->where("locationsBarcodes.locationsBarcodes_id", intval($_POST['location']));
+        $DBLIB->where("locationsBarcodes.locationsBarcodes_deleted", 0);
+        $DBLIB->where("locations.instances_id", $AUTH->data['instance']['instances_id']);
+        $DBLIB->join("locations", "locations.locations_id=locationsBarcodes.locations_id", "LEFT");
+        $scanLocation['locationsBarcodes_id'] = $DBLIB->getValue("locationsBarcodes", "locationsBarcodes.locationsBarcodes_id") ?: null;
+    } elseif ($_POST['locationType'] == "asset" and is_numeric($_POST['location'])) {
+        $DBLIB->where("assets_id", intval($_POST['location']));
+        $DBLIB->where("assets_deleted", 0);
+        $DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
+        $scanLocation['location_assets_id'] = $DBLIB->getValue("assets", "assets_id") ?: null;
+    } elseif ($_POST['locationType'] == "Custom") $scanLocation['assetsBarcodes_customLocation'] = $_POST['location'];
+    return $scanLocation;
+}
+
+/**
+ * Record the movement a barcode scan (or a location set by hand) makes, if it says where the asset is.
+ *
+ * @param int $assetId
+ * @param array $scanLocation From scanLocationFromPost()
+ * @param int|null $scanId The assetsBarcodesScans row
+ * @param bool $scanned Whether the barcode was scanned, or the location set by hand
+ */
+function assetMovementForScan($assetId, $scanLocation, $scanId, $scanned = true)
+{
+    global $DBLIB;
+    $to = null;
+    if ($scanLocation['locationsBarcodes_id']) {
+        $DBLIB->where("locationsBarcodes_id", $scanLocation['locationsBarcodes_id']);
+        $locationId = $DBLIB->getValue("locationsBarcodes", "locations_id");
+        if ($locationId) $to = ["to" => "LOCATION", "locations_id" => $locationId];
+    } elseif ($scanLocation['location_assets_id']) $to = ["to" => "ASSET", "location_assets_id" => $scanLocation['location_assets_id']];
+    elseif (is_string($scanLocation['assetsBarcodes_customLocation']) and trim($scanLocation['assetsBarcodes_customLocation']) !== "") $to = ["to" => "CUSTOM", "assetsMovements_customLocation" => mb_substr($scanLocation['assetsBarcodes_customLocation'], 0, 500)];
+    if ($to) assetMove($assetId, $to, ["source" => $scanned ? "SCAN" : "MANUAL", "assetsBarcodesScans_id" => $scanId ?: null]);
 }
 
 /**

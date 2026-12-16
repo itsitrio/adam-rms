@@ -7,6 +7,7 @@ $update = ["assetsAssignmentsStatus_name" => $_POST['statusName']];
 if (isset($_POST['statusEffect'])) { //Left out, the status keeps the effect it has
     if ($_POST['statusEffect'] !== '' and !array_key_exists($_POST['statusEffect'], ASSET_STATUS_EFFECTS)) finish(false, ["code" => "PARAM-ERROR", "message" => "Unknown status effect"]);
     $update["assetsAssignmentsStatus_effect"] = $_POST['statusEffect'] === '' ? null : $_POST['statusEffect'];
+    $update["assetsAssignmentsStatus_locations_id"] = assetStatusLocationFromPost($update["assetsAssignmentsStatus_effect"]);
 }
 $DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
 $DBLIB->where("assetsAssignmentsStatus_deleted", 0);
@@ -74,6 +75,22 @@ Requires Instance Permission BUSINESS:BUSINESS_SETTINGS:EDIT
  *         required="true", 
  *         @OA\Schema(
  *             type="string"), 
+ *         ), 
+ *     @OA\Parameter(
+ *         name="statusEffect",
+ *         in="query",
+ *         description="What the status does to where the gear is: LEAVES_WAREHOUSE, RETURNS_TO_WAREHOUSE, MOVES_TO_LOCATION, or empty for no effect",
+ *         required="false", 
+ *         @OA\Schema(
+ *             type="string"), 
+ *         ), 
+ *     @OA\Parameter(
+ *         name="statusLocation",
+ *         in="query",
+ *         description="The location a MOVES_TO_LOCATION status moves gear to",
+ *         required="false", 
+ *         @OA\Schema(
+ *             type="integer"), 
  *         ), 
  * )
  */
