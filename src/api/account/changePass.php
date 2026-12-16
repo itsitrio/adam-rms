@@ -9,6 +9,7 @@ if (strlen($_POST['newpass'] ?? '') < 12) finish(false, ["message" => "Sorry - Y
 $DBLIB->where ('users_userid', $AUTH->data['users_userid']);
 if ($DBLIB->update('users', ["users_password" => hash($CONFIG['AUTH_NEXTHASH'], $AUTH->data['users_salty1'] . $_POST['newpass'] . $AUTH->data['users_salty2'])])) {
     $bCMS->auditLog("UPDATE", "users", "PASSWORD CHANGE", $AUTH->data['users_userid'],$AUTH->data['users_userid']);
+    mfa::forgetDevices($AUTH->data['users_userid']); //A new password asks for a code again everywhere
     finish(true);
 }
 else finish(false);

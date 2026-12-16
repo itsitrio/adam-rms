@@ -219,6 +219,24 @@ class bID
         return $required and !mfa::enabled($this->data['users_userid']);
     }
 
+    /**
+     * Whether this session must enter a code before it can be used in the business it's in: it skipped the code
+     * with a remembered device, and this business doesn't accept that device (it doesn't accept remembered devices,
+     * or not for that long), or the device has since been forgotten. Each business is checked as the user moves
+     * into it, so switching to a stricter one asks for a code then.
+     */
+    public function mfaStepUpRequired() {
+        if (!$this->login) return false;
+        if ($this->data['authTokens_type'] != "web-session" or $this->data['authTokens_deviceType'] != "Web" or $this->data['viewSiteAs']) return false;
+        if (mfa::sessionAcceptedBy($this->data['instance'])) return false;
+        //Turning two-step verification off forgets their devices, but there's then no code to ask for
+        if (!mfa::enabled($this->data['users_userid'])) {
+            unset($_SESSION['mfaRememberedDevice']);
+            return false;
+        }
+        return true;
+    }
+
     public function serverPermissionCheck($permissionKey) {
         if (!$this->login) return false; //Not logged in
         if (in_array($permissionKey, $this->serverPermissions)) return true;

@@ -42,13 +42,16 @@ if (isset($_POST['formInput']) and isset($_POST['password'])) {
                 $token = $GLOBALS['AUTH']->generateToken($user['users_userid'], false, "App OAuth", "app-v1");
                 $jwt = $GLOBALS['AUTH']->issueJWT($token, $user['users_userid'], "app-v1");
                 finish(true,null,["redirect" => $_SESSION['app-oauth'] . "oauth_callback?token=" . $jwt]);
+            } elseif (mfa::enabled($user['users_userid']) and $device = mfa::rememberedDevice($user['users_userid'])) {
+                //They chose not to be asked for a code on this device. Businesses that don't accept that ask for one anyway (headSecure.php).
+                mfa::completeLogin($user['users_userid'], $device);
+                finish(true,null,["redirect" => (isset($_SESSION['return']) && $_SESSION['return'] ? $_SESSION['return'] : $CONFIG['ROOTURL'])]);
             } elseif (mfa::enabled($user['users_userid'])) {
                 //The password is right, but the session only starts once they've entered a code from their authenticator app (api/login/mfa.php)
                 mfa::startChallenge($user['users_userid'], $input);
                 finish(true,null,["redirect" => $CONFIG['ROOTURL'] . "/login/?mfa", "mfaRequired" => true]);
             } else {
-                mfa::endChallenge();
-                $GLOBALS['AUTH']->generateToken($user['users_userid'], false, "Web", "web-session");
+                mfa::completeLogin($user['users_userid']);
                 finish(true,null,["redirect" => (isset($_SESSION['return']) ? $_SESSION['return'] : $CONFIG['ROOTURL'])]);
             }
         }

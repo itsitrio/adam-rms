@@ -30,8 +30,8 @@ try {
 
 $DBLIB->where("usersPasskeys_id", $passkey['usersPasskeys_id']);
 $DBLIB->update("usersPasskeys", ["usersPasskeys_record" => $record, "usersPasskeys_lastUsed" => date('Y-m-d H:i:s')]);
-mfa::endChallenge();
-$AUTH->generateToken($pending['users_userid'], false, "Web", "web-session");
+if (($_POST['remember'] ?? null) == "1") mfa::rememberDevice($pending['users_userid']);
+mfa::completeLogin($pending['users_userid']);
 finish(true, null, ["redirect" => (isset($_SESSION['return']) && $_SESSION['return'] ? $_SESSION['return'] : $CONFIG['ROOTURL'])]);
 
 /**
@@ -50,5 +50,6 @@ finish(true, null, ["redirect" => (isset($_SESSION['return']) && $_SESSION['retu
  *         ),
  *      ),
  *      @OA\Parameter(name="credential", in="query", description="The JSON of the PublicKeyCredential from navigator.credentials.get(), as PublicKeyCredential.toJSON() makes it", required="true", @OA\Schema(type="string")),
+ *      @OA\Parameter(name="remember", in="query", description="1 to not ask for a code on this device again for 30 days, in businesses that allow it", required="false", @OA\Schema(type="integer")),
  *  )
  */

@@ -12,6 +12,12 @@ if (!$CONFIG['DEV']) {
     });
 } elseif (!$AUTH->serverPermissionCheck("USE-DEV") and !$GLOBALS['AUTH']->data['viewSiteAs']) finish(false,["message"=>"Can't use dev site"]);
 
+//A session that skipped the code with a remembered device can't be used in a business that doesn't accept it.
+//Switching business is allowed, so the next page can ask for the code (headSecure.php).
+if ($AUTH->mfaStepUpRequired() and !str_ends_with(strtok($_SERVER["REQUEST_URI"], '?'), "/api/instances/switch.php")) {
+    finish(false, ["code" => "MFA-STEP-UP", "message" => "Please reload the page and enter a code from your authenticator app to use this business"]);
+}
+
 $PAGEDATA['AUTH'] = $GLOBALS['AUTH'];
 $PAGEDATA['USERDATA'] = $GLOBALS['AUTH']->data;
 $PAGEDATA['USERDATA']['users_email_md5'] = md5($PAGEDATA['USERDATA']['users_email']);

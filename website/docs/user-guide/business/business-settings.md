@@ -44,6 +44,8 @@ Turn on **Require two-step verification** under **Security** to make everyone in
 
 Users who log in with Google or Microsoft, and the mobile app, aren't affected. If a user belongs to more than one business, they have to set it up if any of their businesses requires it.
 
+**Remembered devices** sets how long this business accepts a device a user has asked not to be asked for a code on: 30 days (the most a device is remembered for), 7 days, or always ask for a code. It's checked against the business the user is in, so a user who moves into this business from one that accepts their device for longer is asked for a code then.
+
 ## Generated Documents
 ---
 The Invoices settings page also controls how quotes, invoices and delivery notes are generated. A preview beside the settings shows one of your projects' documents as you change them, before anything is saved.

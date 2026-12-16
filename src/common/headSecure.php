@@ -52,6 +52,19 @@ if ($AUTH->data['users_emailVerified'] == 1) {
     }
 } else $PAGEDATA['instancesAvailableToJoinAsTrustedDomains'] = [];
 
+if ($AUTH->mfaStepUpRequired()) {
+    //They skipped the code with a remembered device, which this business doesn't accept: ask for one, then come back here
+    mfa::startChallenge($AUTH->data['users_userid'], (string) ($AUTH->data['users_email'] ?: $AUTH->data['users_username']));
+    $rootPath = (string) parse_url($CONFIG['ROOTURL'], PHP_URL_PATH);
+    $requestPath = $_SERVER['REQUEST_URI'];
+    if ($rootPath !== "" and str_starts_with($requestPath, $rootPath)) $requestPath = substr($requestPath, strlen($rootPath));
+    $_SESSION['return'] = $CONFIG['ROOTURL'] . $requestPath;
+    $PAGEDATA['mfaMethods'] = mfa::methods($AUTH->data['users_userid']);
+    $PAGEDATA['mfaStepUp'] = $AUTH->data['instance'];
+    $PAGEDATA['mfaRememberAllowed'] = $AUTH->data['instance'] && $AUTH->data['instance']['instances_mfaRememberDays'] > 0;
+    die($TWIG->render('login/mfa.twig', $PAGEDATA));
+}
+
 if ($CONFIG['LINKS_TERMSOFSERVICEURL'] and ($PAGEDATA['USERDATA']['users_termsAccepted'] == 0 or $PAGEDATA['USERDATA']['users_termsAccepted'] == null)) {
     $PAGEDATA['pageConfig'] = ["TITLE" => "Accept Terms", "BREADCRUMB" => false, "NOMENU" => true];
     die($TWIG->render('index_acceptTerms.twig', $PAGEDATA));
