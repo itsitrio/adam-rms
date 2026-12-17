@@ -1,8 +1,8 @@
 import { execFileSync } from "child_process";
 import path from "path";
-import { APP_ENV, PHP_BINARY } from "../env";
+import { APP_ENV, BASE_URL, PHP_BINARY } from "../env";
 import { assign, newAsset, newProject } from "../projects";
-import { dbQuery, expect, formData, test, type Session, type Tenant } from "../tenants";
+import { dbQuery, expect, formData, newSession, test, type Session, type Tenant } from "../tenants";
 
 /**
  * Where gear is. Each asset has a log of movements (assetsMovements): to a project, a location, the warehouse with no
@@ -312,5 +312,68 @@ test.describe("asset movements", () => {
     expect(timeline(logged)).toEqual([{ place: `LOCATION ${a.locationId}`, source: "SCAN" }]);
     expect(backfilled(logged)).toEqual([0]);
     pointsAtLatest(logged);
+  });
+});
+
+/**
+ * Someone in more than one business can book one business's asset onto another's project. The asset's own business
+ * decides its statuses, and its movements are its own business's records, so they're kept with it - and a project
+ * belonging to a business the viewer isn't in isn't named to them.
+ */
+test.describe("asset movements across businesses", () => {
+  let asShared: Session;
+  let out: number, back: number, shelf: number;
+  test.beforeAll(async ({ playwright, seeded }) => {
+    const request = await playwright.request.newContext({ baseURL: BASE_URL });
+    asShared = await newSession(request, seeded.sharedUser.email, seeded.password);
+  });
+  test.afterAll(async () => {
+    await asShared.request.dispose();
+  });
+  test.beforeEach(async ({ tenants: { a } }) => {
+    shelf = locationFor(a, "Lent movement test shelf");
+    out = statusFor(a, "Lent movement test out", 1950, "LEAVES_WAREHOUSE");
+    back = statusFor(a, "Lent movement test back", 1960, "RETURNS_TO_WAREHOUSE");
+  });
+  test.afterEach(async () => {
+    dbQuery(`UPDATE assetsAssignmentsStatus SET assetsAssignmentsStatus_deleted = 1 WHERE assetsAssignmentsStatus_id IN (${out}, ${back})`);
+  });
+
+  test("business A's asset on business B's project moves by A's statuses, and A's own users aren't told B's project", async ({ asA, tenants: { a, b, sharedUser } }) => {
+    const asset = await newAsset(asShared, a);
+    dbQuery("UPDATE assets SET assets_storageLocation = ? WHERE assets_id = ?", [shelf, asset]);
+    const lentTo = await newProject(asShared, b, sharedUser.id, { start: "2037-10-01 09:00:00", end: "2037-10-02 18:00:00" });
+    dbQuery("UPDATE projects SET projects_name = ? WHERE projects_id = ?", [`${b.marker} lent project`, lentTo]);
+    expect((await assign(asShared, b, lentTo, asset)).json).toMatchObject({ result: true });
+    const setStatus = (status: number) => asShared.api("/api/projects/assets/setStatus.php", { instances_id: b.instanceId, assetsAssignments_id: assignmentOf(lentTo, asset), assetsAssignments_status: status, projects_id: lentTo });
+
+    expect((await setStatus(out)).json).toMatchObject({ result: true });
+    expect(dbQuery("SELECT instances_id i, assetsMovements_to t, projects_id p FROM assetsMovements WHERE assets_id = ?", [asset])).toEqual([{ i: a.instanceId, t: "PROJECT", p: lentTo }]);
+
+    // Someone only in A sees it's out, but not whose project it's on
+    const nowAndMovements = (body: string) => (body.match(/id="assetCurrentPlace">[\s\S]*?<\/li>/)?.[0] ?? "") + (body.match(/id="assetMovements">[\s\S]*?<\/table>/)?.[0] ?? "");
+    const forA = nowAndMovements((await asA.page(`/asset.php?id=${a.assetTypeId}&asset=${asset}`)).body);
+    expect(forA).toContain("Out on another business's project");
+    expect(forA).not.toContain(b.marker);
+    // Someone in both sees the project
+    const forShared = nowAndMovements((await asShared.page(`/asset.php?id=${a.assetTypeId}&asset=${asset}&instance=${a.instanceId}`)).body);
+    expect(forShared).toContain(`${b.marker} lent project`);
+    // A's asset list counts it as out
+    const listed = (await asA.page(`/assets.php?view=table&where=out&tags[]=${encodeURIComponent(dbQuery<{ t: string }>("SELECT assets_tag t FROM assets WHERE assets_id = ?", [asset])[0].t)}`)).body;
+    expect(listed).toContain("Out on another business's project");
+
+    // Coming back puts it on its home shelf in A
+    expect((await setStatus(back)).json).toMatchObject({ result: true });
+    expect(dbQuery("SELECT instances_id i, assetsMovements_to t, locations_id l FROM assetsMovements WHERE assets_id = ? ORDER BY assetsMovements_id DESC LIMIT 1", [asset])).toEqual([{ i: a.instanceId, t: "LOCATION", l: shelf }]);
+  });
+
+  test("business B's statuses can't move business A's asset", async ({ tenants: { a, b, sharedUser } }) => {
+    const bOut = statusFor(b, "B movement test out", 1950, "LEAVES_WAREHOUSE");
+    const asset = await newAsset(asShared, a);
+    const lentTo = await newProject(asShared, b, sharedUser.id, { start: "2037-10-05 09:00:00", end: "2037-10-06 18:00:00" });
+    expect((await assign(asShared, b, lentTo, asset)).json).toMatchObject({ result: true });
+    expect((await asShared.api("/api/projects/assets/setStatus.php", { instances_id: b.instanceId, assetsAssignments_id: assignmentOf(lentTo, asset), assetsAssignments_status: bOut, projects_id: lentTo })).json).toMatchObject({ result: false });
+    expect(movements(asset)).toEqual([]);
+    dbQuery("UPDATE assetsAssignmentsStatus SET assetsAssignmentsStatus_deleted = 1 WHERE assetsAssignmentsStatus_id = ?", [bOut]);
   });
 });
