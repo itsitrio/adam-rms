@@ -283,3 +283,50 @@ test.describe("with FILES_TRANSFER_MODE = Server", () => {
     expect(Number(result.rows[0].s3files_meta_size), "the untouched file").toBe(photo.length);
   });
 });
+
+test("the preview works on top of an uploader that is itself in a modal, and leaves that modal open and scrollable", async ({ page, tenants: { a, password } }) => {
+  const [{ files }] = dbQuery<{ files: number }>("SELECT projectsTypes_config_files AS files FROM projectsTypes WHERE projectsTypes_id = ?", [a.projectTypeId]);
+  dbQuery("UPDATE projectsTypes SET projectsTypes_config_files = 1 WHERE projectsTypes_id = ?", [a.projectTypeId]);
+  try {
+    await locationFiles(page, a.locationId, password, a.users.full.email);
+    await page.setViewportSize({ width: 1280, height: 600 }); // So the files modal is taller than the window and has to scroll
+    await page.goto(`/project/?id=${a.projectId}`, { waitUntil: "domcontentloaded" });
+    const photo = await draw(page, 800, 600, panelProduct);
+    const modal = page.locator("#projectFilesModal");
+    const preview = page.locator(".bootbox.modal.show");
+    const stored = (name: string) => dbQuery<{ s3files_extension: string }>("SELECT s3files_extension FROM s3files WHERE s3files_original_name REGEXP ?", [`^${name}\\.`]);
+
+    for (const [name, answer, extension] of [["e2e-image-inmodal-used", "Use this", "png"], ["e2e-image-inmodal-escaped", "Escape", "jpg"]] as const) {
+      await page.goto(`/project/?id=${a.projectId}`, { waitUntil: "domcontentloaded" });
+      await page.evaluate(() => (window as any).$("#projectFilesModal").modal("show"));
+      await expect(modal).toHaveClass(/show/);
+      await modal.locator('label[for$="RemoveBackground"]').click();
+      await modal.locator(".uppy-Dashboard-input").first().setInputFiles({ name: `${name}.jpg`, mimeType: "image/jpeg", buffer: photo });
+      await modal.locator(".uppy-StatusBar-actionBtn--upload").click();
+      await expect(preview).toBeVisible();
+      // Drawn above the files modal and its backdrop: the point at the middle of each button is the button
+      for (const label of ["Use this", "Keep the original"]) {
+        const button = preview.getByRole("button", { name: label });
+        expect(await button.evaluate((element) => {
+          const box = element.getBoundingClientRect();
+          return element.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2));
+        }), `${label} isn't covered`).toBe(true);
+      }
+      // As a keyboard user would: once the preview has the focus
+      await expect.poll(() => preview.evaluate((element) => element.contains(document.activeElement)), "the preview takes the focus").toBe(true);
+      if (answer === "Escape") await page.keyboard.press("Escape");
+      else await preview.getByRole("button", { name: answer }).click();
+      await expect(preview).toHaveCount(0);
+      await expect.poll(() => stored(name).map((row) => row.s3files_extension), "the upload is recorded").toEqual([extension]);
+      // The files modal underneath is still open, and still the thing that scrolls
+      await expect(modal, "the files modal is still open").toHaveClass(/show/);
+      await expect(page.locator("body"), "the page still knows a modal is open").toHaveClass(/modal-open/);
+      expect(await modal.evaluate((element) => getComputedStyle(element).overflowY)).toBe("auto");
+      expect(await page.evaluate(() => getComputedStyle(document.body).overflow)).toBe("hidden");
+      await page.evaluate(() => (window as any).$("#projectFilesModal").modal("hide"));
+      await expect(page.locator("body")).not.toHaveClass(/modal-open/);
+    }
+  } finally {
+    dbQuery("UPDATE projectsTypes SET projectsTypes_config_files = ? WHERE projectsTypes_id = ?", [files, a.projectTypeId]);
+  }
+});

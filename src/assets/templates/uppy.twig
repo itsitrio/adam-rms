@@ -421,6 +421,7 @@ x-amz-meta-size
                             var before = URL.createObjectURL(item.before), after = URL.createObjectURL(item.after), choice = false;
                             var rest = items.length - index - 1, boxId = 'imageReview' + Date.now() + index;
                             var checkerboard = 'background-color: #fff; background-image: linear-gradient(45deg, #ccc 25%, transparent 25%, transparent 75%, #ccc 75%), linear-gradient(45deg, #ccc 25%, transparent 25%, transparent 75%, #ccc 75%); background-size: 16px 16px; background-position: 0 0, 8px 8px;';
+                            var bodyPadding = document.body.style.paddingRight;
                             var dialog = bootbox.dialog({
                                 title: 'Check the background removal' + (items.length > 1 ? ' (' + (index + 1) + ' of ' + items.length + ')' : ''),
                                 size: 'large',
@@ -441,6 +442,12 @@ x-amz-meta-size
                                 if (rest > 0 && document.getElementById(boxId).checked) sameForRest = choice;
                             });
                             dialog.on('hidden.bs.modal', function () {
+                                // The uploader may be in a modal itself: Bootstrap forgets that one is still open when the
+                                // preview on top of it closes, which would leave the page behind it scrolling instead
+                                if ($('.modal.show').length) {
+                                    $(document.body).addClass('modal-open');
+                                    document.body.style.paddingRight = bodyPadding;
+                                }
                                 URL.revokeObjectURL(before);
                                 URL.revokeObjectURL(after);
                                 choices.push(choice);
