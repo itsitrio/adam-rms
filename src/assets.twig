@@ -116,6 +116,15 @@
                             </div>
                             {% endif %}
                             <div class="form-group">
+                                <label>Where it is now</label>
+                                <select class="form-control select2 select2bs4" name="where" id="assetWhereFilter">
+                                    <option value="">Anywhere</option>
+                                    {% for key, name in assetWhereFilters %}
+                                        <option value="{{ key }}" {{ searchResults.SEARCH.WHERE == key ? 'selected' : '' }}>{{ name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="form-group">
                                 <label>Number of results per page</label>
                                 <select class="form-control select2 select2bs4" name="resultsperpage">
                                     <option {{ searchResults.SEARCH.PAGE_LIMIT == 10 ? 'selected' : '' }}>10</option>
@@ -228,7 +237,9 @@
                             {% endif %}
                             <td class="align-middle">
                                 <a href="{{ CONFIG.ROOTURL }}/asset.php?id={{ asset.assetTypes_id }}{{ single ? '&asset=' ~ single.assets_id : '' }}{{ searchResults.SEARCH.SETTINGS.SHOWARCHIVED ? '&showArchived' : ''}}&instance={{ searchResults.SEARCH.INSTANCE_ID }}" target="_blank"><b>{{ asset.assetTypes_name }}</b></a>
-                                {% if single %}<span class="text-muted small ml-1">{{ single.assets_tag|aTag }}</span>{% endif %}
+                                {% if single %}<span class="text-muted small ml-1">{{ single.assets_tag|aTag }}</span>
+                                    <div class="small assetNow"><i class="fas fa-map-marker-alt text-muted"></i> {% include 'twigIncludes/assetWhere.twig' with {'movement': single.currentPlace, 'CONFIG': CONFIG} only %}</div>
+                                {% endif %}
                                 {% if asset.assetTypes_description %}
                                     <div class="text-muted small">{{ asset.assetTypes_description|length > 60 ? asset.assetTypes_description|slice(0, 60) ~ '...' : asset.assetTypes_description }}</div>
                                 {% endif %}
@@ -271,6 +282,7 @@
                                         <li class="small"><span class="fa-li"><i class="{{ asset.assetCategories_fontAwesome }}"></i></span> {{ asset.assetCategoriesGroups_name }} - {{ asset.assetCategories_name }}</li>
                                         {% if asset.manufacturers_id != 1 %}<li class="small"><span class="fa-li"><i class="fas fa-industry"></i></span> {{ asset.manufacturers_name }}</li>{% endif %}
                                         {% if asset.count == 1 %}
+                                            <li class="small assetNow" title="Where it is now"><span class="fa-li"><i class="fas fa-map-marker-alt"></i></span> {% include 'twigIncludes/assetWhere.twig' with {'movement': asset.tags[0].currentPlace, 'CONFIG': CONFIG} only %}</li>
                                             {# Because there's just one asset it might have a load of specific overrides so we had better show those #}
                                             {% if asset.tags[0]['assets_mass'] != 0 or asset.assetTypes_mass != 0 %}
                                             <li class="small">

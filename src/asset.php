@@ -111,6 +111,8 @@ foreach ($assets as $asset) {
     $DBLIB->where('locations_deleted', 0);
     $DBLIB->where('locations_archived', 0);
     $asset['storage_location'] = $DBLIB->get('locations', 1, ['locations_id', 'locations_name']);
+    //Where it is now
+    if (count($assets) == 1) $asset['currentPlace'] = assetCurrentPlace($asset);
 
 
     $PAGEDATA['assets'][] = $asset;
@@ -211,6 +213,8 @@ if (count($PAGEDATA['assets']) == 1) {
         $DBLIB->join("users", "users.users_userid=assetsBarcodesScans.users_userid");
         $PAGEDATA['assets'][0]['locationScans'] = $DBLIB->get("assetsBarcodesScans", 50, ["assetsBarcodesScans.*", "users.users_name1", "users.users_name2", "locations.locations_name", "locations.locations_id", "assets.assetTypes_id", "assetTypes.assetTypes_name", "assets.assets_tag"]);
     } else $PAGEDATA['assets'][0]['locationScans'] = [];
+    // Where it has been moved to, newest first
+    $PAGEDATA['assets'][0]['movements'] = assetMovements($PAGEDATA['assets'][0]['assets_id']);
     //Asset Location
     //Current asset location
     $latestScan = assetLatestScan($asset['assets_id']);

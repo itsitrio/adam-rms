@@ -16,6 +16,7 @@ $DBLIB->setTrace(true, $_SERVER['SERVER_ROOT']);
 $SEARCH = [
     "INSTANCE_ID" => in_array($_GET['instance_id'],$AUTH->data['instance_ids']) ? $_GET['instance_id'] : $AUTH->data['instance']['instances_id'],
     "LOCATION_ID" => false,
+    "WHERE" => (is_string($_GET['where'] ?? null) and array_key_exists($_GET['where'], ASSET_WHERE_FILTERS)) ? $_GET['where'] : false, //Where the assets are now
     "PROJECT_ID" => $_GET['project'] ?: false,
     "PROJECT_REFERER" => $_GET['project_referer'] ?: false,
     "PAGE" =>  $_GET['page'] ? intval($_GET['page']) : 1,
@@ -145,6 +146,7 @@ $subQuery = $DBLIB->subQuery();
 $subQuery->where("assets.instances_id",$SEARCH['INSTANCE_ID']);
 $subQuery->where("assets_deleted",0);
 if ($SEARCH['LOCATION_ID']) $subQuery->where("assets.assets_storageLocation", $SEARCH['LOCATION_ID']);
+if ($SEARCH['WHERE']) $subQuery->where(ASSET_WHERE_FILTERS[$SEARCH['WHERE']]['sql']);
 if (!$SEARCH['SETTINGS']['SHOWARCHIVED']) $subQuery->where ("(assets.assets_endDate IS NULL OR assets.assets_endDate >= '" . date ("Y-m-d H:i:s") . "')");
 
 if ($SEARCH['TERMS']['GROUPS']) {
@@ -191,6 +193,7 @@ foreach ($assets as $asset) {
     $DBLIB->where("assets.instances_id",$SEARCH['INSTANCE_ID']);
     $DBLIB->where("assets_deleted",0);
     if ($SEARCH['LOCATION_ID']) $DBLIB->where("assets.assets_storageLocation", $SEARCH['LOCATION_ID']);
+    if ($SEARCH['WHERE']) $DBLIB->where(ASSET_WHERE_FILTERS[$SEARCH['WHERE']]['sql']);
     if (!$SEARCH['SETTINGS']['SHOWARCHIVED']) $DBLIB->where ("(assets.assets_endDate IS NULL OR assets.assets_endDate >= '" . date ("Y-m-d H:i:s") . "')");
     if ($SEARCH['TERMS']['GROUPS']) {
         $thisWhere = false;
@@ -221,7 +224,7 @@ foreach ($assets as $asset) {
         if ($thisWhere) $DBLIB->where($thisWhere . ")",$thisValues);
     }
     $DBLIB->orderBy("assets.assets_tag", "ASC");
-    $assetTags = $DBLIB->get("assets", null, ["assets_id", "assets_notes", "assets_tag", "asset_definableFields_1", "asset_definableFields_2", "asset_definableFields_3", "asset_definableFields_4", "asset_definableFields_5", "asset_definableFields_6", "asset_definableFields_7", "asset_definableFields_8", "asset_definableFields_9", "asset_definableFields_10", "assets_dayRate", "assets_weekRate", "assets_value", "assets_mass", "assets_endDate", "assets_unserialized", "assets_quantity"]);
+    $assetTags = $DBLIB->get("assets", null, ["assets_id", "assets_notes", "assets_tag", "asset_definableFields_1", "asset_definableFields_2", "asset_definableFields_3", "asset_definableFields_4", "asset_definableFields_5", "asset_definableFields_6", "asset_definableFields_7", "asset_definableFields_8", "asset_definableFields_9", "asset_definableFields_10", "assets_dayRate", "assets_weekRate", "assets_value", "assets_mass", "assets_endDate", "assets_unserialized", "assets_quantity", "assetsMovements_id"]);
     if (!$assetTags) continue;
     $asset['count'] = count($assetTags);
     $asset['countBlocked'] = 0;
@@ -258,6 +261,8 @@ foreach ($assets as $asset) {
         $asset['tags'][] = $tag;
     }
     $asset['countAvailable'] = $asset['count'] - $asset['countBlocked'];
+    //Where it is now, when the result is a single asset
+    if ($asset['count'] == 1) $asset['tags'][0]['currentPlace'] = assetCurrentPlace($asset['tags'][0]);
     $RETURN['ASSETS'][] = $asset;
 }
 $RETURN['SPEED'] = microtime(true) - $scriptStartTime;
@@ -304,4 +309,5 @@ if (count($SEARCH['TERMS']['CATEGORY']) > 0) {
 
 $RETURN['SEARCH'] = $SEARCH;
 $PAGEDATA['searchResults'] = $RETURN;
+$PAGEDATA['assetWhereFilters'] = array_map(function ($filter) { return $filter['name']; }, ASSET_WHERE_FILTERS);
 echo $TWIG->render('assets.twig', $PAGEDATA);

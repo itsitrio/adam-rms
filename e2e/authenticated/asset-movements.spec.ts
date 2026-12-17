@@ -1,5 +1,8 @@
+import { execFileSync } from "child_process";
+import path from "path";
+import { APP_ENV, PHP_BINARY } from "../env";
 import { assign, newAsset, newProject } from "../projects";
-import { dbQuery, expect, test, type Session, type Tenant } from "../tenants";
+import { dbQuery, expect, formData, test, type Session, type Tenant } from "../tenants";
 
 /**
  * Where gear is. Each asset has a log of movements (assetsMovements): to a project, a location, the warehouse with no
@@ -201,5 +204,113 @@ test.describe("asset movements", () => {
     expect((await asA.api("/api/projects/assets/setStatusBarcode.php", { instances_id: a.instanceId, projects_id: project, text: barcode, type: "CODE_128", assetsAssignments_status: stored, locationType: "barcode", location: b.locationBarcodeId })).json).toMatchObject({ result: true });
     expect(movements(asset)).toEqual([]);
     expect(dbQuery("SELECT COUNT(*) c FROM assetsBarcodesScans s JOIN assetsBarcodes USING (assetsBarcodes_id) WHERE assets_id = ? AND s.locationsBarcodes_id = ?", [asset, b.locationBarcodeId])).toEqual([{ c: 0 }]);
+  });
+
+  test("an asset's latest movement is where it is now, and its page shows it and how it got there", async ({ asA, tenants: { a } }) => {
+    const { asset, project } = await booked(asA, a, home);
+    const pointer = () => dbQuery<{ m: number | null }>("SELECT assetsMovements_id m FROM assets WHERE assets_id = ?", [asset])[0].m;
+    const page = async () => (await asA.page(`/asset.php?id=${a.assetTypeId}&asset=${asset}`)).body;
+    expect(pointer()).toBeNull();
+    expect(await page()).toContain("Not recorded");
+    const [{ name }] = dbQuery<{ name: string }>("SELECT projects_name name FROM projects WHERE projects_id = ?", [project]);
+    expect((await setStatus(asA, a, project, asset, out)).json).toMatchObject({ result: true });
+    expect(pointer()).toBe(dbQuery<{ id: number }>("SELECT MAX(assetsMovements_id) id FROM assetsMovements WHERE assets_id = ?", [asset])[0].id);
+    let body = await page();
+    expect(body).toMatch(/id="assetCurrentPlace">(?:(?!<\/li>)[\s\S])*Out on <a[^>]*>/);
+    expect(body).toContain(name);
+    expect(body).toContain("Status set to Movement test out");
+    expect((await setStatus(asA, a, project, asset, back)).json).toMatchObject({ result: true });
+    body = await page();
+    expect(body).toMatch(/id="assetCurrentPlace">(?:(?!<\/li>)[\s\S])*Movement test shelf/);
+    expect(body).toContain("Status set to Movement test back");
+  });
+
+  test("the asset list can be filtered by where each asset is now", async ({ asA, tenants: { a } }) => {
+    const prefix = `Where test ${Date.now()}`;
+    /** A new asset of its own type, so the list shows it by name, living on `home` */
+    const ofItsOwn = async (label: string) => {
+      const type = await asA.api("/api/assets/newAssetType.php", { instances_id: a.instanceId, formData: formData({ manufacturers_id: a.manufacturerId, assetCategories_id: a.categoryId, assetTypes_name: `${prefix} ${label}` }) });
+      const asset = (await asA.api("/api/assets/newAssetFromType.php", { instances_id: a.instanceId, formData: formData({ assetTypes_id: type.json.response.assetTypes_id }) })).json.response.assets_id as number;
+      dbQuery("UPDATE assets SET assets_storageLocation = ? WHERE assets_id = ?", [home, asset]);
+      return asset;
+    };
+    const outAsset = await ofItsOwn("out");
+    const project = await newProject(asA, a, a.users.full.id, dates());
+    expect((await assign(asA, a, project, outAsset)).json).toMatchObject({ result: true });
+    expect((await setStatus(asA, a, project, outAsset, out)).json).toMatchObject({ result: true });
+    const atHome = await ofItsOwn("at home");
+    expect((await asA.api("/api/assets/barcodes/search.php", { instances_id: a.instanceId, text: barcodeFor(atHome), type: "CODE_128", scanned: "false", locationType: "Custom", location: "Somewhere" })).json).toMatchObject({ result: true });
+    // Put it on its home shelf with a status that brings it back
+    const homeProject = await newProject(asA, a, a.users.full.id, dates());
+    expect((await assign(asA, a, homeProject, atHome)).json).toMatchObject({ result: true });
+    expect((await setStatus(asA, a, homeProject, atHome, back, { wentOut: 0 })).json).toMatchObject({ result: true });
+    const away = await ofItsOwn("away");
+    expect((await asA.api("/api/assets/barcodes/search.php", { instances_id: a.instanceId, text: barcodeFor(away), type: "CODE_128", scanned: "true", locationType: "barcode", location: a.locationBarcodeId })).json).toMatchObject({ result: true });
+    await ofItsOwn("unknown");
+
+    const listed = async (where: string) => {
+      const body = (await asA.page(`/assets.php?view=table&where=${where}&keyword[]=${encodeURIComponent(prefix)}`)).body;
+      return ["out", "at home", "away", "unknown"].filter((label) => body.includes(`${prefix} ${label}<`));
+    };
+    expect(await listed("")).toEqual(["out", "at home", "away", "unknown"]);
+    expect(await listed("in")).toEqual(["at home", "away"]);
+    expect(await listed("out")).toEqual(["out"]);
+    expect(await listed("away")).toEqual(["away"]);
+    expect(await listed("unknown")).toEqual(["unknown"]);
+    expect(await listed("nonsense")).toEqual(["out", "at home", "away", "unknown"]); // Not a filter: ignored
+    // A single asset's row says where it is
+    const body = (await asA.page(`/assets.php?view=table&keyword[]=${encodeURIComponent(`${prefix} away`)}`)).body;
+    expect(body).toMatch(/class="small assetNow">(?:(?!<\/div>)[\s\S])*E2E_TENANT_A_SECRET location/);
+  });
+
+  test("the backfill works out where gear is from earlier scans and statuses, without repeating what's logged", async ({ asA, tenants: { a, b } }) => {
+    const barcodeId = (value: string) => dbQuery<{ id: number }>("SELECT assetsBarcodes_id id FROM assetsBarcodes WHERE assetsBarcodes_value = ?", [value])[0].id;
+    const oldScan = (barcode: string, at: string, fields: { location?: number; custom?: string; scanned?: number }) =>
+      dbQuery("INSERT INTO assetsBarcodesScans (assetsBarcodes_id, assetsBarcodesScans_timestamp, users_userid, locationsBarcodes_id, assetsBarcodes_customLocation, assetsBarcodesScans_barcodeWasScanned) VALUES (?, ?, ?, ?, ?, ?)",
+        [barcodeId(barcode), at, a.users.full.id, fields.location ?? null, fields.custom ?? null, fields.scanned ?? 1]);
+    const outWithoutLog = (project: number, asset: number) => {
+      dbQuery("UPDATE assetsAssignments SET assetsAssignmentsStatus_id = ? WHERE projects_id = ? AND assets_id = ?", [out, project, asset]);
+    };
+
+    // Scanned twice before the log existed, and once at another business's location, which is ignored
+    const scanned = await newAsset(asA, a);
+    const scannedBarcode = barcodeFor(scanned);
+    oldScan(scannedBarcode, "2025-01-01 10:00:00", { location: a.locationBarcodeId });
+    oldScan(scannedBarcode, "2025-02-01 10:00:00", { custom: "Old shelf", scanned: 0 });
+    oldScan(scannedBarcode, "2025-03-01 10:00:00", { location: b.locationBarcodeId });
+    // Out on a project, by a status set before the log existed
+    const sent = await booked(asA, a, home);
+    outWithoutLog(sent.project, sent.asset);
+    // Out on a project that started in the past, but scanned on a shelf since
+    const since = await newAsset(asA, a);
+    const pastProject = await newProject(asA, a, a.users.full.id, { start: "2025-06-01 09:00:00", end: "2025-06-02 18:00:00" });
+    expect((await assign(asA, a, pastProject, since)).json).toMatchObject({ result: true });
+    outWithoutLog(pastProject, since);
+    oldScan(barcodeFor(since), "2025-07-01 10:00:00", { location: a.locationBarcodeId });
+    // Scanned since the log existed: already in it
+    const logged = await newAsset(asA, a);
+    expect((await asA.api("/api/assets/barcodes/search.php", { instances_id: a.instanceId, text: barcodeFor(logged), type: "CODE_128", scanned: "true", locationType: "barcode", location: a.locationBarcodeId })).json).toMatchObject({ result: true });
+
+    // Run the backfill again, as if it hadn't run before
+    dbQuery("DELETE FROM assetsMovements WHERE assetsMovements_backfilled = 1");
+    dbQuery("DELETE FROM phinxlog WHERE version = 20261217110100");
+    execFileSync(PHP_BINARY, ["vendor/bin/phinx", "migrate", "-q"], { cwd: path.resolve(__dirname, "../.."), env: { ...process.env, ...APP_ENV }, stdio: ["ignore", "inherit", "inherit"] });
+
+    const backfilled = (asset: number) => dbQuery<{ b: number }>("SELECT assetsMovements_backfilled b FROM assetsMovements WHERE assets_id = ? ORDER BY assetsMovements_timestamp, assetsMovements_id", [asset]).map((row) => row.b);
+    const timeline = (asset: number) => dbQuery<{ place: string; source: string }>(
+      "SELECT CONCAT(assetsMovements_to, ' ', COALESCE(projects_id, locations_id, location_assets_id, assetsMovements_customLocation, '')) place, assetsMovements_source source FROM assetsMovements WHERE assets_id = ? ORDER BY assetsMovements_timestamp, assetsMovements_id", [asset]);
+    const pointsAtLatest = (asset: number) => expect(dbQuery("SELECT assetsMovements_id m FROM assets WHERE assets_id = ?", [asset])[0]).toEqual({
+      m: dbQuery<{ id: number }>("SELECT assetsMovements_id id FROM assetsMovements WHERE assets_id = ? ORDER BY assetsMovements_timestamp DESC, assetsMovements_id DESC LIMIT 1", [asset])[0].id,
+    });
+
+    expect(timeline(scanned)).toEqual([{ place: `LOCATION ${a.locationId}`, source: "SCAN" }, { place: "CUSTOM Old shelf", source: "MANUAL" }]);
+    expect(backfilled(scanned)).toEqual([1, 1]);
+    pointsAtLatest(scanned);
+    expect(timeline(sent.asset)).toEqual([{ place: `PROJECT ${sent.project}`, source: "STATUS" }]);
+    pointsAtLatest(sent.asset);
+    expect(timeline(since)).toEqual([{ place: `LOCATION ${a.locationId}`, source: "SCAN" }]);
+    expect(timeline(logged)).toEqual([{ place: `LOCATION ${a.locationId}`, source: "SCAN" }]);
+    expect(backfilled(logged)).toEqual([0]);
+    pointsAtLatest(logged);
   });
 });
