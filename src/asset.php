@@ -111,6 +111,8 @@ foreach ($assets as $asset) {
     $DBLIB->where('locations_deleted', 0);
     $DBLIB->where('locations_archived', 0);
     $asset['storage_location'] = $DBLIB->get('locations', 1, ['locations_id', 'locations_name']);
+    //Where it is now
+    if (count($assets) == 1) $asset['currentPlace'] = assetCurrentPlace($asset);
 
 
     $PAGEDATA['assets'][] = $asset;
@@ -179,7 +181,8 @@ if (count($PAGEDATA['assets']) == 1) {
         $PAGEDATA['assets'][0]['groups'] = $DBLIB->get("assetGroups", null, ["assetGroups_id", "assetGroups_name"]);
     } else $PAGEDATA['assets'][0]['groups'] = [];
 
-    // Barcodes & locations
+    // Barcodes & locations - only showing a location or container asset of the asset's own business, as scanning to set a status used to record any it was sent
+    $scanInstance = intval($PAGEDATA['assets'][0]['instances_id']);
     $DBLIB->where("assets_id", $PAGEDATA['assets'][0]['assets_id']);
     $DBLIB->where("assetsBarcodes_deleted", 0);
     $DBLIB->orderBy("assetsBarcodes_added", "ASC");
@@ -192,9 +195,9 @@ if (count($PAGEDATA['assets']) == 1) {
         $DBLIB->where("assetsBarcodesScans.assetsBarcodes_id", $barcode["assetsBarcodes_id"]);
         $DBLIB->where("assetsBarcodesScans.assetsBarcodesScans_barcodeWasScanned", 1);
         $DBLIB->join("locationsBarcodes", "locationsBarcodes.locationsBarcodes_id=assetsBarcodesScans.locationsBarcodes_id", "LEFT");
-        $DBLIB->join("assets", "assets.assets_id=assetsBarcodesScans.location_assets_id", "LEFT");
+        $DBLIB->join("assets", "assets.assets_id=assetsBarcodesScans.location_assets_id AND assets.instances_id=" . $scanInstance, "LEFT");
         $DBLIB->join("assetTypes", "assets.assetTypes_id=assetTypes.assetTypes_id", "LEFT");
-        $DBLIB->join("locations", "locations.locations_id=locationsBarcodes.locations_id", "LEFT");
+        $DBLIB->join("locations", "locations.locations_id=locationsBarcodes.locations_id AND locations.instances_id=" . $scanInstance, "LEFT");
         $DBLIB->join("users", "users.users_userid=assetsBarcodesScans.users_userid");
         $barcode['latestScan'] = $DBLIB->getone("assetsBarcodesScans", ["assetsBarcodesScans.*", "users.users_name1", "users.users_name2", "locations.locations_name", "locations.locations_id", "assets.assetTypes_id", "assetTypes.assetTypes_name", "assets.assets_tag"]);
         $PAGEDATA['assets'][0]['barcodes'][] = $barcode;
@@ -205,12 +208,14 @@ if (count($PAGEDATA['assets']) == 1) {
         $DBLIB->orderBy("assetsBarcodesScans.assetsBarcodesScans_timestamp", "DESC");
         $DBLIB->where("assetsBarcodesScans.assetsBarcodes_id", $barcodeIDsForLocation, "IN");
         $DBLIB->join("locationsBarcodes", "locationsBarcodes.locationsBarcodes_id=assetsBarcodesScans.locationsBarcodes_id", "LEFT");
-        $DBLIB->join("assets", "assets.assets_id=assetsBarcodesScans.location_assets_id", "LEFT");
+        $DBLIB->join("assets", "assets.assets_id=assetsBarcodesScans.location_assets_id AND assets.instances_id=" . $scanInstance, "LEFT");
         $DBLIB->join("assetTypes", "assets.assetTypes_id=assetTypes.assetTypes_id", "LEFT");
-        $DBLIB->join("locations", "locations.locations_id=locationsBarcodes.locations_id", "LEFT");
+        $DBLIB->join("locations", "locations.locations_id=locationsBarcodes.locations_id AND locations.instances_id=" . $scanInstance, "LEFT");
         $DBLIB->join("users", "users.users_userid=assetsBarcodesScans.users_userid");
         $PAGEDATA['assets'][0]['locationScans'] = $DBLIB->get("assetsBarcodesScans", 50, ["assetsBarcodesScans.*", "users.users_name1", "users.users_name2", "locations.locations_name", "locations.locations_id", "assets.assetTypes_id", "assetTypes.assetTypes_name", "assets.assets_tag"]);
     } else $PAGEDATA['assets'][0]['locationScans'] = [];
+    // Where it has been moved to, newest first
+    $PAGEDATA['assets'][0]['movements'] = assetMovements($PAGEDATA['assets'][0]['assets_id']);
     //Asset Location
     //Current asset location
     $latestScan = assetLatestScan($asset['assets_id']);

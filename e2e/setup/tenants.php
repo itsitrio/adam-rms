@@ -303,6 +303,12 @@ function tenant(string $letter): array {
         "assets_id" => $t['assetId'], "assetHolds_assignMode" => "ALLOW", "assetHolds_dispatchMode" => "ALLOW", "assetHolds_overridable" => 1,
         "users_userid" => $manager, "assetHolds_deleted" => 0,
     ], $remembered['holdId'] ?? null);
+    //Where the asset is now: somewhere typed in by hand
+    $t['movementId'] = upsert("assetsMovements", "assetsMovements_id", ["instances_id" => $instance, "assetsMovements_customLocation" => "$marker custom location"], [
+        "assets_id" => $t['assetId'], "assetsMovements_to" => "CUSTOM", "projects_id" => null, "locations_id" => null, "location_assets_id" => null,
+        "assetsMovements_source" => "MANUAL", "users_userid" => $manager, "assetsMovements_timestamp" => "2024-01-01 00:00:00", "assetsMovements_backfilled" => 0,
+    ], $remembered['movementId'] ?? null);
+    $db->prepare("UPDATE assets SET assetsMovements_id = ? WHERE assets_id = ?")->execute([$t['movementId'], $t['assetId']]);
     $t['maintenanceMessageId'] = upsert("maintenanceJobsMessages", "maintenanceJobsMessages_id", ["maintenanceJobs_id" => $t['maintenanceJobId'], "maintenanceJobsMessages_text" => "$marker message"], [
         "users_userid" => $manager, "maintenanceJobsMessages_deleted" => 0, "maintenanceJobsMessages_timestamp" => "2024-01-01 00:00:00",
     ], $remembered['maintenanceMessageId'] ?? null);

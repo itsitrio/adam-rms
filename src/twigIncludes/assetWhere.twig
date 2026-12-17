@@ -1,0 +1,18 @@
+{# Where a movement (from assetMovements()) put an asset, in a few words. Pass `movement`, which is empty if it has never been recorded #}
+{% if not movement %}
+    <span class="text-muted">Not recorded</span>
+{% elseif movement.assetsMovements_to == "PROJECT" %}
+    {% if movement.projects_name %}
+        Out on <a href="{{ CONFIG.ROOTURL }}/project/?id={{ movement.projects_id }}">{{ movement.projects_name }}</a>
+    {% else %}
+        Out on another business's project
+    {% endif %}
+{% elseif movement.assetsMovements_to == "LOCATION" %}
+    {{ movement.locations_name ?: "A location that has been deleted" }}
+{% elseif movement.assetsMovements_to == "WAREHOUSE" %}
+    In the warehouse
+{% elseif movement.assetsMovements_to == "ASSET" %}
+    Inside <a href="{{ CONFIG.ROOTURL }}/asset.php?id={{ movement.container_assetTypes_id }}&asset={{ movement.location_assets_id }}">{{ movement.container_assetTypes_name }} {{ movement.container_tag|aTag }}</a>
+{% else %}
+    {{ movement.assetsMovements_customLocation }}
+{% endif %}

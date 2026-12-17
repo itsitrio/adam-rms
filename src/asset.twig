@@ -69,9 +69,13 @@
                             <li class="list-group-item">
                                 <b>Week Rate</b> <span class="float-right text-primary">{{ (assets[0]['assets_weekRate'] ?: asset.assetTypes_weekRate)|money(ASSET_INSTANCE['instances_config_currency']) }}</span>
                             </li>
+                            <li class="list-group-item" id="assetCurrentPlace">
+                                <b>Now</b>
+                                <span class="float-right text-right">{% include 'twigIncludes/assetWhere.twig' with {'movement': assets[0]['currentPlace'], 'CONFIG': CONFIG} only %}</span>
+                            </li>
                             {% if assets[0]['storage_location'] %}
                             <li class="list-group-item">
-                                <b>Storage Location</b>
+                                <b>Home Location</b>
                                 {% if "LOCATIONS:VIEW"|instancePermissions %}
                                     <a class="float-right" href="{{ CONFIG.ROOTURL }}/location/">{{assets[0]['storage_location'][0]['locations_name']}}</a>
                                 {% else %}
@@ -668,6 +672,34 @@
                             </div>
                         {% endif %}
                         <div class="tab-pane" style="padding: 0" id="location">
+                            <h5 class="m-2">Movements</h5>
+                            <table class="table table-striped projects" id="assetMovements">
+                                <thead>
+                                <tr>
+                                    <th>Timestamp</th>
+                                    <th>Moved to</th>
+                                    <th>How</th>
+                                    <th>User</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                {% for movement in assets[0].movements %}
+                                    <tr>
+                                        <td>{{ movement.assetsMovements_timestamp|date("d/M/Y G:i:s") }}</td>
+                                        <td>{% include 'twigIncludes/assetWhere.twig' with {'movement': movement, 'CONFIG': CONFIG} only %}</td>
+                                        <td>
+                                            {% if movement.assetsMovements_source == "STATUS" %}Status set to {{ movement.assetsAssignmentsStatus_name }}{% elseif movement.assetsMovements_source == "SCAN" %}Barcode scanned{% else %}Location set manually{% endif %}
+                                            {% if movement.assetsMovements_backfilled == 1 %}<br/><small class="text-muted">From records made before movements were logged</small>{% endif %}
+                                            {% if movement.assetsBarcodesScans_validation %}<br/><small>{{ movement.assetsBarcodesScans_validation }}</small>{% endif %}
+                                        </td>
+                                        <td>{% if movement.users_userid %}<a href="{{ CONFIG.ROOTURL }}/user.php?id={{ movement.users_userid }}">{{ movement.users_name1 ~ " " ~ movement.users_name2 }}</a>{% endif %}</td>
+                                    </tr>
+                                {% else %}
+                                    <tr><td colspan="4" class="text-muted">No movements recorded yet. Giving it a status that moves gear, or scanning it somewhere, records where it goes.</td></tr>
+                                {% endfor %}
+                                </tbody>
+                            </table>
+                            <h5 class="m-2">Barcode scans</h5>
                             <table class="table table-striped projects">
                                 <thead>
                                 <tr>

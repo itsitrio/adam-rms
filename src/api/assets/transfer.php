@@ -86,6 +86,7 @@ if (isset($_POST['assetTypes_id'])) {
 $asset['instances_id'] = $_POST['new_instances_id'];
 $asset['assetTypes_id'] = $assetType['assetTypes_id'];
 $asset['assets_storageLocation'] = NULL;
+$asset['assetsMovements_id'] = NULL; //Where it is was recorded by the old business
 $asset['assets_linkedTo'] = NULL; //We don't migrate linked assets
 unset($asset['assets_id']);
 $asset['assets_id'] = $DBLIB->insert("assets", $asset);

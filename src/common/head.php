@@ -354,7 +354,7 @@ function assetMove($assetId, $to, $source)
         foreach ($where as $field => $value) if ((string) $latest[$field] !== (string) $value) $same = false;
         if ($same) return false;
     }
-    return (bool) $DBLIB->insert("assetsMovements", $where + [
+    $movementId = $DBLIB->insert("assetsMovements", $where + [
         "instances_id" => $instanceId,
         "assets_id" => $assetId,
         "assetsMovements_source" => $source["source"],
@@ -364,7 +364,64 @@ function assetMove($assetId, $to, $source)
         "users_userid" => $AUTH->data['users_userid'] ?? null,
         "assetsMovements_timestamp" => date('Y-m-d H:i:s'),
     ]);
+    if (!$movementId) return false;
+    //Where it is now, for the asset list
+    $DBLIB->where("assets_id", $assetId);
+    $DBLIB->update("assets", ["assetsMovements_id" => $movementId]);
+    return true;
 }
+
+/**
+ * An asset's movements, newest first, with what's needed to say where each went and what moved it: the project,
+ * location, container asset or text it went to, the status that moved it, who did, and the scan's note.
+ *
+ * A project another business owns, that this user isn't in, is left unnamed.
+ *
+ * @param int $assetId
+ * @param int|null $limit
+ * @param int|null $movementId Just this movement
+ * @return array[]
+ */
+function assetMovements($assetId, $limit = 50, $movementId = null)
+{
+    global $DBLIB, $AUTH;
+    $DBLIB->where("assetsMovements.assets_id", $assetId);
+    if ($movementId) $DBLIB->where("assetsMovements.assetsMovements_id", $movementId);
+    $DBLIB->join("projects", "projects.projects_id=assetsMovements.projects_id", "LEFT");
+    $DBLIB->join("locations", "locations.locations_id=assetsMovements.locations_id", "LEFT");
+    $DBLIB->join("assets container", "container.assets_id=assetsMovements.location_assets_id", "LEFT");
+    $DBLIB->join("assetTypes containerType", "containerType.assetTypes_id=container.assetTypes_id", "LEFT");
+    $DBLIB->join("assetsAssignmentsStatus", "assetsAssignmentsStatus.assetsAssignmentsStatus_id=assetsMovements.assetsAssignmentsStatus_id", "LEFT");
+    $DBLIB->join("assetsBarcodesScans", "assetsBarcodesScans.assetsBarcodesScans_id=assetsMovements.assetsBarcodesScans_id", "LEFT");
+    $DBLIB->join("users", "users.users_userid=assetsMovements.users_userid", "LEFT");
+    $DBLIB->orderBy("assetsMovements.assetsMovements_timestamp", "DESC");
+    $DBLIB->orderBy("assetsMovements.assetsMovements_id", "DESC");
+    $movements = $DBLIB->get("assetsMovements", $limit, [
+        "assetsMovements.*", "projects.projects_name", "projects.instances_id AS projectInstance", "locations.locations_name",
+        "container.assets_tag AS container_tag", "container.assetTypes_id AS container_assetTypes_id", "containerType.assetTypes_name AS container_assetTypes_name",
+        "assetsAssignmentsStatus.assetsAssignmentsStatus_name", "assetsBarcodesScans.assetsBarcodesScans_validation", "users.users_name1", "users.users_name2",
+    ]) ?: [];
+    foreach ($movements as &$movement) {
+        if ($movement["projects_id"] and !in_array($movement["projectInstance"], $AUTH->data['instance_ids'] ?? [])) $movement["projects_name"] = null;
+    }
+    return $movements;
+}
+
+/** Where an asset is now - its latest movement, as from assetMovements() - or null if it has never been recorded */
+function assetCurrentPlace($asset)
+{
+    if (empty($asset["assetsMovements_id"])) return null;
+    return assetMovements($asset["assets_id"], 1, $asset["assetsMovements_id"])[0] ?? null;
+}
+
+/** The ways the asset list can be filtered by where an asset is now, and the SQL each adds to a query of assets */
+const ASSET_WHERE_FILTERS = [
+    "in" => ["name" => "In the warehouse", "sql" => "assets.assetsMovements_id IN (SELECT assetsMovements_id FROM assetsMovements WHERE assetsMovements_to IN ('LOCATION', 'WAREHOUSE'))"],
+    "out" => ["name" => "Out on a project", "sql" => "assets.assetsMovements_id IN (SELECT assetsMovements_id FROM assetsMovements WHERE assetsMovements_to = 'PROJECT')"],
+    //Not out on a project, but not in its home location either - misplaced, or waiting to be put away
+    "away" => ["name" => "In, but not in its home location", "sql" => "(assets.assets_storageLocation IS NOT NULL AND assets.assetsMovements_id IN (SELECT away.assetsMovements_id FROM assetsMovements away WHERE away.assetsMovements_to <> 'PROJECT' AND NOT (away.assetsMovements_to = 'LOCATION' AND away.locations_id <=> assets.assets_storageLocation)))"],
+    "unknown" => ["name" => "Not recorded", "sql" => "assets.assetsMovements_id IS NULL"],
+];
 
 /** An asset's latest movement, or null if it has never been moved */
 function assetLatestMovement($assetId)
@@ -569,14 +626,17 @@ function assetLatestScan($assetid)
     if ($assetid == null)
         return false;
     global $DBLIB;
+    //Only a location or container asset of the asset's own business - scanning to set a status used to record any it was sent
+    $DBLIB->where("assets_id", $assetid);
+    $instanceId = intval($DBLIB->getValue("assets", "instances_id"));
     $DBLIB->orderBy("assetsBarcodesScans.assetsBarcodesScans_timestamp", "DESC");
     $DBLIB->where("assetsBarcodes.assets_id", $assetid);
     $DBLIB->where("assetsBarcodes.assetsBarcodes_deleted", 0);
     $DBLIB->join("assetsBarcodes", "assetsBarcodes.assetsBarcodes_id=assetsBarcodesScans.assetsBarcodes_id");
     $DBLIB->join("locationsBarcodes", "locationsBarcodes.locationsBarcodes_id=assetsBarcodesScans.locationsBarcodes_id", "LEFT");
-    $DBLIB->join("assets", "assets.assets_id=assetsBarcodesScans.location_assets_id", "LEFT");
+    $DBLIB->join("assets", "assets.assets_id=assetsBarcodesScans.location_assets_id AND assets.instances_id=" . $instanceId, "LEFT");
     $DBLIB->join("assetTypes", "assets.assetTypes_id=assetTypes.assetTypes_id", "LEFT");
-    $DBLIB->join("locations", "locations.locations_id=locationsBarcodes.locations_id", "LEFT");
+    $DBLIB->join("locations", "locations.locations_id=locationsBarcodes.locations_id AND locations.instances_id=" . $instanceId, "LEFT");
     $DBLIB->join("users", "users.users_userid=assetsBarcodesScans.users_userid");
     return $DBLIB->getone("assetsBarcodesScans", ["assetsBarcodesScans.*", "users.users_name1", "users.users_name2", "locations.locations_name", "locations.locations_id", "assets.assetTypes_id", "assetTypes.assetTypes_name", "assets.assets_tag"]);
 }
