@@ -178,16 +178,18 @@ test("a manager adds a persona on their account page and picks it on their proje
   const projectId = await newProject(asA, a, a.users.full.id, dates);
   await cacheCdn(page.context());
   await login(page, a.users.full.email, tenants.password);
+  // Unique per run: earlier runs on the same database leave their personas behind
+  const personaName = `Browser Persona Test ${Date.now()}`;
 
   await page.goto("/user.php#personas");
   const newRow = page.locator('#personasTable tr[data-personaid=""]');
-  await newRow.locator(".personaName").fill("Browser Persona Test");
+  await newRow.locator(".personaName").fill(personaName);
   await newRow.locator(".personaEmail").fill("browser-persona@example.com");
   await newRow.getByRole("button", { name: "Add" }).click();
-  await expect(page.locator('#personasTable input.personaName[value="Browser Persona Test"]')).toBeVisible();
+  await expect(page.locator(`#personasTable input.personaName[value="${personaName}"]`)).toBeVisible();
   const [{ usersPersonas_id: personaId }] = dbQuery<{ usersPersonas_id: number }>(
     "SELECT usersPersonas_id FROM usersPersonas WHERE usersPersonas_name = ? AND users_userid = ? AND instances_id = ? AND usersPersonas_deleted = 0 ORDER BY usersPersonas_id DESC LIMIT 1",
-    ["Browser Persona Test", a.users.full.id, a.instanceId]);
+    [personaName, a.users.full.id, a.instanceId]);
 
   await page.goto(`/project/?id=${projectId}`);
   await Promise.all([page.waitForEvent("load"), page.locator("#editProjectManagerPersona").selectOption(String(personaId))]);
