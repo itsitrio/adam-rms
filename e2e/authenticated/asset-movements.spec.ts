@@ -304,6 +304,9 @@ test.describe("asset movements", () => {
     });
 
     expect(timeline(scanned)).toEqual([{ place: `LOCATION ${a.locationId}`, source: "SCAN" }, { place: "CUSTOM Old shelf", source: "MANUAL" }]);
+    // The scan at B's location isn't shown as where it was either, in the export or on the asset's page
+    expect((await asA.api("/api/assets/export.php", { instances_id: a.instanceId, csv: 1 })).body).not.toContain(b.marker);
+    expect((await asA.page(`/asset.php?id=${a.assetTypeId}&asset=${scanned}`)).body).not.toContain(b.marker);
     expect(backfilled(scanned)).toEqual([1, 1]);
     pointsAtLatest(scanned);
     expect(timeline(sent.asset)).toEqual([{ place: `PROJECT ${sent.project}`, source: "STATUS" }]);
