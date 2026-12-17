@@ -258,15 +258,58 @@
                 </table>
             </div>
             {% else %}
+            {% set showImages = CONFIG.FILES_ENABLED == "Enabled" and USERDATA.instance.instances_storageEnabled == 1 and searchResults.SEARCH.SETTINGS.HIDEIMAGES != true %}
+            <style>
+                /* Every card is the same width and height, in columns that line up from row to row */
+                .assetCardGrid {
+                    display: grid;
+                    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+                    grid-auto-rows: 1fr;
+                    grid-gap: 20px;
+                }
+                .assetCardGrid > div > .card {
+                    width: 100%;
+                    margin-bottom: 0;
+                }
+                /* The name and description take the same space on every card, cut short where they're longer (in full on hover) */
+                .assetCardGrid .assetCardName, .assetCardGrid .assetCardDescription {
+                    display: -webkit-box;
+                    -webkit-box-orient: vertical;
+                    -webkit-line-clamp: 2;
+                    overflow: hidden;
+                    overflow-wrap: anywhere;
+                    line-height: 1.5;
+                    height: 3em;
+                }
+                .assetCardGrid .assetCardImage {
+                    height: 200px;
+                    overflow: hidden;
+                    text-align: center;
+                    margin-bottom: 1rem;
+                }
+                .assetCardGrid .assetCardImage:not(.slick) {
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                }
+                .assetCardGrid .assetCardImagePlaceholder {
+                    background-color: rgba(0, 0, 0, .03);
+                    border-radius: .25rem;
+                    opacity: .5;
+                }
+                .dark-mode .assetCardGrid .assetCardImagePlaceholder {
+                    background-color: rgba(255, 255, 255, .05);
+                }
+            </style>
             <div class="card-body">
-                <div class="row d-flex align-items-stretch">
+                <div class="assetCardGrid">
                     {% for asset in searchResults.ASSETS %}
-                        <div class="col-auto d-flex align-items-stretch" style="padding: 10px;">
+                        <div class="d-flex">
                             <div class="card">
-                                <div class="card-body" style="max-width: 250px;">
-                                    <h2 class="lead"><b>{{ asset.assetTypes_name }}</b></h2>
-                                    {% if CONFIG.FILES_ENABLED == "Enabled" and USERDATA.instance.instances_storageEnabled == 1 and asset.thumbnail|length > 0 and searchResults.SEARCH.SETTINGS.HIDEIMAGES != true %}
-                                        <div class="{% if asset.thumbnail|length > 1 %}slick{% endif %}" style="text-align:center;height:200px;">
+                                <div class="card-body">
+                                    <h2 class="lead assetCardName" title="{{ asset.assetTypes_name }}"><b>{{ asset.assetTypes_name }}</b></h2>
+                                    {% if showImages and asset.thumbnail|length > 0 %}
+                                        <div class="assetCardImage{% if asset.thumbnail|length > 1 %} slick{% endif %}">
                                             {% for thumb in asset.thumbnail %}
                                                 <div>
                                                     <a href="{{ CONFIG.ROOTURL }}/asset.php?id={{ asset.assetTypes_id }}{{ asset.count == 1 ? '&asset=' ~ asset.tags[0]['assets_id'] : '' }}{{ SEARCH["SETTINGS"]["SHOWARCHIVED"] ? '&showArchived' : ''}}&instance={{ searchResults.SEARCH.INSTANCE_ID }}" target="_blank">
@@ -276,8 +319,10 @@
                                                 </div>
                                             {% endfor %}
                                         </div>
+                                    {% elseif showImages %}
+                                        <div class="assetCardImage assetCardImagePlaceholder text-muted"><i class="{{ asset.assetCategories_fontAwesome ?: 'fas fa-box' }} fa-4x"></i></div>
                                     {% endif %}
-                                    <p class="text-muted text-sm">{{ asset.assetTypes_description|length > 60 ? (asset.assetTypes_description|slice(0, 60) ~ '...')|nl2br : asset.assetTypes_description|nl2br  }}</p>
+                                    <p class="text-muted text-sm assetCardDescription" title="{{ asset.assetTypes_description }}">{{ asset.assetTypes_description|length > 60 ? (asset.assetTypes_description|slice(0, 60) ~ '...')|nl2br : asset.assetTypes_description|nl2br  }}</p>
                                     <ul class="ml-4 mb-0 fa-ul text-muted">
                                         <li class="small"><span class="fa-li"><i class="{{ asset.assetCategories_fontAwesome }}"></i></span> {{ asset.assetCategoriesGroups_name }} - {{ asset.assetCategories_name }}</li>
                                         {% if asset.manufacturers_id != 1 %}<li class="small"><span class="fa-li"><i class="fas fa-industry"></i></span> {{ asset.manufacturers_name }}</li>{% endif %}
