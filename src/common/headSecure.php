@@ -52,9 +52,17 @@ if ($AUTH->data['users_emailVerified'] == 1) {
     }
 } else $PAGEDATA['instancesAvailableToJoinAsTrustedDomains'] = [];
 
+if ($AUTH->instanceChoiceRequired()) {
+    //They asked to choose a business each time they log in. Choosing one goes through api/instances/switch.php, and
+    //then the page they asked for loads (asking for a code first if that business needs one).
+    $PAGEDATA['pageConfig'] = ["TITLE" => "Choose a Business", "BREADCRUMB" => false, "NOMENU" => true];
+    $PAGEDATA['instancesToChoose'] = $AUTH->memberInstances();
+    die($TWIG->render('index_chooseInstance.twig', $PAGEDATA));
+}
+
 if ($AUTH->mfaStepUpRequired()) {
     //They skipped the code with a remembered device, which this business doesn't accept: ask for one, then come back here
-    mfa::startChallenge($AUTH->data['users_userid'], (string) ($AUTH->data['users_email'] ?: $AUTH->data['users_username']));
+    mfa::startChallenge($AUTH->data['users_userid'], (string) ($AUTH->data['users_email'] ?: $AUTH->data['users_username']), true);
     $rootPath = (string) parse_url($CONFIG['ROOTURL'], PHP_URL_PATH);
     $requestPath = $_SERVER['REQUEST_URI'];
     if ($rootPath !== "" and str_starts_with($requestPath, $rootPath)) $requestPath = substr($requestPath, strlen($rootPath));

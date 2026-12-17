@@ -175,6 +175,44 @@
                                         });
                                     </script>
                                 {% endif %}
+                                {% if instancesForLogin|length > 1 %}
+                                    <hr/>
+                                    <h4>Business when you log in</h4>
+                                    <div class="form-group" id="instanceOnLoginSettings">
+                                        <div class="custom-control custom-radio">
+                                            <input type="radio" id="instanceOnLoginLast" name="users_instanceOnLogin" value="last" class="custom-control-input" {{ user.users_instanceOnLogin == "last" ? "checked" }}>
+                                            <label class="custom-control-label" for="instanceOnLoginLast">The one I used last</label>
+                                        </div>
+                                        <div class="custom-control custom-radio">
+                                            <input type="radio" id="instanceOnLoginHome" name="users_instanceOnLogin" value="home" class="custom-control-input" {{ user.users_instanceOnLogin == "home" ? "checked" }}>
+                                            <label class="custom-control-label" for="instanceOnLoginHome">Always</label>
+                                            <select class="form-control form-control-sm d-inline-block w-auto ml-1" id="instanceOnLoginHomeSelect" aria-label="Home business">
+                                                {% for instance in instancesForLogin %}
+                                                    <option value="{{ instance.instances_id }}" {{ user.users_homeInstanceID == instance.instances_id ? "selected" }}>{{ instance.instances_name }}</option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+                                        <div class="custom-control custom-radio">
+                                            <input type="radio" id="instanceOnLoginPick" name="users_instanceOnLogin" value="pick" class="custom-control-input" {{ user.users_instanceOnLogin == "pick" ? "checked" }}>
+                                            <label class="custom-control-label" for="instanceOnLoginPick">Ask me each time</label>
+                                        </div>
+                                        <small class="form-text text-muted">You can still switch business at any time. A business that asks for two-step verification more often may ask for a code when you move into it.</small>
+                                        <button type="button" class="btn btn-default mt-2" id="instanceOnLoginSave">Save</button>
+                                    </div>
+                                    <script>
+                                        $(document).ready(function() {
+                                            $("#instanceOnLoginHomeSelect").on("change", function () { $("#instanceOnLoginHome").prop("checked", true); });
+                                            $("#instanceOnLoginSave").on("click", function () {
+                                                ajaxcall("account/instanceOnLogin.php", {
+                                                    "users_instanceOnLogin": $("input[name=users_instanceOnLogin]:checked").val(),
+                                                    "users_homeInstanceID": $("#instanceOnLoginHomeSelect").val()
+                                                }, function () {
+                                                    bootbox.alert("Saved");
+                                                });
+                                            });
+                                        });
+                                    </script>
+                                {% endif %}
                                 <script>
                                     $(document).ready(function() {
                                         $("#account-form").on("submit", function(e){

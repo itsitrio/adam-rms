@@ -291,6 +291,8 @@ class mfa
     public static function completeLogin($userid, $device = false): void
     {
         global $AUTH, $DBLIB;
+        $pending = self::pendingChallenge();
+        $keepInstance = $pending && !empty($pending['stepUp']) ? ["instanceID" => $_SESSION['instanceID'] ?? null, "instanceChosen" => $_SESSION['instanceChosen'] ?? null] : null;
         self::endChallenge();
         // A step-up replaces the session's token, so the old one can't be used without the code
         if (isset($_SESSION['token'])) {
@@ -303,6 +305,8 @@ class mfa
             $DBLIB->update("usersMfaDevices", ["usersMfaDevices_lastUsed" => date('Y-m-d H:i:s')]);
         } else unset($_SESSION['mfaRememberedDevice']);
         $AUTH->generateToken($userid, false, "Web", "web-session");
+        //A new token starts in the business the user's setting chooses, but a step-up stays where it was asked for
+        if ($keepInstance) foreach ($keepInstance as $key => $value) if ($value !== null) $_SESSION[$key] = $value;
     }
 
     /**
@@ -361,9 +365,10 @@ class mfa
     }
 
     /** Called once the password is right: the user is half logged in until they enter a code */
-    public static function startChallenge($userid, string $input): void
+    public static function startChallenge($userid, string $input, bool $stepUp = false): void
     {
-        $_SESSION['mfaPending'] = ["users_userid" => $userid, "input" => $input, "started" => time()];
+        //A step-up is for a business the user has already moved into, which they stay in once they've given the code
+        $_SESSION['mfaPending'] = ["users_userid" => $userid, "input" => $input, "started" => time(), "stepUp" => $stepUp];
     }
 
     /** The half-finished login waiting for a code, or false */

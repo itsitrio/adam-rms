@@ -254,6 +254,35 @@ paths:
             text/plain:
               schema:
                 type: string
+  /account/instanceOnLogin.php:
+    post:
+      tags:
+        - account
+      summary: 'Business on Login'
+      description: 'Choose which business the current user starts in when they log in'
+      operationId: instanceOnLogin
+      parameters:
+        -
+          name: users_instanceOnLogin
+          in: query
+          description: 'last (the one used last), home (always users_homeInstanceID) or pick (choose from a list each time)'
+          required: 'true'
+          schema:
+            type: string
+        -
+          name: users_homeInstanceID
+          in: query
+          description: "With home: one of the user's businesses"
+          required: 'false'
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: 'OK or Error'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
   /account/isDefaultAccountEnabled.php:
     post:
       tags:

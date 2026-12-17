@@ -195,6 +195,10 @@ class bID
             } else $this->setInstance($_SESSION['instanceID']); //Set instance normally
         }
         if (!$this->data['instance'] and count($this->data['instances']) >0) {
+            //A new session: start in their home business, if they've chosen one and are still in it
+            if ($this->data['users_instanceOnLogin'] == "home" and $this->data['users_homeInstanceID']) $this->setInstance($this->data['users_homeInstanceID']);
+        }
+        if (!$this->data['instance'] and count($this->data['instances']) >0) {
             foreach ($this->data['instances'] as $instance) {
                 if ($instance['instances_id'] == $this->data['users_selectedInstanceIDLast']) $this->setInstance($instance['instances_id']); //Try and pick the instance they last selected to make life nicer for them
             }
@@ -235,6 +239,23 @@ class bID
             return false;
         }
         return true;
+    }
+
+    /** The businesses the user is a member of (not ones a server admin is only visiting) */
+    public function memberInstances() {
+        if (!$this->login) return [];
+        return array_values(array_filter($this->data['instances'], fn($instance) => isset($instance['instancePositions_id'])));
+    }
+
+    /**
+     * Whether this session must pick a business before going any further: the user asked to choose each time they
+     * log in, is in more than one, and hasn't picked one yet this session (api/instances/switch.php records that).
+     */
+    public function instanceChoiceRequired() {
+        if (!$this->login) return false;
+        if ($this->data['authTokens_type'] != "web-session" or $this->data['viewSiteAs']) return false;
+        if ($this->data['users_instanceOnLogin'] != "pick" or !empty($_SESSION['instanceChosen'])) return false;
+        return count($this->memberInstances()) > 1;
     }
 
     public function serverPermissionCheck($permissionKey) {
@@ -302,7 +323,14 @@ class bID
 
         $this->telemetry->logTelemetry();
 
-        if ($tokenType == "web-session") $_SESSION['token'] = $tokenKey;
+        if ($tokenType == "web-session") {
+            $_SESSION['token'] = $tokenKey;
+            if (!$adminUserID and !$this->login) {
+                //A new login: start in the business the user's setting chooses (see the constructor), not the last session's.
+                //Not when a live session gets a new token (ending "view site as", or a step-up), which stays where it is.
+                unset($_SESSION['instanceID'], $_SESSION['instanceChosen']);
+            }
+        }
 
         return $tokenKey;
     }

@@ -2,7 +2,9 @@
 require_once __DIR__ . '/../apiHeadSecure.php';
 
 if (isset($_POST['instances_id'])) {
-    finish($GLOBALS['AUTH']->setInstance($_POST['instances_id']), null, null);
+    $switched = $GLOBALS['AUTH']->setInstance($_POST['instances_id']);
+    if ($switched) $_SESSION['instanceChosen'] = true; //Users who pick a business at each login have now picked (Auth::instanceChoiceRequired())
+    finish($switched, null, null);
 }
 
 finish(false, ["code" => "PARAM-ERROR", "message" => "Provide an instance id"], null);
