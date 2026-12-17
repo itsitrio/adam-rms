@@ -236,7 +236,7 @@
                                 </td>
                             {% endif %}
                             <td class="align-middle">
-                                <a href="{{ CONFIG.ROOTURL }}/asset.php?id={{ asset.assetTypes_id }}{{ single ? '&asset=' ~ single.assets_id : '' }}{{ searchResults.SEARCH.SETTINGS.SHOWARCHIVED ? '&showArchived' : ''}}&instance={{ searchResults.SEARCH.INSTANCE_ID }}" target="_blank"><b>{{ asset.assetTypes_name }}</b></a>
+                                <a href="{{ CONFIG.ROOTURL }}/asset.php?id={{ asset.assetTypes_id }}{{ single ? '&asset=' ~ single.assets_id : '' }}{{ searchResults.SEARCH.SETTINGS.SHOWARCHIVED ? '&showArchived' : ''}}&instance={{ searchResults.SEARCH.INSTANCE_ID }}"><b>{{ asset.assetTypes_name }}</b></a>
                                 {% if single %}<span class="text-muted small ml-1">{{ single.assets_tag|aTag }}</span>
                                     <div class="small assetNow"><i class="fas fa-map-marker-alt text-muted"></i> {% include 'twigIncludes/assetWhere.twig' with {'movement': single.currentPlace, 'CONFIG': CONFIG} only %}</div>
                                 {% endif %}
@@ -312,7 +312,7 @@
                                         <div class="assetCardImage{% if asset.thumbnail|length > 1 %} slick{% endif %}">
                                             {% for thumb in asset.thumbnail %}
                                                 <div>
-                                                    <a href="{{ CONFIG.ROOTURL }}/asset.php?id={{ asset.assetTypes_id }}{{ asset.count == 1 ? '&asset=' ~ asset.tags[0]['assets_id'] : '' }}{{ SEARCH["SETTINGS"]["SHOWARCHIVED"] ? '&showArchived' : ''}}&instance={{ searchResults.SEARCH.INSTANCE_ID }}" target="_blank">
+                                                    <a href="{{ CONFIG.ROOTURL }}/asset.php?id={{ asset.assetTypes_id }}{{ asset.count == 1 ? '&asset=' ~ asset.tags[0]['assets_id'] : '' }}{{ SEARCH["SETTINGS"]["SHOWARCHIVED"] ? '&showArchived' : ''}}&instance={{ searchResults.SEARCH.INSTANCE_ID }}">
                                                     <img class="img-fluid" loading="lazy" style="max-height: 200px;"
                                                         src="{{ thumb.s3files_id|s3URL("medium") }}"
                                                         fetchpriority="low" alt="{{asset.assetTypes_name}}"></a>

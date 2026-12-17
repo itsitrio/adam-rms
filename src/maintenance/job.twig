@@ -227,7 +227,7 @@
                         {% for asset in job.assets %}
                             <li class="assetlist" data-assetid="{{ asset.assets_id }}">
                                 <span class="text">
-                                    <a href="{{ CONFIG.ROOTURL }}/asset.php?id={{ asset.assetTypes_id }}&asset={{ asset.assets_id }}" target="_blank">
+                                    <a href="{{ CONFIG.ROOTURL }}/asset.php?id={{ asset.assetTypes_id }}&asset={{ asset.assets_id }}">
                                         {{ asset.assets_tag|aTag }}
                                     </a>
                                     {% if asset.assetCategories_fontAwesome %}
