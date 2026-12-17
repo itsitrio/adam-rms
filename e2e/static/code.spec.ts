@@ -28,6 +28,10 @@ test("every template named in a render() call or an extends/include/embed/import
   expect(problems.templates).toEqual([]);
 });
 
+test("links to AdamRMS pages open in the same tab, apart from the allowed ones (print views, previews, embeds...)", () => {
+  expect(problems.newTabs).toEqual([]);
+});
+
 test("every migration has its own version and class name", () => {
   expect(migrationClashes()).toEqual({ versions: [], classNames: [] });
 });

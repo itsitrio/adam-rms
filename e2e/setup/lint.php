@@ -5,6 +5,7 @@
 //   includes - every `require`/`include` of __DIR__ . '<literal path>' points at a file that exists
 //   twig     - every template in src/ compiles: syntax, and every filter, function, test and tag it uses exists
 //   templates - every template named by a string literal (in render() calls and in extends/include/embed/import/from tags) exists
+//   newTabs  - no <a>/<form> to an AdamRMS page ({{ CONFIG.ROOTURL }}) has target="_blank", except those in $newTabAllowed
 require __DIR__ . '/../../vendor/autoload.php';
 
 $root = realpath(__DIR__ . '/../..');
@@ -23,7 +24,20 @@ function relative(string $path): string {
     return substr($path, strlen($root) + 1);
 }
 
-$problems = ["php" => [], "includes" => [], "twig" => [], "templates" => []];
+$problems = ["php" => [], "includes" => [], "twig" => [], "templates" => [], "newTabs" => []];
+
+// Links to AdamRMS pages open in the same tab (middle-click still gives a new one). These keep target="_blank":
+// template => fragments of the href/action that may keep it, each with the reason
+$newTabAllowed = [
+    "project/project_index.twig" => ["/project/projectInvoice.php"], // generated document; the dialog stays open behind it
+    "project/project_files.twig" => ["/project/noteExport.php"], // print view of a note
+    "reports/reports_report.twig" => ["format=print"], // print view of the report
+    "cms/cms_edit.twig" => ["/cms/?p="], // previews; leaving the editor would lose unsaved work
+    "maintenance/barcode.twig" => ["/asset.php"], // leaving the scanner would end the scanning session
+    "public/embed/jobsPublic.twig" => ["/project/crew/vacancies.php"], // shown in other sites' iframes, so must open outside the frame
+    "instances/instances_billing.twig" => ["/api/instances/billing/billingPortal.php"], // redirects to the external billing portal
+    "index_instanceBillingIssue.twig" => ["/api/instances/billing/billingPortal.php"], // redirects to the external billing portal
+];
 $phpFiles = array_merge(files($src, "php"), files("$root/db", "php"));
 
 foreach ($phpFiles as $file) {
@@ -60,6 +74,15 @@ foreach (files($src, "twig") as $file) {
     preg_match_all("/\{%-?\s*(?:extends|include|embed|import|from)\s+['\"]([^'\"]+)['\"]/", file_get_contents($file), $matches);
     foreach ($matches[1] as $template) {
         if (!file_exists("$src/$template")) $problems["templates"][] = "$name uses missing template $template";
+    }
+    // <a> and <form> tags (Twig expressions inside them may contain ">") whose href/action is an AdamRMS page
+    preg_match_all("/<(?:a|form)\b(?:\{\{.*?\}\}|\{%.*?%\}|[^>{]|\{(?![{%]))*>/s", file_get_contents($file), $matches);
+    foreach ($matches[0] as $tag) {
+        if (!preg_match("/\btarget\s*=\s*['\"]_blank['\"]/", $tag)) continue;
+        if (!preg_match("/\b(?:href|action)\s*=\s*\"((?:\{\{.*?\}\}|[^\"])*)\"/s", $tag, $url) || !str_contains($url[1], "CONFIG.ROOTURL")) continue;
+        $allowed = false;
+        foreach ($newTabAllowed[$name] ?? [] as $fragment) $allowed = $allowed || str_contains($url[1], $fragment);
+        if (!$allowed) $problems["newTabs"][] = "$name opens " . $url[1] . " in a new tab";
     }
 }
 
