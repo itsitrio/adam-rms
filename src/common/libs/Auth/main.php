@@ -325,8 +325,9 @@ class bID
 
         if ($tokenType == "web-session") {
             $_SESSION['token'] = $tokenKey;
-            if (!$adminUserID) {
-                //A new login: start in the business the user's setting chooses (see the constructor), not the last session's
+            if (!$adminUserID and !$this->login) {
+                //A new login: start in the business the user's setting chooses (see the constructor), not the last session's.
+                //Not when a live session gets a new token (ending "view site as", or a step-up), which stays where it is.
                 unset($_SESSION['instanceID'], $_SESSION['instanceChosen']);
             }
         }
