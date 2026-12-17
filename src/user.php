@@ -96,5 +96,8 @@ if ($PAGEDATA['user']['users_userid'] == $AUTH->data['users_userid'] and $AUTH->
 //Two-step verification is managed by the user themselves, or reset by a server administrator
 $PAGEDATA['mfa'] = mfa::settings($PAGEDATA['user']['users_userid'], $PAGEDATA['user']['users_userid'] == $AUTH->data['users_userid']);
 
+//Which business they start in when they log in, for users in more than one
+$PAGEDATA['instancesForLogin'] = $PAGEDATA['user']['users_userid'] == $AUTH->data['users_userid'] ? $AUTH->memberInstances() : [];
+
 echo $TWIG->render('user.twig', $PAGEDATA);
 ?>

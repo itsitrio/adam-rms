@@ -1,0 +1,34 @@
+{% extends "assets/template.twig" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12 col-md-6 offset-md-3">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">Choose a business</h3>
+            </div>
+            <div class="list-group list-group-flush" id="chooseInstanceList">
+                {% for instance in instancesToChoose %}
+                    <a href="#" class="list-group-item list-group-item-action chooseInstanceButton" data-instance="{{ instance.instances_id }}">
+                        <strong>{{ instance.instances_name }}</strong>
+                        {% if instance.userInstances_label or instance.instancePositions_displayName %}<br/><small class="text-muted">{{ instance.userInstances_label ?: instance.instancePositions_displayName }}</small>{% endif %}
+                    </a>
+                {% endfor %}
+            </div>
+            <div class="card-footer">
+                <small class="text-muted">You can change this, or choose a business to always start in, under Account Settings on your account page.</small>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    $(document).ready(function () {
+        $(".chooseInstanceButton").on("click", function (event) {
+            event.preventDefault();
+            ajaxcall("instances/switch.php", {"instances_id": $(this).data("instance")}, function () {
+                location.reload();
+            });
+        });
+    });
+</script>
+{% endblock %}

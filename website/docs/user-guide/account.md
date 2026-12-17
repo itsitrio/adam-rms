@@ -18,6 +18,16 @@ The Account Settings tab lets you update your personal information:
 - **First Name** and **Last Name**
 - **Email address** -- changing this may require re-verification if email verification is enabled
 
+### Business When You Log In
+
+If you're a member of more than one business, you can choose which one AdamRMS opens when you log in:
+
+- **The one I used last** (the default)
+- **Always** a business you pick, your home business. If you leave it, AdamRMS falls back to the one you used last.
+- **Ask me each time**: you choose from a list of your businesses before anything else loads.
+
+You can still switch business at any time from the menu. If you skipped two-step verification with a [remembered device](#two-step-verification) and the business you move into asks more often, you're asked for a code when you move into it.
+
 ### Social Media Links
 
 You can optionally share links to your social media profiles, which are displayed on your user profile page visible to other members of your business:
