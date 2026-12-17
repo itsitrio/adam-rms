@@ -696,8 +696,10 @@ function moneyLocale($currency = null)
   return ["USD" => "en_US", "CAD" => "en_CA", "AUD" => "en_AU", "NZD" => "en_NZ"][$currency] ?? "en_GB";
 }
 const DOCUMENT_TYPES = ["invoice", "quote", "deliveryNote"];
+//The contact details printed at the top - the client's (each party printed) and the business's own. They were one option, "addresses", until they were split
+const DOCUMENT_ADDRESS_OPTIONS = ["clientAddress", "clientEmail", "clientPhone", "clientWebsite", "ourAddress", "ourEmail", "ourPhone", "ourWebsite"];
 //The tick boxes on the generate PDF form that defaults can be saved for
-const DOCUMENT_OPTIONS = ["instancelogo", "addresses", "pmdetails", "totalmass", "totalvalue", "venue", "invoiceNotes", "assets", "showAll", "flagsBlocks", "checkboxes", "comments", "masses", "publishedNames", "mergePublishedNames", "finance", "prices", "discounts", "rateBreakdown", "subHires", "sales", "staff", "paymentTerms", "dueDate", "paymentStamp", "coverPage"];
+const DOCUMENT_OPTIONS = ["instancelogo", ...DOCUMENT_ADDRESS_OPTIONS, "pmdetails", "totalmass", "totalvalue", "venue", "invoiceNotes", "assets", "showAll", "flagsBlocks", "checkboxes", "comments", "masses", "publishedNames", "mergePublishedNames", "finance", "prices", "discounts", "rateBreakdown", "subHires", "sales", "staff", "paymentTerms", "dueDate", "paymentStamp", "coverPage"];
 //The parties a document can print at the top left, and which a business prints on each type of document unless it chooses otherwise
 const DOCUMENT_PARTIES = ["billTo" => "Bill to", "shipTo" => "Ship to", "carrier" => "Carrier"];
 const DOCUMENT_PARTY_DEFAULTS = ["invoice" => ["billTo"], "quote" => ["billTo"], "deliveryNote" => ["shipTo", "carrier"]];
@@ -724,6 +726,8 @@ function documentDefaultsNormalise($stored)
   $defaults = [];
   foreach (DOCUMENT_TYPES as $type) {
     $defaults[$type] = [];
+    //Defaults saved before "addresses" was split: what was chosen for it stands for each of the options it became
+    if (is_array($stored) and isset($stored[$type]) and is_array($stored[$type]) and isset($stored[$type]['addresses'])) $stored[$type] += array_fill_keys(DOCUMENT_ADDRESS_OPTIONS, $stored[$type]['addresses']);
     foreach (DOCUMENT_OPTIONS as $option) {
       if (is_array($stored) and isset($stored[$type]) and is_array($stored[$type]) and isset($stored[$type][$option]) and is_bool($stored[$type][$option])) $defaults[$type][$option] = $stored[$type][$option];
     }

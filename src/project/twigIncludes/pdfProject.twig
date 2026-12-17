@@ -17,13 +17,13 @@
                             text: "{{ party.name|escape("js") }}",
                             style: { bold: true}
                         },
-                        {% if GET['addresses'] %}
+                        {% if GET['clientAddress'] %}
                             "{{ party.address|escape("js") }}",
-                            " ",
-                            "{{ party.website|escape("js") }}",
-                            "{{ party.email|escape("js") }}",
-                            "{{ party.phone|escape("js") }}",
+                            {% if GET['clientWebsite'] or GET['clientEmail'] or GET['clientPhone'] %}" ",{% endif %}
                         {% endif %}
+                        {% if GET['clientWebsite'] %}"{{ party.website|escape("js") }}",{% endif %}
+                        {% if GET['clientEmail'] %}"{{ party.email|escape("js") }}",{% endif %}
+                        {% if GET['clientPhone'] %}"{{ party.phone|escape("js") }}",{% endif %}
                         {% if not loop.last %}" ",{% endif %}
                     {% endfor %}
                 ],
@@ -35,13 +35,15 @@
                         text: "{{ USERDATA['instance']['instances_name']|escape("js") }}",
                         style: { bold: true}
                     },
-                    {% if GET['addresses'] %}
-                        "{{ USERDATA.instance.instances_address|escape("js") }}",
-                        " ",
-                        "{{ USERDATA.instance.instances_website|escape("js") }}",
-                        "{{ USERDATA.instance.instances_phone|escape("js") }}",
-                        "{{ USERDATA.instance.instances_email|escape("js") }}",
+                    {# The business's own details, each printed only if its option is ticked #}
+                    {% set our = {address: USERDATA.instance.instances_address, website: USERDATA.instance.instances_website, phone: USERDATA.instance.instances_phone, email: USERDATA.instance.instances_email} %}
+                    {% if GET['ourAddress'] %}
+                        "{{ our.address|escape("js") }}",
+                        {% if GET['ourWebsite'] or GET['ourPhone'] or GET['ourEmail'] %}" ",{% endif %}
                     {% endif %}
+                    {% if GET['ourWebsite'] %}"{{ our.website|escape("js") }}",{% endif %}
+                    {% if GET['ourPhone'] %}"{{ our.phone|escape("js") }}",{% endif %}
+                    {% if GET['ourEmail'] %}"{{ our.email|escape("js") }}",{% endif %}
                 ],
                 style: { alignment: "right" },
                 width: "50%"

@@ -110,43 +110,43 @@ test("the generate PDF form starts with the options saved for each type of docum
   };
 
   await open("Quote");
-  await expect(box("addresses")).toBeChecked();
+  await expect(box("clientAddress")).toBeChecked();
   await expect(box("checkboxes")).not.toBeChecked();
-  await box("addresses").uncheck();
+  await box("clientAddress").uncheck();
   await box("checkboxes").check();
   await page.locator("#pdfSaveDefaults").click();
   await expect(page.locator("#pdfSaveDefaults")).toHaveText("Saved as the default for everyone");
 
   await open("Quote");
-  await expect(box("addresses")).not.toBeChecked();
+  await expect(box("clientAddress")).not.toBeChecked();
   await expect(box("checkboxes")).toBeChecked();
   await expect(box("venue")).toBeChecked();
 
   // Each type has its own, and a delivery note's hidden finance options stay off
   await open("Invoice");
-  await expect(box("addresses")).toBeChecked();
+  await expect(box("clientAddress")).toBeChecked();
   await expect(box("checkboxes")).not.toBeChecked();
   await ok(asA.api("/api/instances/editInstanceDocuments.php", { defaultsType: "deliveryNote", defaults: { finance: "true", comments: "true" } }), "saving delivery note defaults");
   await open("Delivery Note");
   await expect(box("comments")).toBeChecked();
   await expect(box("finance")).not.toBeChecked();
-  await expect(box("addresses")).toBeChecked();
+  await expect(box("clientAddress")).toBeChecked();
 
   // A user's own defaults go on top of the business's, until they go back to the business's
   await open("Quote");
   await expect(page.locator("#pdfClearMyDefaults")).toBeHidden();
-  await box("addresses").check();
+  await box("clientAddress").check();
   await box("venue").uncheck();
   await page.locator("#pdfSaveMyDefaults").click();
   await expect(page.locator("#pdfSaveMyDefaults")).toHaveText("Saved as my default");
   await open("Quote");
-  await expect(box("addresses")).toBeChecked();
+  await expect(box("clientAddress")).toBeChecked();
   await expect(box("venue")).not.toBeChecked();
   await expect(box("checkboxes")).toBeChecked();
   await page.locator("#pdfClearMyDefaults").click();
-  await expect(box("addresses")).not.toBeChecked();
+  await expect(box("clientAddress")).not.toBeChecked();
   await open("Quote");
-  await expect(box("addresses")).not.toBeChecked();
+  await expect(box("clientAddress")).not.toBeChecked();
   await expect(box("checkboxes")).toBeChecked();
 });
 
@@ -170,14 +170,14 @@ test("the generate PDF form previews the document as its options change", async 
   await page.locator('.nav-link[href="#file-view"]').click();
   await page.getByRole("button", { name: "Create Quote", exact: true }).click();
   const frame = page.locator("#pdfPreviewFrame");
-  await expect(frame).toHaveAttribute("src", /projectInvoice\.php\?.*type=quote.*addresses=on.*preview=1/);
+  await expect(frame).toHaveAttribute("src", /projectInvoice\.php\?.*type=quote.*clientAddress=on.*preview=1/);
   // The preview is the document itself, made in the page and not downloaded or stored
   const files = () => dbQuery<{ n: number }>("SELECT COUNT(*) n FROM s3files WHERE instances_id = ?", [a.instanceId])[0].n;
   const before = files();
   await expect(page.frameLocator("#pdfPreviewFrame").locator("body")).toHaveAttribute("data-preview-bytes", /^[1-9]\d{3,}$/);
   expect(files()).toBe(before);
-  await page.locator('#pdfGenerateModal input[name="addresses"]').uncheck();
-  await expect(frame).not.toHaveAttribute("src", /addresses=on/);
+  await page.locator('#pdfGenerateModal input[name="clientAddress"]').uncheck();
+  await expect(frame).not.toHaveAttribute("src", /clientAddress=on/);
 });
 
 test("more of a document can be changed: wording, dates, references, logo, colour and text", async ({ asA, tenants: { a } }) => {
