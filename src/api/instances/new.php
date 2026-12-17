@@ -8,7 +8,7 @@ if (!is_string($currency) or !(new \Money\Currencies\ISOCurrencies())->contains(
 
 $instance = $DBLIB->insert("instances", [
     "instances_name" => $_POST['instances_name'],
-    "instances_address" => $_POST['instances_name'],
+    "instances_address" => $_POST['instances_address'] ?? null,
     "instances_website" => $_POST['instances_website'],
     "instances_email" => $_POST['instances_email'],
     "instances_phone" => $_POST['instances_phone'],
@@ -212,6 +212,14 @@ Requires server permission INSTANCES:CREATE or NEW_INSTANCE_ENABLED to be set to
  *         in="query",
  *         description="The instance name",
  *         required="true", 
+ *         @OA\Schema(
+ *             type="string"), 
+ *         ), 
+ *     @OA\Parameter(
+ *         name="instances_address",
+ *         in="query",
+ *         description="The instance address",
+ *         required="false", 
  *         @OA\Schema(
  *             type="string"), 
  *         ), 
