@@ -8,6 +8,8 @@ require_once __DIR__ . '/../api/projects/data.php'; //Where most of the data com
 
 $PAGEDATA['GET'] = $_GET;
 $PAGEDATA['GET']['generate'] = true;
+//A link from before "addresses" was split into its own options for each contact detail prints them all, as it did
+if (!empty($_GET['addresses']) and !array_intersect_key($_GET, array_flip(DOCUMENT_ADDRESS_OPTIONS))) $PAGEDATA['GET'] += array_fill_keys(DOCUMENT_ADDRESS_OPTIONS, "on");
 
 $isQuote = $_GET['type'] == "quote";
 $isDeliveryNote = $_GET['type'] == "deliveryNote";

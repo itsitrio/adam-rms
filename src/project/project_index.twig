@@ -793,10 +793,18 @@
                                 <input class="form-check-input" type="checkbox" name="instancelogo" {% if USERDATA.instance.instances_logo %}checked{% else %}disabled{% endif %}>
                                 <label class="form-check-label">Business Logo</label>
                             </div>
-                            <div class="form-check">
-                                <input class="form-check-input" type="checkbox" name="addresses" checked>
-                                <label class="form-check-label">Addresses</label>
-                            </div>
+                            {# The contact details printed at the top: the client's (each party printed) and our own #}
+                            {% for side, title in {client: "Client details", our: "Our details"} %}
+                                <div>{{ title }}</div>
+                                <div class="pl-3 mb-1 small">
+                                    {% for detail in ["Address", "Email", "Phone", "Website"] %}
+                                        <div class="form-check form-check-inline">
+                                            <input class="form-check-input" type="checkbox" name="{{ side ~ detail }}" id="pdfOption{{ side ~ detail }}" checked>
+                                            <label class="form-check-label" for="pdfOption{{ side ~ detail }}">{{ detail }}</label>
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                            {% endfor %}
                             <div class="form-check">
                                 <input class="form-check-input" type="checkbox" name="pmdetails" checked>
                                 <label class="form-check-label">Project Manager</label>
