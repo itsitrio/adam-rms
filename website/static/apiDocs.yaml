@@ -4077,6 +4077,13 @@ paths:
           schema:
             type: string
         -
+          name: instances_address
+          in: query
+          description: 'The instance address'
+          required: 'false'
+          schema:
+            type: string
+        -
           name: instances_website
           in: query
           description: 'The instance website'
