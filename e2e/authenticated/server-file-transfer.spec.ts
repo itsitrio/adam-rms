@@ -325,6 +325,8 @@ test("an image whose background the uploader removed is stored as a PNG", async 
   await page.locator('#typeFiles label[for$="RemoveBackground"]').click();
   await page.locator("#typeFiles input.uppy-Dashboard-input").first().setInputFiles({ name: "e2e-server-cutout.jpg", mimeType: "image/jpeg", buffer: photo });
   await page.locator("#typeFiles .uppy-StatusBar-actionBtn--upload").click();
+  // The image with its background removed is shown for checking before it's uploaded
+  await page.getByRole("button", { name: "Use this" }).click();
   await expect.poll(() => dbQuery("SELECT s3files_id FROM s3files WHERE s3files_original_name = 'e2e-server-cutout.png' AND instances_id = ?", [a.instanceId]).length).toBe(1);
   const [row] = dbQuery<{ s3files_extension: string }>("SELECT s3files_extension FROM s3files WHERE s3files_original_name = 'e2e-server-cutout.png' AND instances_id = ?", [a.instanceId]);
   expect(row.s3files_extension).toBe("png");

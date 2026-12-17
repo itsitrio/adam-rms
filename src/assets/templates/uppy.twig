@@ -28,10 +28,16 @@ x-amz-meta-size
             <option value="2560">Large (2560px)</option>
             <option value="1600">Medium (1600px)</option>
             <option value="800">Small (800px)</option>
+            <option value="400">Extra small (400px)</option>
+            <option value="200">Tiny (200px)</option>
         </select>
-        <div class="custom-control custom-checkbox mb-1" title="Makes a white or single-colour background around the edge of a JPEG, PNG or WebP image transparent. The image is saved as a PNG.">
+        <div class="custom-control custom-checkbox mb-1 mr-3" title="Makes a white or single-colour background around the edge of a JPEG, PNG or WebP image transparent. The image is saved as a PNG. You'll see the result before it's uploaded.">
             <input type="checkbox" class="custom-control-input" id="{{ thisElementID }}RemoveBackground">
             <label class="custom-control-label" for="{{ thisElementID }}RemoveBackground">Remove plain background</label>
+        </div>
+        <div class="custom-control custom-checkbox mb-1" title="Also makes large patches of the background's colour that are surrounded by the subject transparent. Leave this off if the subject has white or background-coloured parts, as they would be removed too.">
+            <input type="checkbox" class="custom-control-input" id="{{ thisElementID }}ClearGaps" disabled>
+            <label class="custom-control-label" for="{{ thisElementID }}ClearGaps">Also clear enclosed gaps, such as the middle of a coiled cable</label>
         </div>
     </div>
     <div id="{{ thisElementID }}"></div>
@@ -219,9 +225,9 @@ x-amz-meta-size
             {% endif %}
         })
 
-        // Resize and remove the background of images, if asked to, once the upload button is pressed
-        ;(function (uppy, resizeSelect, backgroundBox) {
-            var editableTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp']; // Not GIFs, which may be animated
+        // Image processing in the browser: resizing, removing a plain background, and letting the user check the result.
+        // Self-contained (inputs in, result out) so it can be used other than by this uploader, and defined once per page.
+        ;window.imageTools = window.imageTools || (function () {
             var extensions = {'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp'};
             function loadImage(blob) {
                 return new Promise(function (resolve, reject) {
@@ -232,56 +238,115 @@ x-amz-meta-size
                     image.src = url;
                 });
             }
+            function toBlob(canvas, type) {
+                return new Promise(function (resolve) { canvas.toBlob(resolve, type, 0.9); });
+            }
             // A cheap background removal: the most common colour around the edge is taken to be the background, and
-            // everything of that colour reachable from the edge, or in a large enclosed patch, is made transparent.
-            // Returns false if the edge isn't one colour.
-            function removeBackground(context, width, height) {
+            // everything of that colour reachable from the edge is made transparent. The fill stops at edges (a change of
+            // colour sharper than the background's own noise) and won't squeeze through gaps under 3 pixels wide, so it
+            // doesn't run into a light part of the subject through a faint outline. With options.clearEnclosedGaps, large
+            // enclosed patches of the background's colour go too. Returns false if the edge isn't one colour.
+            function removeBackground(context, width, height, options) {
+                options = options || {};
                 var imageData = context.getImageData(0, 0, width, height), px = imageData.data;
                 var border = [], counts = {}, bestKey = null;
                 for (var x = 0; x < width; x++) { border.push(x, (height - 1) * width + x); }
                 for (var y = 1; y < height - 1; y++) { border.push(y * width, y * width + width - 1); }
+                function keyOf(i) { return (px[i * 4] >> 4) + ',' + (px[i * 4 + 1] >> 4) + ',' + (px[i * 4 + 2] >> 4); }
                 border.forEach(function (i) {
-                    var key = (px[i * 4] >> 4) + ',' + (px[i * 4 + 1] >> 4) + ',' + (px[i * 4 + 2] >> 4);
+                    var key = keyOf(i);
                     counts[key] = (counts[key] || 0) + 1;
                     if (bestKey === null || counts[key] > counts[bestKey]) bestKey = key;
                 });
                 if (counts[bestKey] < border.length * 0.6) return false;
                 var background = [0, 0, 0], matching = 0;
                 border.forEach(function (i) {
-                    if ((px[i * 4] >> 4) + ',' + (px[i * 4 + 1] >> 4) + ',' + (px[i * 4 + 2] >> 4) !== bestKey) return;
+                    if (keyOf(i) !== bestKey) return;
                     background[0] += px[i * 4]; background[1] += px[i * 4 + 1]; background[2] += px[i * 4 + 2]; matching++;
                 });
                 background = background.map(function (total) { return total / matching; });
-                var tolerance = 32;
+                var tolerance = 32, total = width * height;
                 function distance(i) {
                     return Math.max(Math.abs(px[i * 4] - background[0]), Math.abs(px[i * 4 + 1] - background[1]), Math.abs(px[i * 4 + 2] - background[2]));
                 }
-                var total = width * height, removed = new Uint8Array(total), seen = new Uint8Array(total), stack = new Int32Array(total);
-                // Finds the pixels of the background's colour joined to the starting ones
+                // How sharply the colour changes at a pixel: the largest difference, in any channel, between the pixels either side of it
+                function gradient(i) {
+                    var x = i % width, left = x > 0 ? i - 1 : i, right = x < width - 1 ? i + 1 : i;
+                    var up = i >= width ? i - width : i, down = i + width < total ? i + width : i, most = 0;
+                    for (var c = 0; c < 3; c++) {
+                        most = Math.max(most, Math.abs(px[right * 4 + c] - px[left * 4 + c]), Math.abs(px[down * 4 + c] - px[up * 4 + c]));
+                    }
+                    return most;
+                }
+                // An edge is a change sharper than the background's own noise, measured around the border
+                var noise = border.filter(function (i) { return keyOf(i) === bestKey; }).map(gradient).sort(function (a, b) { return a - b; });
+                var edge = Math.min(tolerance, Math.max(6, noise[Math.floor((noise.length - 1) * 0.95)] * 2 + 4));
+                // Pixels of the background's colour that aren't on an edge, narrowed by a pixel all round so that the fill
+                // only follows channels at least 3 pixels wide
+                var open = new Uint8Array(total);
+                for (var i = 0; i < total; i++) open[i] = distance(i) < tolerance && gradient(i) < edge ? 1 : 0;
+                var core = erode(open);
+                var removed = new Uint8Array(total), seen = new Uint8Array(total), stack = new Int32Array(total);
+                // Finds the pixels of the core joined to the starting ones
                 function fill(starts) {
                     var region = [], top = 0;
-                    starts.forEach(function (i) { if (!seen[i] && distance(i) < tolerance) { seen[i] = 1; stack[top++] = i; } });
+                    starts.forEach(function (i) { if (!seen[i] && core[i]) { seen[i] = 1; stack[top++] = i; } });
                     while (top > 0) {
                         var i = stack[--top], x = i % width;
                         region.push(i);
                         var neighbours = [x > 0 ? i - 1 : -1, x < width - 1 ? i + 1 : -1, i - width, i + width];
                         for (var n = 0; n < 4; n++) {
                             var j = neighbours[n];
-                            if (j >= 0 && j < total && !seen[j] && distance(j) < tolerance) { seen[j] = 1; stack[top++] = j; }
+                            if (j >= 0 && j < total && !seen[j] && core[j]) { seen[j] = 1; stack[top++] = j; }
                         }
                     }
                     return region;
                 }
-                function remove(region) { region.forEach(function (i) { removed[i] = 1; px[i * 4 + 3] = 0; }); }
+                function remove(region) { region.forEach(function (i) { removed[i] = 1; }); }
                 remove(fill(border));
-                // Background showing through a gap in the subject (such as the middle of a coiled cable) can't be reached
-                // from the edge, so large enclosed patches of its colour go too. Small ones, like highlights, are kept.
-                var minimumArea = total * 0.005;
-                for (var i = 0; i < total; i++) {
-                    if (seen[i] || distance(i) >= tolerance) continue;
-                    var region = fill([i]);
-                    if (region.length >= minimumArea) remove(region);
+                if (options.clearEnclosedGaps) {
+                    // Background showing through a gap in the subject (such as the middle of a coiled cable) can't be reached
+                    // from the edge, so large enclosed patches of its colour go too. Small ones, like highlights, are kept.
+                    var minimumArea = total * 0.005;
+                    for (var i = 0; i < total; i++) {
+                        if (seen[i] || !core[i]) continue;
+                        var region = fill([i]);
+                        if (region.length >= minimumArea) remove(region);
+                    }
                 }
+                // Grow back over the background's colour by the two pixels the narrowing and the edges held back, but no further
+                var frontier = [];
+                for (var i = 0; i < total; i++) if (removed[i]) frontier.push(i);
+                for (var step = 0; step < 2; step++) {
+                    var next = [];
+                    frontier.forEach(function (i) {
+                        var x = i % width;
+                        for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
+                            var j = i + dy * width + dx;
+                            if (x + dx < 0 || x + dx >= width || j < 0 || j >= total || removed[j] || distance(j) >= tolerance) continue;
+                            removed[j] = 1;
+                            next.push(j);
+                        }
+                    });
+                    frontier = next;
+                }
+                // Then down a soft edge: across pixels on an edge that get steadily further from the background's colour. This
+                // stops where the colour turns back towards the background's, as it does inside a faint outline round a white part.
+                var top = 0;
+                for (var i = 0; i < total; i++) if (removed[i]) stack[top++] = i;
+                while (top > 0) {
+                    var i = stack[--top], x = i % width, from = distance(i);
+                    var neighbours = [x > 0 ? i - 1 : -1, x < width - 1 ? i + 1 : -1, i - width, i + width];
+                    for (var n = 0; n < 4; n++) {
+                        var j = neighbours[n];
+                        if (j < 0 || j >= total || removed[j]) continue;
+                        var to = distance(j);
+                        if (to >= tolerance || to < from - 2 || gradient(j) < edge) continue;
+                        removed[j] = 1;
+                        stack[top++] = j;
+                    }
+                }
+                for (var i = 0; i < total; i++) if (removed[i]) px[i * 4 + 3] = 0;
                 // Soften the edge: pixels next to the background that are close to its colour are made partly transparent
                 for (var i = 0; i < total; i++) {
                     if (removed[i]) continue;
@@ -292,55 +357,150 @@ x-amz-meta-size
                 }
                 context.putImageData(imageData, 0, 0);
                 return true;
+
+                // Keeps the pixels of the mask whose neighbours, diagonals included, are all in it too (outside the image counts as in it)
+                function erode(mask) {
+                    var result = new Uint8Array(total);
+                    for (var i = 0; i < total; i++) {
+                        if (!mask[i]) continue;
+                        var x = i % width, keep = 1;
+                        for (var dy = -1; dy <= 1 && keep; dy++) for (var dx = -1; dx <= 1; dx++) {
+                            var j = i + dy * width + dx;
+                            if (x + dx >= 0 && x + dx < width && j >= 0 && j < total && !mask[j]) { keep = 0; break; }
+                        }
+                        result[i] = keep;
+                    }
+                    return result;
+                }
             }
-            function processFile(file, maxSide, removeBg) {
-                return loadImage(file.data).then(function (image) {
+            // Resizes an image to fit options.maxSide (0 for any size) and, with options.removeBackground, removes a plain
+            // background (passing options.clearEnclosedGaps on). Resolves to {blob, unprocessed, backgroundRemoved,
+            // backgroundNotPlain}: blob is the result, or null if nothing changed; unprocessed is the image resized but with
+            // its background left alone, or null if that's the original.
+            function processImage(blob, options) {
+                var result = {blob: null, unprocessed: null, backgroundRemoved: false, backgroundNotPlain: false};
+                return loadImage(blob).then(function (image) {
                     var width = image.naturalWidth, height = image.naturalHeight;
-                    var scale = maxSide > 0 ? Math.min(1, maxSide / Math.max(width, height)) : 1;
-                    if (scale === 1 && !removeBg) return;
+                    var scale = options.maxSide > 0 ? Math.min(1, options.maxSide / Math.max(width, height)) : 1;
+                    if (scale === 1 && !options.removeBackground) return result;
                     var canvas = document.createElement('canvas');
                     canvas.width = Math.max(1, Math.round(width * scale));
                     canvas.height = Math.max(1, Math.round(height * scale));
                     var context = canvas.getContext('2d');
                     context.imageSmoothingQuality = 'high';
                     context.drawImage(image, 0, 0, canvas.width, canvas.height);
-                    var removed = removeBg && removeBackground(context, canvas.width, canvas.height);
-                    if (removeBg && !removed) uppy.info("The background of " + (file.data.name || "an image") + " isn't one plain colour, so it's been left as it is", 'warning', 5000);
-                    if (scale === 1 && !removed) return;
-                    var type = removed ? 'image/png' : (file.type === 'image/jpg' ? 'image/jpeg' : file.type);
-                    return new Promise(function (resolve) { canvas.toBlob(resolve, type, 0.9); }).then(function (blob) {
-                        if (!blob) return;
-                        var rename = function (name) { return name.replace(/(\.[^.\/]*)?$/, '.' + extensions[blob.type]); };
-                        if (!extensions[blob.type]) return;
-                        uppy.setFileState(file.id, {
-                            data: new File([blob], rename(file.data.name || file.name), {type: blob.type}),
-                            name: rename(file.name),
-                            extension: extensions[blob.type],
-                            type: blob.type,
-                            size: blob.size
+                    var type = blob.type === 'image/jpg' ? 'image/jpeg' : blob.type;
+                    var resized = scale === 1 ? Promise.resolve(null) : toBlob(canvas, type).then(function (resizedBlob) {
+                        return resizedBlob && extensions[resizedBlob.type] ? resizedBlob : null;
+                    });
+                    return resized.then(function (resizedBlob) {
+                        result.blob = result.unprocessed = resizedBlob;
+                        if (!options.removeBackground) return result;
+                        if (!removeBackground(context, canvas.width, canvas.height, {clearEnclosedGaps: options.clearEnclosedGaps})) {
+                            result.backgroundNotPlain = true;
+                            return result;
+                        }
+                        return toBlob(canvas, 'image/png').then(function (cutOut) {
+                            if (cutOut && cutOut.type === 'image/png') {
+                                result.blob = cutOut;
+                                result.backgroundRemoved = true;
+                            }
+                            return result;
                         });
-                        uppy.setFileMeta(file.id, {name: rename(file.meta.name || file.name), type: blob.type});
                     });
                 });
             }
+            // Shows each image's original and its background removed side by side, and asks which to use. items is a list of
+            // {name, before, after} (before and after are Blobs). Resolves to a list of booleans: true to use the result.
+            function reviewBackgroundRemoval(items) {
+                var choices = [], sameForRest = null;
+                return items.reduce(function (previous, item, index) {
+                    return previous.then(function () {
+                        if (sameForRest !== null) return choices.push(sameForRest);
+                        return new Promise(function (resolve) {
+                            var before = URL.createObjectURL(item.before), after = URL.createObjectURL(item.after), choice = false;
+                            var rest = items.length - index - 1, boxId = 'imageReview' + Date.now() + index;
+                            var checkerboard = 'background-color: #fff; background-image: linear-gradient(45deg, #ccc 25%, transparent 25%, transparent 75%, #ccc 75%), linear-gradient(45deg, #ccc 25%, transparent 25%, transparent 75%, #ccc 75%); background-size: 16px 16px; background-position: 0 0, 8px 8px;';
+                            var dialog = bootbox.dialog({
+                                title: 'Check the background removal' + (items.length > 1 ? ' (' + (index + 1) + ' of ' + items.length + ')' : ''),
+                                size: 'large',
+                                closeButton: false,
+                                message: '<p><strong>' + $('<div>').text(item.name).html() + '</strong>: check that no part of the subject has been removed with the background. Transparent areas show as a grey and white check pattern.</p>' +
+                                    '<div class="row">' +
+                                    '<div class="col-6 text-center"><div class="small text-muted mb-1">Original</div><img class="img-fluid border" style="max-height: 50vh;" src="' + before + '" alt="Original"></div>' +
+                                    '<div class="col-6 text-center"><div class="small text-muted mb-1">Background removed</div><img class="img-fluid border" style="max-height: 50vh; ' + checkerboard + '" src="' + after + '" alt="Background removed"></div>' +
+                                    '</div>' +
+                                    (rest > 0 ? '<div class="custom-control custom-checkbox mt-3"><input type="checkbox" class="custom-control-input" id="' + boxId + '"><label class="custom-control-label" for="' + boxId + '">Do the same for the other ' + (rest === 1 ? 'image' : rest + ' images') + '</label></div>' : ''),
+                                onEscape: function () { choice = false; },
+                                buttons: {
+                                    keep: {label: 'Keep the original', className: 'btn-secondary', callback: function () { choice = false; }},
+                                    use: {label: 'Use this', className: 'btn-primary', callback: function () { choice = true; }}
+                                }
+                            });
+                            dialog.on('hide.bs.modal', function () {
+                                if (rest > 0 && document.getElementById(boxId).checked) sameForRest = choice;
+                            });
+                            dialog.on('hidden.bs.modal', function () {
+                                URL.revokeObjectURL(before);
+                                URL.revokeObjectURL(after);
+                                choices.push(choice);
+                                resolve();
+                            });
+                        });
+                    });
+                }, Promise.resolve()).then(function () { return choices; });
+            }
+            return {extensions: extensions, loadImage: loadImage, removeBackground: removeBackground, processImage: processImage, reviewBackgroundRemoval: reviewBackgroundRemoval};
+        })();
+
+        // Resize and remove the background of images, if asked to, once the upload button is pressed
+        ;(function (uppy, resizeSelect, backgroundBox, gapsBox) {
+            var editableTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp']; // Not GIFs, which may be animated
+            backgroundBox.addEventListener('change', function () { gapsBox.disabled = !backgroundBox.checked; });
+            function replaceFile(file, blob) {
+                var extension = imageTools.extensions[blob.type];
+                var rename = function (name) { return name.replace(/(\.[^.\/]*)?$/, '.' + extension); };
+                uppy.setFileState(file.id, {
+                    data: new File([blob], rename(file.data.name || file.name), {type: blob.type}),
+                    name: rename(file.name),
+                    extension: extension,
+                    type: blob.type,
+                    size: blob.size
+                });
+                uppy.setFileMeta(file.id, {name: rename(file.meta.name || file.name), type: blob.type});
+            }
             uppy.addPreProcessor(function (fileIDs) {
-                var maxSide = parseInt(resizeSelect.value, 10) || 0, removeBg = backgroundBox.checked;
-                if (!maxSide && !removeBg) return Promise.resolve();
+                var options = {maxSide: parseInt(resizeSelect.value, 10) || 0, removeBackground: backgroundBox.checked, clearEnclosedGaps: backgroundBox.checked && gapsBox.checked};
+                if (!options.maxSide && !options.removeBackground) return Promise.resolve();
+                var started = [], processed = [];
                 // One at a time, so large photos don't all sit in memory at once
                 return fileIDs.reduce(function (previous, fileID) {
                     return previous.then(function () {
                         var file = uppy.getFile(fileID);
                         if (!file || editableTypes.indexOf(file.type) === -1) return;
+                        started.push(fileID);
                         uppy.emit('preprocess-progress', file, {mode: 'indeterminate', message: 'Preparing image'});
-                        return processFile(file, maxSide, removeBg).catch(function (error) {
+                        return imageTools.processImage(file.data, options).then(function (result) {
+                            if (result.backgroundNotPlain) uppy.info("The background of " + (file.data.name || "an image") + " isn't one plain colour, so it's been left as it is", 'warning', 5000);
+                            processed.push({file: file, result: result});
+                        }).catch(function (error) {
                             uppy.log(error); // Upload the image as it is
-                        }).then(function () {
-                            uppy.emit('preprocess-complete', uppy.getFile(fileID));
                         });
                     });
-                }, Promise.resolve());
+                }, Promise.resolve()).then(function () {
+                    // Nothing is uploaded with its background removed until the user has seen it
+                    var cutOut = processed.filter(function (item) { return item.result.backgroundRemoved; });
+                    return imageTools.reviewBackgroundRemoval(cutOut.map(function (item) {
+                        return {name: item.file.data.name || item.file.name, before: item.result.unprocessed || item.file.data, after: item.result.blob};
+                    })).then(function (choices) {
+                        cutOut.forEach(function (item, index) { if (!choices[index]) item.result.blob = item.result.unprocessed; });
+                    });
+                }).then(function () {
+                    processed.forEach(function (item) { if (item.result.blob) replaceFile(item.file, item.result.blob); });
+                    started.forEach(function (fileID) { uppy.emit('preprocess-complete', uppy.getFile(fileID)); });
+                });
             });
-        })({{ thisElementID }}, document.getElementById('{{ thisElementID }}Resize'), document.getElementById('{{ thisElementID }}RemoveBackground'));
+        })({{ thisElementID }}, document.getElementById('{{ thisElementID }}Resize'), document.getElementById('{{ thisElementID }}RemoveBackground'), document.getElementById('{{ thisElementID }}ClearGaps'));
 
         //Update the theme when a themChange is triggered.
         $(document).on('themeChange', function(event, theme) {
