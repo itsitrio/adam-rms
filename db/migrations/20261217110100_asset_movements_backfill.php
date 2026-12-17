@@ -82,16 +82,17 @@ final class AssetMovementsBackfill extends AbstractMigration
     private function pointAssetsAtLatestMovement(): void
     {
         $this->execute("UPDATE assets SET assetsMovements_id = NULL");
+        // Each asset's newest movement: the latest timestamp, and the highest ID among movements at that time. Grouped
+        // rather than compared pairwise, which took minutes on a large history while the app waits to start.
         $this->execute("
             UPDATE assets
             JOIN (
-                SELECT latest.assets_id, latest.assetsMovements_id FROM assetsMovements latest
-                WHERE NOT EXISTS (
-                    SELECT 1 FROM assetsMovements newer
-                    WHERE newer.assets_id = latest.assets_id
-                      AND (newer.assetsMovements_timestamp > latest.assetsMovements_timestamp
-                           OR (newer.assetsMovements_timestamp = latest.assetsMovements_timestamp AND newer.assetsMovements_id > latest.assetsMovements_id))
-                )
+                SELECT movements.assets_id, MAX(movements.assetsMovements_id) AS assetsMovements_id
+                FROM assetsMovements movements
+                JOIN (
+                    SELECT assets_id, MAX(assetsMovements_timestamp) AS newest FROM assetsMovements GROUP BY assets_id
+                ) newestTimes ON newestTimes.assets_id = movements.assets_id AND movements.assetsMovements_timestamp = newestTimes.newest
+                GROUP BY movements.assets_id
             ) latestMovements ON latestMovements.assets_id = assets.assets_id
             SET assets.assetsMovements_id = latestMovements.assetsMovements_id
         ");
