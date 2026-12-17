@@ -204,12 +204,12 @@
                         {% if "MAINTENANCE_JOBS:EDIT:NAME"|instancePermissions or "MAINTENANCE_JOBS:DELETE"|instancePermissions %}
                         <button type="button" class="btn btn-default dropdown-toggle dropdown-icon" data-toggle="dropdown">
                             <span class="sr-only">Toggle Dropdown</span>
-                            <div class="dropdown-menu" role="menu">
-                                {% if "MAINTENANCE_JOBS:EDIT:NAME"|instancePermissions %}<a class="dropdown-item" id="editJobName" href="#">Edit Name</a>{% endif %}
-                                <div class="dropdown-divider"></div>
-                                {% if "MAINTENANCE_JOBS:DELETE"|instancePermissions %}<a class="dropdown-item" id="deleteJob" href="#">Delete</a>{% endif %}
-                            </div>
                         </button>
+                        <div class="dropdown-menu" role="menu">
+                            {% if "MAINTENANCE_JOBS:EDIT:NAME"|instancePermissions %}<a class="dropdown-item" id="editJobName" href="#">Edit Name</a>{% endif %}
+                            <div class="dropdown-divider"></div>
+                            {% if "MAINTENANCE_JOBS:DELETE"|instancePermissions %}<a class="dropdown-item" id="deleteJob" href="#">Delete</a>{% endif %}
+                        </div>
                         {% endif %}
                     </div>
                 </div>

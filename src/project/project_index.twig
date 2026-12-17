@@ -363,48 +363,48 @@
                                                 {% endif %}
                                                 <button type="button" class="btn btn-default dropdown-toggle dropdown-icon" data-toggle="dropdown">
                                                     <span class="sr-only">Toggle Dropdown</span>
-                                                    <div class="dropdown-menu" role="menu">
-                                                        {% if "PROJECTS:CREATE"|instancePermissions %}
-                                                            {% if project.subProjects == null %}
-                                                                <a class="dropdown-item" id="assignParentProject">Assign Parent Project</a>
+                                                </button>
+                                                <div class="dropdown-menu" role="menu">
+                                                    {% if "PROJECTS:CREATE"|instancePermissions %}
+                                                        {% if project.subProjects == null %}
+                                                            <a class="dropdown-item" id="assignParentProject">Assign Parent Project</a>
+                                                        {% endif %}
+                                                        {% if project.projects_parent_project_id == null %}
+                                                            {% if canCreateSubProjects %}
+                                                                <a class="dropdown-item" id="newSubProject">New Sub-Project</a>
                                                             {% endif %}
-                                                            {% if project.projects_parent_project_id == null %}
-                                                                {% if canCreateSubProjects %}
-                                                                    <a class="dropdown-item" id="newSubProject">New Sub-Project</a>
-                                                                {% endif %}
+                                                        {% else %}
+                                                            {% if project.projects_status_follow_parent %}
+                                                                <a class="dropdown-item" id="stopFollowParent">Stop Following Parent Status</a>
                                                             {% else %}
-                                                                {% if project.projects_status_follow_parent %}
-                                                                    <a class="dropdown-item" id="stopFollowParent">Stop Following Parent Status</a>
-                                                                {% else %}
-                                                                    <a class="dropdown-item" id="followParent">Follow Parent Status</a>
-                                                                {% endif %}
-                                                            {% endif %}
-                                                            {% if project.projects_parent_project_id == null or project.subProjects == null %}
-                                                                <div class="dropdown-divider"></div>
+                                                                <a class="dropdown-item" id="followParent">Follow Parent Status</a>
                                                             {% endif %}
                                                         {% endif %}
-                                                        {% if "PROJECTS:EDIT:NAME"|instancePermissions %}
-                                                            <a class="dropdown-item" id="editProjectName" href="#">Edit Name</a>
-                                                        {% endif %}
-                                                        {% if "PROJECTS:EDIT:DESCRIPTION_AND_SUB_PROJECTS"|instancePermissions %}
-                                                            <a class="dropdown-item" id="editProjectDescription" href="#">Edit Description</a>
-                                                        {% endif %}
-                                                        {% if "PROJECTS:EDIT:NAME"|instancePermissions or "PROJECTS:EDIT:DESCRIPTION_AND_SUB_PROJECTS"|instancePermissions%}
+                                                        {% if project.projects_parent_project_id == null or project.subProjects == null %}
                                                             <div class="dropdown-divider"></div>
                                                         {% endif %}
-                                                        {% if "PROJECTS:EDIT:PROJECT_TYPE"|instancePermissions and potentialProjectTypes|length > 1 %}
-                                                            <a class="dropdown-item" id="editProjectType" href="#">Change Project Type</a>
+                                                    {% endif %}
+                                                    {% if "PROJECTS:EDIT:NAME"|instancePermissions %}
+                                                        <a class="dropdown-item" id="editProjectName" href="#">Edit Name</a>
+                                                    {% endif %}
+                                                    {% if "PROJECTS:EDIT:DESCRIPTION_AND_SUB_PROJECTS"|instancePermissions %}
+                                                        <a class="dropdown-item" id="editProjectDescription" href="#">Edit Description</a>
+                                                    {% endif %}
+                                                    {% if "PROJECTS:EDIT:NAME"|instancePermissions or "PROJECTS:EDIT:DESCRIPTION_AND_SUB_PROJECTS"|instancePermissions%}
+                                                        <div class="dropdown-divider"></div>
+                                                    {% endif %}
+                                                    {% if "PROJECTS:EDIT:PROJECT_TYPE"|instancePermissions and potentialProjectTypes|length > 1 %}
+                                                        <a class="dropdown-item" id="editProjectType" href="#">Change Project Type</a>
+                                                    {% endif %}
+                                                    {% if "PROJECTS:ARCHIVE"|instancePermissions %}
+                                                        {% if project.projects_archived == 1 %}
+                                                            <a class="dropdown-item" id="archiveProject" href="#">Remove from Archive</a>
+                                                        {% else %}
+                                                            <a class="dropdown-item" id="archiveProject" href="#">Archive</a>
                                                         {% endif %}
-                                                        {% if "PROJECTS:ARCHIVE"|instancePermissions %}
-                                                            {% if project.projects_archived == 1 %}
-                                                                <a class="dropdown-item" id="archiveProject" href="#">Remove from Archive</a>
-                                                            {% else %}
-                                                                <a class="dropdown-item" id="archiveProject" href="#">Archive</a>
-                                                            {% endif %}
-                                                        {% endif %}
-                                                        {% if "PROJECTS:DELETE"|instancePermissions %}<a class="dropdown-item" id="deleteProject" href="#">Delete</a>{% endif %}
-                                                    </div>
-                                                </button>
+                                                    {% endif %}
+                                                    {% if "PROJECTS:DELETE"|instancePermissions %}<a class="dropdown-item" id="deleteProject" href="#">Delete</a>{% endif %}
+                                                </div>
                                             </div>
                                         </div>
                                     </div>
