@@ -300,6 +300,7 @@ test("the preview works on top of an uploader that is itself in a modal, and lea
       await page.goto(`/project/?id=${a.projectId}`, { waitUntil: "domcontentloaded" });
       await page.evaluate(() => (window as any).$("#projectFilesModal").modal("show"));
       await expect(modal).toHaveClass(/show/);
+      await page.evaluate(() => (window as any).$(document).on("shown.bs.modal", ".bootbox", () => { (window as any).previewOpened = true; }));
       await modal.locator('label[for$="RemoveBackground"]').click();
       await modal.locator(".uppy-Dashboard-input").first().setInputFiles({ name: `${name}.jpg`, mimeType: "image/jpeg", buffer: photo });
       await modal.locator(".uppy-StatusBar-actionBtn--upload").click();
@@ -312,7 +313,9 @@ test("the preview works on top of an uploader that is itself in a modal, and lea
           return element.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2));
         }), `${label} isn't covered`).toBe(true);
       }
-      // As a keyboard user would: once the preview has the focus
+      // As a keyboard user would: once the preview has finished opening (Bootstrap ignores a close while a modal
+      // is still fading in) and has the focus
+      await expect.poll(() => page.evaluate(() => (window as any).previewOpened === true), "the preview finishes opening").toBe(true);
       await expect.poll(() => preview.evaluate((element) => element.contains(document.activeElement)), "the preview takes the focus").toBe(true);
       if (answer === "Escape") await page.keyboard.press("Escape");
       else await preview.getByRole("button", { name: answer }).click();
