@@ -31,8 +31,8 @@ async function expectSameTabLink(page: Page, link: Locator, assetId: number) {
   const newTab = context.waitForEvent("page");
   await link.click({ button: "middle" });
   const opened = await newTab;
-  await opened.waitForLoadState();
-  expect(opened.url(), "middle-click opens the asset in a new tab").toMatch(assetPage);
+  // The new tab starts on about:blank, so wait for it to get to the asset rather than reading its address at once
+  await expect(opened, "middle-click opens the asset in a new tab").toHaveURL(assetPage, { timeout: 10_000 });
   expect(page.url(), "middle-click leaves this tab where it was").toBe(here);
   await opened.close();
 
