@@ -115,6 +115,11 @@ const writeCases: ApiCase[] = [
   { endpoint: "/api/clients/brands/delete.php", permission: "CLIENTS:EDIT", params: (a) => ({ clients_id: a.clientId, clientsBrands_id: a.clientBrandId }) },
   { endpoint: "/api/projects/changeBrand.php", permission: "PROJECTS:EDIT:CLIENT", params: (a) => ({ projects_id: a.projectId, clientsBrands_id: "" }) },
   { endpoint: "/api/projects/changeShipping.php", permission: "PROJECTS:EDIT:CLIENT", params: (a) => ({ projects_id: a.projectId, projects_trackingReference: "" }) },
+  { endpoint: "/api/projects/changeBusinessAddress.php", permission: "PROJECTS:EDIT:CLIENT", params: (a) => ({ projects_id: a.projectId, instancesAddresses_id: a.businessAddressId }) },
+  // The business's addresses besides its main one
+  { endpoint: "/api/instances/addresses/new.php", permission: "BUSINESS:BUSINESS_SETTINGS:EDIT", params: () => ({ instancesAddresses_name: "Address by e2e", instancesAddresses_address: "Added by e2e" }) },
+  { endpoint: "/api/instances/addresses/edit.php", permission: "BUSINESS:BUSINESS_SETTINGS:EDIT", params: (a) => ({ instancesAddresses_id: a.businessAddressId, instancesAddresses_name: "Renamed by e2e", instancesAddresses_address: "Changed by e2e" }) },
+  { endpoint: "/api/instances/addresses/delete.php", permission: "BUSINESS:BUSINESS_SETTINGS:EDIT", params: (a) => ({ instancesAddresses_id: a.businessAddressId }) },
   // Locations
   { endpoint: "/api/locations/new.php", permission: "LOCATIONS:CREATE", params: () => ({ formData: formData({ locations_name: "New by e2e" }) }) },
   { endpoint: "/api/locations/edit.php", permission: "LOCATIONS:EDIT", params: (a) => ({ formData: formData({ locations_id: a.locationId, locations_name: "Renamed by e2e" }) }) },

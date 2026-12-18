@@ -354,7 +354,25 @@
                                                         {% if project.projects_trackingReference %}<p class="text-sm">Waybill / tracking reference <b class="d-block">{{ project.projects_trackingReference }}</b></p>{% endif %}
                                                     {% endif %}
                                                 </div>
-                                                {# "Our address" - which of the business's addresses the project uses (issue 49) - belongs here #}
+                                                {# "Our address" - which of the business's addresses the project is run from, which its documents print as ours. Only once the business has more than its main one #}
+                                                {% set ourAddresses = businessAddresses() %}
+                                                {% if ourAddresses|length > 0 %}
+                                                    {% set ourAddress = ourAddresses|filter(address => address.instancesAddresses_id == project.instancesAddresses_id)|first %}
+                                                    <p class="text-sm mt-2 mb-1">Our address <small>(printed on documents)</small></p>
+                                                    {% if "PROJECTS:EDIT:CLIENT"|instancePermissions %}
+                                                        <select class="form-control" id="editProjectBusinessAddress">
+                                                            <option value="">Main address</option>
+                                                            {% for address in ourAddresses %}
+                                                                <option value="{{ address.instancesAddresses_id }}" {{ ourAddress and ourAddress.instancesAddresses_id == address.instancesAddresses_id ? 'selected' }}>{{ address.instancesAddresses_name }}</option>
+                                                            {% endfor %}
+                                                        </select>
+                                                    {% else %}
+                                                        <b class="d-block text-sm">{{ ourAddress ? ourAddress.instancesAddresses_name : "Main address" }}</b>
+                                                    {% endif %}
+                                                    {% set ourDetails = {clients_address: ourAddress ? ourAddress.instancesAddresses_address : USERDATA.instance.instances_address, clients_phone: ourAddress and ourAddress.instancesAddresses_phone ? ourAddress.instancesAddresses_phone : USERDATA.instance.instances_phone, clients_email: ourAddress and ourAddress.instancesAddresses_email ? ourAddress.instancesAddresses_email : USERDATA.instance.instances_email, clients_website: USERDATA.instance.instances_website} %}
+                                                    {{ overview.contactDetails("projectBusinessAddressDetails", ourDetails, "this address") }}
+                                                    {% if project.instancesAddresses_id and not ourAddress %}<div class="small text-muted">The address this project was run from has been removed, so it uses the main address.</div>{% endif %}
+                                                {% endif %}
                                             </div>
                                         </div>
                                     </div>
@@ -929,6 +947,19 @@
                                     {% endfor %}
                                 </div>
                             {% endfor %}
+                            {# Which of the business's addresses this document prints as ours - the project's to start with; changing it here changes this document only #}
+                            {% set ourAddresses = businessAddresses() %}
+                            {% if ourAddresses|length > 0 %}
+                                <div class="form-group mb-2">
+                                    <label for="pdfBusinessAddress" class="small mb-0">Our address on this document</label>
+                                    <select class="form-control form-control-sm" name="businessAddress" id="pdfBusinessAddress">
+                                        <option value="main">Main address</option>
+                                        {% for address in ourAddresses %}
+                                            <option value="{{ address.instancesAddresses_id }}" {{ address.instancesAddresses_id == project.instancesAddresses_id ? 'selected' }}>{{ address.instancesAddresses_name }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            {% endif %}
                             <div class="form-check">
                                 <input class="form-check-input" type="checkbox" name="pmdetails" checked>
                                 <label class="form-check-label">Project Manager</label>
@@ -1092,6 +1123,7 @@
                 $("#pdfSaveDefaults").text("Save these options as the default for everyone");
                 $("#pdfSaveMyDefaults").text("Save these options as my default");
                  $('#pdfGenerateModal input[name="subProjects"]').prop('checked', !!$(e.relatedTarget).data('subprojects'));
+                 $("#pdfBusinessAddress").val($("#pdfBusinessAddress option[selected]").val() || "main"); //Each document starts on the project's address
                  if ($(e.relatedTarget).data('delivery-note')){
                     $("#pdfGenerateModal .modal-title").text("Create {{ documentName('deliveryNote', 'Delivery Note')|escape("js") }}");
                     $('#pdfGenerateModal input[name="type"]').val("deliveryNote");
@@ -1123,7 +1155,7 @@
                 });
                 $("#pdfClearMyDefaults").toggle(!$.isEmptyObject(pdfGenerateDefaults.mine[type]));
             });
-            $('#pdfGenerateModal').on('shown.bs.modal', pdfPreviewRefresh).on('change', 'input[type="checkbox"]', pdfPreviewRefresh).on('hidden.bs.modal', function () {
+            $('#pdfGenerateModal').on('shown.bs.modal', pdfPreviewRefresh).on('change', 'input[type="checkbox"], select', pdfPreviewRefresh).on('hidden.bs.modal', function () {
                 clearTimeout(pdfPreviewTimer);
                 $("#pdfPreviewFrame").attr("src", "about:blank");
             });
@@ -1256,6 +1288,9 @@
             });
             $('#editProjectTracking').on("change", function () {
                 ajaxcall("projects/changeShipping.php", {"projects_trackingReference": $(this).val(), "projects_id": "{{ project.projects_id }}"}, function () { location.reload(); });
+            });
+            $('#editProjectBusinessAddress').on("change", function () {
+                ajaxcall("projects/changeBusinessAddress.php", {"instancesAddresses_id": $(this).val(), "projects_id": "{{ project.projects_id }}"}, function () { location.reload(); });
             });
             {% if "CLIENTS:EDIT"|instancePermissions %}
             $("#newSharedBrandButton").click(function () {

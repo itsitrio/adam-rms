@@ -3568,6 +3568,135 @@ paths:
                 properties:
                   result: { description: 'Whether the request was successful', type: boolean }
                 type: object
+  /instances/addresses/delete.php:
+    post:
+      tags:
+        - instances
+      summary: 'Remove Business Address'
+      description: "Remove one of the business's addresses besides its main one. Projects run from it go back to the main address, and invoices that said to mail payments to it no longer say where to.\nRequires Instance Permission BUSINESS:BUSINESS_SETTINGS:EDIT"
+      operationId: deleteBusinessAddress
+      parameters:
+        -
+          name: instancesAddresses_id
+          in: query
+          description: 'Address ID'
+          required: 'true'
+          schema:
+            type: number
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
+                  response: { properties: { projects: { description: 'How many projects were run from the address, and now use the main address', type: number }, mailPaymentsTo: { description: 'Whether invoices said to mail payments to the address', type: boolean } }, type: object }
+                type: object
+        '404':
+          description: 'Permission Error'
+  /instances/addresses/edit.php:
+    post:
+      tags:
+        - instances
+      summary: 'Edit Business Address'
+      description: "Change one of the business's addresses besides its main one. Documents already generated keep the address they were made with.\nRequires Instance Permission BUSINESS:BUSINESS_SETTINGS:EDIT"
+      operationId: editBusinessAddress
+      parameters:
+        -
+          name: instancesAddresses_id
+          in: query
+          description: 'Address ID'
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: instancesAddresses_name
+          in: query
+          description: 'What the business calls the address'
+          required: 'true'
+          schema:
+            type: string
+        -
+          name: instancesAddresses_address
+          in: query
+          description: 'The address'
+          required: 'true'
+          schema:
+            type: string
+        -
+          name: instancesAddresses_phone
+          in: query
+          description: "A phone number printed with this address instead of the business's. Empty for none"
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: instancesAddresses_email
+          in: query
+          description: "An email address printed with this address instead of the business's. Empty for none"
+          required: 'false'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
+                type: object
+        '404':
+          description: 'Permission Error'
+  /instances/addresses/new.php:
+    post:
+      tags:
+        - instances
+      summary: 'Add Business Address'
+      description: "Add an address to the business besides its main one, such as another warehouse or where payments are sent. Projects can be run from it, and invoices can say to mail payments to it.\nRequires Instance Permission BUSINESS:BUSINESS_SETTINGS:EDIT"
+      operationId: newBusinessAddress
+      parameters:
+        -
+          name: instancesAddresses_name
+          in: query
+          description: 'What the business calls the address, such as North warehouse'
+          required: 'true'
+          schema:
+            type: string
+        -
+          name: instancesAddresses_address
+          in: query
+          description: 'The address'
+          required: 'true'
+          schema:
+            type: string
+        -
+          name: instancesAddresses_phone
+          in: query
+          description: "A phone number printed with this address instead of the business's"
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: instancesAddresses_email
+          in: query
+          description: "An email address printed with this address instead of the business's"
+          required: 'false'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
+                  response: { properties: { instancesAddresses_id: { description: "The new address's ID", type: number } }, type: object }
+                type: object
+        '404':
+          description: 'Permission Error'
   /instances/archiveUser.php:
     post:
       tags:
@@ -4013,6 +4142,13 @@ paths:
           required: 'false'
           schema:
             type: boolean
+        -
+          name: mailPaymentsTo
+          in: query
+          description: "Where invoices say to mail payments: empty for nowhere, main for the business's main address, or the ID of one of its other addresses (see instances/addresses)"
+          required: 'false'
+          schema:
+            type: string
       responses:
         '200':
           description: Success
@@ -6912,6 +7048,39 @@ paths:
           required: 'false'
           schema:
             type: number
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
+                type: object
+        '404':
+          description: 'Permission Error'
+  /projects/changeBusinessAddress.php:
+    post:
+      tags:
+        - projects
+      summary: 'Change Our Address'
+      description: "Choose which of the business's addresses a project is run from. Its quotes, invoices and delivery notes print that address (and its phone and email, if it has its own) as the business's.\nRequires Instance Permission PROJECTS:EDIT:CLIENT\n"
+      operationId: changeBusinessAddress
+      parameters:
+        -
+          name: projects_id
+          in: query
+          description: 'Project ID'
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: instancesAddresses_id
+          in: query
+          description: "One of the business's addresses (see instances/addresses), or empty for its main address"
+          required: 'true'
+          schema:
+            type: string
       responses:
         '200':
           description: Success
