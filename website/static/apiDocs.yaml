@@ -2818,6 +2818,33 @@ paths:
                   result: { description: 'Whether the request was successful', type: boolean }
                   error: { description: 'A null array', type: array }
                 type: object
+  /file/dimensions.php:
+    post:
+      tags:
+        - file_uploads
+      summary: 'Picture Dimensions'
+      description: "The width and height of stored asset and asset type pictures the user may reprocess  \nRequires Instance Permission ASSETS:FILE_ATTACHMENTS:DELETE, and ASSETS:ASSET_TYPE_FILE_ATTACHMENTS:CREATE or ASSETS:ASSET_FILE_ATTACHMENTS:CREATE\n"
+      operationId: fileDimensions
+      parameters:
+        -
+          name: s3files_ids
+          in: query
+          description: 'Up to 50 file ids'
+          required: 'true'
+          schema:
+            type: array
+            items:
+              type: integer
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
+                  response: { description: "dimensions: each file id's width and height", type: object }
+                type: object
   /file/index.php:
     post:
       tags:
@@ -2885,6 +2912,26 @@ paths:
                 properties:
                   result: { description: 'Whether the request was successful', type: boolean }
                 type: object
+  /file/original.php:
+    get:
+      tags:
+        - file_uploads
+      summary: 'Stored Picture'
+      description: "Send a stored asset or asset type picture, for the browser to reprocess (resize or remove its background) and upload in its place. Only pictures the user may replace.  \nRequires Instance Permission ASSETS:FILE_ATTACHMENTS:DELETE, and ASSETS:ASSET_TYPE_FILE_ATTACHMENTS:CREATE or ASSETS:ASSET_FILE_ATTACHMENTS:CREATE for the file's type\n"
+      operationId: originalFile
+      parameters:
+        -
+          name: s3files_id
+          in: query
+          description: 'File ID'
+          required: 'true'
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: 'The picture'
+        '404':
+          description: "The picture doesn't exist, or can't be reprocessed by this user"
   /file/removeShare.php:
     post:
       tags:
@@ -2963,6 +3010,37 @@ paths:
                 properties:
                   result: { description: 'Whether the request was successful', type: boolean }
                   error: { description: 'A null array', type: array }
+                type: object
+  /file/replace.php:
+    post:
+      tags:
+        - file_uploads
+      summary: 'Replace Picture'
+      description: "Put a reprocessed picture, uploaded to the same record, in the place of the original, which is deleted  \nRequires Instance Permission ASSETS:FILE_ATTACHMENTS:DELETE, and ASSETS:ASSET_TYPE_FILE_ATTACHMENTS:CREATE or ASSETS:ASSET_FILE_ATTACHMENTS:CREATE for the file's type\n"
+      operationId: replaceFile
+      parameters:
+        -
+          name: s3files_id
+          in: query
+          description: "The original file's id"
+          required: 'true'
+          schema:
+            type: integer
+        -
+          name: replacement
+          in: query
+          description: 'The id of the new upload to put in its place'
+          required: 'true'
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
                 type: object
   /file/share.php:
     post:
