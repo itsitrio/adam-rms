@@ -24,3 +24,5 @@ node_modules/
 /website/.cache-loader
 /website/api-docs
 npm-debug.log*
+blob-report/
+all-blob-reports/
