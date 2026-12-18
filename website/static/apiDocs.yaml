@@ -1839,6 +1839,89 @@ paths:
                   code: { description: 'The error code', type: string }
                   error: { description: 'An Array containing an error code and a message', type: array }
                 type: object
+  /assets/purchaseBatches/delete.php:
+    post:
+      tags:
+        - assets
+      summary: 'Remove a Purchase of Units'
+      description: "Remove a purchase batch from an unserialized asset\nRequires Instance Permission ASSETS:EDIT\n"
+      operationId: deleteAssetPurchaseBatch
+      parameters:
+        -
+          name: assetsPurchaseBatches_id
+          in: query
+          description: 'Purchase batch ID'
+          required: 'true'
+          schema:
+            type: number
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
+        '404':
+          description: 'Permission Error'
+  /assets/purchaseBatches/save.php:
+    post:
+      tags:
+        - assets
+      summary: 'Record a Purchase of Units, or Change One'
+      description: "A purchase batch is a number of units of an unserialized asset bought on a date at a cost per unit. The reports work out the asset's book value batch by batch. Send assets_id with every field to record a purchase, or assetsPurchaseBatches_id with the fields to change\nRequires Instance Permission ASSETS:EDIT\n"
+      operationId: saveAssetPurchaseBatch
+      parameters:
+        -
+          name: assets_id
+          in: query
+          description: 'Asset ID, to record a purchase of it'
+          required: 'false'
+          schema:
+            type: number
+        -
+          name: assetsPurchaseBatches_id
+          in: query
+          description: 'Purchase batch ID, to change it'
+          required: 'false'
+          schema:
+            type: number
+        -
+          name: assetsPurchaseBatches_quantity
+          in: query
+          description: 'Units bought'
+          required: 'false'
+          schema:
+            type: number
+        -
+          name: assetsPurchaseBatches_date
+          in: query
+          description: 'When they were bought (YYYY-MM-DD)'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: assetsPurchaseBatches_unitCost
+          in: query
+          description: 'What each unit cost, as a decimal amount like 12.50'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: assetsPurchaseBatches_note
+          in: query
+          description: 'A note, such as the supplier or order number'
+          required: 'false'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
+        '404':
+          description: 'Permission Error'
   /assets/searchAssets.php:
     post:
       tags:
@@ -5461,6 +5544,44 @@ paths:
                 properties:
                   result: { description: 'Whether the request was successful', type: boolean }
                 type: object
+  /maintenance/job/setAssetUnits.php:
+    post:
+      tags:
+        - maintenanceJobs
+      summary: 'Set Units Out of Service'
+      description: "Set how many units of an unserialized asset on a maintenance job the job takes out of service. While the job blocks its assets, only those units are unavailable rather than the whole asset. Send an empty quantity for the whole asset, which is how a job works without a count\nRequires Instance Permission MAINTENANCE_JOBS:EDIT:ASSET_BLOCKS\n"
+      operationId: setAssetUnits
+      parameters:
+        -
+          name: maintenanceJobs_id
+          in: query
+          description: 'Maintenance Job ID'
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: assets_id
+          in: query
+          description: 'Asset ID - an unserialized asset on the job'
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: maintenanceJobsAssets_quantity
+          in: query
+          description: 'Units out of service, from 1 to what the asset holds - empty for the whole asset'
+          required: 'false'
+          schema:
+            type: number
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
+        '404':
+          description: 'Permission Error'
   /maintenance/job/tagUser.php:
     post:
       tags:
