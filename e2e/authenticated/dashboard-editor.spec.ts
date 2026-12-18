@@ -89,15 +89,22 @@ test("reordering, resizing, removing and adding widgets is saved and kept after 
 test("widgets can be dragged into a new place", async ({ page, tenants: { a, password } }) => {
   await openDashboard(page, a.users.full.email, password);
   await page.getByRole("button", { name: "Edit dashboard" }).click();
+  // The calendars draw after the page loads and move the widgets: measure once they have
+  await expect(page.locator(".fc-daygrid-body").first()).toBeVisible();
+  await page.waitForLoadState("networkidle");
   const handle = page.getByRole("button", { name: "Drag to move Users" });
   const target = page.locator('.dashboardWidget[data-widget="inventoryTotal"]');
   const from = (await handle.boundingBox())!;
   const to = (await target.boundingBox())!;
   await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
   await page.mouse.down();
-  for (let step = 1; step <= 10; step++) await page.mouse.move(from.x + ((to.x + 10 - from.x) * step) / 10, from.y + ((to.y + 10 - from.y) * step) / 10);
+  for (let step = 1; step <= 20; step++) {
+    await page.mouse.move(from.x + ((to.x + 10 - from.x) * step) / 20, from.y + ((to.y + 10 - from.y) * step) / 20);
+    await page.waitForTimeout(20);
+  }
+  await page.waitForTimeout(200); // Let Sortable settle on the drop position
   await page.mouse.up();
-  expect((await domWidgets(page))[0].widget).toBe("userCount");
+  await expect.poll(async () => (await domWidgets(page))[0].widget).toBe("userCount");
   await saveAndWaitForReload(page);
   await expect.poll(async () => (await domWidgets(page))[0]?.widget).toBe("userCount");
 });
