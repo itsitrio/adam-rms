@@ -1,0 +1,292 @@
+{# The roles & permissions editor, shared by the business's Roles & permissions page (instances/permissions.php) and the
+   server's Permissions page (server/permissions.php). Pass:
+     editor      from permissionsEditor() in common/libs/Auth/permissionsEditor.php: areas, roles and the script's data
+     current     the id of the role shown first
+     canEdit     whether the ticks can be changed
+     endpoint    the API endpoint a tick calls, with position=<role id> and addpermission= or removepermission=<key>
+     param       the URL parameter the chosen role is kept in
+     roleWord    what a role is called ("role", "group"), and roleWords for more than one
+     newRole     whether to show the New role button (#addNewInstancePosition; the page adds what it does)
+   One role is shown at a time, by area and block; "Compare" shows every role side by side. Both views hold a tick box
+   per permission, and the script keeps them in step from one record of what each role holds. #}
+<style>
+    .permissionsEditor .permissionsRoles { position: relative; overflow-x: auto; flex-wrap: nowrap; white-space: nowrap; }
+    .permissionsEditor .permissionsGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .35rem 1.5rem; }
+    .permissionsEditor .permissionsAreaToggle .fa-chevron-right { transition: transform .15s; }
+    .permissionsEditor .permissionsAreaToggle:not(.collapsed) .fa-chevron-right { transform: rotate(90deg); }
+    .permissionsEditor:not(.showCodes) .permissionCode { display: none !important; }
+    .permissionsEditor .permissionCode { word-break: break-all; }
+    .permissionsEditor .permissionHelp { padding-left: 2.25rem; line-height: 1.3; }
+    .permissionsEditor .permissionCaution { cursor: help; }
+    .permissionsEditor .permissionsCompare { max-height: calc(100vh - 13rem); min-height: 20rem; overflow: auto; }
+    .permissionsEditor .permissionsCompare table { border-collapse: separate; border-spacing: 0; }
+    .permissionsEditor .permissionsCompare thead th { position: sticky; top: 0; z-index: 2; background-color: var(--theme-surface); vertical-align: bottom; min-width: 6.5rem; max-width: 10rem; white-space: normal; }
+    .permissionsEditor .permissionsCompare tbody th { position: sticky; left: 0; z-index: 1; background-color: var(--theme-surface); min-width: 17rem; max-width: 24rem; }
+    .permissionsEditor .permissionsCompare thead th:first-child { left: 0; z-index: 3; }
+    .permissionsEditor .permissionsCompare .permissionsCompareArea > * { background-color: var(--theme-surface-raised); }
+    .permissionsEditor .permissionsCompare td { text-align: center; vertical-align: middle; }
+    .permissionsEditor .permissionsCompare .custom-control { display: inline-block; min-height: 1.5rem; padding-left: 1.5rem; }
+    .permissionsEditor .permissionsCompare .custom-control-label { display: inline-block; width: 1px; height: 1.5rem; }
+</style>
+<div class="card card-primary card-outline card-outline-tabs permissionsEditor" id="permissionsEditor" data-endpoint="{{ endpoint }}" data-param="{{ param }}" data-role="{{ current }}" data-can-edit="{{ canEdit ? 1 : 0 }}">
+    <div class="card-header p-0 border-bottom-0">
+        <ul class="nav nav-tabs" role="tablist">
+            <li class="nav-item"><a class="nav-link active" id="permissionsOneTab" data-toggle="tab" href="#permissionsOne" role="tab" aria-controls="permissionsOne" aria-selected="true">One {{ roleWord }}</a></li>
+            <li class="nav-item"><a class="nav-link" id="permissionsCompareTab" data-toggle="tab" href="#permissionsCompareView" role="tab" aria-controls="permissionsCompareView" aria-selected="false">Compare {{ roleWords }}</a></li>
+        </ul>
+    </div>
+    <div class="card-body">
+        <div class="d-flex flex-wrap align-items-center mb-3">
+            <input type="search" class="form-control form-control-sm mr-3 mb-2" style="max-width: 18rem;" id="permissionsFind" placeholder="Find a permission" aria-label="Find a permission" autocomplete="off">
+            <div class="custom-control custom-switch mr-3 mb-2">
+                <input type="checkbox" class="custom-control-input" id="permissionsShowCodes">
+                <label class="custom-control-label font-weight-normal" for="permissionsShowCodes">Show codes</label>
+            </div>
+            <span class="small text-muted mb-2 ml-auto" id="permissionsStatus" role="status" aria-live="polite">{% if not canEdit %}<i class="fas fa-lock mr-1"></i>You can view these but not change them{% endif %}</span>
+        </div>
+        <p class="text-muted mb-3" id="permissionsNoneFound" style="display: none;">No permissions match.</p>
+        <div class="tab-content">
+            <div class="tab-pane fade show active" id="permissionsOne" role="tabpanel" aria-labelledby="permissionsOneTab">
+                <div class="d-flex align-items-center mb-3">
+                    <div class="nav nav-pills permissionsRoles flex-grow-1 pb-1" role="group" aria-label="{{ roleWords|capitalize }}">
+                        {% for role in editor.roles %}
+                        <button type="button" class="nav-link btn mr-1 permissionsRole{{ role.id == current ? " active" }}" data-role="{{ role.id }}" aria-pressed="{{ role.id == current ? "true" : "false" }}"{% if role.count is not null %} title="{{ role.count }} {{ role.count == 1 ? "person has" : "people have" }} this {{ roleWord }}"{% endif %}>
+                            {{ role.name }}{% if role.count is not null %} <span class="badge badge-pill badge-secondary ml-1">{{ role.count }}</span>{% endif %}
+                        </button>
+                        {% endfor %}
+                    </div>
+                    {% if newRole %}
+                    <button type="button" class="btn btn-sm btn-outline-primary ml-2 text-nowrap" id="addNewInstancePosition"><i class="fas fa-plus mr-1"></i>New {{ roleWord }}</button>
+                    {% endif %}
+                </div>
+                {% for area in editor.areas %}
+                <div class="card mb-2 permissionsArea" data-area="{{ area.id }}">
+                    <div class="card-header py-2">
+                        <button type="button" class="btn btn-link btn-block text-reset text-left p-0 d-flex align-items-center permissionsAreaToggle collapsed" data-toggle="collapse" data-target="#permissionsArea{{ area.id }}" aria-expanded="false" aria-controls="permissionsArea{{ area.id }}">
+                            <i class="fas fa-chevron-right fa-fw mr-2" aria-hidden="true"></i>
+                            <span class="font-weight-bold mr-auto">{{ area.name }}</span>
+                            <span class="small text-muted text-nowrap ml-2"><span class="permissionsAreaOn" data-area="{{ area.id }}" data-role="{{ current }}"></span> of {{ area.total }} on</span>
+                        </button>
+                    </div>
+                    <div class="collapse" id="permissionsArea{{ area.id }}">
+                        <div class="card-body pt-2 pb-1">
+                            {% for table in area.tables %}
+                            <div class="mb-3 permissionsBlock" data-block="{{ table.id }}">
+                                {% if table.name %}<h6 class="small text-muted text-uppercase font-weight-bold mb-2">{{ table.name }}</h6>{% endif %}
+                                <div class="permissionsGrid">
+                                    {% for permission in table.permissions %}
+                                    <div class="permissionItem" data-key="{{ permission.key }}" data-block="{{ table.id }}" data-search="{{ permission.search }}">
+                                        <div class="custom-control custom-switch">
+                                            <input type="checkbox" class="custom-control-input permissionToggle" id="permission{{ table.id }}-{{ loop.index0 }}" data-key="{{ permission.key }}" data-role="{{ current }}" title="{{ permission.key }}" disabled>
+                                            <label class="custom-control-label font-weight-normal" for="permission{{ table.id }}-{{ loop.index0 }}">{{ permission.label }}</label>
+                                            {% if permission.caution %}<span class="badge badge-danger ml-1 permissionCaution" tabindex="0" data-toggle="tooltip" title="{{ permission.caution }}">Caution</span>{% endif %}
+                                        </div>
+                                        <div class="small permissionHelp">
+                                            <code class="permissionCode d-block">{{ permission.key }}</code>
+                                            {% if permission.comment %}<div class="text-muted">{{ permission.comment }}</div>{% endif %}
+                                            <div class="text-muted font-italic permissionNeeds" data-role="{{ current }}" style="display: none;"></div>
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            <div class="tab-pane fade" id="permissionsCompareView" role="tabpanel" aria-labelledby="permissionsCompareTab">
+                <div class="permissionsCompare border rounded">
+                    <table class="table table-sm table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th scope="col">Permission</th>
+                                {% for role in editor.roles %}
+                                <th scope="col" class="text-center">{{ role.name }}</th>
+                                {% endfor %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for area in editor.areas %}
+                            <tr class="permissionsCompareArea" data-area="{{ area.id }}">
+                                <th scope="rowgroup">{{ area.name }}</th>
+                                {% for role in editor.roles %}
+                                <td class="small text-muted text-nowrap"><span class="permissionsAreaOn" data-area="{{ area.id }}" data-role="{{ role.id }}"></span> of {{ area.total }}</td>
+                                {% endfor %}
+                            </tr>
+                            {% for table in area.tables %}
+                            <tr class="permissionsCompareBlock" data-block="{{ table.id }}">
+                                <th scope="rowgroup" class="small text-muted text-uppercase font-weight-bold pl-3">{{ table.name }}</th>
+                                <td colspan="{{ editor.roles|length }}"></td>
+                            </tr>
+                            {% for permission in table.permissions %}
+                            {% set row = loop.index0 %}
+                            <tr class="permissionItem" data-key="{{ permission.key }}" data-block="{{ table.id }}" data-search="{{ permission.search }}">
+                                <th scope="row" class="font-weight-normal pl-4">
+                                    {{ permission.label }}
+                                    {% if permission.caution %}<span class="badge badge-danger ml-1 permissionCaution" tabindex="0" data-toggle="tooltip" title="{{ permission.caution }}">Caution</span>{% endif %}
+                                    <code class="permissionCode d-block small">{{ permission.key }}</code>
+                                </th>
+                                {% for role in editor.roles %}
+                                <td class="permissionCell" data-role="{{ role.id }}">
+                                    <div class="custom-control custom-checkbox">
+                                        <input type="checkbox" class="custom-control-input permissionToggle" id="permissionCompare{{ table.id }}-{{ row }}-{{ role.id }}" data-key="{{ permission.key }}" data-role="{{ role.id }}" title="{{ permission.key }}" disabled>
+                                        <label class="custom-control-label" for="permissionCompare{{ table.id }}-{{ row }}-{{ role.id }}"><span class="sr-only">{{ permission.label }} for {{ role.name }}</span></label>
+                                    </div>
+                                </td>
+                                {% endfor %}
+                            </tr>
+                            {% endfor %}
+                            {% endfor %}
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script type="application/json" id="permissionsEditorData">{{ editor.script|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP') b-or constant('JSON_HEX_APOS') b-or constant('JSON_HEX_QUOT'))|raw }}</script>
+<script>
+    $(document).ready(function () {
+        var editor = $("#permissionsEditor");
+        var data = JSON.parse($("#permissionsEditorData").text());
+        var canEdit = editor.attr("data-can-edit") === "1";
+        var granted = {}, saving = {};
+        $.each(data.granted, function (role, keys) {
+            granted[role] = {};
+            $.each(keys, function (i, key) { granted[role][key] = true; });
+        });
+        var escape = function (text) { return $("<div>").text(text).html(); };
+        // The permissions this one needs that the role doesn't have, in the page's words
+        var missing = function (role, key) {
+            return $.grep(data.dependencies[key] || [], function (needed) { return !granted[role][needed]; });
+        };
+        var plain = function (keys) {
+            return $.map(keys, function (key) { return data.labels[key] || key; }).join(", ");
+        };
+
+        // Puts every tick, count and "Needs" line on the page in step with what each role holds
+        function refresh() {
+            editor.find(".permissionToggle").each(function () {
+                var role = this.getAttribute("data-role"), key = this.getAttribute("data-key");
+                var on = !!granted[role][key], needs = missing(role, key);
+                this.checked = on;
+                // A permission whose needs aren't met can't be turned on; one that's on anyway can still be turned off
+                this.disabled = !canEdit || !!saving[role + "|" + key] || (!on && needs.length > 0);
+                var text = needs.length ? "Needs: " + plain(needs) : "";
+                var cell = $(this).closest(".permissionCell");
+                if (cell.length) cell.attr("title", text);
+            });
+            editor.find(".permissionNeeds").each(function () {
+                var role = this.getAttribute("data-role"), key = $(this).closest(".permissionItem").attr("data-key");
+                var needs = missing(role, key);
+                $(this).text(needs.length ? "Needs: " + plain(needs) : "").toggle(needs.length > 0);
+            });
+            editor.find(".permissionsAreaOn").each(function () {
+                var role = this.getAttribute("data-role");
+                this.textContent = $.grep(data.areas[this.getAttribute("data-area")], function (key) { return granted[role][key]; }).length;
+            });
+        }
+
+        var statusTimer;
+        function status(text) {
+            clearTimeout(statusTimer);
+            $("#permissionsStatus").text(text);
+            if (text === "Saved") statusTimer = setTimeout(function () { $("#permissionsStatus").text(""); }, 2500);
+        }
+
+        function save(role, key, on) {
+            saving[role + "|" + key] = true;
+            refresh();
+            status("Saving…");
+            var params = {};
+            params[on ? "addpermission" : "removepermission"] = key;
+            params.position = role;
+            var failed = function (message) {
+                delete saving[role + "|" + key];
+                refresh();
+                status("");
+                bootbox.alert({ title: "Not saved", message: escape(message) });
+            };
+            $.ajax({
+                url: editor.attr("data-endpoint") + "?" + $.param(params),
+                cache: false,
+                success: function (result) {
+                    if (result === "1" || result === 1) {
+                        delete saving[role + "|" + key];
+                        if (on) granted[role][key] = true;
+                        else delete granted[role][key];
+                        refresh();
+                        status("Saved");
+                    } else if (result && result.error && result.error.message) {
+                        failed(result.error.message);
+                    } else {
+                        failed(result === "404" ? "You can't change permissions." : "Sorry - the change couldn't be saved. Please reload the page and try again.");
+                    }
+                },
+                error: function () { failed("Sorry - the change couldn't be saved. Please check your connection and try again."); }
+            });
+        }
+
+        editor.on("change", ".permissionToggle", function () {
+            var box = this, role = box.getAttribute("data-role"), key = box.getAttribute("data-key");
+            if (box.checked && data.cautions[key]) {
+                bootbox.confirm({
+                    title: "Warning - potential privilege escalation",
+                    message: escape(data.cautions[key]) + "<br /><br />This permission is normally only enabled for administrators in a business. Are you sure you want to enable it?",
+                    buttons: { confirm: { label: 'Yes' }, cancel: { label: 'No' } },
+                    callback: function (result) {
+                        if (result) save(role, key, true);
+                        else refresh();
+                    }
+                });
+            } else {
+                save(role, key, box.checked);
+            }
+        });
+
+        // Choosing a role shows its permissions, and keeps it in the address so a reload stays on it
+        editor.on("click", ".permissionsRole", function () {
+            var role = this.getAttribute("data-role");
+            editor.find(".permissionsRole").removeClass("active").attr("aria-pressed", "false");
+            $(this).addClass("active").attr("aria-pressed", "true");
+            $("#permissionsOne").find("[data-role]").not(".permissionsRole").attr("data-role", role);
+            editor.attr("data-role", role);
+            refresh();
+            var url = new URL(window.location.href);
+            url.searchParams.set(editor.attr("data-param"), role);
+            window.history.replaceState(null, "", url.toString());
+        });
+
+        $("#permissionsShowCodes").on("change", function () {
+            editor.toggleClass("showCodes", this.checked);
+        });
+
+        // Narrows both views to the permissions whose words, area, block or code hold every word typed, opening their areas
+        $("#permissionsFind").on("input", function () {
+            var words = $.trim(this.value).toLowerCase().split(/\s+/).filter(Boolean);
+            editor.find(".permissionItem").each(function () {
+                var search = this.getAttribute("data-search");
+                $(this).toggleClass("d-none", !words.every(function (word) { return search.indexOf(word) !== -1; }));
+            });
+            editor.find(".permissionsBlock, .permissionsCompareBlock").each(function () {
+                var block = this.getAttribute("data-block");
+                $(this).toggleClass("d-none", editor.find('.permissionItem[data-block="' + block + '"]').not(".d-none").length === 0);
+            });
+            editor.find(".permissionsArea, .permissionsCompareArea").each(function () {
+                var area = $(this).attr("data-area"), shown = editor.find('.permissionItem[data-block^="' + area + '-"]').not(".d-none").length > 0;
+                $(this).toggleClass("d-none", !shown);
+                if (shown && words.length && $(this).hasClass("permissionsArea")) $(this).find(".collapse").collapse("show");
+            });
+            $("#permissionsNoneFound").toggle(editor.find("#permissionsOne .permissionItem").not(".d-none").length === 0);
+        });
+
+        editor.find(".permissionCaution").tooltip();
+        // On a narrow screen the row of roles scrolls sideways: start it at the chosen one
+        var chosen = editor.find(".permissionsRole.active")[0];
+        if (chosen) chosen.parentNode.scrollLeft = chosen.offsetLeft;
+        refresh();
+    });
+</script>
