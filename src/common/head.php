@@ -134,8 +134,14 @@ const ASSET_MOVEMENT_DESTINATIONS = ["PROJECT" => "Out on a project", "LOCATION"
  *
  * A maintenance job's assign rule comes from its flag and block settings: a block blocks, a flag warns.
  *
+ * A job can take only some of an unserialized asset's units out of service (maintenanceJobsAssets). Its hold then has
+ * those units in "units" (and what the asset holds in "unitsHeld"), and its block doesn't block the whole asset:
+ * assetAvailableQuantity() counts the units as taken instead, so the hold only warns. A job on the whole asset - every
+ * serialized asset, and every job without a count - has "units" null and works as it always has.
+ *
  * @return array[] Each with source (JOB or HOLD), maintenanceJobs_id or assetHolds_id, title, description, assign,
- *                 dispatch and overridable (whether the dispatch rule can be signed off by whoever is sending it)
+ *                 dispatch, overridable (whether the dispatch rule can be signed off by whoever is sending it), and
+ *                 units (null for the whole asset)
  */
 function assetHolds($assetid)
 {
@@ -145,14 +151,27 @@ function assetHolds($assetid)
     $DBLIB->where("(maintenanceJobs.maintenanceJobs_blockAssets = 1 OR maintenanceJobs.maintenanceJobs_flagAssets = 1 OR maintenanceJobs.maintenanceJobs_dispatchMode != 'ALLOW')");
     $DBLIB->where("(FIND_IN_SET(?, maintenanceJobs.maintenanceJobs_assets) > 0)", [$assetid]);
     $DBLIB->join("maintenanceJobsStatuses", "maintenanceJobs.maintenanceJobsStatuses_id=maintenanceJobsStatuses.maintenanceJobsStatuses_id", "LEFT");
+    $DBLIB->join("maintenanceJobsAssets", "maintenanceJobsAssets.maintenanceJobs_id=maintenanceJobs.maintenanceJobs_id AND maintenanceJobsAssets.assets_id=" . intval($assetid), "LEFT");
     $DBLIB->orderBy("maintenanceJobs.maintenanceJobs_priority", "DESC");
-    $jobs = $DBLIB->get('maintenanceJobs', null, ["maintenanceJobs.maintenanceJobs_id", "maintenanceJobs.maintenanceJobs_faultDescription", "maintenanceJobs.maintenanceJobs_title", "maintenanceJobs.maintenanceJobs_flagAssets", "maintenanceJobs.maintenanceJobs_blockAssets", "maintenanceJobs.maintenanceJobs_dispatchMode", "maintenanceJobs.maintenanceJobs_dispatchOverridable", "maintenanceJobsStatuses.maintenanceJobsStatuses_name"]);
+    $jobs = $DBLIB->get('maintenanceJobs', null, ["maintenanceJobs.maintenanceJobs_id", "maintenanceJobs.maintenanceJobs_faultDescription", "maintenanceJobs.maintenanceJobs_title", "maintenanceJobs.maintenanceJobs_flagAssets", "maintenanceJobs.maintenanceJobs_blockAssets", "maintenanceJobs.maintenanceJobs_dispatchMode", "maintenanceJobs.maintenanceJobs_dispatchOverridable", "maintenanceJobsStatuses.maintenanceJobsStatuses_name", "maintenanceJobsAssets.maintenanceJobsAssets_quantity"]);
+    $held = null; //What the asset holds, looked up only if a job takes some of its units
     foreach ($jobs ?: [] as $job) {
+        $units = null;
+        if ($job["maintenanceJobsAssets_quantity"] !== null) {
+            if ($held === null) {
+                $DBLIB->where("assets_id", $assetid);
+                $asset = $DBLIB->getOne("assets", ["assets_unserialized", "assets_quantity"]);
+                $held = ($asset and $asset["assets_unserialized"] == 1) ? max(1, intval($asset["assets_quantity"])) : 1;
+            }
+            //Taking every unit, or more, is taking the whole asset
+            if (intval($job["maintenanceJobsAssets_quantity"]) < $held) $units = intval($job["maintenanceJobsAssets_quantity"]);
+        }
         $holds[] = $job + [
             "source" => "JOB", "title" => $job["maintenanceJobs_title"], "description" => $job["maintenanceJobs_faultDescription"],
-            "assign" => $job["maintenanceJobs_blockAssets"] == 1 ? "BLOCK" : ($job["maintenanceJobs_flagAssets"] == 1 ? "WARN" : "ALLOW"),
+            "assign" => $job["maintenanceJobs_blockAssets"] == 1 ? ($units === null ? "BLOCK" : "WARN") : ($job["maintenanceJobs_flagAssets"] == 1 ? "WARN" : "ALLOW"),
             "dispatch" => array_key_exists($job["maintenanceJobs_dispatchMode"], ASSET_HOLD_MODES) ? $job["maintenanceJobs_dispatchMode"] : "ALLOW",
             "overridable" => $job["maintenanceJobs_dispatchOverridable"] == 1,
+            "units" => $units, "unitsHeld" => $units === null ? null : $held,
         ];
     }
     $DBLIB->where("assetHolds.assets_id", $assetid);
@@ -164,7 +183,7 @@ function assetHolds($assetid)
             "maintenanceJobs_title" => "On hold", "maintenanceJobs_faultDescription" => $hold["assetHolds_reason"],
             "assign" => array_key_exists($hold["assetHolds_assignMode"], ASSET_HOLD_MODES) ? $hold["assetHolds_assignMode"] : "ALLOW",
             "dispatch" => array_key_exists($hold["assetHolds_dispatchMode"], ASSET_HOLD_MODES) ? $hold["assetHolds_dispatchMode"] : "ALLOW",
-            "overridable" => $hold["assetHolds_overridable"] == 1,
+            "overridable" => $hold["assetHolds_overridable"] == 1, "units" => null, "unitsHeld" => null,
         ];
     }
     return $holds;
@@ -192,14 +211,29 @@ function assetFlagsAndBlocks($assetid)
 /**
  * Whether an asset can be sent out: its holds with a rule for the dispatch stage.
  *
+ * A job holding back only some of an unserialized asset's units doesn't stop the rest going: if the units being sent
+ * fit in what's left once every such job's units are set aside, those jobs' rules don't apply. If they don't fit, or
+ * the number being sent isn't known, the rules apply as for the whole asset.
+ *
+ * @param int|null $units How many units are being sent out
  * @return array ["mode" => the strictest rule (ALLOW, WARN or BLOCK), "overridable" => whether every blocking hold
  *               can be signed off, "holds" => the holds that aren't ALLOW]
  */
-function assetDispatchHolds($assetid)
+function assetDispatchHolds($assetid, $units = null)
 {
     $result = ["mode" => "ALLOW", "overridable" => true, "holds" => []];
-    foreach (assetHolds($assetid) as $hold) {
+    $holds = assetHolds($assetid);
+    $heldBack = 0;
+    $held = null;
+    foreach ($holds as $hold) {
+        if ($hold["units"] === null or $hold["dispatch"] == "ALLOW") continue;
+        $heldBack += $hold["units"];
+        $held = $hold["unitsHeld"];
+    }
+    $goodUnitsCover = ($units !== null and $held !== null and intval($units) <= $held - $heldBack);
+    foreach ($holds as $hold) {
         if ($hold["dispatch"] == "ALLOW") continue;
+        if ($hold["units"] !== null and $goodUnitsCover) continue;
         $result["holds"][] = $hold;
         if ($hold["dispatch"] == "BLOCK") {
             $result["mode"] = "BLOCK";
@@ -216,15 +250,16 @@ function assetDispatchHolds($assetid)
  *
  * @param int[] $assetIds The assets whose assignments are changing to a status that leaves the warehouse
  * @param int|null $projectId The project, for the audit log
+ * @param int[] $units How many units of each asset are going, by asset ID, where it's known
  */
-function assetDispatchHoldsCheckOrFinish($assetIds, $projectId = null)
+function assetDispatchHoldsCheckOrFinish($assetIds, $projectId = null, $units = [])
 {
     global $AUTH, $bCMS, $DBLIB;
     $problems = [];
     $needsSignOff = false;
     $absolute = false;
     foreach (array_unique($assetIds) as $assetId) {
-        $check = assetDispatchHolds($assetId);
+        $check = assetDispatchHolds($assetId, $units[$assetId] ?? null);
         if ($check["mode"] == "ALLOW") continue;
         $problems[$assetId] = $check;
         if ($check["mode"] == "BLOCK" and !$check["overridable"]) $absolute = true;
@@ -289,11 +324,13 @@ function assetDispatchHoldsForStatusChange($assignmentIds, $newStatusId, $projec
     $DBLIB->where("assetsAssignments.assetsAssignments_id", $assignmentIds, "IN");
     $DBLIB->join("assetsAssignmentsStatus", "assetsAssignments.assetsAssignmentsStatus_id=assetsAssignmentsStatus.assetsAssignmentsStatus_id", "LEFT");
     $DBLIB->join("assets", "assetsAssignments.assets_id=assets.assets_id", "LEFT");
-    $assignments = $DBLIB->get("assetsAssignments", null, ["assetsAssignments.assets_id", "assets.assets_tag", "assetsAssignmentsStatus.assetsAssignmentsStatus_order AS oldOrder", "assetsAssignmentsStatus.assetsAssignmentsStatus_effect AS oldEffect"]) ?: [];
+    $assignments = $DBLIB->get("assetsAssignments", null, ["assetsAssignments.assets_id", "assets.assets_tag", "assetsAssignmentsStatus.assetsAssignmentsStatus_order AS oldOrder", "assetsAssignmentsStatus.assetsAssignmentsStatus_effect AS oldEffect", "assetsAssignments.assetsAssignments_quantity"]) ?: [];
     $sending = []; //Assets being sent out
     $skipped = []; //Assets moved past a status that sends them out
     $wentOutAssets = [];
+    $units = []; //How many units of each asset are going, for a job that only holds back some of them
     foreach ($assignments as $assignment) {
+        $units[$assignment["assets_id"]] = ($units[$assignment["assets_id"]] ?? 0) + max(1, intval($assignment["assetsAssignments_quantity"]));
         if ($assignment["oldEffect"] == "LEAVES_WAREHOUSE") continue; //Already out
         if ($leaves) {
             $sending[] = $assignment["assets_id"];
@@ -312,14 +349,14 @@ function assetDispatchHoldsForStatusChange($assignmentIds, $newStatusId, $projec
         $tags = implode(", ", array_map(function ($tag) use ($bCMS) { return $bCMS->aTag($tag); }, $skipped));
         $holdNotes = [];
         foreach ($skipped as $assetId => $tag) {
-            $check = assetDispatchHolds($assetId);
+            $check = assetDispatchHolds($assetId, $units[$assetId] ?? null);
             if (count($check["holds"]) > 0) $holdNotes[] = $bCMS->aTag($tag) . " was held: " . implode("; ", array_map(function ($hold) { return $hold["title"] . ($hold["description"] ? " - " . strip_tags($hold["description"]) : ""); }, $check["holds"]));
         }
         $bCMS->auditLog($wentOut ? "WENT-OUT-SKIPPED-DISPATCH" : "STAYED-IN-SKIPPED-DISPATCH", "projects", $tags . " was moved straight to " . $new["assetsAssignmentsStatus_name"] . ", skipping being sent out - " . ($wentOut ? "it did go out" : "it stayed in the warehouse") . (($wentOut && count($holdNotes) > 0) ? ". " . implode(" | ", $holdNotes) : ""), $AUTH->data['users_userid'], null, $projectId);
         //Still on a status that has the gear out, though they say it didn't go: the holds apply as for sending it out
         if (!$wentOut and $new["assetsAssignmentsStatus_effect"] != "RETURNS_TO_WAREHOUSE") $sending = array_keys($skipped);
     }
-    assetDispatchHoldsCheckOrFinish($sending, $projectId);
+    assetDispatchHoldsCheckOrFinish($sending, $projectId, $units);
     return $wentOutAssets;
 }
 
@@ -580,8 +617,9 @@ const PROJECT_PIPELINE_STAGES = ["LEAD" => "Lead", "OPPORTUNITY" => "Opportunity
  * asset holds a quantity of interchangeable units instead, so what's free is its stock less
  * everything already committed to projects overlapping these dates.
  *
- * This counts assignments only - a caller choosing assets to put on a project also needs to check
- * assetFlagsAndBlocks() for maintenance jobs blocking the asset.
+ * This counts assignments, and the units a blocking maintenance job has taken out of order where it takes only some
+ * of an unserialized asset's units - a caller choosing assets to put on a project also needs to check
+ * assetFlagsAndBlocks() for maintenance jobs blocking the whole asset.
  *
  * @param array $asset The asset, including at least assets_id and assets_quantity
  * @param string $deliverStart Start of the period to check, as a MySQL datetime
@@ -590,10 +628,12 @@ const PROJECT_PIPELINE_STAGES = ["LEAD" => "Lead", "OPPORTUNITY" => "Opportunity
  *                             status releases assets - the project the units are wanted for
  * @param int|null $ignoreAssignmentsId An assignment to leave out of the total, used when changing
  *                                      an existing assignment rather than making a new one
- * @return array ["quantity" => units held, "assigned" => units committed, "available" => units free,
- *               "assignments" => the clashing assignments found]
+ * @param bool $countOutOfOrder Whether units out of order take away from what's free. Moving a project that already
+ *                              holds units isn't stopped by them, just as a block on the whole asset doesn't stop it
+ * @return array ["quantity" => units held, "assigned" => units committed, "outOfOrder" => units a blocking job has
+ *               taken out of service, "available" => units free, "assignments" => the clashing assignments found]
  */
-function assetAvailableQuantity($asset, $deliverStart, $deliverEnd, $projectsId = null, $ignoreAssignmentsId = null)
+function assetAvailableQuantity($asset, $deliverStart, $deliverEnd, $projectsId = null, $ignoreAssignmentsId = null, $countOutOfOrder = true)
 {
     global $DBLIB;
     $quantity = (isset($asset['assets_quantity']) ? intval($asset['assets_quantity']) : 1);
@@ -614,12 +654,35 @@ function assetAvailableQuantity($asset, $deliverStart, $deliverEnd, $projectsId 
     foreach ($assignments as $assignment) {
         $assigned += (intval($assignment['assetsAssignments_quantity']) > 0 ? intval($assignment['assetsAssignments_quantity']) : 1);
     }
+    $outOfOrder = ($countOutOfOrder and $quantity > 1) ? assetUnitsOutOfOrder($asset['assets_id'])['units'] : 0;
     return [
         "quantity" => $quantity,
         "assigned" => $assigned,
-        "available" => max(0, $quantity - $assigned),
+        "outOfOrder" => $outOfOrder,
+        "available" => max(0, $quantity - $assigned - $outOfOrder),
         "assignments" => $assignments,
     ];
+}
+
+/**
+ * The units of an unserialized asset that maintenance jobs have taken out of service: those on open jobs with their
+ * block switched on that take only some of the asset's units. A job taking the whole asset isn't counted here - it
+ * blocks the asset (assetFlagsAndBlocks()).
+ *
+ * @return array ["units" => units out of order, never more than the asset holds, "jobs" => the holds that take them]
+ */
+function assetUnitsOutOfOrder($assetId)
+{
+    $units = 0;
+    $held = null;
+    $jobs = [];
+    foreach (assetHolds($assetId) as $hold) {
+        if ($hold["source"] != "JOB" or $hold["units"] === null or $hold["maintenanceJobs_blockAssets"] != 1) continue;
+        $units += $hold["units"];
+        $held = $hold["unitsHeld"];
+        $jobs[] = $hold;
+    }
+    return ["units" => $held === null ? 0 : min($units, $held), "jobs" => $jobs];
 }
 function assetLatestScan($assetid)
 {
@@ -721,6 +784,7 @@ function buildAssetsAssignmentsBoard($instancesId, $assetsList)
             $tempAsset['boardHolds'] = [];
             foreach (assetHolds($tempAsset['assets_id']) as $hold) {
                 $mode = ($hold['assign'] == "BLOCK" or $hold['dispatch'] == "BLOCK") ? "BLOCK" : (($hold['assign'] == "WARN" or $hold['dispatch'] == "WARN") ? "WARN" : "ALLOW");
+                if ($hold['units'] !== null and $mode == "BLOCK") $mode = "WARN"; //It only holds back some units, so the rest can still go
                 if ($mode != "ALLOW") $tempAsset['boardHolds'][] = $hold + ["mode" => $mode];
             }
         }

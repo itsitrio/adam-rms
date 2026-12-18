@@ -35,7 +35,7 @@ function changeStatus($projectID, $status) {
             foreach ($assets as $asset) {
                 //This project's own claim is what's being locked down, so leave it out and see whether what's left still covers the units it needs
                 $quantity = (intval($asset['assetsAssignments_quantity']) > 0 ? intval($asset['assetsAssignments_quantity']) : 1);
-                $availability = assetAvailableQuantity($asset, $project["projects_dates_deliver_start"], $project["projects_dates_deliver_end"], null, $asset['assetsAssignments_id']);
+                $availability = assetAvailableQuantity($asset, $project["projects_dates_deliver_start"], $project["projects_dates_deliver_end"], null, $asset['assetsAssignments_id'], false);
                 if ($availability['available'] < $quantity) {
                     $clash = (count($availability['assignments']) > 0 ? $availability['assignments'][0] : []);
                     $unavailableAssets[] = [

@@ -83,7 +83,13 @@ if (count($PAGEDATA['job']['maintenanceJobs_assets']) > 0) {
     $DBLIB->orderBy("assetCategories.assetCategories_rank", "ASC");
     $DBLIB->orderBy("assets.assets_tag", "ASC");
     $DBLIB->where("assets.assets_deleted", 0);
-    $assets = $DBLIB->get("assets", null, ["assetTypes.assetTypes_id", "assets.assets_id", "assetTypes.assetTypes_name", "assets.assets_tag", "manufacturers.manufacturers_name", "assetCategories.assetCategories_fontAwesome"]);
+    $assets = $DBLIB->get("assets", null, ["assetTypes.assetTypes_id", "assets.assets_id", "assetTypes.assetTypes_name", "assets.assets_tag", "manufacturers.manufacturers_name", "assetCategories.assetCategories_fontAwesome", "assets.assets_unserialized", "assets.assets_quantity"]);
+    //How many units of each unserialized asset the job takes out of service - none recorded means the whole asset
+    $DBLIB->where("maintenanceJobs_id", $PAGEDATA['job']['maintenanceJobs_id']);
+    $units = array_column($DBLIB->get("maintenanceJobsAssets", null, ["assets_id", "maintenanceJobsAssets_quantity"]) ?: [], "maintenanceJobsAssets_quantity", "assets_id");
+    foreach ($assets as $key => $asset) {
+        $assets[$key]['unitsOutOfOrder'] = ($asset['assets_unserialized'] == 1 and isset($units[$asset['assets_id']]) and $units[$asset['assets_id']] !== null and intval($units[$asset['assets_id']]) < intval($asset['assets_quantity'])) ? intval($units[$asset['assets_id']]) : null;
+    }
     $PAGEDATA['job']['assets'] = $assets;
 }
 

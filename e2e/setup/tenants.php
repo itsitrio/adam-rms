@@ -303,6 +303,11 @@ function tenant(string $letter): array {
         "assets_id" => $t['assetId'], "assetHolds_assignMode" => "ALLOW", "assetHolds_dispatchMode" => "ALLOW", "assetHolds_overridable" => 1,
         "users_userid" => $manager, "assetHolds_deleted" => 0,
     ], $remembered['holdId'] ?? null);
+    //A purchase batch, so tests can change and remove one (the reports only use batches of unserialized assets, so it changes no figures)
+    $t['purchaseBatchId'] = upsert("assetsPurchaseBatches", "assetsPurchaseBatches_id", ["assets_id" => $t['assetId'], "assetsPurchaseBatches_note" => "$marker batch"], [
+        "assetsPurchaseBatches_quantity" => 2, "assetsPurchaseBatches_date" => "2024-01-01", "assetsPurchaseBatches_unitCost" => 1000,
+        "users_userid" => $manager, "assetsPurchaseBatches_added" => "2024-01-01 00:00:00", "assetsPurchaseBatches_deleted" => 0,
+    ], $remembered['purchaseBatchId'] ?? null);
     //Where the asset is now: somewhere typed in by hand
     $t['movementId'] = upsert("assetsMovements", "assetsMovements_id", ["instances_id" => $instance, "assetsMovements_customLocation" => "$marker custom location"], [
         "assets_id" => $t['assetId'], "assetsMovements_to" => "CUSTOM", "projects_id" => null, "locations_id" => null, "location_assets_id" => null,
