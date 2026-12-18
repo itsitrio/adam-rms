@@ -23,8 +23,9 @@ class dashboardLayout
     ];
 
     /**
-     * Every widget. "permissions": instance permissions the viewer needs all of. "any": instance permissions they need
-     * at least one of (for widgets made of sections that each need their own).
+     * Every widget. "permissions": instance permissions the viewer needs all of. The business-wide figures need
+     * BUSINESS:BUSINESS_STATS:VIEW, as on the business stats page and custom (CMS) dashboards. "any": instance
+     * permissions they need at least one of (for widgets made of sections that each need their own).
      */
     const WIDGETS = [
         "notice" => ["name" => "Pinned notice", "description" => "A short message from your business", "width" => "full", "permissions" => []],
@@ -37,10 +38,10 @@ class dashboardLayout
         "needsAttention" => ["name" => "Needs attention", "description" => "Overdue returns, quotes awaiting a reply and booked kit with open maintenance", "width" => "third", "permissions" => ["PROJECTS:VIEW"]],
         "moneyOwed" => ["name" => "Money owed", "description" => "What clients owe and what is overdue", "width" => "third", "permissions" => ["FINANCE:PAYMENTS_LEDGER:VIEW"]],
         "myShifts" => ["name" => "My shifts and crew vacancies", "description" => "Your upcoming crew roles, and vacancies you could apply for", "width" => "third", "permissions" => []],
-        "inventoryTotal" => ["name" => "Assets", "description" => "The total value and mass of your assets", "width" => "third", "permissions" => []],
-        "storageUsage" => ["name" => "Storage usage", "description" => "How much file storage your business has used", "width" => "third", "permissions" => []],
-        "userCount" => ["name" => "Users", "description" => "How many users your business has", "width" => "third", "permissions" => []],
-        "maintenanceOutstanding" => ["name" => "Maintenance jobs outstanding", "description" => "How many maintenance jobs are open", "width" => "third", "permissions" => []],
+        "inventoryTotal" => ["name" => "Assets", "description" => "The total value and mass of your assets", "width" => "third", "permissions" => ["BUSINESS:BUSINESS_STATS:VIEW"]],
+        "storageUsage" => ["name" => "Storage usage", "description" => "How much file storage your business has used", "width" => "third", "permissions" => ["BUSINESS:BUSINESS_STATS:VIEW"]],
+        "userCount" => ["name" => "Users", "description" => "How many users your business has", "width" => "third", "permissions" => ["BUSINESS:BUSINESS_STATS:VIEW"]],
+        "maintenanceOutstanding" => ["name" => "Maintenance jobs outstanding", "description" => "How many maintenance jobs are open", "width" => "third", "permissions" => ["BUSINESS:BUSINESS_STATS:VIEW"]],
         "myMaintenance" => ["name" => "My maintenance jobs", "description" => "Maintenance jobs assigned to you", "width" => "third", "permissions" => []],
         "myCalendar" => ["name" => "My calendar", "description" => "The projects you are crew on", "width" => "third", "permissions" => []],
         "projectCalendar" => ["name" => "Project calendar", "description" => "Every project in your business", "width" => "full", "permissions" => []],

@@ -14,6 +14,8 @@ import { cacheCdn } from "../cdn";
 
 /** Today's dashboard, which everyone sees until they or their business arrange it */
 const BUILT_IN = ["inventoryTotal", "storageUsage", "userCount", "maintenanceOutstanding", "myMaintenance", "myCalendar", "projectCalendar"];
+/** The business-wide figures need BUSINESS:BUSINESS_STATS:VIEW, which A's limited user doesn't have */
+const LIMITED_BUILT_IN = ["myMaintenance", "myCalendar", "projectCalendar"];
 
 /** The widgets a dashboard shows, in order, with their widths */
 function widgets(html: string) {
@@ -43,7 +45,7 @@ test("someone with no layout of their own sees the dashboard as it was", async (
   const html = (await asA.page("/")).body;
   expect(widgets(html).map((w) => w.widget)).toEqual(BUILT_IN);
   expect(widgets(html).filter((w) => w.widget !== "projectCalendar").every((w) => w.width === "third")).toBe(true);
-  expect(await shown(asLimitedA)).toEqual(BUILT_IN);
+  expect(await shown(asLimitedA)).toEqual(LIMITED_BUILT_IN);
 });
 
 test("reordering, resizing, removing and adding widgets is saved and kept after a reload", async ({ page, tenants: { a, password } }) => {
@@ -97,7 +99,7 @@ test("widgets can be dragged into a new place", async ({ page, tenants: { a, pas
 test("one person's layout doesn't change anyone else's", async ({ asA, asLimitedA, tenants: { a, b } }) => {
   expect(succeeded(await asA.api("/api/account/widgetLayout.php", { layout: layout("projectCalendar", "inventoryTotal") }))).toBe(true);
   expect(await shown(asA)).toEqual(["projectCalendar", "inventoryTotal"]);
-  expect(await shown(asLimitedA)).toEqual(BUILT_IN);
+  expect(await shown(asLimitedA)).toEqual(LIMITED_BUILT_IN);
   expect(dbQuery("SELECT * FROM dashboardLayouts WHERE instances_id = ?", [b.instanceId])).toHaveLength(0);
   expect(dbQuery("SELECT users_userid FROM dashboardLayouts WHERE instances_id = ? AND dashboardLayouts_deleted = 0", [a.instanceId])).toEqual([{ users_userid: a.users.full.id }]);
 });
@@ -130,7 +132,7 @@ test("a business default applies to people without a layout of their own, and no
 
   // Removing it brings back the built-in dashboard
   expect(succeeded(await asA.api("/api/instances/dashboardDefault.php", { remove: 1, instancePositions_id: "" }))).toBe(true);
-  expect(await shown(asLimitedA)).toEqual(BUILT_IN);
+  expect(await shown(asLimitedA)).toEqual(LIMITED_BUILT_IN);
 });
 
 test("a role's default applies to that role only, before the business's", async ({ asA, asLimitedA, tenants: { a } }) => {
@@ -150,15 +152,22 @@ test("only someone who may edit the business's settings can set its default", as
 });
 
 test("widgets hidden with the old widgetToggle.php stay off, whichever layout is shown", async ({ asA, asLimitedA }) => {
-  expect(succeeded(await asLimitedA.api("/api/account/widgetToggle.php", { widgetName: "storageUsage" }))).toBe(true);
-  expect(await shown(asLimitedA)).toEqual(BUILT_IN.filter((w) => w !== "storageUsage"));
+  expect(succeeded(await asLimitedA.api("/api/account/widgetToggle.php", { widgetName: "myMaintenance" }))).toBe(true);
+  expect(await shown(asLimitedA)).toEqual(LIMITED_BUILT_IN.filter((w) => w !== "myMaintenance"));
 
-  await asA.api("/api/instances/dashboardDefault.php", { layout: layout("storageUsage", "myCalendar"), instancePositions_id: "" });
+  await asA.api("/api/instances/dashboardDefault.php", { layout: layout("myMaintenance", "myCalendar"), instancePositions_id: "" });
   expect(await shown(asLimitedA)).toEqual(["myCalendar"]);
 
   // Toggling it again shows it again
-  expect(succeeded(await asLimitedA.api("/api/account/widgetToggle.php", { widgetName: "storageUsage" }))).toBe(true);
-  expect(await shown(asLimitedA)).toEqual(["storageUsage", "myCalendar"]);
+  expect(succeeded(await asLimitedA.api("/api/account/widgetToggle.php", { widgetName: "myMaintenance" }))).toBe(true);
+  expect(await shown(asLimitedA)).toEqual(["myMaintenance", "myCalendar"]);
+});
+
+test("the business-wide figures need the business stats permission, whichever layout names them", async ({ asA, asLimitedA }) => {
+  await asA.api("/api/instances/dashboardDefault.php", { layout: layout("userCount", "inventoryTotal", "myCalendar"), instancePositions_id: "" });
+  expect(await shown(asLimitedA)).toEqual(["myCalendar"]);
+  expect(await shown(asA)).toEqual(["userCount", "inventoryTotal", "myCalendar"]);
+  expect((await asLimitedA.page("/")).body).not.toContain('data-widget="userCount"'); // Not offered to add either
 });
 
 test("a layout naming unknown widgets, or the same one twice, is cleaned up", async ({ asA }) => {
