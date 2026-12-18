@@ -2,7 +2,7 @@ import type { BrowserContext, Page } from "@playwright/test";
 import { cacheCdn } from "../cdn";
 import { BASE_URL, TEST_USER } from "../env";
 import { businessPages, placeholders, serverPages } from "../pages";
-import { expect, test as base } from "../tenants";
+import { dbQuery, expect, test as base } from "../tenants";
 import { THEMES } from "../themes";
 
 /**
@@ -279,6 +279,21 @@ test.describe("as business A's full user", () => {
     (c.fixme ? test.fixme : test)(`${url} fits ${REPRESENTATIVE_PAGES.includes(url) ? "every theme" : "Light, Dark and Black"}`, async ({ page, tenants: { a } }) => {
       await open(page, c.url(a));
       expect(await auditEach(page, themesFor(url))).toEqual([]);
+    });
+  }
+
+  if (wanted("/project/list.php")) {
+    test("/project/list.php with an archived project fits every theme", async ({ page, tenants: { a } }) => {
+      // The "Archived Projects" heading row is only there when the business has an archived project
+      const [{ archived }] = dbQuery<{ archived: number }>("SELECT projects_archived archived FROM projects WHERE projects_id = ?", [a.projectId]);
+      dbQuery("UPDATE projects SET projects_archived = 1 WHERE projects_id = ?", [a.projectId]);
+      try {
+        await open(page, "/project/list.php");
+        await expect(page.locator("tr", { hasText: "Archived Projects" }).first()).toBeVisible();
+        expect(await auditEach(page, allThemes)).toEqual([]);
+      } finally {
+        dbQuery("UPDATE projects SET projects_archived = ? WHERE projects_id = ?", [archived, a.projectId]);
+      }
     });
   }
 
