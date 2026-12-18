@@ -1,0 +1,39 @@
+{# Buttons for the things the person may do #}
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title"><i class="fas fa-bolt mr-1" aria-hidden="true"></i> Quick actions</h3>
+    </div>
+    <div class="card-body">
+        <div class="d-flex flex-wrap">
+            {% if "PROJECTS:CREATE"|instancePermissions %}
+                <a class="btn btn-default mr-2 mb-2" href="{{ CONFIG.ROOTURL }}/project/new.php"><i class="fas fa-plus mr-1" aria-hidden="true"></i> New project</a>
+            {% endif %}
+            {% if "ASSETS:CREATE"|instancePermissions %}
+                <a class="btn btn-default mr-2 mb-2" href="{{ CONFIG.ROOTURL }}/newAsset.php"><i class="fas fa-box mr-1" aria-hidden="true"></i> New asset</a>
+            {% endif %}
+            {% if "ASSETS:ASSET_BARCODES:VIEW"|instancePermissions %}
+                <a class="btn btn-default mr-2 mb-2" href="{{ CONFIG.ROOTURL }}/maintenance/barcode.php"><i class="fas fa-barcode mr-1" aria-hidden="true"></i> Scan a barcode</a>
+            {% endif %}
+            {% if "CLIENTS:CREATE"|instancePermissions %}
+                <button type="button" class="btn btn-default mr-2 mb-2" id="quickActionNewClient"><i class="fas fa-user-tie mr-1" aria-hidden="true"></i> New client</button>
+            {% endif %}
+            {% if "MAINTENANCE_JOBS:VIEW"|instancePermissions %}
+                <a class="btn btn-default mr-2 mb-2" href="{{ CONFIG.ROOTURL }}/maintenance/job.php"><i class="fas fa-wrench mr-1" aria-hidden="true"></i> New maintenance job</a>
+            {% endif %}
+            {% if "PROJECTS:PROJECT_CREW:VIEW:VIEW_AND_APPLY_FOR_CREW_ROLES"|instancePermissions %}
+                <a class="btn btn-default mr-2 mb-2" href="{{ CONFIG.ROOTURL }}/project/crew/vacancies.php"><i class="fas fa-id-badge mr-1" aria-hidden="true"></i> Crew vacancies</a>
+            {% endif %}
+        </div>
+    </div>
+    {% if "CLIENTS:CREATE"|instancePermissions %}
+        <script>
+            $(function () {
+                $("#quickActionNewClient").click(function () {
+                    bootbox.prompt("Enter Client Name", function (result) {
+                        if (result) ajaxcall("clients/new.php", {"clients_name": result}, function () { window.location.href = "{{ CONFIG.ROOTURL }}/clients.php"; });
+                    });
+                });
+            });
+        </script>
+    {% endif %}
+</div>

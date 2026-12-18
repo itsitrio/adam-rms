@@ -1,0 +1,26 @@
+{% set THISWIDGET = WIDGETS.widget('myProjects') %}
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title"><i class="fas fa-folder-open mr-1" aria-hidden="true"></i> My projects</h3>
+    </div>
+    <div class="card-body p-0">
+        {% if THISWIDGET|length > 0 %}
+            <ul class="list-group list-group-flush">
+                {% for project in THISWIDGET %}
+                    <li class="list-group-item">
+                        <a href="{{ CONFIG.ROOTURL }}/project/?id={{ project.projects_id }}" class="font-weight-bold">{{ project.projects_name }}</a>
+                        {% if project.projectsStatuses_name %}<span class="badge badge-secondary ml-1">{{ project.projectsStatuses_name }}</span>{% endif %}
+                        {% if project.projects_manager == USERDATA.users_userid %}<span class="badge badge-info ml-1">Manager</span>{% endif %}
+                        <br/>
+                        <small class="text-muted">
+                            {% if project.clients_name %}{{ project.clients_name }} &middot; {% endif %}
+                            {% if project.projects_dates_use_start %}{{ project.projects_dates_use_start|date("D j M Y") }}{% if project.projects_dates_use_end %} to {{ project.projects_dates_use_end|date("D j M Y") }}{% endif %}{% else %}No dates yet{% endif %}
+                        </small>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="text-muted p-3 mb-0">You aren't managing or crewing any current or upcoming projects.</p>
+        {% endif %}
+    </div>
+</div>

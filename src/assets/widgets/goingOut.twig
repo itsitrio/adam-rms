@@ -1,0 +1,23 @@
+{% set THISWIDGET = WIDGETS.widget('goingOut') %}
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title"><i class="fas fa-truck mr-1" aria-hidden="true"></i> Going out and coming back</h3>
+    </div>
+    <div class="card-body p-0">
+        {% for key, heading in {"OUT": "Going out in the next 7 days", "BACK": "Coming back in the next 7 days"} %}
+            <h6 class="px-3 pt-3 mb-1 text-muted">{{ heading }}</h6>
+            {% if THISWIDGET[key]|length > 0 %}
+                <ul class="list-group list-group-flush" data-section="{{ key }}">
+                    {% for project in THISWIDGET[key] %}
+                        <li class="list-group-item">
+                            <a href="{{ CONFIG.ROOTURL }}/project/?id={{ project.projects_id }}">{{ project.projects_name }}</a>
+                            <br/><small class="text-muted">{{ (key == "OUT" ? project.projects_dates_deliver_start : project.projects_dates_deliver_end)|date("D j M, H:i") }}{% if project.clients_name %} &middot; {{ project.clients_name }}{% endif %}</small>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="text-muted px-3 mb-2">Nothing.</p>
+            {% endif %}
+        {% endfor %}
+    </div>
+</div>

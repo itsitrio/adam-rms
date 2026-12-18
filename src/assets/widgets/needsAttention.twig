@@ -1,0 +1,37 @@
+{% set THISWIDGET = WIDGETS.widget('needsAttention') %}
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title"><i class="fas fa-exclamation-circle mr-1" aria-hidden="true"></i> Needs attention</h3>
+    </div>
+    <div class="card-body p-0">
+        {% set sections = {
+            "OVERDUE": {"heading": "Overdue returns", "count": "assets still out after their project ended", "none": "Nothing is overdue back."},
+            "QUOTES": {"heading": "Quotes awaiting a reply", "count": "projects at the quote stage", "none": "No quotes are waiting."},
+            "MAINTENANCE": {"heading": "Booked kit with open maintenance", "count": "assets booked on a project with an open job flagging or blocking them", "none": "No booked kit has open maintenance."}
+        } %}
+        {% for key, section in sections %}
+            {% if THISWIDGET[key] is defined %}
+                <div class="px-3 pt-3" data-section="{{ key }}">
+                    <h6 class="mb-1">{{ section.heading }} <span class="badge {{ THISWIDGET[key].COUNT > 0 ? 'badge-warning' : 'badge-secondary' }} ml-1" title="{{ section.count }}">{{ THISWIDGET[key].COUNT }}</span></h6>
+                    {% if THISWIDGET[key].PROJECTS|length > 0 %}
+                        <ul class="list-unstyled mb-2">
+                            {% for project in THISWIDGET[key].PROJECTS %}
+                                <li>
+                                    <a href="{{ CONFIG.ROOTURL }}/project/?id={{ project.projects_id }}">{{ project.projects_name }}</a>
+                                    <small class="text-muted">
+                                        {% if key == "OVERDUE" %}{{ project.assetCount }} {{ project.assetCount == 1 ? "asset" : "assets" }}, due back {{ project.projects_end|date("j M") }}
+                                        {% elseif key == "MAINTENANCE" %}{{ project.assetCount }} {{ project.assetCount == 1 ? "asset" : "assets" }}{% if project.projects_dates_use_start %}, from {{ project.projects_dates_use_start|date("j M") }}{% endif %}
+                                        {% else %}{% if project.clients_name %}{{ project.clients_name }}{% endif %}{% if project.projects_dates_use_start %} &middot; {{ project.projects_dates_use_start|date("j M") }}{% endif %}{% endif %}
+                                    </small>
+                                </li>
+                            {% endfor %}
+                            {% if THISWIDGET[key].MORE %}<li><small class="text-muted">and more</small></li>{% endif %}
+                        </ul>
+                    {% else %}
+                        <p class="text-muted mb-2"><small>{{ section.none }}</small></p>
+                    {% endif %}
+                </div>
+            {% endif %}
+        {% endfor %}
+    </div>
+</div>

@@ -47,4 +47,21 @@ if ($AUTH->data['instance']["instancePositions_id"] && $AUTH->data['instance']["
 
 $PAGEDATA['WIDGETS'] = new statsWidgets(explode(",", $AUTH->data['users_widgets']), false);
 
+require_once __DIR__ . '/assets/widgets/dashboard.php';
+$PAGEDATA['DASHBOARD'] = dashboardLayout::forUser();
+$PAGEDATA['DASHBOARD']['available'] = dashboardLayout::available();
+$PAGEDATA['DASHBOARD']['widths'] = dashboardLayout::WIDTHS;
+if ($AUTH->instancePermissionCheck("BUSINESS:BUSINESS_SETTINGS:EDIT")) {
+    //They can save the layout they're looking at as the default for the business, or for one of its roles
+    $DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
+    $DBLIB->where("instancePositions_deleted", 0);
+    $DBLIB->orderBy("instancePositions_rank", "ASC");
+    $DBLIB->orderBy("instancePositions_displayName", "ASC");
+    $PAGEDATA['DASHBOARD']['roles'] = $DBLIB->get("instancePositions", null, ["instancePositions_id", "instancePositions_displayName"]);
+    $DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
+    $DBLIB->where("users_userid IS NULL");
+    $DBLIB->where("dashboardLayouts_deleted", 0);
+    $PAGEDATA['DASHBOARD']['defaults'] = array_map(function ($id) { return $id === null ? "" : (string) $id; }, $DBLIB->getValue("dashboardLayouts", "instancePositions_id", null) ?: []);
+}
+
 echo $TWIG->render('dashboard.twig', $PAGEDATA);
