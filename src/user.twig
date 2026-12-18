@@ -4,10 +4,47 @@
             integrity="sha256-4iQZ6BVL4qNKlQ27TExEhBN1HFPvAvAMbFavKKosSWQ=" crossorigin="anonymous"></script>
 {% endblock %}
 {% block content %}
-    <div class="row">
-        <div class="col-md-3">
-
-            <div class="card card-primary card-outline">
+    {# One page, its sections tab panes: the menu down the left (a drop-down on a phone) shows one at a time. It looks
+       like the business settings menu (assets/settingsTemplate.twig), but this is not a settings page. A section is
+       offered under the same condition as its pane below; a group with nothing in it is left out. #}
+    {% set ownAccount = user.users_userid == USERDATA.users_userid %}
+    {% set accountGroups = [
+        {"name": "My account", "sections": [
+            {"pane": "account", "name": "Profile", "icon": "fas fa-user", "shown": ownAccount or "USERS:EDIT"|serverPermissions},
+            {"pane": "passwordsocial", "name": "Sign-in & security", "icon": "fas fa-shield-alt", "shown": ownAccount},
+            {"pane": "personas", "name": "Personas", "icon": "fas fa-theater-masks", "shown": ownAccount and USERDATA.instance},
+        ]},
+        {"name": "Preferences", "sections": [
+            {"pane": "notifications", "name": "Notifications", "icon": "fas fa-bell", "shown": ownAccount or "USERS:EDIT"|serverPermissions},
+            {"pane": "theme", "name": "Appearance", "icon": "fas fa-palette", "shown": ownAccount},
+            {"pane": "export", "name": "Calendar sync", "icon": "far fa-calendar-plus", "shown": ownAccount},
+        ]},
+        {"name": "Activity", "sections": [
+            {"pane": "calendar", "name": "Calendar", "icon": "far fa-calendar-alt", "shown": true},
+            {"pane": "roles", "name": "Crew roles", "icon": "fas fa-user-tag", "shown": user.crewAssignments|length > 0},
+            {"pane": "projects", "name": "Projects managed", "icon": "fas fa-star", "shown": user.projectManagement|length > 0},
+        ]},
+        {"name": "Server admin", "sections": [
+            {"pane": "positions", "name": "Positions", "icon": "fas fa-id-badge", "shown": (16|serverPermissions and ownAccount) or "USERS:EDIT"|serverPermissions},
+        ]},
+    ] %}
+    {% set menuGroups = [] %}
+    {% for group in accountGroups %}
+        {% set sections = [] %}
+        {% for section in group.sections %}{% if section.shown %}{% set sections = sections|merge([section]) %}{% endif %}{% endfor %}
+        {% if sections|length > 0 %}{% set menuGroups = menuGroups|merge([{"name": group.name, "sections": sections}]) %}{% endif %}
+    {% endfor %}
+    {# Your own account opens on Profile, someone else's on their calendar #}
+    {% set openPane = ownAccount ? "account" : "calendar" %}
+    <div class="d-xl-flex align-items-start">
+        <style>
+            #accountMenu { flex: 0 0 15.5rem; }
+            #accountMenu .settingsMenuGroupName { font-size: .72rem; letter-spacing: .04em; }
+            @media (min-width: 1200px) {
+                #accountMenu { position: sticky; top: 4.5rem; max-height: calc(100vh - 5.5rem); overflow-y: auto; }
+            }
+        </style>
+            <nav class="card mr-xl-3" id="accountMenu" aria-label="Account">
                 <div class="card-body box-profile">
                         <div class="text-center">
                             <img class="profile-user-img img-fluid img-circle"
@@ -60,50 +97,64 @@
                     </ul>
                 </div>
                 <!-- /.card-body -->
-            </div>
-            <!-- /.card -->
-        </div>
-        <!-- /.col -->
+                <div class="card-body p-2 pt-0">
+                    <div class="d-xl-none">
+                        <label class="small text-muted text-uppercase font-weight-bold mb-1" for="accountMenuSelect">Account</label>
+                        <select class="form-control" id="accountMenuSelect">
+                            {% for group in menuGroups %}
+                            <optgroup label="{{ group.name }}">
+                                {% for section in group.sections %}
+                                <option value="#{{ section.pane }}" {{ section.pane == openPane ? "selected" }}>{{ section.name }}</option>
+                                {% endfor %}
+                            </optgroup>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="d-none d-xl-block">
+                        {% for group in menuGroups %}
+                        <div class="settingsMenuGroup">
+                            <div class="settingsMenuGroupName text-muted text-uppercase font-weight-bold px-3 pt-2 pb-1">{{ group.name }}</div>
+                            <ul class="nav nav-pills flex-column">
+                                {% for section in group.sections %}
+                                <li class="nav-item"><a class="nav-link py-1{{ section.pane == openPane ? " active" }}" href="#{{ section.pane }}" data-toggle="tab"><i class="{{ section.icon }} fa-fw mr-2"></i>{{ section.name }}</a></li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </nav>
         <script>
             $(document).ready(function() {
-                //Hacky little function to fudge tab selection from the crew roles/projects managed links
-                $('a[data-toggle="tab"]:not(.nav-link)').on('click', function() {
-                    $('.nav-link[data-toggle="tab"]:not([href="' + $(this).attr('href') + '"])').removeClass("active");
-                    $('.nav-link[data-toggle="tab"][href="' + $(this).attr('href') + '"]').addClass("active");
+                //Whichever link shows a section (the menu, the drop-down, or the crew roles/projects managed counts), the menu
+                //marks it and the address names it, without scrolling, so a reload stays on it
+                function accountMenuLink(pane) {
+                    return $('#accountMenu .nav-link[data-toggle="tab"][href="' + pane + '"]');
+                }
+                $(document).on("shown.bs.tab", 'a[data-toggle="tab"]', function () {
+                    var pane = $(this).attr("href");
+                    if ($("#accountPanes").children(pane).length === 0) return;
+                    $('a[data-toggle="tab"]').not('[href="' + pane + '"]').removeClass("active");
+                    accountMenuLink(pane).addClass("active");
+                    $("#accountMenuSelect").val(pane);
+                    history.replaceState(null, "", pane);
+                    //The calendar can't size itself while it's hidden: it redraws when the window changes size
+                    if (pane === "#calendar") window.dispatchEvent(new Event("resize"));
                 });
+                $("#accountMenuSelect").on("change", function () {
+                    accountMenuLink(this.value).tab("show");
+                });
+                //An address naming a section opens it (the profile picture is part of Profile now)
+                var hash = window.location.hash === "#profilepicture" ? "#account" : window.location.hash;
+                if (/^#[a-z]+$/.test(hash)) accountMenuLink(hash).tab("show");
             });
         </script>
-        <div class="col-md-9">
+        <div class="flex-fill" style="min-width: 0;">
             <div class="card">
-                <div class="card-header p-2">
-                    <ul class="nav nav-pills">
-                        {% if user.users_userid == USERDATA.users_userid or "USERS:EDIT"|serverPermissions %}
-                            <li class="nav-item"><a class="nav-link" href="#account" data-toggle="tab">Account Settings</a></li>
-                            <li class="nav-item"><a class="nav-link" href="#notifications" data-toggle="tab">Notifications</a></li>
-                            <li class="nav-item"><a class="nav-link" href="#profilepicture" data-toggle="tab">Profile Picture</a></li>
-                        {% endif %}
-                        {% if user.users_userid == USERDATA.users_userid %}
-                            <li class="nav-item"><a class="nav-link" href="#passwordsocial" data-toggle="tab">Password & Sign-in</a></li>
-                        {% endif %}
-                        {% if (16|serverPermissions and user.users_userid == USERDATA.users_userid) or "USERS:EDIT"|serverPermissions %}
-                            <li class="nav-item"><a class="nav-link" href="#positions" data-toggle="tab">{{ CONFIG.PROJECT_NAME }} Positions</a></li>
-                        {% endif %}
-                        {% if user.crewAssignments|length > 0 %}<li class="nav-item"><a class="nav-link" href="#roles" data-toggle="tab">Crew Roles</a></li>{% endif %}
-                        {% if user.projectManagement|length > 0 %}<li class="nav-item"><a class="nav-link" href="#projects" data-toggle="tab">Projects Managed</a></li>{% endif %}
-                        {% if user.users_userid == USERDATA.users_userid and USERDATA.instance %}
-                        <li class="nav-item"><a class="nav-link" href="#personas" data-toggle="tab">Personas</a></li>
-                        {% endif %}
-                        {% if user.users_userid == USERDATA.users_userid %}
-                        <li class="nav-item"><a class="nav-link" href="#export" data-toggle="tab">Export Calendar</a></li>
-                        <li class="nav-item"><a class="nav-link" href="#theme" data-toggle="tab">Theme</a></li>
-                        {% endif %}
-                        <li class="nav-item"><a class="nav-link active" href="#calendar" data-toggle="tab"><i class="far fa-calendar-alt"></i></a></li>
-                    </ul>
-                </div><!-- /.card-header -->
                 <div class="card-body" style="padding: 0;">
-                    <div class="tab-content">
+                    <div class="tab-content" id="accountPanes">
                         {% if user.users_userid == USERDATA.users_userid or "USERS:EDIT"|serverPermissions %}
-                            <div class="tab-pane p-3" id="account">
+                            <div class="tab-pane p-3{{ openPane == "account" ? " active" }}" id="account">
                                 <form id="account-form">
                                     <div class="form-group">
                                         <label for="username">Username:</label>
@@ -223,6 +274,27 @@
                                         });
                                     });
                                 </script>
+                                {% if (CONFIG.FILES_ENABLED == "Enabled" and user.users_thumbnail != null) or (CONFIG.FILES_ENABLED == "Enabled" and USERDATA.instance.instances_storageEnabled == 1 and "USERS:EDIT:THUMBNAIL"|serverPermissions or user.users_userid == USERDATA.users_userid) %}
+                                <hr/>
+                                <div id="profilepicture">
+                                    <h4>Profile picture</h4>
+                                    {% if CONFIG.FILES_ENABLED == "Enabled" and user.users_thumbnail != null %}
+                                        <img loading="lazy" src="{{ user.users_thumbnail|s3URL("small") }}" style="max-width: 100%; min-width: 150px; max-height: 400px;margin-bottom: 15px;" />
+                                    {% endif %}
+                                    {% if CONFIG.FILES_ENABLED == "Enabled" and USERDATA.instance.instances_storageEnabled == 1 and "USERS:EDIT:THUMBNAIL"|serverPermissions or user.users_userid == USERDATA.users_userid %}
+                                        {% embed 'assets/templates/uppy.twig' with {'type': 'USER-THUMBNAIL', 'paste': false, 'typeId': 9, 'subTypeId': USER.users_userid, 'fileLimit': 1, 'imagesOnly': true } %}
+                                            {% block success %}
+                                                ajaxcall("account/thumbnail.php", {
+                                                    "users_userid": "{{ user.users_userid }}",
+                                                    'thumbnail' : responseJson.id,
+                                                }, function (data) {
+                                                    location.reload();
+                                                });
+                                            {% endblock %}
+                                        {% endembed %}
+                                    {% endif %}
+                                </div>
+                                {% endif %}
                             </div>
                             <div class="tab-pane p-0" id="notifications">
                                 <table class="table table-striped">
@@ -279,23 +351,6 @@
                                         });
                                     });
                                 </script>
-                            </div>
-                            <div class="tab-pane table-responsive p-3" id="profilepicture">
-                                {% if CONFIG.FILES_ENABLED == "Enabled" and user.users_thumbnail != null %}
-                                    <img loading="lazy" src="{{ user.users_thumbnail|s3URL("small") }}" style="max-width: 100%; min-width: 150px; max-height: 400px;margin-bottom: 15px;" />
-                                {% endif %}
-                                {% if CONFIG.FILES_ENABLED == "Enabled" and USERDATA.instance.instances_storageEnabled == 1 and "USERS:EDIT:THUMBNAIL"|serverPermissions or user.users_userid == USERDATA.users_userid %}
-                                    {% embed 'assets/templates/uppy.twig' with {'type': 'USER-THUMBNAIL', 'paste': false, 'typeId': 9, 'subTypeId': USER.users_userid, 'fileLimit': 1, 'imagesOnly': true } %}
-                                        {% block success %}
-                                            ajaxcall("account/thumbnail.php", {
-                                                "users_userid": "{{ user.users_userid }}",
-                                                'thumbnail' : responseJson.id,
-                                            }, function (data) {
-                                                location.reload();
-                                            });
-                                        {% endblock %}
-                                    {% endembed %}
-                                {% endif %}
                             </div>
                         {% endif %}
                         {% if user.users_userid == USERDATA.users_userid %}
@@ -596,7 +651,6 @@
                             <small class="text-muted">Deleting a persona stops it being offered for projects. Projects already showing it keep it until another is chosen.</small>
                             <script>
                                 $(document).ready(function() {
-                                    if (window.location.hash === "#personas") $('.nav-link[href="#personas"]').tab("show");
                                     $("#personasTable").on("click", ".personaSave", function () {
                                         var row = $(this).closest("tr");
                                         ajaxcall("account/personas/save.php", {
@@ -672,7 +726,7 @@
                         </div>
                         {% endif %}
                         <!-- /.tab-pane -->
-                        <div class="active tab-pane" style="padding: 1.25rem" id="calendar">
+                        <div class="{{ openPane == "calendar" ? "active " }}tab-pane" style="padding: 1.25rem" id="calendar">
                             {% embed 'assets/widgets/calendar.twig' with {'USER': true, 'projects': user.crewAssignments, 'useStartDate': true} %}
                             {% endembed %}
                         </div>

@@ -5,7 +5,7 @@ import { dbQuery, expect, formData, mentions, type Result, succeeded, type Tenan
 /**
  * How a user finds their way around: the sidebar, which lists what the business does day to day, and the business
  * settings menu (settingsMenu() in src/common/libs/bCMS/bCMS.php), which every settings page shows down its left.
- * Both offer only what the user may open.
+ * Both offer only what the user may open. The account page has a menu like the settings one for its sections.
  */
 
 // Every section of the settings menu, as the full-access user sees it without file storage: [name, page]
@@ -266,5 +266,40 @@ test.describe("in the browser", () => {
     await select.selectOption({ label: "Users" });
     await page.waitForURL("**/instances/users.php");
     await expect(menu.locator("#settingsMenuSelect option:checked")).toHaveText("Users");
+  });
+
+  test("the account page's menu shows one section at a time, names it in the address, and is a drop-down on a phone", async ({ page }) => {
+    // An address naming a section opens it
+    await page.goto("/user.php#personas");
+    const menu = page.locator("#accountMenu");
+    await expect(page.locator("#personas")).toBeVisible();
+    await expect(menu.locator("a.nav-link.active")).toHaveText("Personas");
+    await expect(menu.locator("#accountMenuSelect")).toBeHidden();
+
+    // Choosing another shows it in place: the address names it, and the page doesn't jump
+    // (dispatched, as a click() would scroll the link into view first)
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await menu.getByRole("link", { name: "Calendar sync" }).dispatchEvent("click");
+    await expect(page.locator("#export")).toBeVisible();
+    await expect(page.locator("#personas")).toBeHidden();
+    await expect(menu.locator("a.nav-link.active")).toHaveText("Calendar sync");
+    await expect(page).toHaveURL(/\/user\.php#export$/);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+
+    // The profile picture's old address lands on Profile, which has the picture under the details
+    await page.evaluate(() => history.replaceState(null, "", "#profilepicture"));
+    await page.reload();
+    await expect(page.locator("#account #profilepicture")).toBeVisible();
+    await expect(menu.locator("a.nav-link.active")).toHaveText("Profile");
+
+    // On a phone the menu is a drop-down, and choosing from it shows that section
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(menu.locator("a.nav-link:visible")).toHaveCount(0);
+    const select = menu.locator("#accountMenuSelect");
+    await expect(select).toHaveValue("#account");
+    await select.selectOption({ label: "Notifications" });
+    await expect(page.locator("#notifications")).toBeVisible();
+    await expect(page.locator("#account")).toBeHidden();
+    await expect(page).toHaveURL(/\/user\.php#notifications$/);
   });
 });

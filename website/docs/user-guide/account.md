@@ -5,18 +5,36 @@ title: Your Account
 
 # Your Account
 
-The account page is where you manage your personal details, notification preferences, profile picture, password, two-step verification, authentication providers, and calendar export. You can access it by clicking on your name or profile picture in the side menu.
+The account page is where you manage your personal details, notification preferences, profile picture, password, two-step verification, authentication providers, and calendar sync. You can access it by clicking on your name or profile picture in the side menu.
 
-![User Information Page](/img/tutorial/base/gettingStarted-user.png "Account Settings")
-*Account Settings*
+The page has a menu down its left, under your name and picture, that shows one section at a time. On a phone it's a drop-down at the top of the page instead. The sections are grouped:
 
-## Account Settings
+- **My account**: Profile, Sign-in & security and Personas
+- **Preferences**: Notifications, Appearance and Calendar sync
+- **Activity**: your Calendar, Crew roles and Projects managed
+- **Server admin**: Positions, if you have the server permission to see them
 
-The Account Settings tab lets you update your personal information:
+Your own account page opens on **Profile**. The address in your browser names the section you're looking at (for example `user.php#notifications`), so reloading the page or sharing a bookmark keeps you on that section.
+
+![User Information Page](/img/tutorial/base/gettingStarted-user.png "Your account")
+*Your account*
+
+## Profile
+
+The Profile section lets you change your profile picture and update your personal information:
 
 - **Username** -- your unique username on the platform
 - **First Name** and **Last Name**
 - **Email address** -- changing this may require re-verification if email verification is enabled
+
+### Profile Picture
+
+Upload a profile picture that will be displayed throughout AdamRMS next to your name. If you don't upload a picture, a generated avatar will be used.
+
+To update your profile picture:
+1. Go to **Profile**. Your picture is at the bottom of the section, under your details.
+2. Upload an image using the file uploader.
+3. Your profile picture will be updated immediately.
 
 ### Business When You Log In
 
@@ -40,7 +58,7 @@ You can optionally share links to your social media profiles, which are displaye
 
 ## Notifications
 
-AdamRMS sends email notifications for various events. The Notifications tab lets you control which notifications you receive.
+AdamRMS sends email notifications for various events. The Notifications section lets you control which notifications you receive.
 
 Notifications are grouped by category:
 
@@ -59,20 +77,11 @@ Use the checkboxes to enable or disable each notification type. Click **Save** t
 Some notifications cannot be disabled because they are essential for account security or workflow (e.g. password reset emails, crew vacancy application notifications).
 :::
 
-## Profile Picture
-
-Upload a profile picture that will be displayed throughout AdamRMS next to your name. If you don't upload a picture, a generated avatar will be used.
-
-To update your profile picture:
-1. Go to the **Profile Picture** tab.
-2. Upload an image using the file uploader.
-3. Your profile picture will be updated immediately.
-
-## Password & Sign-in
+## Sign-in & Security
 
 ### Changing Your Password
 
-1. Go to the **Password & Sign-in** tab.
+1. Go to **Sign-in & security**.
 2. Enter your **current password**.
 3. Enter your **new password** (minimum 12 characters) and confirm it.
 4. Click **Change Password**.
@@ -86,18 +95,18 @@ We recommend using a password manager such as [Bitwarden](https://bitwarden.com)
 Two-step verification protects your account if someone learns your password: when you log in with your password, AdamRMS also asks for a passkey, or a 6-digit code from an authenticator app on your phone such as Google Authenticator, Microsoft Authenticator or 1Password. You can set up either or both. Logging in with Google or Microsoft, and the mobile app, aren't affected.
 
 To set up an authenticator app:
-1. Go to the **Password & Sign-in** tab and click **Set up an authenticator app**.
+1. Go to **Sign-in & security** and click **Set up an authenticator app**.
 2. Enter your current password.
 3. Scan the QR code with your authenticator app, or type in the key shown under it.
 4. Enter the 6-digit code your app shows and click **Turn on**.
 5. Save the ten **recovery codes** somewhere safe, such as your password manager. They're only shown once.
 
 To add a passkey, which uses your device's fingerprint, face or screen lock, or a security key, instead of a code:
-1. Go to the **Password & Sign-in** tab and click **Add a passkey**.
+1. Go to **Sign-in & security** and click **Add a passkey**.
 2. Enter your current password, then follow your browser's prompts.
 3. Give the passkey a name, such as the device it's on.
 
-When you log in, click **Use a passkey** after entering your password. Your passkeys are listed on the tab, where you can remove ones you no longer use. You get recovery codes with the first method you set up, whichever it is.
+When you log in, click **Use a passkey** after entering your password. Your passkeys are listed in that section, where you can remove ones you no longer use. You get recovery codes with the first method you set up, whichever it is.
 
 If you lose your phone, enter one of your recovery codes instead of a code from the app when you log in. Each recovery code works once. You can get a new set at any time with **Get new recovery codes**, which stops the old ones working. If you've lost both, a server administrator can turn two-step verification off for you from your user page.
 
@@ -107,40 +116,40 @@ When you enter a code or use a passkey, you can tick **Don't ask again on this d
 
 Each business chooses whether it goes along with that, and for how long (30 days, 7 days, or always asking). If you move into a business that asks more often, or that always asks, you're asked for a code when you move into it.
 
-Your remembered devices are listed on the **Password & Sign-in** tab, where you can forget one or all of them. They're all forgotten when you change or reset your password, or turn two-step verification off.
+Your remembered devices are listed under **Sign-in & security**, where you can forget one or all of them. They're all forgotten when you change or reset your password, or turn two-step verification off.
 
 ### Authentication Providers
 
-If your AdamRMS installation has Google or Microsoft OAuth configured, you can link or unlink these accounts from the Password & Sign-in tab:
+If your AdamRMS installation has Google or Microsoft OAuth configured, you can link or unlink these accounts under Sign-in & security:
 
 - **Link** a Google or Microsoft account to enable one-click sign-in with that provider.
 - **Disconnect** a linked account if you no longer want to use it for sign-in.
 
 ## Your Calendar
 
-The account page shows a personal calendar view of all your crew assignments, giving you a quick overview of your schedule.
+The **Calendar** section shows a personal calendar view of all your crew assignments, giving you a quick overview of your schedule.
 
 ## Positions
 
-If you have the appropriate server permissions, the **Positions** tab shows your positions (roles) within the AdamRMS platform, including the position title and the start/end dates. Server administrators can manage positions for other users from this tab.
+If you have the appropriate server permissions, the **Positions** section shows your positions (roles) within the AdamRMS platform, including the position title and the start/end dates. Server administrators can manage positions for other users from this section.
 
 ## Crew Roles & Projects Managed
 
 Your profile displays:
 
-- **Crew Roles** -- all active projects where you have a crew assignment, showing the project name, date, and your role.
-- **Projects Managed** -- all active projects where you are the project manager.
+- **Crew roles** -- all active projects where you have a crew assignment, showing the project name, date, and your role.
+- **Projects managed** -- all active projects where you are the project manager.
 
-These tabs are visible to other users who have permission to view your profile.
+Each appears in the menu when there's something in it, and is visible to other users who have permission to view your profile.
 
-## Calendar Export {#calendar-export}
+## Calendar Sync {#calendar-export}
 
 You can export your AdamRMS calendar to external calendar applications so your project schedule stays in sync with your personal calendar.
 
 ### Setup Instructions
 
-1. Go to the **Export Calendar** tab on your account page.
-2. Copy the calendar URL shown at the top of the tab.
+1. Go to **Calendar sync** on your account page.
+2. Copy the calendar URL shown at the top of the section.
 3. Follow the instructions for your calendar application:
 
 #### Google Calendar
@@ -165,7 +174,7 @@ The calendar URL contains a private key unique to your account. Do not share thi
 
 ## Viewing Other Users' Profiles
 
-If you have the `BUSINESS:USERS:VIEW:INDIVIDUAL_USER` permission, you can view other users' profiles by navigating to their user page. You'll see their crew roles, projects managed, calendar, and (depending on permissions) their account details.
+If you have the `BUSINESS:USERS:VIEW:INDIVIDUAL_USER` permission, you can view other users' profiles by navigating to their user page. Their page opens on their calendar, and you'll see their crew roles, projects managed, and (depending on permissions) their profile and notification settings. Sections only they can change, such as Sign-in & security, Personas, Appearance and Calendar sync, aren't shown.
 
 ## Related Features
 

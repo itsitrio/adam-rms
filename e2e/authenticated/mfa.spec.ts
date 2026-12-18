@@ -252,7 +252,7 @@ test("setting up an authenticator app and logging in with it in the browser", as
   await cacheCdn(page.context());
   await login(page, a.users.limited.email, password);
   await page.goto(`/user.php`);
-  await page.getByRole("link", { name: "Password & Sign-in" }).click();
+  await page.getByRole("link", { name: "Sign-in & security" }).click();
   await page.getByRole("button", { name: "Set up an authenticator app" }).click();
   await page.locator(".bootbox-input-password").fill(password);
   await page.getByRole("button", { name: "OK" }).click();
@@ -263,7 +263,7 @@ test("setting up an authenticator app and logging in with it in the browser", as
   await page.getByRole("button", { name: "Turn on" }).click();
   await expect(page.locator("#mfaRecoveryCodes")).toContainText(/^[a-z0-9]{5}-[a-z0-9]{5}/);
   await page.getByRole("button", { name: "I've saved them" }).click();
-  await page.getByRole("link", { name: "Password & Sign-in" }).click();
+  await page.getByRole("link", { name: "Sign-in & security" }).click();
   await expect(page.getByText("Your account is protected by an authenticator app")).toBeVisible();
 
   forgetLastCode(a.users.limited.id);
