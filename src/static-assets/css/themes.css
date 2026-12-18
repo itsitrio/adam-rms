@@ -2,18 +2,21 @@
  * Themes
  *
  * The root element's data-theme attribute picks a theme: <html data-theme="dark">. A theme is one block of
- * values below and nothing else. To add a theme, copy a block, give it a new name and change the values.
+ * values below and nothing else. To add a theme, copy a block, give it a new name and change the values, then add
+ * the name to src/common/libs/Themes/themes.php (the list the account page's picker, the API and the tests use).
  *
  * --theme-scheme says whether a theme is light or dark. template.twig reads it to switch AdminLTE's own dark
  * mode (body.dark-mode, the dark top bar and the white logo) on or off, so a dark theme starts from AdminLTE's
- * dark colours and the rules further down put the theme's own values on top.
+ * dark colours and the rules further down put the theme's own values on top. It also gives the body the class
+ * "themed" in every theme but Light, which is what most of the rules below are written for, so Light stays
+ * exactly as Bootstrap and AdminLTE draw it.
  *
  * Printed pages and generated documents don't use this file, so they stay white whatever the theme.
  */
 
 /* Light: the colours AdminLTE and Bootstrap use, unchanged */
 :root,
-:root[data-theme="light"] {
+[data-theme="light"] {
     --theme-scheme: light;
     color-scheme: light;
     --theme-page-bg: #f4f6f9;           /* behind the cards */
@@ -47,7 +50,7 @@
 }
 
 /* Dark: AdminLTE's dark mode, with links, code and highlights made readable */
-:root[data-theme="dark"] {
+[data-theme="dark"] {
     --theme-scheme: dark;
     color-scheme: dark;
     --theme-page-bg: #454d55;
@@ -80,7 +83,7 @@
 }
 
 /* Black: true black behind everything, for OLED screens */
-:root[data-theme="black"] {
+[data-theme="black"] {
     --theme-scheme: dark;
     color-scheme: dark;
     --theme-page-bg: #000;
@@ -112,35 +115,307 @@
     --theme-button-hover: #262626;
 }
 
+/* Ash: a soft grey dark theme, lighter than Dark */
+[data-theme="ash"] {
+    --theme-scheme: dark;
+    color-scheme: dark;
+    --theme-page-bg: #36373d;
+    --theme-surface: #2e2f34;
+    --theme-surface-raised: #3c3d43;
+    --theme-border: #4e5058;
+    --theme-text: #f2f3f5;
+    --theme-text-muted: #b5bac1;
+    --theme-link: #8ab4ff;
+    --theme-link-hover: #b0ccff;
+    --theme-code: #f39fc6;
+    --theme-input-bg: #26272b;
+    --theme-input-text: #f2f3f5;
+    --theme-input-border: #4e5058;
+    --theme-input-addon-bg: #3c3d43;
+    --theme-placeholder: #949ba4;
+    --theme-hover: #3f4147;
+    --theme-stripe: rgba(255, 255, 255, .04);
+    --theme-accent: #5865f2;
+    --theme-accent-text: #fff;
+    --theme-success: #1f8a4c;
+    --theme-sidebar-bg: #232428;
+    --theme-sidebar-highlight: #5865f2;
+    --theme-sidebar-highlight-text: #fff;
+    --theme-sidebar-child-active-bg: rgba(255, 255, 255, .12);
+    --theme-sidebar-child-active-text: #fff;
+    --theme-card-shadow: 0 0 1px rgba(0, 0, 0, .3), 0 1px 3px rgba(0, 0, 0, .3);
+    --theme-button: #3c3d43;
+    --theme-button-hover: #4a4b52;
+}
+
+/* Midnight Blue: deep navy */
+[data-theme="midnight"] {
+    --theme-scheme: dark;
+    color-scheme: dark;
+    --theme-page-bg: #1a2640;
+    --theme-surface: #131c31;
+    --theme-surface-raised: #22304f;
+    --theme-border: #33456b;
+    --theme-text: #e6edf7;
+    --theme-text-muted: #a3b3cf;
+    --theme-link: #8cc0ff;
+    --theme-link-hover: #b5d6ff;
+    --theme-code: #f39fc6;
+    --theme-input-bg: #0f1729;
+    --theme-input-text: #e6edf7;
+    --theme-input-border: #3a4d75;
+    --theme-input-addon-bg: #22304f;
+    --theme-placeholder: #8d9dbb;
+    --theme-hover: #1f2b46;
+    --theme-stripe: rgba(255, 255, 255, .04);
+    --theme-accent: #3d6fe0;
+    --theme-accent-text: #fff;
+    --theme-success: #1d8a5e;
+    --theme-sidebar-bg: #0d1424;
+    --theme-sidebar-highlight: #3d6fe0;
+    --theme-sidebar-highlight-text: #fff;
+    --theme-sidebar-child-active-bg: rgba(255, 255, 255, .12);
+    --theme-sidebar-child-active-text: #fff;
+    --theme-card-shadow: 0 0 1px rgba(0, 0, 0, .3), 0 1px 3px rgba(0, 0, 0, .3);
+    --theme-button: #22304f;
+    --theme-button-hover: #2a3a5e;
+}
+
+/* Forest: dark green */
+[data-theme="forest"] {
+    --theme-scheme: dark;
+    color-scheme: dark;
+    --theme-page-bg: #1c2b24;
+    --theme-surface: #15211b;
+    --theme-surface-raised: #23362d;
+    --theme-border: #36503f;
+    --theme-text: #e4efe8;
+    --theme-text-muted: #a5bfb0;
+    --theme-link: #8fd8b0;
+    --theme-link-hover: #b6e8cb;
+    --theme-code: #f3b0c8;
+    --theme-input-bg: #101a15;
+    --theme-input-text: #e4efe8;
+    --theme-input-border: #3d5a49;
+    --theme-input-addon-bg: #23362d;
+    --theme-placeholder: #8eaa9a;
+    --theme-hover: #213229;
+    --theme-stripe: rgba(255, 255, 255, .04);
+    --theme-accent: #2f7d55;
+    --theme-accent-text: #fff;
+    --theme-success: #2a7f4f;
+    --theme-sidebar-bg: #0f1913;
+    --theme-sidebar-highlight: #2f7d55;
+    --theme-sidebar-highlight-text: #fff;
+    --theme-sidebar-child-active-bg: rgba(255, 255, 255, .12);
+    --theme-sidebar-child-active-text: #fff;
+    --theme-card-shadow: 0 0 1px rgba(0, 0, 0, .3), 0 1px 3px rgba(0, 0, 0, .3);
+    --theme-button: #23362d;
+    --theme-button-hover: #2b4236;
+}
+
+/* Dusk: dark violet */
+[data-theme="dusk"] {
+    --theme-scheme: dark;
+    color-scheme: dark;
+    --theme-page-bg: #262236;
+    --theme-surface: #1e1a2c;
+    --theme-surface-raised: #2f2a44;
+    --theme-border: #463e63;
+    --theme-text: #ece8f6;
+    --theme-text-muted: #b4abcc;
+    --theme-link: #c0aaff;
+    --theme-link-hover: #d8cbff;
+    --theme-code: #f39fc6;
+    --theme-input-bg: #18152a;
+    --theme-input-text: #ece8f6;
+    --theme-input-border: #4d4470;
+    --theme-input-addon-bg: #2f2a44;
+    --theme-placeholder: #9d93ba;
+    --theme-hover: #2c2740;
+    --theme-stripe: rgba(255, 255, 255, .04);
+    --theme-accent: #6f4fe0;
+    --theme-accent-text: #fff;
+    --theme-success: #1d8a68;
+    --theme-sidebar-bg: #17141f;
+    --theme-sidebar-highlight: #6f4fe0;
+    --theme-sidebar-highlight-text: #fff;
+    --theme-sidebar-child-active-bg: rgba(255, 255, 255, .12);
+    --theme-sidebar-child-active-text: #fff;
+    --theme-card-shadow: 0 0 1px rgba(0, 0, 0, .3), 0 1px 3px rgba(0, 0, 0, .3);
+    --theme-button: #2f2a44;
+    --theme-button-hover: #3a3354;
+}
+
+/* Crimson: dark red */
+[data-theme="crimson"] {
+    --theme-scheme: dark;
+    color-scheme: dark;
+    --theme-page-bg: #2a1a1d;
+    --theme-surface: #211416;
+    --theme-surface-raised: #352226;
+    --theme-border: #563238;
+    --theme-text: #f4e9ea;
+    --theme-text-muted: #c9aeb1;
+    --theme-link: #ff9aa6;
+    --theme-link-hover: #ffc2c9;
+    --theme-code: #f7b3d2;
+    --theme-input-bg: #1a0f11;
+    --theme-input-text: #f4e9ea;
+    --theme-input-border: #643b42;
+    --theme-input-addon-bg: #352226;
+    --theme-placeholder: #a88c90;
+    --theme-hover: #33201f;
+    --theme-stripe: rgba(255, 255, 255, .04);
+    --theme-accent: #b3263a;
+    --theme-accent-text: #fff;
+    --theme-success: #1d8a5e;
+    --theme-sidebar-bg: #170d0f;
+    --theme-sidebar-highlight: #b3263a;
+    --theme-sidebar-highlight-text: #fff;
+    --theme-sidebar-child-active-bg: rgba(255, 255, 255, .12);
+    --theme-sidebar-child-active-text: #fff;
+    --theme-card-shadow: 0 0 1px rgba(0, 0, 0, .3), 0 1px 3px rgba(0, 0, 0, .3);
+    --theme-button: #352226;
+    --theme-button-hover: #422a2f;
+}
+
+/* Sepia: warm paper */
+[data-theme="sepia"] {
+    --theme-scheme: light;
+    color-scheme: light;
+    --theme-page-bg: #efe7d8;
+    --theme-surface: #fbf7ef;
+    --theme-surface-raised: #f3ecdf;
+    --theme-border: #dccfb8;
+    --theme-text: #3b2f22;
+    --theme-text-muted: #6e5d48;
+    --theme-link: #8a4b12;
+    --theme-link-hover: #6b3a0d;
+    --theme-code: #a1306b;
+    --theme-input-bg: #fffdf8;
+    --theme-input-text: #3b2f22;
+    --theme-input-border: #cdbd9f;
+    --theme-input-addon-bg: #ece2cf;
+    --theme-placeholder: #7d6b55;
+    --theme-hover: rgba(90, 60, 20, .08);
+    --theme-stripe: rgba(90, 60, 20, .05);
+    --theme-accent: #8a5a1f;
+    --theme-accent-text: #fff;
+    --theme-success: #2e7d32;
+    --theme-sidebar-bg: #3b2f22;
+    --theme-sidebar-highlight: #a0632a;
+    --theme-sidebar-highlight-text: #fff;
+    --theme-sidebar-child-active-bg: rgba(255, 255, 255, .9);
+    --theme-sidebar-child-active-text: #3b2f22;
+    --theme-card-shadow: 0 0 1px rgba(60, 40, 10, .15), 0 1px 3px rgba(60, 40, 10, .2);
+    --theme-button: #f3ecdf;
+    --theme-button-hover: #e9dfcb;
+}
+
+/* Mint: cool pale green */
+[data-theme="mint"] {
+    --theme-scheme: light;
+    color-scheme: light;
+    --theme-page-bg: #e6f2ec;
+    --theme-surface: #f8fcfa;
+    --theme-surface-raised: #edf6f1;
+    --theme-border: #c5e0d4;
+    --theme-text: #1d3a2f;
+    --theme-text-muted: #4f6e62;
+    --theme-link: #0b7a55;
+    --theme-link-hover: #075a3e;
+    --theme-code: #b0306a;
+    --theme-input-bg: #fff;
+    --theme-input-text: #1d3a2f;
+    --theme-input-border: #a9cfbf;
+    --theme-input-addon-bg: #e0efe8;
+    --theme-placeholder: #5f7f72;
+    --theme-hover: rgba(20, 90, 60, .08);
+    --theme-stripe: rgba(20, 90, 60, .05);
+    --theme-accent: #0f7a57;
+    --theme-accent-text: #fff;
+    --theme-success: #1e7e45;
+    --theme-sidebar-bg: #1f3b31;
+    --theme-sidebar-highlight: #0f7a57;
+    --theme-sidebar-highlight-text: #fff;
+    --theme-sidebar-child-active-bg: rgba(255, 255, 255, .9);
+    --theme-sidebar-child-active-text: #1f3b31;
+    --theme-card-shadow: 0 0 1px rgba(10, 60, 40, .15), 0 1px 3px rgba(10, 60, 40, .2);
+    --theme-button: #edf6f1;
+    --theme-button-hover: #dcece4;
+}
+
+/* Rose: soft pink */
+[data-theme="rose"] {
+    --theme-scheme: light;
+    color-scheme: light;
+    --theme-page-bg: #f6e9ed;
+    --theme-surface: #fffafb;
+    --theme-surface-raised: #f8edf0;
+    --theme-border: #e8c9d2;
+    --theme-text: #3d2229;
+    --theme-text-muted: #7a5560;
+    --theme-link: #b02d57;
+    --theme-link-hover: #861f41;
+    --theme-code: #8a3fa0;
+    --theme-input-bg: #fff;
+    --theme-input-text: #3d2229;
+    --theme-input-border: #dcb3bf;
+    --theme-input-addon-bg: #f2dde3;
+    --theme-placeholder: #8a6570;
+    --theme-hover: rgba(140, 40, 70, .07);
+    --theme-stripe: rgba(140, 40, 70, .045);
+    --theme-accent: #b0285a;
+    --theme-accent-text: #fff;
+    --theme-success: #237a43;
+    --theme-sidebar-bg: #3a2229;
+    --theme-sidebar-highlight: #c2185b;
+    --theme-sidebar-highlight-text: #fff;
+    --theme-sidebar-child-active-bg: rgba(255, 255, 255, .9);
+    --theme-sidebar-child-active-text: #3a2229;
+    --theme-card-shadow: 0 0 1px rgba(80, 20, 40, .15), 0 1px 3px rgba(80, 20, 40, .2);
+    --theme-button: #f8edf0;
+    --theme-button-hover: #f0dde3;
+}
+
 /*
  * The rules that read the values. Each selector list has a :where([data-theme]) form, which weighs the same as
  * Bootstrap's own rule and so replaces it in every theme (Light's values are Bootstrap's, so Light looks the
- * same), and a .dark-mode form, which outweighs AdminLTE's dark mode rules in dark themes.
+ * same), and a .themed form for every other theme, which weighs the same as AdminLTE's dark mode rules and comes
+ * after them.
  */
 
 /* The page, the top bar and the footer */
 :where([data-theme]) .content-wrapper,
-body.dark-mode,
-.dark-mode .content-wrapper {
+body.themed,
+.themed .content-wrapper {
     background-color: var(--theme-page-bg) !important;
 }
 :where([data-theme]) .main-footer,
-.dark-mode .main-footer,
-.dark-mode .main-header.navbar-dark,
-.dark-mode .brand-link.navbar-dark {
+.themed .main-footer,
+.themed .main-header.navbar-dark,
+.themed .brand-link.navbar-dark {
+    background-color: var(--theme-surface);
+    border-color: var(--theme-border);
+}
+/* The light themes' top bar (the dark themes' is above) */
+.themed .main-header.navbar-white,
+.themed .brand-link.navbar-white {
     background-color: var(--theme-surface);
     border-color: var(--theme-border);
 }
 :where([data-theme]) [class*="sidebar-dark-"] {
     background-color: var(--theme-sidebar-bg);
 }
-.dark-mode .content-wrapper,
-.dark-mode {
+.themed .content-wrapper,
+.themed {
     color: var(--theme-text);
 }
 
 /* The sidebar's highlights */
-.sidebar-dark-pink .nav-sidebar > .nav-item > .nav-link.active {
+.sidebar-dark-pink .nav-sidebar > .nav-item > .nav-link.active,
+.themed .sidebar-dark-pink .nav-sidebar > .nav-item > .nav-link.active {
     background-color: var(--theme-sidebar-highlight);
     color: var(--theme-sidebar-highlight-text);
 }
@@ -156,107 +431,107 @@ body.dark-mode,
 :where([data-theme]) .modal-content,
 :where([data-theme]) .dropdown-menu,
 :where([data-theme]) .popover,
-.dark-mode .card,
-.dark-mode .modal-content,
-.dark-mode .dropdown-menu,
-.dark-mode .list-group-item,
-.dark-mode .popover,
-.dark-mode .timeline > div > .timeline-item,
-.dark-mode .nav-tabs .nav-link.active,
-.dark-mode .nav-tabs .nav-item.show .nav-link {
+.themed .card,
+.themed .modal-content,
+.themed .dropdown-menu,
+.themed .list-group-item,
+.themed .popover,
+.themed .timeline > div > .timeline-item,
+.themed .nav-tabs .nav-link.active,
+.themed .nav-tabs .nav-item.show .nav-link {
     background-color: var(--theme-surface);
 }
-.dark-mode .card-header,
-.dark-mode .card-footer,
-.dark-mode .modal-header,
-.dark-mode .modal-footer,
-.dark-mode .list-group-item,
-.dark-mode .dropdown-divider,
-.dark-mode .timeline > div > .timeline-item,
-.dark-mode .timeline > div > .timeline-item > .timeline-header,
-.dark-mode .nav-tabs,
-.dark-mode hr {
+.themed .card-header,
+.themed .card-footer,
+.themed .modal-header,
+.themed .modal-footer,
+.themed .list-group-item,
+.themed .dropdown-divider,
+.themed .timeline > div > .timeline-item,
+.themed .timeline > div > .timeline-item > .timeline-header,
+.themed .nav-tabs,
+.themed hr {
     border-color: var(--theme-border);
 }
-.dark-mode .card,
-.dark-mode .modal-content,
-.dark-mode .dropdown-menu,
-.dark-mode .dropdown-item,
-.dark-mode .list-group-item,
-.dark-mode .timeline > div > .timeline-item,
-.dark-mode .popover-body {
+.themed .card,
+.themed .modal-content,
+.themed .dropdown-menu,
+.themed .dropdown-item,
+.themed .list-group-item,
+.themed .timeline > div > .timeline-item,
+.themed .popover-body {
     color: var(--theme-text);
 }
-.dark-mode .popover-header,
-.dark-mode .callout,
-.dark-mode .bg-light,
-.dark-mode .bg-white,
-.dark-mode .alert-light,
-.dark-mode .small-box.bg-light,
-.dark-mode .card-header.bg-light {
+.themed .popover-header,
+.themed .callout,
+.themed .bg-light,
+.themed .bg-white,
+.themed .alert-light,
+.themed .small-box.bg-light,
+.themed .card-header.bg-light {
     background-color: var(--theme-surface-raised) !important;
     color: var(--theme-text) !important;
     border-color: var(--theme-border);
 }
-.dark-mode .dropdown-item:hover,
-.dark-mode .dropdown-item:focus,
-.dark-mode .list-group-item-action:hover,
-.dark-mode .table-hover tbody tr:hover {
+.themed .dropdown-item:hover,
+.themed .dropdown-item:focus,
+.themed .list-group-item-action:hover,
+.themed .table-hover tbody tr:hover {
     background-color: var(--theme-hover);
     color: var(--theme-text);
 }
 /* Bootstrap 3's row colours, still used in a few tables, have no dark version: show them as an ordinary row */
-.dark-mode .table > tbody > tr.warning > td,
-.dark-mode .table > tbody > tr.info > td,
-.dark-mode .table > tbody > tr.active > td {
+.themed .table > tbody > tr.warning > td,
+.themed .table > tbody > tr.info > td,
+.themed .table > tbody > tr.active > td {
     background-color: var(--theme-surface-raised);
 }
 
 /* Cards, info boxes and plain buttons in the dark themes */
-.dark-mode .card,
-.dark-mode .info-box {
+.themed .card,
+.themed .info-box {
     box-shadow: var(--theme-card-shadow);
 }
-.dark-mode .info-box {
+.themed .info-box {
     background-color: var(--theme-surface);
     color: var(--theme-text);
 }
-.dark-mode .btn-default,
-.dark-mode .btn-app {
+.themed .btn-default,
+.themed .btn-app {
     background-color: var(--theme-button);
     border-color: var(--theme-border);
 }
-.dark-mode .btn-default:hover,
-.dark-mode .btn-default:focus,
-.dark-mode .btn-app:hover,
-.dark-mode .btn-app:focus {
+.themed .btn-default:hover,
+.themed .btn-default:focus,
+.themed .btn-app:hover,
+.themed .btn-app:focus {
     background-color: var(--theme-button-hover);
 }
 
 /* Text, links and code. Links that are part of a component (buttons, tabs, menus, badges, the sidebar, links
    inside a coloured alert...) keep the component's colour. */
 :where([data-theme]) a,
-.dark-mode a:where(:not(.btn, .nav-link, .dropdown-item, .page-link, .badge, [class*="bg-"], .small-box-footer, .brand-link, .fc-event, .alert a, .main-sidebar a, .main-header a)) {
+.themed a:where(:not(.btn, .nav-link, .dropdown-item, .page-link, .badge, [class*="bg-"], .small-box-footer, .brand-link, .fc-event, .alert a, .main-sidebar a, .main-header a)) {
     color: var(--theme-link);
 }
 :where([data-theme]) a:hover,
-.dark-mode a:where(:not(.btn, .nav-link, .dropdown-item, .page-link, .badge, [class*="bg-"], .small-box-footer, .brand-link, .fc-event, .alert a, .main-sidebar a, .main-header a)):hover {
+.themed a:where(:not(.btn, .nav-link, .dropdown-item, .page-link, .badge, [class*="bg-"], .small-box-footer, .brand-link, .fc-event, .alert a, .main-sidebar a, .main-header a)):hover {
     color: var(--theme-link-hover);
 }
 :where([data-theme]) .text-primary,
-.dark-mode .text-primary {
+.themed .text-primary {
     color: var(--theme-link) !important;
 }
 :where([data-theme]) .btn-link,
-.dark-mode .btn-link {
+.themed .btn-link {
     color: var(--theme-link);
 }
-.dark-mode .page-item .page-link {
+.themed .page-item .page-link {
     color: var(--theme-link);
     background-color: var(--theme-surface);
     border-color: var(--theme-border);
 }
-.dark-mode .page-item.active .page-link {
+.themed .page-item.active .page-link {
     color: var(--theme-accent-text);
     background-color: var(--theme-accent);
     border-color: var(--theme-accent);
@@ -267,37 +542,37 @@ body.dark-mode,
     color: var(--theme-link);
 }
 :where([data-theme]) code,
-.dark-mode code {
+.themed code {
     color: var(--theme-code);
 }
 :where([data-theme]) pre,
-.dark-mode pre {
+.themed pre {
     color: var(--theme-text);
 }
-.dark-mode .text-muted {
+.themed .text-muted {
     color: var(--theme-text-muted) !important;
 }
-.dark-mode .text-dark {
+.themed .text-dark {
     color: var(--theme-text) !important;
 }
 
-.dark-mode .btn-outline-primary:not(:hover):not(.active) {
+.themed .btn-outline-primary:not(:hover):not(.active) {
     color: var(--theme-link);
     border-color: var(--theme-link);
 }
 
 /* Tabs and pills */
-.dark-mode .nav-pills .nav-link.active,
-.dark-mode .nav-pills .show > .nav-link {
+.themed .nav-pills .nav-link.active,
+.themed .nav-pills .show > .nav-link {
     background-color: var(--theme-accent);
     color: var(--theme-accent-text);
 }
 
 /* Green buttons and alerts: AdminLTE's dark green is too pale for white text */
-.dark-mode .btn-success,
-.dark-mode .alert-success,
-.dark-mode .bg-success,
-.dark-mode .badge-success {
+.themed .btn-success,
+.themed .alert-success,
+.themed .bg-success,
+.themed .badge-success {
     background-color: var(--theme-success) !important;
     border-color: var(--theme-success);
     color: #fff !important;
@@ -306,187 +581,259 @@ body.dark-mode,
 /* Form controls */
 :where([data-theme]) .form-control,
 :where([data-theme]) .custom-select,
-.dark-mode .form-control:not(.form-control-navbar):not(.form-control-sidebar),
-.dark-mode .custom-select,
-.dark-mode .custom-file-label {
+.themed .form-control:not(.form-control-navbar):not(.form-control-sidebar),
+.themed .custom-select,
+.themed .custom-file-label {
     background-color: var(--theme-input-bg);
     color: var(--theme-input-text);
 }
-.dark-mode .form-control:not(.form-control-navbar):not(.form-control-sidebar):not(.is-invalid):not(:focus),
-.dark-mode .custom-select,
-.dark-mode .custom-file-label,
-.dark-mode .input-group-text {
+.themed .form-control:not(.form-control-navbar):not(.form-control-sidebar):not(.is-invalid):not(:focus),
+.themed .custom-select,
+.themed .custom-file-label,
+.themed .input-group-text {
     border-color: var(--theme-input-border);
 }
-.dark-mode .input-group-text {
+.themed .input-group-text {
     background-color: var(--theme-input-addon-bg);
     color: var(--theme-input-text);
 }
-.dark-mode .form-control:disabled,
-.dark-mode .form-control[readonly] {
+.themed .form-control:disabled,
+.themed .form-control[readonly] {
     background-color: var(--theme-input-addon-bg);
 }
-.dark-mode .form-control::placeholder {
+.themed .form-control::placeholder {
     color: var(--theme-placeholder);
 }
 
 /* Tables */
-.dark-mode .table {
+.themed .table {
     color: var(--theme-text);
 }
-.dark-mode .table th,
-.dark-mode .table td,
-.dark-mode .table thead th,
-.dark-mode .table-bordered,
-.dark-mode .table-bordered th,
-.dark-mode .table-bordered td {
+.themed .table th,
+.themed .table td,
+.themed .table thead th,
+.themed .table-bordered,
+.themed .table-bordered th,
+.themed .table-bordered td {
     border-color: var(--theme-border);
 }
-.dark-mode .table-striped tbody tr:nth-of-type(odd) {
+.themed .table-striped tbody tr:nth-of-type(odd) {
     background-color: var(--theme-stripe);
 }
 
 /* Select2 */
-.dark-mode .select2-container--default .select2-selection,
-.dark-mode .select2-container--bootstrap4 .select2-selection,
-.dark-mode .select2-dropdown,
-.dark-mode .select2-search,
-.dark-mode .select2-results,
-.dark-mode .select2-search .select2-search__field,
-.dark-mode .select2-search--inline .select2-search__field {
+.themed .select2-container--default .select2-selection,
+.themed .select2-container--bootstrap4 .select2-selection,
+.themed .select2-dropdown,
+.themed .select2-search,
+.themed .select2-results,
+.themed .select2-search .select2-search__field,
+.themed .select2-search--inline .select2-search__field {
     background-color: var(--theme-input-bg);
     border-color: var(--theme-input-border);
     color: var(--theme-input-text);
 }
-.dark-mode .select2-container .select2-selection__rendered,
-.dark-mode .select2-results__option {
+.themed .select2-container .select2-selection__rendered,
+.themed .select2-results__option {
     color: var(--theme-input-text);
 }
-.dark-mode .select2-container .select2-selection__placeholder {
+.themed .select2-container .select2-selection__placeholder {
     color: var(--theme-placeholder);
 }
-.dark-mode .select2-container .select2-selection__choice {
+.themed .select2-container .select2-selection__choice {
     background-color: var(--theme-surface-raised);
     border-color: var(--theme-border);
     color: var(--theme-text);
 }
-.dark-mode .select2-container .select2-selection__choice__remove {
+.themed .select2-container .select2-selection__choice__remove {
     color: var(--theme-text-muted);
 }
-.dark-mode .select2-container .select2-results__option--highlighted[aria-selected] {
+.themed .select2-container .select2-results__option--highlighted[aria-selected] {
     background-color: var(--theme-accent);
     color: var(--theme-accent-text);
 }
-.dark-mode .select2-container .select2-results__option[aria-selected="true"] {
+.themed .select2-container .select2-results__option[aria-selected="true"]:not(.select2-results__option--highlighted) {
     background-color: var(--theme-surface-raised);
 }
 
 /* The date range picker */
-.dark-mode .daterangepicker,
-.dark-mode .daterangepicker .calendar-table,
-.dark-mode .daterangepicker select,
-.dark-mode .daterangepicker .calendar-time select {
+.themed .daterangepicker,
+.themed .daterangepicker .calendar-table,
+.themed .daterangepicker select,
+.themed .daterangepicker .calendar-time select {
     background-color: var(--theme-surface);
     border-color: var(--theme-border);
     color: var(--theme-text);
 }
-.dark-mode .daterangepicker:before {
+.themed .daterangepicker:before {
     border-bottom-color: var(--theme-border);
 }
-.dark-mode .daterangepicker:after {
+.themed .daterangepicker:after {
     border-bottom-color: var(--theme-surface);
 }
-.dark-mode .daterangepicker.drop-up:before {
+.themed .daterangepicker.drop-up:before {
     border-top-color: var(--theme-border);
 }
-.dark-mode .daterangepicker.drop-up:after {
+.themed .daterangepicker.drop-up:after {
     border-top-color: var(--theme-surface);
 }
-.dark-mode .daterangepicker td.off,
-.dark-mode .daterangepicker td.off.in-range,
-.dark-mode .daterangepicker td.off.start-date,
-.dark-mode .daterangepicker td.off.end-date {
+.themed .daterangepicker td.off,
+.themed .daterangepicker td.off.in-range,
+.themed .daterangepicker td.off.start-date,
+.themed .daterangepicker td.off.end-date {
     background-color: var(--theme-surface);
     color: var(--theme-text-muted);
 }
-.dark-mode .daterangepicker td.available:hover,
-.dark-mode .daterangepicker th.available:hover {
+.themed .daterangepicker td.available:hover,
+.themed .daterangepicker th.available:hover {
     background-color: var(--theme-hover);
 }
-.dark-mode .daterangepicker td.in-range {
+.themed .daterangepicker td.in-range {
     background-color: var(--theme-surface-raised);
     color: var(--theme-text);
 }
-.dark-mode .daterangepicker td.active,
-.dark-mode .daterangepicker td.active:hover {
+.themed .daterangepicker td.active,
+.themed .daterangepicker td.active:hover {
     background-color: var(--theme-accent);
     color: var(--theme-accent-text);
 }
-.dark-mode .daterangepicker .calendar-table .next span,
-.dark-mode .daterangepicker .calendar-table .prev span {
+.themed .daterangepicker .calendar-table .next span,
+.themed .daterangepicker .calendar-table .prev span {
     border-color: var(--theme-text);
 }
-.dark-mode .daterangepicker .drp-buttons,
-.dark-mode .daterangepicker .ranges li:hover {
+.themed .daterangepicker .drp-buttons,
+.themed .daterangepicker .ranges li:hover {
     border-color: var(--theme-border);
     background-color: var(--theme-surface);
 }
 
 /* SweetAlert2 and Bootbox */
-.dark-mode .swal2-popup {
+.themed .swal2-popup {
     background-color: var(--theme-surface);
 }
-.dark-mode .swal2-title,
-.dark-mode .swal2-content {
+.themed .swal2-title,
+.themed .swal2-content {
     color: var(--theme-text);
 }
-.dark-mode .swal2-input,
-.dark-mode .swal2-textarea,
-.dark-mode .swal2-select {
+.themed .swal2-input,
+.themed .swal2-textarea,
+.themed .swal2-select {
     background-color: var(--theme-input-bg);
     border-color: var(--theme-input-border);
     color: var(--theme-input-text);
 }
-.dark-mode .bootbox .close,
-.dark-mode .modal-header .close {
+.themed .bootbox .close,
+.themed .modal-header .close {
     color: var(--theme-text);
 }
 
 /* FullCalendar */
-.dark-mode .fc-theme-standard td,
-.dark-mode .fc-theme-standard th,
-.dark-mode .fc-theme-standard .fc-scrollgrid,
-.dark-mode .fc-theme-standard .fc-list {
+.themed .fc-theme-standard td,
+.themed .fc-theme-standard th,
+.themed .fc-theme-standard .fc-scrollgrid,
+.themed .fc-theme-standard .fc-list {
     border-color: var(--theme-border);
 }
-.dark-mode .fc-col-header-cell,
-.dark-mode .fc-week-number,
-.dark-mode .fc-day-header,
-.dark-mode .fc-theme-standard .fc-list-day-cushion {
+.themed .fc-col-header-cell,
+.themed .fc-week-number,
+.themed .fc-day-header,
+.themed .fc-theme-standard .fc-list-day-cushion {
     background-color: var(--theme-surface-raised) !important;
 }
-.dark-mode .fc .fc-day-today,
-.dark-mode .fc-today {
+.themed .fc .fc-day-today,
+.themed .fc-today {
     background-color: var(--theme-hover) !important;
 }
-.dark-mode .fc-list-event:hover td {
+.themed .fc-list-event:hover td {
     background-color: var(--theme-hover);
 }
 
 /* DataTables */
-.dark-mode table.dataTable tbody tr {
+.themed table.dataTable tbody tr {
     background-color: transparent;
 }
-.dark-mode .dataTables_wrapper .dataTables_paginate .paginate_button {
+.themed .dataTables_wrapper .dataTables_paginate .paginate_button {
     color: var(--theme-text) !important;
 }
 
+/* The pale greys AdminLTE uses on white, which are too pale on a tinted light theme (the dark themes have their own) */
+body.themed:not(.dark-mode) .btn-tool,
+body.themed:not(.dark-mode) .timeline-item > .time {
+    color: var(--theme-text-muted);
+}
+body.themed:not(.dark-mode) .text-success {
+    color: var(--theme-success) !important;
+}
+
 /* Uppy, the file uploader */
-.dark-mode .uppy-Dashboard-inner,
-.dark-mode .uppy-DashboardContent-bar,
-.dark-mode .uppy-StatusBar,
-.dark-mode .uppy-StatusBar-actions {
+.themed .uppy-Dashboard-inner,
+.themed .uppy-DashboardContent-bar,
+.themed .uppy-StatusBar,
+.themed .uppy-StatusBar-actions {
     background-color: var(--theme-surface);
     border-color: var(--theme-border);
     color: var(--theme-text);
+}
+
+/* The theme picker on the account page: each swatch carries its theme's data-theme, so it shows that theme's values */
+.theme-swatch {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 2px solid var(--theme-border);
+    border-radius: .5rem;
+    overflow: hidden;
+    background: none;
+    text-align: left;
+    cursor: pointer;
+}
+.theme-swatch:focus {
+    outline: none;
+    box-shadow: 0 0 0 .2rem rgba(0, 123, 255, .5);
+}
+.theme-swatch[aria-pressed="true"] {
+    border-color: var(--theme-link);
+    box-shadow: 0 0 0 2px var(--theme-link);
+}
+.theme-swatch-preview {
+    display: flex;
+    height: 4.5rem;
+}
+.theme-swatch-preview > [data-theme] {
+    display: flex;
+    flex: 1;
+    background-color: var(--theme-page-bg);
+}
+.theme-swatch-sidebar {
+    width: 18%;
+    background-color: var(--theme-sidebar-bg);
+}
+.theme-swatch-card {
+    flex: 1;
+    margin: .5rem;
+    padding: .35rem .5rem;
+    border-radius: .25rem;
+    background-color: var(--theme-surface);
+    box-shadow: var(--theme-card-shadow);
+    color: var(--theme-text);
+    font-size: .8rem;
+    line-height: 1.3;
+}
+.theme-swatch-card .theme-swatch-muted {
+    color: var(--theme-text-muted);
+}
+.theme-swatch-accent {
+    display: inline-block;
+    width: 2rem;
+    height: .5rem;
+    margin-top: .25rem;
+    border-radius: .25rem;
+    background-color: var(--theme-accent);
+}
+.theme-swatch-name {
+    display: block;
+    padding: .35rem .5rem;
+    background-color: var(--theme-surface);
+    color: var(--theme-text);
+    border-top: 1px solid var(--theme-border);
 }

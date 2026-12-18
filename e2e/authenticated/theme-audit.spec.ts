@@ -4,6 +4,7 @@ import { login } from "../fixtures";
 import { TEST_USER } from "../env";
 import { businessPages, placeholders, serverPages } from "../pages";
 import { expect, test } from "../tenants";
+import { THEMES } from "../themes";
 
 /**
  * Opens every page in every theme and fails on anything that doesn't fit the theme:
@@ -12,17 +13,31 @@ import { expect, test } from "../tenants";
  * Printed pages and generated documents have no theme: they must stay white (or a pale print preview), whatever
  * the user chose.
  *
- * Dark is the user's stored choice (account/theme.php), as the moon button saves it. Black has no stored
- * setting yet, so it's applied by setting the root element's data-theme, as the theme picker will.
+ * Each theme is the user's stored choice (account/theme.php), as the account page's picker saves it.
+ *
+ * Light, Dark and Black open every page. The other themes are the same rules with other values (and
+ * static/themes.spec.ts checks those values pair readably), so they open a representative few: the dashboard, a
+ * project, the assets list, an asset, a settings form, a report and the calendar, and the widgets.
  *
  * Slow: every page three times. While working on it, narrow it down with environment variables:
  *   THEME_AUDIT_PAGES=project   only URLs matching this regular expression
  *   THEME_AUDIT_THEMES=dark     only these themes (comma separated)
  */
-const THEMES = ["light", "dark", "black"] as const;
-type Theme = (typeof THEMES)[number];
-const themes = THEMES.filter((t) => !process.env.THEME_AUDIT_THEMES || process.env.THEME_AUDIT_THEMES.split(",").includes(t));
+type Theme = string;
+const EVERY_PAGE: Theme[] = ["light", "dark", "black"];
+const REPRESENTATIVE_PAGES = [
+  "/",
+  "/project/?id={projectId}",
+  "/assets.php",
+  "/asset.php?id={assetTypeId}&asset={assetId}",
+  "/instances/settings.php",
+  "/reports/report.php?report=profit-and-loss",
+  "/instances/calendar.php",
+  "/user.php",
+];
+const themes = Object.keys(THEMES).filter((t) => !process.env.THEME_AUDIT_THEMES || process.env.THEME_AUDIT_THEMES.split(",").includes(t));
 const wanted = (url: string) => !process.env.THEME_AUDIT_PAGES || new RegExp(process.env.THEME_AUDIT_PAGES).test(url);
+const isDark = (theme: Theme) => THEMES[theme].scheme === "dark";
 
 /**
  * Text against its background must reach at least this contrast ratio. 3:1 is WCAG's minimum for large text
@@ -40,6 +55,7 @@ const ALLOW: { selector: string; themes?: Theme[]; why: string }[] = [
     selector: "[data-user-colour]",
     why: "marked in the template: a badge or panel in the colours a business chose for its project status",
   },
+  { selector: ".theme-swatch-preview", why: "the account page's theme picker shows each theme in its own colours" },
   { selector: ".fc-event", why: "calendar events are drawn in the colours a business chose for their project status" },
   {
     selector: ".daterangepicker td.off",
@@ -164,7 +180,6 @@ function scan(page: Page, options: Options): Promise<string[]> {
 async function audit(page: Page, theme: Theme) {
   // Transitions would let a scan catch a colour half way through changing
   await page.addStyleTag({ content: "*, *::before, *::after { transition: none !important; animation: none !important; }" });
-  if (theme === "black") await page.evaluate(() => document.documentElement.setAttribute("data-theme", "black"));
   const isDocument = await page.locator(".main-header").count() === 0;
   if (isDocument && theme !== "light") {
     // Printed and generated documents stay light, whatever the theme (a print preview may put its white page on
@@ -177,7 +192,7 @@ async function audit(page: Page, theme: Theme) {
     expect.soft(Math.min(...background), `a document's background stays light, not rgb(${background})`).toBeGreaterThanOrEqual(200);
   }
   const options = {
-    lightBackgrounds: theme !== "light" && !isDocument,
+    lightBackgrounds: isDark(theme) && !isDocument,
     minContrast: MIN_CONTRAST,
     allow: ALLOW.filter((a) => !a.themes || a.themes.includes(theme)).map((a) => a.selector),
   };
@@ -196,8 +211,8 @@ async function audit(page: Page, theme: Theme) {
 }
 
 async function useTheme(page: Page, theme: Theme) {
-  // Dark and Black both start from the stored dark setting: Black is Dark's attribute changed to "black"
-  const saved = await page.request.post("/api/account/theme.php", { form: theme === "light" ? {} : { dark: "1" } });
+  // Light the way the mobile app sets it, which also clears any theme chosen on the account page
+  const saved = await page.request.post("/api/account/theme.php", { form: theme === "light" ? {} : { theme } });
   expect(await saved.json()).toMatchObject({ result: true });
 }
 
@@ -218,7 +233,8 @@ for (const theme of themes) {
         await login(page, a.users.full.email, password);
         await useTheme(page, theme);
       });
-      for (const c of businessPages.filter((c) => wanted(c.url(placeholders)))) {
+      const pages = businessPages.filter((c) => EVERY_PAGE.includes(theme) || REPRESENTATIVE_PAGES.includes(c.url(placeholders)));
+      for (const c of pages.filter((c) => wanted(c.url(placeholders)))) {
         (c.fixme ? test.fixme : test)(`${c.url(placeholders)} fits the theme`, async ({ page, tenants: { a } }) => {
           await open(page, c.url(a));
           expect(await audit(page, theme)).toEqual([]);
@@ -238,7 +254,7 @@ for (const theme of themes) {
           expect(problems).toEqual([]);
         });
 
-        test("widgets: a modal with a date picker", async ({ page, tenants: { a } }) => {
+        if (EVERY_PAGE.includes(theme)) test("widgets: a modal with a date picker", async ({ page, tenants: { a } }) => {
           await open(page, `/project/?id=${a.projectId}`);
           await page.locator('a[href="#payments-view"]').click();
           await page.locator('button.newPayment[data-type="1"]').click();
@@ -247,7 +263,7 @@ for (const theme of themes) {
           expect(await audit(page, theme)).toEqual([]);
         });
 
-        test("widgets: Bootbox, SweetAlert2 and a dropdown menu", async ({ page }) => {
+        if (EVERY_PAGE.includes(theme)) test("widgets: Bootbox, SweetAlert2 and a dropdown menu", async ({ page }) => {
           await open(page, "/");
           await page.locator(".main-header .dropdown > .nav-link").first().click();
           const problems = await audit(page, theme);
@@ -265,7 +281,7 @@ for (const theme of themes) {
       }
     });
 
-    test.describe("as the super admin", () => {
+    if (EVERY_PAGE.includes(theme)) test.describe("as the super admin", () => {
       test.beforeEach(async ({ page }) => {
         await cacheCdn(page.context());
         await login(page, TEST_USER.email, TEST_USER.password);
