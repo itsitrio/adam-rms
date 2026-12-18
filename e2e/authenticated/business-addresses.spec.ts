@@ -356,7 +356,8 @@ test.describe("in the browser", () => {
 
   test("the document settings choose where to mail payments", async ({ page, asA, tenants: { a } }) => {
     const accounts = await newAddress(asA, "Accounts");
-    await page.goto("/instances/configuration/invoices.php");
+    // It is on the Invoice tab
+    await page.goto("/instances/configuration/invoices.php#invoice");
     const select = page.locator('#documentSettings select[name="mailPaymentsTo"]');
     await expect(select).toHaveValue("");
     await select.selectOption(String(accounts.id));

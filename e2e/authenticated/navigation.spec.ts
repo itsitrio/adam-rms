@@ -132,10 +132,10 @@ test("the trusted domains page's address leads to Joining", async ({ asA }) => {
 
 test("Finance and Documents each save only their own settings", async ({ asA, tenants: { a } }) => {
   const stored = () => dbQuery<Record<string, string | number | null>>("SELECT instances_quoteTerms, instances_termsAndPayment, instances_config_paymentDueDays, instances_config_financialYearStart, instances_config_depreciationMonths FROM instances WHERE instances_id = ?", [a.instanceId])[0];
-  /** The fields a page's Save button sends to editInstance.php */
-  const saves = (page: Result, button: string) => {
-    const from = page.body.indexOf(`$('#${button}').on('click'`);
-    expect(from, button).toBeGreaterThan(-1);
+  /** The fields a page's Save sends to editInstance.php: its script from `start` to the reload */
+  const saves = (page: Result, start: string) => {
+    const from = page.body.indexOf(start);
+    expect(from, start).toBeGreaterThan(-1);
     const script = page.body.slice(from, page.body.indexOf("location.reload", from));
     return [...script.matchAll(/'name': '([^']+)'/g)].map((match) => match[1]);
   };
@@ -143,8 +143,10 @@ test("Finance and Documents each save only their own settings", async ({ asA, te
   const footers = ["instances_termsAndPayment", "instances_quoteTerms"];
   const financePage = await asA.page("/instances/configuration/finance.php");
   const documentsPage = await asA.page("/instances/configuration/invoices.php");
-  expect(saves(financePage, "saveFinance")).toEqual(finance);
-  expect(saves(documentsPage, "saveTermsAndPayment")).toEqual(footers);
+  expect(saves(financePage, "$('#saveFinance').on('click'")).toEqual(finance);
+  // Documents has one Save for the whole page, which sends the footers to editInstance.php on their own, in its only call there
+  expect(documentsPage.body.split("instances/editInstance.php").length - 1, "calls to editInstance.php on the Documents page").toBe(1);
+  expect(saves(documentsPage, 'ajaxcall("instances/editInstance.php"')).toEqual(footers);
   for (const field of finance) {
     expect(financePage.body, field).toContain(`id="${field}"`);
     expect(documentsPage.body, field).not.toContain(`id="${field}"`);
