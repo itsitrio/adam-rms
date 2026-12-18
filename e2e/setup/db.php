@@ -51,9 +51,15 @@ $children = [ // table => SQL picking the rows that belong to the business throu
     // The business's users, minus the columns that change when they (or anyone) logs in
     "users" => "users_userid IN (SELECT users_userid FROM userInstances JOIN instancePositions USING (instancePositions_id) WHERE instances_id = ?)",
 ];
+// The queries below have no ORDER BY and MySQL may return the same rows in another order from one call to the next,
+// so put them in a fixed one: by first column (the primary key, but for users), then by the whole row
+function sorted(array $rows): array {
+    usort($rows, fn($a, $b) => reset($a) <=> reset($b) ?: json_encode($a) <=> json_encode($b));
+    return $rows;
+}
 $snapshot = ["data" => ["instances" => rows("SELECT * FROM instances WHERE instances_id = ?", [$instance])]];
-foreach ($byInstance as $table) $snapshot["data"][$table] = rows("SELECT * FROM `$table` WHERE instances_id = ?", [$instance]);
-foreach ($children as $table => $where) $snapshot["data"][$table] = rows("SELECT * FROM `$table` WHERE $where", [$instance]);
+foreach ($byInstance as $table) $snapshot["data"][$table] = sorted(rows("SELECT * FROM `$table` WHERE instances_id = ?", [$instance]));
+foreach ($children as $table => $where) $snapshot["data"][$table] = sorted(rows("SELECT * FROM `$table` WHERE $where", [$instance]));
 foreach ($snapshot["data"]["users"] as &$user) unset($user["users_selectedInstanceIDLast"]);
 // History shown on the project and maintenance job pages: some requests (quick comments, re-setting a value) only show up here
 $snapshot["history"] = rows("SELECT auditLog_id, auditLog_actionType, auditLog_actionData, users_userid, projects_id, auditLog_targetID FROM auditLog
