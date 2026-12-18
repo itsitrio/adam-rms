@@ -18,6 +18,10 @@ if ($job["maintenanceJobs_assets"] != "") {
 $DBLIB->where("maintenanceJobs_id", $job['maintenanceJobs_id']);
 $update = $DBLIB->update("maintenanceJobs", ["maintenanceJobs_assets" => $job["maintenanceJobs_assets"]]);
 if (!$update) finish(false);
+//Forget how many of its units the job took, so adding it back takes the whole asset as a new job would
+$DBLIB->where("maintenanceJobs_id", $job['maintenanceJobs_id']);
+$DBLIB->where("assets_id", $_POST['assets_id']);
+$DBLIB->update("maintenanceJobsAssets", ["maintenanceJobsAssets_quantity" => null]);
 
 $bCMS->auditLog("REMOVE-ASSET", "maintenanceJobs", $_POST['assets_id'], $AUTH->data['users_userid'],null,null, $_POST['maintenanceJobs_id']);
 finish(true);

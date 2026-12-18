@@ -96,6 +96,10 @@ if (isset($array['assets_quantity']) or isset($array['assets_unserialized'])) {
             $committed = max($committed, $atOnce);
         }
         if ($array['assets_quantity'] < $committed) finish(false, ["code" => "PARAM-ERROR", "message" => "This asset has " . $committed . " units assigned to current projects at the same time - remove some of them before reducing the quantity held"]);
+        //Units a blocking maintenance job has taken out of service are still held until the job lets them go, and
+        //the booked units can't be the broken ones, so both have to stay
+        $outOfOrder = assetUnitsOutOfOrder($asset['assets_id'])['units'];
+        if ($outOfOrder > 0 and $array['assets_quantity'] < $committed + $outOfOrder) finish(false, ["code" => "PARAM-ERROR", "message" => "This asset has " . ($committed > 0 ? $committed . " units assigned to current projects and " : "") . $outOfOrder . " units out of order on a maintenance job - close the job or change how many units it takes before reducing the quantity held below " . ($committed + $outOfOrder)]);
     }
 }
 if (isset($array['assets_linkedTo'])) {

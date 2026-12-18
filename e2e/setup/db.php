@@ -39,6 +39,8 @@ $children = [ // table => SQL picking the rows that belong to the business throu
     "crewAssignments" => "projects_id IN (SELECT projects_id FROM projects WHERE instances_id = ?)",
     "projectsVacantRoles" => "projects_id IN (SELECT projects_id FROM projects WHERE instances_id = ?)",
     "projectsVacantRolesApplications" => "projectsVacantRoles_id IN (SELECT projectsVacantRoles_id FROM projectsVacantRoles JOIN projects USING (projects_id) WHERE instances_id = ?)",
+    "assetsPurchaseBatches" => "assets_id IN (SELECT assets_id FROM assets WHERE instances_id = ?)",
+    "maintenanceJobsAssets" => "maintenanceJobs_id IN (SELECT maintenanceJobs_id FROM maintenanceJobs WHERE instances_id = ?)",
     "maintenanceJobsMessages" => "maintenanceJobs_id IN (SELECT maintenanceJobs_id FROM maintenanceJobs WHERE instances_id = ?)",
     "cmsPagesDrafts" => "cmsPages_id IN (SELECT cmsPages_id FROM cmsPages WHERE instances_id = ?)",
     "modulesSteps" => "modules_id IN (SELECT modules_id FROM modules WHERE instances_id = ?)",
