@@ -1,0 +1,37 @@
+{# A short message the business pins to everyone's dashboard, set by whoever may set its default dashboard #}
+{% set notice = USERDATA.instance.instances_dashboardNotice %}
+<div class="card" id="dashboardNotice">
+    <div class="card-header">
+        <h3 class="card-title"><i class="fas fa-thumbtack mr-1" aria-hidden="true"></i> Notice</h3>
+        {% if "BUSINESS:BUSINESS_SETTINGS:EDIT"|instancePermissions %}
+            <div class="card-tools">
+                <button type="button" class="btn btn-tool" id="dashboardNoticeEdit" data-notice="{{ notice }}">Change notice</button>
+            </div>
+        {% endif %}
+    </div>
+    <div class="card-body">
+        {% if notice %}
+            <p class="mb-0" id="dashboardNoticeText">{{ notice|nl2br }}</p>
+        {% else %}
+            <p class="text-muted mb-0">Nothing has been pinned here yet.{% if "BUSINESS:BUSINESS_SETTINGS:EDIT"|instancePermissions %} Choose "Change notice" to write a message everyone in your business sees here.{% endif %}</p>
+        {% endif %}
+    </div>
+    {% if "BUSINESS:BUSINESS_SETTINGS:EDIT"|instancePermissions %}
+        <script>
+            $(function () {
+                $("#dashboardNoticeEdit").click(function () {
+                    bootbox.prompt({
+                        title: "Notice for everyone in the business",
+                        inputType: "textarea",
+                        value: $(this).data("notice"),
+                        maxlength: 1000,
+                        callback: function (result) {
+                            if (result === null) return;
+                            ajaxcall("instances/dashboardNotice.php", {"notice": result}, function () { location.reload(); });
+                        }
+                    });
+                });
+            });
+        </script>
+    {% endif %}
+</div>

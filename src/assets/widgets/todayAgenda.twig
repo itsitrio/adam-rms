@@ -1,0 +1,38 @@
+{% set THISWIDGET = WIDGETS.widget('todayAgenda') %}
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title"><i class="fas fa-calendar-day mr-1" aria-hidden="true"></i> Today, {{ "now"|date("l j F") }}</h3>
+    </div>
+    <div class="card-body p-0">
+        {% if THISWIDGET.EVENTS is iterable %}
+            {% if THISWIDGET.EVENTS|length > 0 %}
+                <ul class="list-group list-group-flush" data-section="EVENTS">
+                    {% for event in THISWIDGET.EVENTS %}
+                        <li class="list-group-item">
+                            <span class="text-muted text-nowrap mr-1">{{ event.time|date("H:i") }}</span>
+                            <span class="font-weight-bold">{{ event.what }}:</span>
+                            <a href="{{ CONFIG.ROOTURL }}/project/?id={{ event.project.projects_id }}">{{ event.project.projects_name }}</a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="text-muted px-3 pt-3 mb-2">No projects start, end, go out or come back today.</p>
+            {% endif %}
+        {% endif %}
+        {% if THISWIDGET.MAINTENANCE is iterable %}
+            <h6 class="px-3 pt-2 mb-1 text-muted">Maintenance due today</h6>
+            {% if THISWIDGET.MAINTENANCE|length > 0 %}
+                <ul class="list-group list-group-flush" data-section="MAINTENANCE">
+                    {% for job in THISWIDGET.MAINTENANCE %}
+                        <li class="list-group-item">
+                            <span class="text-muted text-nowrap mr-1">{{ job.maintenanceJobs_timestamp_due|date("H:i") }}</span>
+                            <a href="{{ CONFIG.ROOTURL }}/maintenance/job.php?id={{ job.maintenanceJobs_id }}">{{ job.maintenanceJobs_title }}</a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="text-muted px-3 mb-3">None.</p>
+            {% endif %}
+        {% endif %}
+    </div>
+</div>

@@ -1,29 +1,247 @@
 {% extends "assets/template.twig" %}
 
-{% block content %}
+{% block htmlIncludes %}
+    {# SortableJS (MIT): drag to reorder, with touch support. Move up/down buttons do the same from the keyboard #}
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.6/Sortable.min.js" integrity="sha512-csIng5zcB+XpulRUa+ev1zKo7zRNGpEaVfNB9On1no9KYTEY/rLGAEEpvgdw6nim1WdTuihZY1eqZ31K7/fZjw==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <style>
+        /* The widgets' own add/remove buttons are for the business stats page: here the dashboard editor does that */
+        #dashboardWidgets .removeWidgetButton, #dashboardWidgets .addWidgetButton { display: none !important; }
+        #dashboardWidgets .dashboardWidgetHandle { cursor: grab; touch-action: none; }
+        #dashboardWidgets .sortable-ghost { opacity: 0.4; }
+        #dashboardWidgets .dashboardWidgetName { flex: 1 1 0; min-width: 0; }
+    </style>
+{% endblock %}
 
-    <div class="card-columns">
-        {% set widgets = WIDGETS.getAllDashboard() %}
-        {% for widget in widgets %}
-            {% embed 'assets/widgets/' ~ widget ~ '.twig' %}
-            {% endembed %}
-        {% endfor %}
-        {% embed 'assets/widgets/statsWidgetsJS.twig' %}{% endembed %}
+{% macro controls(name, widths) %}
+    <div class="dashboardWidgetControls d-none flex-wrap align-items-center mb-1">
+        <button type="button" class="btn btn-sm btn-default dashboardWidgetHandle mr-1" title="Drag to move" aria-label="Drag to move {{ name }}"><i class="fas fa-grip-vertical" aria-hidden="true"></i></button>
+        <span class="font-weight-bold text-truncate mr-auto dashboardWidgetName">{{ name }}</span>
+        <div class="btn-group btn-group-sm mr-1">
+            <button type="button" class="btn btn-default dashboardWidgetUp" title="Move up" aria-label="Move {{ name }} up"><i class="fas fa-arrow-up" aria-hidden="true"></i></button>
+            <button type="button" class="btn btn-default dashboardWidgetDown" title="Move down" aria-label="Move {{ name }} down"><i class="fas fa-arrow-down" aria-hidden="true"></i></button>
+        </div>
+        <select class="custom-select custom-select-sm w-auto mr-1 dashboardWidgetWidth" aria-label="Width of {{ name }}">
+            {% for key, width in widths %}
+                <option value="{{ key }}">{{ width.name }}</option>
+            {% endfor %}
+        </select>
+        <button type="button" class="btn btn-sm btn-default dashboardWidgetRemove" title="Remove" aria-label="Remove {{ name }}"><i class="fas fa-times" aria-hidden="true"></i></button>
     </div>
-    <div class="row">
-        <div class="col-md-4 offset-md-4 col-sm-6 offset-sm-3 col-xs-12" id="noWidgetsBox" {% if widgets|length > 0  %}style="display:none;"{% endif %}>
+{% endmacro %}
+
+{% block content %}
+    {% import _self as dash %}
+    <div class="d-flex flex-wrap align-items-center justify-content-end mb-2" id="dashboardViewBar">
+        <button type="button" class="btn btn-default btn-sm" id="dashboardEditButton"><i class="fas fa-pencil-alt" aria-hidden="true"></i> Edit dashboard</button>
+    </div>
+    <div class="callout callout-info d-none" id="dashboardEditBar">
+        <p class="mb-2">Arrange your dashboard: drag a widget by its handle or use the arrows to move it, pick a width, remove what you don't need and add what you do. Only you see the change.</p>
+        <div class="d-flex flex-wrap">
+            <button type="button" class="btn btn-sm btn-default mr-1 mb-1" id="dashboardAddButton" data-toggle="modal" data-target="#dashboardAddModal"><i class="fas fa-plus" aria-hidden="true"></i> Add a widget</button>
+            {% if DASHBOARD.source == "own" %}
+                <button type="button" class="btn btn-sm btn-default mr-1 mb-1" id="dashboardResetButton"><i class="fas fa-undo" aria-hidden="true"></i> Reset to default</button>
+            {% endif %}
+            {% if DASHBOARD.roles is defined %}
+                <button type="button" class="btn btn-sm btn-default mr-1 mb-1" id="dashboardDefaultButton" data-toggle="modal" data-target="#dashboardDefaultModal"><i class="fas fa-users" aria-hidden="true"></i> Save as default for the business</button>
+            {% endif %}
+            <span class="ml-auto"></span>
+            <button type="button" class="btn btn-sm btn-default mr-1 mb-1" id="dashboardCancelButton">Cancel</button>
+            <button type="button" class="btn btn-sm btn-primary mb-1" id="dashboardSaveButton"><i class="fas fa-save" aria-hidden="true"></i> Save</button>
+        </div>
+    </div>
+
+    <div class="row align-items-start" id="dashboardWidgets">
+        {% for item in DASHBOARD.layout %}
+            <div class="{{ item.class }} dashboardWidget" data-widget="{{ item.widget }}" data-width="{{ item.width }}">
+                {{ dash.controls(item.name, DASHBOARD.widths) }}
+                {% embed 'assets/widgets/' ~ item.template ~ '.twig' %}
+                {% endembed %}
+            </div>
+        {% endfor %}
+    </div>
+    <div class="row" id="dashboardEmpty" {% if DASHBOARD.layout|length > 0 %}style="display:none;"{% endif %}>
+        <div class="col-md-6 offset-md-3 col-12">
             <div class="card">
-                <div class="card-body" style="text-align: center;">
-                    <i>No widgets added to dashboard</i>
-                    <br/><br/><a class="btn btn-default btn-sm" href="{{ CONFIG.ROOTURL }}/instances/stats.php">Add</a>
+                <div class="card-body text-center">
+                    <p>There's nothing on your dashboard.</p>
+                    <p class="text-muted mb-0">Choose <b>Edit dashboard</b>, then <b>Add a widget</b> to choose what it shows.</p>
                 </div>
             </div>
         </div>
-        <div class="col-lg-12">
-            <div class="card card-primary">
-                {% embed 'assets/widgets/calendar.twig' %}
-                {% endembed %}
+    </div>
+
+    <div class="modal fade" id="dashboardAddModal" tabindex="-1" role="dialog" aria-labelledby="dashboardAddModalTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-scrollable" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="dashboardAddModalTitle">Add a widget</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                </div>
+                <div class="modal-body">
+                    <div class="list-group" id="dashboardAddList">
+                        {% for key, widget in DASHBOARD.available %}
+                            <button type="button" class="list-group-item list-group-item-action dashboardAddWidget" data-widget="{{ key }}" data-width="{{ widget.width }}" data-name="{{ widget.name }}">
+                                <span class="font-weight-bold">{{ widget.name }}</span><br/>
+                                <small class="text-muted">{{ widget.description }}</small>
+                            </button>
+                        {% endfor %}
+                    </div>
+                    <p class="text-muted mb-0" id="dashboardAddNone" style="display: none;">Every widget you can use is already on your dashboard.</p>
+                </div>
             </div>
         </div>
     </div>
+
+    {% if DASHBOARD.roles is defined %}
+        <div class="modal fade" id="dashboardDefaultModal" tabindex="-1" role="dialog" aria-labelledby="dashboardDefaultModalTitle" aria-hidden="true">
+            <div class="modal-dialog" role="document">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="dashboardDefaultModalTitle">Save as default for the business</h5>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                    </div>
+                    <div class="modal-body">
+                        <p>The layout you're editing becomes the dashboard for people who haven't arranged their own. Anyone who has keeps theirs. Each person only sees the widgets they're allowed to.</p>
+                        <div class="form-group mb-0">
+                            <label for="dashboardDefaultFor">Who it's for</label>
+                            <select class="custom-select" id="dashboardDefaultFor">
+                                <option value="">Everyone in the business{% if "" in DASHBOARD.defaults %} (has a default){% endif %}</option>
+                                {% for role in DASHBOARD.roles %}
+                                    <option value="{{ role.instancePositions_id }}">Only the role: {{ role.instancePositions_displayName }}{% if (role.instancePositions_id ~ "") in DASHBOARD.defaults %} (has a default){% endif %}</option>
+                                {% endfor %}
+                            </select>
+                            <small class="form-text text-muted">A role's default is used before the one for everyone.</small>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-default mr-auto" id="dashboardDefaultRemove">Remove this default</button>
+                        <button type="button" class="btn btn-primary" id="dashboardDefaultSave">Save as default</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+
+    <template id="dashboardWidgetTemplate">
+        <div class="dashboardWidget">
+            {{ dash.controls("", DASHBOARD.widths) }}
+            <div class="card">
+                <div class="card-header"><h3 class="card-title dashboardNewWidgetName"></h3></div>
+                <div class="card-body text-muted">This widget will show once you save.</div>
+            </div>
+        </div>
+    </template>
+
+    <script>
+        $(function () {
+            var widths = {{ DASHBOARD.widths|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP') b-or constant('JSON_HEX_APOS') b-or constant('JSON_HEX_QUOT'))|raw }};
+            var allWidthClasses = Object.values(widths).map(function (width) { return width.class; }).join(" ");
+            var container = document.getElementById("dashboardWidgets");
+            var sortable = Sortable.create(container, {
+                handle: ".dashboardWidgetHandle",
+                draggable: ".dashboardWidget",
+                animation: 150,
+                disabled: true,
+                onEnd: function () { refresh(); }
+            });
+
+            function setWidth(widget, width) {
+                widget.attr("data-width", width).removeClass(allWidthClasses).addClass(widths[width].class);
+                widget.find(".dashboardWidgetWidth").val(width);
+            }
+            function refresh() {
+                //Which widgets can still be added, the first/last arrows, and the empty message
+                var shown = $("#dashboardWidgets .dashboardWidget").map(function () { return $(this).attr("data-widget"); }).get();
+                var addable = $(".dashboardAddWidget").filter(function () { return shown.indexOf($(this).data("widget")) === -1; });
+                $(".dashboardAddWidget").hide();
+                addable.show();
+                $("#dashboardAddNone").toggle(addable.length === 0);
+                $("#dashboardWidgets .dashboardWidgetUp").prop("disabled", false).first().prop("disabled", true);
+                $("#dashboardWidgets .dashboardWidgetDown").prop("disabled", false).last().prop("disabled", true);
+                $("#dashboardEmpty").toggle(shown.length === 0);
+                window.dispatchEvent(new Event("resize")); //Calendars redraw at their new size
+            }
+            function layout() {
+                return JSON.stringify($("#dashboardWidgets .dashboardWidget").map(function () {
+                    return {"widget": $(this).attr("data-widget"), "width": $(this).attr("data-width")};
+                }).get());
+            }
+
+            $("#dashboardWidgets .dashboardWidget").each(function () { $(this).find(".dashboardWidgetWidth").val($(this).attr("data-width")); });
+
+            $("#dashboardEditButton").click(function () {
+                $("#dashboardViewBar").addClass("d-none").removeClass("d-flex");
+                $("#dashboardEditBar").removeClass("d-none");
+                $("#dashboardWidgets .dashboardWidgetControls").removeClass("d-none").addClass("d-flex");
+                sortable.option("disabled", false);
+                refresh();
+                $("#dashboardAddButton").focus();
+            });
+            $("#dashboardCancelButton").click(function () {
+                location.reload();
+            });
+            $("#dashboardWidgets").on("click", ".dashboardWidgetUp", function () {
+                var widget = $(this).closest(".dashboardWidget");
+                widget.insertBefore(widget.prev(".dashboardWidget"));
+                refresh();
+                $(this).focus();
+            }).on("click", ".dashboardWidgetDown", function () {
+                var widget = $(this).closest(".dashboardWidget");
+                widget.insertAfter(widget.next(".dashboardWidget"));
+                refresh();
+                $(this).focus();
+            }).on("change", ".dashboardWidgetWidth", function () {
+                setWidth($(this).closest(".dashboardWidget"), $(this).val());
+                refresh();
+            }).on("click", ".dashboardWidgetRemove", function () {
+                $(this).closest(".dashboardWidget").remove();
+                refresh();
+                $("#dashboardAddButton").focus();
+            });
+            $(".dashboardAddWidget").click(function () {
+                var widget = $($("#dashboardWidgetTemplate").html().trim());
+                var name = $(this).data("name");
+                widget.attr("data-widget", $(this).data("widget"));
+                widget.find(".dashboardWidgetControls").removeClass("d-none").addClass("d-flex");
+                widget.find(".dashboardWidgetName, .dashboardNewWidgetName").text(name);
+                widget.find(".dashboardWidgetHandle").attr("aria-label", "Drag to move " + name);
+                widget.find(".dashboardWidgetUp").attr("aria-label", "Move " + name + " up");
+                widget.find(".dashboardWidgetDown").attr("aria-label", "Move " + name + " down");
+                widget.find(".dashboardWidgetWidth").attr("aria-label", "Width of " + name);
+                widget.find(".dashboardWidgetRemove").attr("aria-label", "Remove " + name);
+                setWidth(widget, $(this).data("width"));
+                $("#dashboardWidgets").append(widget);
+                $("#dashboardAddModal").modal("hide");
+                refresh();
+            });
+            $("#dashboardSaveButton").click(function () {
+                $(this).prop("disabled", true);
+                ajaxcall("account/widgetLayout.php", {"layout": layout()}, function () {
+                    location.reload();
+                });
+            });
+            $("#dashboardResetButton").click(function () {
+                bootbox.confirm({
+                    title: "Reset your dashboard?",
+                    message: "Your dashboard goes back to your business's default, and your own arrangement is removed.",
+                    buttons: {confirm: {label: "Reset", className: "btn-primary"}, cancel: {label: "Keep mine", className: "btn-default"}},
+                    callback: function (result) {
+                        if (result) ajaxcall("account/widgetLayout.php", {"reset": 1}, function () { location.reload(); });
+                    }
+                });
+            });
+            $("#dashboardDefaultSave").click(function () {
+                ajaxcall("instances/dashboardDefault.php", {"layout": layout(), "instancePositions_id": $("#dashboardDefaultFor").val()}, function () {
+                    $("#dashboardDefaultModal").modal("hide");
+                    bootbox.alert("Saved. People who haven't arranged their own dashboard now see this layout.");
+                });
+            });
+            $("#dashboardDefaultRemove").click(function () {
+                ajaxcall("instances/dashboardDefault.php", {"remove": 1, "instancePositions_id": $("#dashboardDefaultFor").val()}, function () {
+                    $("#dashboardDefaultModal").modal("hide");
+                    bootbox.alert("Removed. People without their own dashboard now see the next default.");
+                });
+            });
+        });
+    </script>
 {% endblock %}

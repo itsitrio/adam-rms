@@ -910,6 +910,35 @@ paths:
             text/plain:
               schema:
                 type: string
+  /account/widgetLayout.php:
+    post:
+      tags:
+        - account
+      summary: 'Save Dashboard Layout'
+      description: "Save the order and widths of the widgets on your dashboard in the current business, or go back to the business's default"
+      operationId: widgetLayout
+      parameters:
+        -
+          name: layout
+          in: query
+          description: 'JSON list of {widget, width}, in the order they show. Width is third, half, twothirds or full'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: reset
+          in: query
+          description: "Set to go back to the business's default layout instead"
+          required: 'false'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
   /account/widgetToggle.php:
     post:
       tags:
@@ -3933,6 +3962,64 @@ paths:
             text/calendar:
               schema:
                 type: string
+  /instances/dashboardDefault.php:
+    post:
+      tags:
+        - instances
+      summary: 'Set Default Dashboard'
+      description: 'Set the dashboard layout people in the business see until they arrange their own, for everyone or for one role. Requires Instance Permission BUSINESS:BUSINESS_SETTINGS:EDIT'
+      operationId: dashboardDefault
+      parameters:
+        -
+          name: layout
+          in: query
+          description: 'JSON list of {widget, width}, in the order they show. Width is third, half, twothirds or full'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: instancePositions_id
+          in: query
+          description: 'The role the default is for - empty for everyone in the business'
+          required: 'false'
+          schema:
+            type: number
+        -
+          name: remove
+          in: query
+          description: 'Set to remove the default instead'
+          required: 'false'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
+  /instances/dashboardNotice.php:
+    post:
+      tags:
+        - instances
+      summary: 'Set Dashboard Notice'
+      description: "Set the short message pinned to the business's dashboards. Requires Instance Permission BUSINESS:BUSINESS_SETTINGS:EDIT"
+      operationId: dashboardNotice
+      parameters:
+        -
+          name: notice
+          in: query
+          description: 'Plain text, up to 1000 characters. Empty to take the notice down'
+          required: 'true'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
   /instances/delete.php:
     post:
       tags:
