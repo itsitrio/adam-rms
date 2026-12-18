@@ -139,5 +139,13 @@ Requires Instance Permission BUSINESS:BUSINESS_SETTINGS:EDIT
  *         @OA\Schema(
  *             type="boolean"), 
  *         ), 
+ *     @OA\Parameter(
+ *         name="mailPaymentsTo",
+ *         in="query",
+ *         description="Where invoices say to mail payments: empty for nowhere, main for the business's main address, or the ID of one of its other addresses (see instances/addresses)",
+ *         required="false",
+ *         @OA\Schema(
+ *             type="string"),
+ *         ),
  * )
  */

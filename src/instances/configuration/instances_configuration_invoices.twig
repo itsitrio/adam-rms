@@ -249,6 +249,22 @@
                         <textarea class="form-control" name="deliveryNoteFooter" rows="3" maxlength="5000">{{ documents.deliveryNoteFooter }}</textarea>
                         <small class="form-text text-muted">The footers for quotes and invoices are above. Footers run on to further pages when they are long.</small>
                     </div>
+                    {# Which of the business's addresses invoices say to send payments to - see the Addresses card in the basic settings #}
+                    {% set addresses = businessAddresses() %}
+                    <div class="form-group">
+                        <label for="documentsMailPaymentsTo">Mail payments to</label>
+                        <select class="form-control" name="mailPaymentsTo" id="documentsMailPaymentsTo" style="max-width: 400px;">
+                            <option value="">Don't say where to mail payments</option>
+                            <option value="main" {{ stored.mailPaymentsTo == "main" ? 'selected' }}>Main address</option>
+                            {% for address in addresses %}
+                                <option value="{{ address.instancesAddresses_id }}" {{ stored.mailPaymentsTo == address.instancesAddresses_id ? 'selected' }}>{{ address.instancesAddresses_name }}</option>
+                            {% endfor %}
+                        </select>
+                        <small class="form-text text-muted">
+                            Invoices print this address under the totals, headed "{{ documents.labels.mailPaymentsTo }}". Add other addresses in the <a href="{{ CONFIG.ROOTURL }}/instances/settings.php#businessAddresses">basic settings</a>.
+                            {% if stored.mailPaymentsTo is not same as("") and stored.mailPaymentsTo is not same as("main") and stored.mailPaymentsTo not in addresses|map(address => address.instancesAddresses_id) %}The address chosen before has been removed, so invoices don't say where to mail payments.{% endif %}
+                        </small>
+                    </div>
                     <hr/>
                     <h5><a data-toggle="collapse" href="#documentLabels">Wording <i class="fas fa-caret-down"></i></a></h5>
                     <div class="collapse" id="documentLabels">
@@ -345,6 +361,8 @@
                 form.submit();
             }, 500);
         }
+        //Show an invoice while choosing where it says to mail payments
+        $('#documentSettings select[name="mailPaymentsTo"]').on("change", function () { $("#documentPreviewType").val("invoice"); });
         $("#documentSettings").on("change input", "input, select, textarea", documentPreviewRefresh);
         $("#documentPreviewType, #documentPreviewCover").on("change", documentPreviewRefresh);
         //Show the cover page while its text is being written

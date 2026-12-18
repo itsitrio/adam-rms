@@ -126,6 +126,7 @@ const pageCases: PageCase[] = [
   { file: "instances/projectTypes.php", url: () => `/instances/projectTypes.php`, shows: (t) => `${t.marker} project type` },
   { file: "instances/signupCodes.php", url: () => `/instances/signupCodes.php`, shows: (t) => `${t.marker} signup code` },
   { file: "search.php", url: () => `/search.php?term=E2E_TENANT`, shows: (t) => `${t.marker} project` },
+  { file: "instances/settings.php", url: () => `/instances/settings.php`, shows: (t) => `${t.marker} warehouse` },
 ];
 
 const writeCases: WriteCase[] = [
@@ -285,6 +286,9 @@ const writeCases: WriteCase[] = [
   { endpoint: "/api/maintenance/job/unTagUser.php", params: (t, self) => ({ maintenanceJobs_id: t.maintenanceJobId, users_userid: self.users.limited.id }), control: false },
   { endpoint: "/api/maintenance/job/addAsset.php", params: (t, self) => ({ maintenanceJobs_id: t.maintenanceJobId, maintenanceJobs_assets: [self.assetId] }) },
   { endpoint: "/api/maintenance/job/deleteJob.php", params: (t) => ({ maintenanceJobs_id: t.maintenanceJobId }) },
+  // The business's addresses besides its main one
+  { endpoint: "/api/instances/addresses/edit.php", params: (t) => ({ instancesAddresses_id: t.businessAddressId, instancesAddresses_name: "Renamed by e2e", instancesAddresses_address: "Changed by e2e" }) },
+  { endpoint: "/api/instances/addresses/delete.php", params: (t) => ({ instancesAddresses_id: t.businessAddressId }) },
 ];
 
 // Endpoints that save the submitted form fields as they are: can a user move their own record into another business?
@@ -345,6 +349,8 @@ const linkCases: LinkCase[] = [
   { endpoint: "/api/modules/steps/edit.php", params: (t, a) => ({ formData: formData({ modulesSteps_id: a.moduleStepId, modules_id: t.moduleId }) }), linked: (b, a) => ["SELECT COUNT(*) n FROM modulesSteps WHERE modulesSteps_id = ? AND modules_id = ?", [a.moduleStepId, b.moduleId]] },
   // Watchers are notified when assets are added to or removed from the group
   { endpoint: "/api/groups/watch.php", params: (t) => ({ assetGroups_id: t.assetGroupId }), linked: (b, a) => ["SELECT COUNT(*) n FROM users WHERE users_userid = ? AND FIND_IN_SET(?, users_assetGroupsWatching)", [a.users.full.id, b.assetGroupId]] },
+  { endpoint: "/api/projects/changeBusinessAddress.php", params: (t, a) => ({ projects_id: a.projectId, instancesAddresses_id: t.businessAddressId }), linked: (b, a) => ["SELECT COUNT(*) n FROM projects WHERE projects_id = ? AND instancesAddresses_id = ?", [a.projectId, b.businessAddressId]] },
+  { endpoint: "/api/instances/editInstanceDocuments.php", label: "mail payments to", params: (t) => ({ mailPaymentsTo: t.businessAddressId }), linked: (b, a) => ["SELECT COUNT(*) n FROM instances WHERE instances_id = ? AND JSON_UNQUOTE(JSON_EXTRACT(instances_config_documents, '$.mailPaymentsTo')) = ?", [a.instanceId, b.businessAddressId]] },
 ];
 
 const maybeFixme = (fixme: string | undefined) => (fixme ? test.fixme : test);
