@@ -45,6 +45,8 @@
                         <div class="tab-pane{{ loop.first ? ' active' }}" id="{{ tab }}" role="tabpanel" aria-labelledby="{{ tab }}-tab">
                             {% for key,field in form %}
                                 {% if field.form.group == group %}
+                                {# A saved secret is never sent back to the browser: its box is left empty, and empty keeps it #}
+                                {% set secretFieldHasValue = field.form.type == 'secret' and null is not same as(field.value) and field.value is not same as(false) and field.value is not same as('') %}
                                 <div class="form-group">
                                     <label for="config-{{ key }}">{{ field.form.name }}</label>
                                     {% if field.form.type == 'select' %}
@@ -56,8 +58,12 @@
                                             {% endfor %}
                                         </select>
                                     {% else %}
-                                        {% set secretFieldHasValue = field.form.type == 'secret' and null is not same as(field.value) and field.value is not same as(false) %}
-                                        <input type="{{ field.form.type == 'secret' ? 'password' : field.form.type }}" class="form-control{{ errors[key] is defined ? ' is-invalid' }}" id="config-{{ key }}" name="{{ key|escape('html_attr') }}" value="{{ secretFieldHasValue ? '' : (null is same as(field.value) ? field.form.default|escape('html_attr') : field.value|escape('html_attr')) }}" placeholder="{{ secretFieldHasValue ? 'Leave blank to keep existing value' : field.form.default|escape('html_attr') }}" {{ (field.form.required and not secretFieldHasValue) ? "required" : ''}} {{ field.form.minlength ? ('minlength="' ~ field.form.minlength ~ '"')|raw : '' }} {{ field.form.maxlength ? ('maxlength="' ~ field.form.maxlength ~ '"')|raw : '' }}/>
+                                        <input type="{{ field.form.type == 'secret' ? 'password' : field.form.type }}"{% if field.form.type == 'secret' %} autocomplete="new-password"{% endif %} class="form-control{{ errors[key] is defined ? ' is-invalid' }}" id="config-{{ key }}" name="{{ key|escape('html_attr') }}" value="{{ secretFieldHasValue ? '' : (null is same as(field.value) ? field.form.default|escape('html_attr') : field.value|escape('html_attr')) }}" placeholder="{{ secretFieldHasValue ? 'Leave blank to keep existing value' : field.form.default|escape('html_attr') }}" {{ (field.form.required and not secretFieldHasValue) ? "required" : ''}} {{ field.form.minlength ? ('minlength="' ~ field.form.minlength ~ '"')|raw : '' }} {{ field.form.maxlength ? ('maxlength="' ~ field.form.maxlength ~ '"')|raw : '' }}/>
+                                    {% endif %}
+                                    {% if secretFieldHasValue %}
+                                        <small class="form-text text-muted configSecretSaved"><i class="fas fa-lock mr-1"></i>A value is saved. It is never shown again: type a new one to replace it{% if not field.form.required %}, or
+                                            <span class="custom-control custom-checkbox d-inline-block ml-1"><input type="checkbox" class="custom-control-input" name="clearSecrets[]" value="{{ key|escape('html_attr') }}" id="clear-{{ key|escape('html_attr') }}"><label class="custom-control-label" for="clear-{{ key|escape('html_attr') }}">remove it</label></span>{% endif %}
+                                        </small>
                                     {% endif %}
                                     {% if errors[key] is defined %}
                                         <small class="form-text text-danger configFieldError">{{ errors[key] }}</small>

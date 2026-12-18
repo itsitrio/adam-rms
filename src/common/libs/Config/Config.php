@@ -116,12 +116,19 @@ class Config
   {
     $changesToMake = [];
     $errors = [];
+    // A secret is never sent back to the browser, so a blank box keeps it: these are the optional secrets the form was asked to remove
+    $clearSecrets = (isset($formInput['clearSecrets']) and is_array($formInput['clearSecrets'])) ? $formInput['clearSecrets'] : [];
+    $secretsToRemove = [];
     foreach ($this->CONFIG_STRUCTURE as $key => $value) {
       if (isset($formInput[$key])) {
         try {
           $currentValue = $this->get($key);
         } catch (ConfigValueNotSet) {
           $currentValue = null;
+        }
+        if ($value['form']['type'] === 'secret' and !$value['form']['required'] and in_array($key, $clearSecrets, true)) {
+          $secretsToRemove[] = $key;
+          continue;
         }
         if ($value['form']['type'] === 'secret' and $currentValue !== null and $currentValue !== false and strlen($formInput[$key]) < 1) {
           continue;
@@ -154,6 +161,12 @@ class Config
     foreach ($changesToMake as $key => $value) {
       $update = $this->DBLIB->replace("config", $value);
       if (!$update) throw new Exception("Failed to update config value in database");
+    }
+    // Removing the row lets the setting fall back to its environment variable or default again, as if it had never been set
+    foreach ($secretsToRemove as $key) {
+      $this->DBLIB->where("config_key", $key);
+      $this->DBLIB->delete("config");
+      unset($this->DBCACHE[$key]);
     }
     $this->_setupCache();
     return true;

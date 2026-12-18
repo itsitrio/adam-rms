@@ -435,7 +435,7 @@ $configStructureArray = [
 
   "AUTH_PROVIDERS_GOOGLE_KEYS_SECRET" => [
     "form" => [
-      "type" => "text",
+      "type" => "secret",
       "default" => function () {
         return null;
       },
@@ -500,7 +500,7 @@ $configStructureArray = [
 
   "AUTH_PROVIDERS_MICROSOFT_KEYS_SECRET" => [
     "form" => [
-      "type" => "text",
+      "type" => "secret",
       "default" => function () {
         return null;
       },
@@ -719,7 +719,7 @@ $configStructureArray = [
 
   "AWS_S3_SECRET" => [
     "form" => [
-      "type" => "text",
+      "type" => "secret",
       "default" => function () {
         return null;
       },
@@ -870,7 +870,7 @@ $configStructureArray = [
 
   "AWS_CLOUDFRONT_PRIVATEKEY" => [
     "form" => [
-      "type" => "text",
+      "type" => "secret",
       "default" => function () {
         return null;
       },
@@ -1070,13 +1070,13 @@ $configStructureArray = [
   ],
   "STRIPE_KEY" => [
     "form" => [
-      "type" => "text",
+      "type" => "secret",
       "default" => function () {
         return null;
       },
       "name" => "Stripe Key",
       "group" => "Billing",
-      "description" => "The stripe key to use for stripe billing support. Leave blank to disable stripe billing. Requires permissions for billing portal, prices, sessions and products.",
+      "description" => "The stripe key to use for stripe billing support. Remove the saved key to disable stripe billing. Requires permissions for billing portal, prices, sessions and products.",
       "required" => false,
       "maxlength" => 255,
       "minlength" => 0,
@@ -1091,7 +1091,7 @@ $configStructureArray = [
   ],
   "STRIPE_WEBHOOK_SECRET"  => [
     "form" => [
-      "type" => "text",
+      "type" => "secret",
       "default" => function () {
         return null;
       },

@@ -18,6 +18,10 @@ Can't find the configuration menu? If the menu does not appear, your account doe
 Login to AdamRMS using the default super admin account (username `username` and the password `password!` -- make sure to change this) -- this account can access the configuration menu.
 :::
 
+:::note Secrets
+Settings of the **Secret** type (API keys, client secrets, passwords and private keys) are write-only. Once one is saved, the configuration page never sends it back to the browser: its box is left empty with a note that a value is saved. Leaving the box empty keeps the saved value, typing a new value replaces it, and ticking **remove it** deletes it (the setting then falls back to its environment variable, if it has one). Required secrets, such as the JWT key, can be replaced but not removed.
+:::
+
 ---
 
 ## General
@@ -149,7 +153,7 @@ Settings for configuring third-party OAuth authentication providers. These allow
 | Setting | Key | Type | Default | Required | Description |
 |---------|-----|------|---------|----------|-------------|
 | Google Auth Key | `AUTH_PROVIDERS_GOOGLE_KEYS_ID` | Text | -- | No | The ID key for Google authentication. |
-| Google Auth Secret | `AUTH_PROVIDERS_GOOGLE_KEYS_SECRET` | Text | -- | No | The secret key for Google authentication. |
+| Google Auth Secret | `AUTH_PROVIDERS_GOOGLE_KEYS_SECRET` | Secret | -- | No | The secret key for Google authentication. |
 | Google Auth Scope | `AUTH_PROVIDERS_GOOGLE_SCOPE` | Text | `https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email` | No | The OAuth scope for Google authentication. You would only usually change this if you are developing AdamRMS. |
 
 :::note
@@ -165,7 +169,7 @@ Replace `YOURROOTURL` with the value of your Root URL setting.
 | Setting | Key | Type | Default | Required | Description |
 |---------|-----|------|---------|----------|-------------|
 | Microsoft Auth App ID | `AUTH_PROVIDERS_MICROSOFT_APP_ID` | Text | -- | No | The App ID key for Microsoft authentication. |
-| Microsoft Auth Secret | `AUTH_PROVIDERS_MICROSOFT_KEYS_SECRET` | Text | -- | No | The secret key for Microsoft authentication. |
+| Microsoft Auth Secret | `AUTH_PROVIDERS_MICROSOFT_KEYS_SECRET` | Secret | -- | No | The secret key for Microsoft authentication. |
 
 :::note
 When configuring Microsoft authentication, set the redirect URIs in the Azure Portal to:
@@ -214,7 +218,7 @@ AdamRMS uses AWS S3 (or S3-compatible storage) for file uploads. These settings 
 | File storage enabled | `FILES_ENABLED` | Select | `Disabled` | No | Whether S3 file storage is enabled. If disabled, users will not be able to upload files. Options: `Enabled`, `Disabled`. |
 | File transfer mode | `FILES_TRANSFER_MODE` | Select | `Direct` | No | `Direct`: browsers upload to and download from the bucket themselves, using the browser endpoint. `Server`: every upload and download goes through AdamRMS, which uses the server endpoint, so browsers never see the bucket. Server mode limits uploads to 25MB. See [File & Image Storage](./s3-storage#file-transfer-mode). |
 | AWS Server Key | `AWS_S3_KEY` | Text | -- | No | The AWS (or S3-compatible) access key. |
-| AWS Server Secret Key | `AWS_S3_SECRET` | Text | -- | No | The AWS (or S3-compatible) secret key. |
+| AWS Server Secret Key | `AWS_S3_SECRET` | Secret | -- | No | The AWS (or S3-compatible) secret key. |
 | AWS S3 Bucket Name | `AWS_S3_BUCKET` | Text | -- | No | The name of the S3 bucket to store files in. |
 | AWS S3 Bucket Region | `AWS_S3_REGION` | Text | `us-east-1` | No | The AWS region of the S3 bucket. |
 
@@ -248,7 +252,7 @@ These settings configure an optional AWS CloudFront distribution for serving fil
 | Setting | Key | Type | Default | Required | Description |
 |---------|-----|------|---------|----------|-------------|
 | AWS CloudFront Enabled | `AWS_CLOUDFRONT_ENABLED` | Select | `Disabled` | No | Whether AWS CloudFront is enabled for file delivery. Options: `Enabled`, `Disabled`. |
-| AWS CloudFront Private Key | `AWS_CLOUDFRONT_PRIVATEKEY` | Text | -- | No | The CloudFront private key for signed URLs. |
+| AWS CloudFront Private Key | `AWS_CLOUDFRONT_PRIVATEKEY` | Secret | -- | No | The CloudFront private key for signed URLs. |
 | AWS CloudFront Key Pair ID | `AWS_CLOUDFRONT_KEYPAIRID` | Text | -- | No | The CloudFront key pair ID. |
 | AWS S3 CDN Endpoint | `AWS_CLOUDFRONT_ENDPOINT` | Text | -- | No | The CDN endpoint URL that users will access files from. This may be a CloudFront distribution URL or an alternative CDN. |
 
@@ -287,8 +291,8 @@ Billing settings control how new instances (businesses) are created and whether 
 | Suspend new instances by default | `NEW_INSTANCE_SUSPENDED` | Select | `Do not suspend` | No | Whether newly created instances should be suspended by default. Useful for requiring administrator approval or a subscription before use. Options: `Do not suspend`, `Suspended`. |
 | Reason for suspending new instances | `NEW_INSTANCE_SUSPENDED_REASON_TYPE` | Select | `other` | No | What AdamRMS should prompt users to do when their new instance is suspended. Options: `noplan` (prompt to set up a plan), `billing` (prompt to fix a billing issue via Stripe), `other` (show custom text). |
 | Suspension reason for new instances | `NEW_INSTANCE_SUSPENDED_REASON` | Text | `as no subscription has been chosen.` | No | The reason shown to users when their new instance is suspended. Use this to explain what they need to do to get their instance activated. Max 180 characters. |
-| Stripe Key | `STRIPE_KEY` | Text | -- | No | The Stripe API key for billing support. Leave blank to disable Stripe billing. Requires permissions for billing portal, prices, sessions, and products. |
-| Stripe Webhook secret | `STRIPE_WEBHOOK_SECRET` | Text | -- | No | The secret key for verifying Stripe webhook events. |
+| Stripe Key | `STRIPE_KEY` | Secret | -- | No | The Stripe API key for billing support. Remove the saved key to disable Stripe billing. Requires permissions for billing portal, prices, sessions, and products. |
+| Stripe Webhook secret | `STRIPE_WEBHOOK_SECRET` | Secret | -- | No | The secret key for verifying Stripe webhook events. |
 
 :::note
 If you enable **Suspend new instances by default**, make sure you also configure the suspension reason type and message so that users understand what action they need to take.
