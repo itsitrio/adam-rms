@@ -33,6 +33,7 @@
   "authenticated/new-business-address.spec.ts": 2,
   "authenticated/pages-render.spec.ts": 85,
   "authenticated/passkeys.spec.ts": 9,
+  "authenticated/permissions-page.spec.ts": 18,
   "authenticated/permissions.spec.ts": 61,
   "authenticated/personas.spec.ts": 4,
   "authenticated/project-assets.spec.ts": 3,

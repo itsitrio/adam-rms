@@ -39,9 +39,16 @@ BUSINESS:ROLES_AND_PERMISSIONS:CREATE
 ![Permission List](/img/tutorial/businesses/user-permissions.png)
 *AdamRMS Permissions*
 
-Throughout this guide permissions have been included in each section, but they are all listed on the permissions page.
+Throughout this guide permissions have been included in each section, but they are all listed in the [Permissions Reference](./permissions-reference).
 
 Permissions are assigned to a Role Group, which can be created on a per-business basis. By default, businesses have an ‘Administrator’ Role group that has access to all permissions.
+
+Role groups are managed in **Settings > Roles & permissions**:
+
+- The roles are listed across the top, with how many people hold each. Choose one to see its permissions, grouped by area (Projects, Assets, Clients and so on) with how many of each area's are switched on. Open an area to switch its permissions on and off: each change is saved straight away. **New role** adds a role group.
+- **Find a permission** narrows the list as you type. **Show codes** adds each permission's code (such as `PROJECTS:VIEW`), as used in this guide and the API.
+- A permission that needs others first can't be switched on until they are, and says what it needs. Switching off a permission doesn't switch off the ones that need it. Permissions marked **Caution** carry a warning (point at the badge to read it), and ask you to confirm before they're switched on.
+- **Compare roles** shows every role side by side, and can be changed in the same way.
 
 
 ## Signup Codes

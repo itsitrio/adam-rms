@@ -307,6 +307,8 @@ Server permissions are only relevant if you are a platform administrator or are 
 
 Many permissions have **dependencies** -- other permissions that must also be granted for the permission to function correctly. When you assign a permission that has dependencies, you should ensure that all of its dependencies are also assigned to the same Role Group. AdamRMS will not automatically grant dependencies for you.
 
+On the **Roles & permissions** page (and the server's **Permissions** page), a permission whose dependencies the role doesn't have can't be switched on, and says what it needs. Switching off a permission that others depend on leaves those others switched on: switch them off too if they're no longer wanted.
+
 For example, `PROJECTS:CREATE` depends on `PROJECTS:VIEW`, `PROJECTS:EDIT:PROJECT_TYPE`, and `PROJECTS:EDIT:LEAD`. If you grant `PROJECTS:CREATE` without also granting `PROJECTS:VIEW`, the user may not be able to access the project creation page at all.
 
 :::tip
