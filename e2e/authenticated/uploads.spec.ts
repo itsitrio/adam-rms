@@ -152,9 +152,13 @@ test("the uploader can resize an image and remove its plain background before up
     await page.goto(filesPage, { waitUntil: "domcontentloaded" });
     await page.locator('select[id$="Resize"]').selectOption(resize);
     if (removeBackground) await page.locator('label[for$="RemoveBackground"]').click();
+    // The hole is background showing through an enclosed gap, which is only cleared when asked
+    if (removeBackground) await page.locator('label[for$="ClearGaps"]').click();
     await page.locator(".uppy-Dashboard-input").first().setInputFiles({ name: "e2e-photo.jpg", mimeType: "image/jpeg", buffer: photo });
     const registered = page.waitForResponse((response) => response.url().includes("/api/s3files/uploadSuccess.php"));
     await page.locator(".uppy-StatusBar-actionBtn--upload").click();
+    // The image with its background removed is shown for checking before it's uploaded
+    if (removeBackground) await page.getByRole("button", { name: "Use this" }).click();
     const result = await (await registered).json();
     expect(result.result, JSON.stringify(result)).toBe(true);
     const [row] = dbQuery<{ s3files_path: string; s3files_filename: string; s3files_extension: string; s3files_meta_size: number; s3files_original_name: string }>(

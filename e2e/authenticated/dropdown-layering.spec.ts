@@ -50,7 +50,7 @@ test("the project info card's menu is drawn above the duration Save button", asy
   await expect(menu.locator("#newSubProject")).toBeVisible();
 
   // ...and its items still work
-  await menu.locator("#editProjectName").click();
+  await footer.locator("#editProjectName").click();
   await expect(page.locator(".bootbox", { hasText: "Change Project Name" })).toBeVisible();
 });
 
