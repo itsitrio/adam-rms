@@ -749,72 +749,14 @@ ignoreURLs: ['searchUser.php'] // Ignore user searches
 									</li>
 								{% endif %}
 								{% if USERDATA.instances|length > 0 %}
-									{% if "CONFIG:SET"|serverPermissions or "USERS:VIEW"|serverPermissions or "PERMISSIONS:VIEW"|serverPermissions or "INSTANCES:VIEW"|serverPermissions or "VIEW-AUDIT-LOG"|serverPermissions or "VIEW-ANALYTICS"|serverPermissions %}
+									{# The server-wide pages are behind one link, whose sections are serverMenu() in common/libs/bCMS/bCMS.php #}
+									{% set serverGroups = serverMenu() %}
+									{% if serverGroups|length > 0 %}
 										<li class="nav-header">SERVER ADMIN</li>
-									{% endif %}
-									{% if "CONFIG:SET"|serverPermissions %}
 										<li class="nav-item">
-											<a href="{{ CONFIG.ROOTURL }}/server/config.php" class="nav-link">
-												<i class="nav-icon fas fa-cog"></i>
-												<p>
-													Configuration
-													<span class="right badge badge-danger">Server-Wide</span>
-												</p>
-											</a>
-										</li>
-									{% endif %}
-									{% if "USERS:VIEW"|serverPermissions %}
-										<li class="nav-item">
-											<a href="{{ CONFIG.ROOTURL }}/server/users.php" class="nav-link">
-												<i class="nav-icon fas fa-users"></i>
-												<p>
-													Users
-													<span class="right badge badge-danger">Server-Wide</span>
-												</p>
-											</a>
-										</li>
-									{% endif %}
-									{% if "PERMISSIONS:VIEW"|serverPermissions %}
-										<li class="nav-item">
-											<a href="{{ CONFIG.ROOTURL }}/server/permissions.php" class="nav-link">
-												<i class="nav-icon fas fa-unlock-alt"></i>
-												<p>
-													Permissions
-													<span class="right badge badge-danger">Server-Wide</span>
-												</p>
-											</a>
-										</li>
-									{% endif %}
-									{% if "INSTANCES:VIEW"|serverPermissions %}
-										<li class="nav-item">
-											<a href="{{ CONFIG.ROOTURL }}/server/instances.php" class="nav-link">
-												<i class="nav-icon fas fa-city"></i>
-												<p>
-													Businesses
-													<span class="right badge badge-danger">Server-Wide</span>
-												</p>
-											</a>
-										</li>
-									{% endif %}
-									{% if "VIEW-AUDIT-LOG"|serverPermissions %}
-										<li class="nav-item">
-											<a href="{{ CONFIG.ROOTURL }}/server/auditLog.php" class="nav-link">
-												<i class="nav-icon fas fa-gavel"></i>
-												<p>
-													Audit Log
-													<span class="right badge badge-danger">Server-Wide</span>
-												</p>
-											</a>
-										</li>
-									{% endif %}
-									{% if "VIEW-ANALYTICS"|serverPermissions %}
-										<li class="nav-item">
-											<a href="{{ CONFIG.ROOTURL }}/server/analytics/" class="nav-link">
-												<i class="nav-icon far fa-chart-bar"></i>
-												<p>
-													Analytics
-													<span class="right badge badge-danger">Server-Wide</span>
-												</p>
+											<a href="{{ CONFIG.ROOTURL }}/server/" class="nav-link{% if serverGroups|filter(group => group.sections|filter(section => section.active)|length > 0)|length > 0 %} active{% endif %}" id="serverAdminLink">
+												<i class="nav-icon fas fa-server"></i>
+												<p>Server admin</p>
 											</a>
 										</li>
 									{% endif %}

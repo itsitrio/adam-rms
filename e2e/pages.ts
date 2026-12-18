@@ -115,8 +115,8 @@ export const businessPages: PageCase[] = [
   { url: (t) => `/training/module.php?id=${t.moduleId}&users` },
 ];
 
+// server/index.php and server/analytics/ only redirect to one of these: authenticated/server-admin.spec.ts checks them
 export const serverPages: string[] = [
-  "/server/analytics/",
   "/server/analytics/pageViews.php",
   "/server/analytics/tables.php",
   "/server/auditLog.php",

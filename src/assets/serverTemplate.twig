@@ -1,0 +1,12 @@
+{# The frame every server admin page sits in: the business settings frame (assets/settingsTemplate.twig) with the
+   server admin menu in it instead. A server admin page extends this and fills the "settings" block. The sections come
+   from serverMenu() in common/libs/bCMS/bCMS.php, which leaves out those this user can't open. #}
+{% extends "assets/settingsTemplate.twig" %}
+{% set menuGroups = serverMenu() %}
+{% set menuTitle = "Server admin" %}
+{% block menuIntro %}
+    <p class="small text-muted px-xl-3 pt-xl-1 mb-2" id="serverWideNote">
+        <span class="badge badge-danger">Server-wide</span>
+        Changes here affect every business on this server.
+    </p>
+{% endblock %}

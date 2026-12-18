@@ -264,6 +264,10 @@ $TWIG->addFunction(new \Twig\TwigFunction('documentUserDefaults', function () {
 $TWIG->addFunction(new \Twig\TwigFunction('settingsMenu', function () {
     return settingsMenu();
 }));
+//The server admin sections this user may open, by group - see serverMenu()
+$TWIG->addFunction(new \Twig\TwigFunction('serverMenu', function () {
+    return serverMenu();
+}));
 //The business's addresses besides its main one - see businessAddresses()
 $TWIG->addFunction(new \Twig\TwigFunction('businessAddresses', function () {
     return businessAddresses();

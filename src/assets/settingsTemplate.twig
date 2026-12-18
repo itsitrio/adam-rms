@@ -1,9 +1,11 @@
 {# The frame every business settings page sits in: the settings menu down the left (a drop-down on a phone) and the
    page beside it. A settings page extends this and fills the "settings" block. The sections come from settingsMenu()
-   in common/libs/bCMS/bCMS.php, which leaves out those this user can't open - add a new settings page there. #}
+   in common/libs/bCMS/bCMS.php, which leaves out those this user can't open - add a new settings page there.
+   assets/serverTemplate.twig puts the server admin pages in the same frame with menuGroups, menuTitle and menuIntro. #}
 {% extends "assets/template.twig" %}
 {% block content %}
-{% set settingsGroups = settingsMenu() %}
+{% set settingsGroups = menuGroups is defined ? menuGroups : settingsMenu() %}
+{% set menuTitle = menuTitle is defined ? menuTitle : "Settings" %}
 <div class="d-xl-flex align-items-start">
     <style>
         #settingsMenu { flex: 0 0 15.5rem; }
@@ -18,10 +20,11 @@
         }
     </style>
     {% if settingsGroups|length > 0 %}
-    <nav class="card mr-xl-3" id="settingsMenu" aria-label="Settings">
+    <nav class="card mr-xl-3" id="settingsMenu" aria-label="{{ menuTitle }}">
         <div class="card-body p-2">
+            {% block menuIntro %}{% endblock %}
             <div class="d-xl-none">
-                <label class="small text-muted text-uppercase font-weight-bold mb-1" for="settingsMenuSelect">Settings</label>
+                <label class="small text-muted text-uppercase font-weight-bold mb-1" for="settingsMenuSelect">{{ menuTitle }}</label>
                 <select class="form-control" id="settingsMenuSelect">
                     {% set viewing = false %}
                     {% for group in settingsGroups %}{% for section in group.sections %}{% if section.active %}{% set viewing = true %}{% endif %}{% endfor %}{% endfor %}

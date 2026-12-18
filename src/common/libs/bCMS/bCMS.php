@@ -725,6 +725,47 @@ function settingsMenu()
       ["Dashboards by role", "fas fa-tachometer-alt", "cms/customDashboards.php", $can("CMS:CMS_PAGES:EDIT:CUSTOM_DASHBOARDS")],
     ],
   ];
+  return menuSections($groups);
+}
+
+/* SERVER ADMIN MENU */
+/**
+ * The server admin menu: the server-wide sections the current user's server permissions let them open, by group,
+ * with the one being viewed marked "active". Every server admin page shows it down its left (assets/serverTemplate.twig),
+ * the sidebar links to Server admin when there is anything in it, and server/index.php opens its first section.
+ */
+function serverMenu()
+{
+  global $AUTH;
+  if (!isset($AUTH) or !$AUTH->login) return [];
+  $can = function ($permission) use ($AUTH) {
+    return $AUTH->serverPermissionCheck($permission);
+  };
+  $groups = [
+    "Server" => [
+      ["Configuration", "fas fa-cog", "server/config.php", $can("CONFIG:SET")],
+      ["Businesses", "fas fa-city", "server/instances.php", $can("INSTANCES:VIEW")],
+    ],
+    "People" => [
+      ["Users", "fas fa-users", "server/users.php", $can("USERS:VIEW")],
+      ["Permissions", "fas fa-unlock-alt", "server/permissions.php", $can("PERMISSIONS:VIEW")],
+    ],
+    "Activity" => [
+      ["Audit log", "fas fa-gavel", "server/auditLog.php", $can("VIEW-AUDIT-LOG")],
+      ["Page views", "far fa-chart-bar", "server/analytics/pageViews.php", $can("VIEW-ANALYTICS")],
+      ["Database tables", "fas fa-database", "server/analytics/tables.php", $can("VIEW-ANALYTICS")],
+    ],
+  ];
+  return menuSections($groups);
+}
+
+/**
+ * The menu settingsMenu() and serverMenu() return, from their groups of sections:
+ * [name, icon, page, whether this user may open it, (optional) the pages it is marked on]
+ */
+function menuSections($groups)
+{
+  global $CONFIG;
   $viewing = $_SERVER['SCRIPT_NAME'] ?? "";
   $menu = [];
   foreach ($groups as $name => $sections) {
