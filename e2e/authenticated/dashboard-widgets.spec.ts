@@ -97,7 +97,10 @@ test("needs attention counts overdue returns, quotes awaiting a reply and booked
   expect(section("OVERDUE")).toMatch(/badge-warning[^>]*>1</);
   expect(section("QUOTES")).toContain(`${a.marker} project`);
   expect(section("QUOTES")).toContain(`${a.marker} sub-project`);
-  expect(section("MAINTENANCE")).toMatch(/badge-secondary[^>]*>0</); // The job doesn't flag or block its asset
+  // The job doesn't flag or block its asset. Other tests' projects may be listed here, so count from what's there now
+  const maintenanceCount = () => Number(section("MAINTENANCE").match(/class="badge[^"]*"[^>]*>(\d+)</)![1]);
+  const maintenanceBefore = maintenanceCount();
+  expect(section("MAINTENANCE")).not.toContain(`${a.marker} project`);
   expect(html).not.toContain(b.marker);
 
   // An open job that flags the asset, booked on a project that hasn't finished
@@ -106,8 +109,10 @@ test("needs attention counts overdue returns, quotes awaiting a reply and booked
     setDates(t, { use_start: day(3), use_end: day(4), deliver_start: day(2), deliver_end: day(5) });
   }
   html = (await show(asA, "needsAttention"))!;
-  expect(section("MAINTENANCE")).toContain(`${a.marker} project`);
-  expect(section("MAINTENANCE")).toMatch(/badge-warning[^>]*>1</);
+  const ownRow = section("MAINTENANCE").split("<li>").find((row) => row.includes(`${a.marker} project`));
+  expect(ownRow).toMatch(/\b1 asset\b/);
+  expect(section("MAINTENANCE")).toMatch(/badge-warning/);
+  expect(maintenanceCount()).toBeGreaterThan(maintenanceBefore);
   expect(html).not.toContain(b.marker);
 });
 
