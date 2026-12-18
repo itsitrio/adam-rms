@@ -243,6 +243,8 @@ const writeCases: WriteCase[] = [
   { endpoint: "/api/instances/removeUser.php", params: (t) => ({ userid: t.users.limited.id }) },
   // A's deleted account is put in the target's role: the position must be the caller's own
   { endpoint: "/api/instances/addUser.php", params: (t, self) => ({ rolegroup: t.positions.limited, rolename: "e2e", users: [self.users.deleted.id] }) },
+  // The dashboard default for one of the business's roles
+  { endpoint: "/api/instances/dashboardDefault.php", params: (t) => ({ layout: JSON.stringify([{ widget: "myCalendar", width: "full" }]), instancePositions_id: t.positions.limited }) },
   // These only ever change the caller's own business, whatever is sent
   { endpoint: "/api/instances/editInstance.php", params: () => ({ formData: formData({ instances_phone: "01234 567890" }) }) },
   { endpoint: "/api/instances/editInstanceMfaPolicy.php", params: (t) => ({ instances_mfaRequired: 1, instances_mfaRememberDays: 0, instances_id: t.instanceId }) },
@@ -285,8 +287,6 @@ const writeCases: WriteCase[] = [
   { endpoint: "/api/maintenance/job/unTagUser.php", params: (t, self) => ({ maintenanceJobs_id: t.maintenanceJobId, users_userid: self.users.limited.id }), control: false },
   { endpoint: "/api/maintenance/job/addAsset.php", params: (t, self) => ({ maintenanceJobs_id: t.maintenanceJobId, maintenanceJobs_assets: [self.assetId] }) },
   { endpoint: "/api/maintenance/job/deleteJob.php", params: (t) => ({ maintenanceJobs_id: t.maintenanceJobId }) },
-  // The dashboard default for one of the business's roles
-  { endpoint: "/api/instances/dashboardDefault.php", params: (t) => ({ layout: JSON.stringify([{ widget: "myCalendar", width: "full" }]), instancePositions_id: t.positions.limited }) },
 ];
 
 // Endpoints that save the submitted form fields as they are: can a user move their own record into another business?
