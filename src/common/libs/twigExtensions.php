@@ -306,3 +306,6 @@ $TWIG->addFunction(new \Twig\TwigFunction('brandingIsCustom', function ($key) {
 $TWIG->addFunction(new \Twig\TwigFunction('branding', function ($key) {
     return brandingSetting($key);
 }));
+$TWIG->addFunction(new \Twig\TwigFunction('brandingLoginLayout', function () {
+    return brandingLoginLayout();
+}));

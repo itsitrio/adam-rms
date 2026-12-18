@@ -26,6 +26,7 @@ test.beforeAll(async ({ playwright }) => {
 });
 test.beforeEach(() => {
   dbQuery("DELETE FROM config WHERE config_key LIKE 'BRANDING\\_%'");
+  dbQuery("DELETE FROM brandingImages");
 });
 test.afterAll(() => {
   dbQuery("DELETE FROM config WHERE config_key LIKE 'BRANDING\\_%' OR config_key = 'CSP_ENABLED'");
@@ -39,7 +40,8 @@ test("with nothing set, the login page and the app look exactly as they always h
   expect(login.body).toContain(`<a href="${BASE_URL}/login/?"><img src="${BASE_URL}/static-assets/img/login/logo.svg" style="height:5em; margin-bottom: 15px; margin-top: 10px;" id="bCMSLogoHeader"/></a>`);
   expect(login.body).toContain(`<a style="margin-right: 15px;" href="https://adam-rms.com">About</a>`);
   expect(login.body, "the version number").toMatch(/<div class="col-4">\s*\S[^<]*<\/div>/);
-  for (const absent of ['id="loginHeading"', 'id="loginMessage"', 'id="loginExtraLink"', 'rel="icon"', "animation: none", "brandingPreviewBanner"]) expect(login.body, absent).not.toContain(absent);
+  expect(login.body, "the box is in the centre, as it always was").toContain("\t<body>\n");
+  for (const absent of ['id="loginHeading"', 'id="loginMessage"', 'id="loginExtraLink"', 'rel="icon"', "animation: none", "brandingPreviewBanner", "loginLayout"]) expect(login.body, absent).not.toContain(absent);
 
   const app = await admin.page("/server/config.php");
   expect(app.body).toMatch(new RegExp(`<img src="${BASE_URL}/static-assets/img/logoicon(-white)?\\.png" alt="AdamRMS Logo" class="brand-image img-circle elevation-3" style="opacity: \\.8;">`));
@@ -154,6 +156,127 @@ test("hostile values are refused when saved, and made harmless if they reach the
   expect((await admin.page("/server/config.php")).body).not.toContain('x" onerror');
 });
 
+// A 1x1 PNG, and an SVG that carries script (an SVG may: it is only ever shown as an image, and sent so nothing in it can run)
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+const SVG = Buffer.from(`<?xml version="1.0"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" onload="alert(1)"><script>alert(2)</script><rect width="10" height="10"/></svg>`);
+const UPLOADED = /^\/api\/branding\/image\.php\?i=[a-f0-9]{32}$/;
+const upload = (session: Session, buffer: Buffer, name = "logo.png", mimeType = "image/png") => session.upload("/api/branding/upload.php", { file: { name, mimeType, buffer } });
+const images = () => dbQuery<{ token: string; deleted: number; kept: number }>("SELECT brandingImages_token AS token, brandingImages_deleted AS deleted, brandingImages_data IS NOT NULL AS kept FROM brandingImages ORDER BY brandingImages_id");
+
+test("images are uploaded by server admins only, shown to everyone, and released once nothing uses them", async ({ asA }) => {
+  // Who may upload, and what
+  expect((await upload(asA, PNG)).json, "a business admin").toMatchObject({ result: false, error: { code: "AUTH-ERROR" } });
+  expect((await upload(visitor, PNG)).json?.result, "a visitor").toBe(false);
+  expect(images()).toEqual([]);
+  const refused: [string, Buffer, string][] = [
+    ["a web page named like a picture", Buffer.from("<html><body><script>alert(1)</script></body></html>"), "NOT-AN-IMAGE"],
+    ["something that only starts like a PNG", Buffer.concat([PNG.subarray(0, 8), Buffer.from("not a picture")]), "NOT-AN-IMAGE"],
+    ["an SVG inside a web page", Buffer.from(`<html><svg xmlns="http://www.w3.org/2000/svg"></svg></html>`), "NOT-AN-IMAGE"],
+    ["more than 4MB", Buffer.concat([PNG, Buffer.alloc(4 * 1024 * 1024)]), "TOO-LARGE"],
+  ];
+  for (const [what, buffer, code] of refused) expect((await upload(admin, buffer)).json, what).toMatchObject({ result: false, error: { code } });
+  expect((await admin.api("/api/branding/upload.php")).json, "no file").toMatchObject({ result: false, error: { code: "PARAM-ERROR" } });
+  expect(images()).toEqual([]);
+
+  // The kind of image comes from the file itself, whatever it is called
+  const first = await upload(admin, PNG, "really-a-png.svg", "image/svg+xml");
+  expect(first.json).toMatchObject({ result: true, response: { type: "image/png", size: PNG.length } });
+  const logo: string = first.json.response.path;
+  expect(logo).toMatch(UPLOADED);
+  const svg: string = (await upload(admin, SVG, "logo.svg", "image/svg+xml")).json.response.path;
+  expect(svg).toMatch(UPLOADED);
+
+  // Anyone can fetch an uploaded image, with no session, and it can be kept for good; nothing in it can run
+  const served = await visitor.request.get(logo);
+  expect(served.status()).toBe(200);
+  expect(Buffer.compare(await served.body(), PNG), "the same bytes come back").toBe(0);
+  expect(served.headers()).toMatchObject({ "content-type": "image/png", "x-content-type-options": "nosniff", "cache-control": "public, max-age=31536000, immutable" });
+  const servedSvg = await visitor.request.get(svg);
+  expect(servedSvg.headers()["content-type"]).toBe("image/svg+xml");
+  expect(servedSvg.headers()["content-security-policy"]).toContain("sandbox");
+  expect(servedSvg.headers()["content-security-policy"]).toContain("default-src 'none'");
+  expect((await visitor.request.get(logo, { headers: { "If-None-Match": served.headers()["etag"] } })).status()).toBe(304);
+  for (const unknown of ["0".repeat(32), "nope", `${logo.split("=")[1]}' OR '1'='1`]) expect((await visitor.request.get("/api/branding/image.php", { params: { i: unknown } })).status(), unknown).toBe(404);
+
+  // Saved in a setting, it is what the login page shows; the upload that wasn't saved is released
+  expect((await save(admin, { BRANDING_LOGIN_LOGO: logo })).status()).toBe(302);
+  expect((await visitor.page("/login/")).body).toContain(`<img src="${BASE_URL}${logo}" alt="AdamRMS" style="max-height:5em;`);
+  expect(images().map((image) => [image.deleted, image.kept])).toEqual([[0, 1], [1, 0]]);
+  expect((await visitor.request.get(svg)).status(), "the unsaved upload is gone").toBe(404);
+  const again = await save(admin, { BRANDING_ICON: svg });
+  expect(again.status(), "a released image can't be saved").toBe(200);
+  expect(await again.text()).toContain("That uploaded image is no longer stored. Upload it again.");
+  expect(stored("BRANDING_ICON")).toBeUndefined();
+  expect((await visitor.request.get(logo)).status(), "a refused save releases nothing").toBe(200);
+
+  // Replacing it releases the old one: its record stays, the file goes
+  const replacement: string = (await upload(admin, PNG)).json.response.path;
+  expect((await save(admin, { BRANDING_LOGIN_LOGO: replacement, BRANDING_FAVICON: replacement })).status()).toBe(302);
+  expect((await visitor.request.get(logo)).status()).toBe(404);
+  expect((await visitor.request.get(replacement)).status()).toBe(200);
+  // ...and clearing the last setting that uses one releases it too
+  expect((await save(admin, { BRANDING_LOGIN_LOGO: "" })).status()).toBe(302);
+  expect((await visitor.request.get(replacement)).status(), "the favicon still uses it").toBe(200);
+  expect((await save(admin, { BRANDING_FAVICON: "" })).status()).toBe(302);
+  expect((await visitor.request.get(replacement)).status()).toBe(404);
+  expect(images().map((image) => [image.deleted, image.kept])).toEqual([[1, 0], [1, 0], [1, 0]]);
+});
+
+test.describe("login page layouts", () => {
+  const layouts: [string, string][] = [
+    ["Box in the centre", "centre"], ["Box on the left", "left"], ["Box on the right", "right"], ["Panel on the left", "panel-left"], ["Panel on the right", "panel-right"],
+  ];
+  test("a layout is saved from the branding page, and only the ones on offer", async () => {
+    const page = await admin.page("/server/branding.php");
+    for (const [option] of layouts) expect(page.body, option).toContain(`>${option}</option>`);
+    expect((await save(admin, { BRANDING_LOGIN_LAYOUT: "Panel on the right" })).status()).toBe(302);
+    expect((await visitor.page("/login/")).body).toContain('<body class="loginLayout-panel-right">');
+    expect((await save(admin, { BRANDING_LOGIN_LAYOUT: `"><script>alert(1)</script>` })).status(), "not a layout").toBe(200);
+    expect(stored("BRANDING_LOGIN_LAYOUT")).toBe("Panel on the right");
+    // A value that reached the database another way is the centred box, and never part of the page
+    setConfig({ BRANDING_LOGIN_LAYOUT: `x" onload="alert(1)` });
+    const fallback = await visitor.page("/login/");
+    expect(fallback.body).toContain("\t<body>\n");
+    expect(fallback.body).not.toContain("loginLayout");
+  });
+
+  test("each puts the login box where it says on a computer, and in the centre on a phone", async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    await cacheCdn(context);
+    const page = await context.newPage();
+    const box = async () => (await page.locator("#masterBox").boundingBox())!;
+    let halfWay = 0; // Where the middle of the centred box is, down the page
+    for (const [option, layout] of layouts) {
+      setConfig({ BRANDING_LOGIN_LAYOUT: option });
+      await page.goto("/login/");
+      const { x, y, width, height } = await box();
+      const middle = x + width / 2;
+      if (layout === "centre") {
+        expect(Math.abs(middle - 640), option).toBeLessThan(2);
+        halfWay = y + height / 2;
+      }
+      else if (layout.endsWith("left")) expect(x + width, option).toBeLessThan(640);
+      else expect(x, option).toBeGreaterThan(640);
+      await expect(page.locator("#passwordInput"), option).toBeVisible();
+      if (layout.startsWith("panel")) {
+        // The panel is the whole height of the page and flush with its side; the links sit at its foot
+        const panel = (await page.locator("#masterRow > div").boundingBox())!;
+        expect([Math.round(panel.y), Math.round(panel.height)], option).toEqual([0, 800]);
+        expect(Math.round(layout.endsWith("left") ? panel.x : panel.x + panel.width), option).toBe(layout.endsWith("left") ? 0 : 1280);
+        const footer = (await page.locator(".footer").boundingBox())!;
+        expect([Math.round(footer.x), Math.round(footer.width)], option).toEqual([Math.round(panel.x), Math.round(panel.width)]);
+      } else expect(Math.abs(y + height / 2 - halfWay), `${option} is as far down as the centred box`).toBeLessThan(2);
+    }
+    // On a phone every layout is the box in the centre (the last layout, a panel, is still set)
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto("/login/");
+    const phone = await box();
+    expect(Math.abs(phone.x + phone.width / 2 - 195)).toBeLessThan(2);
+    expect(phone.width).toBeGreaterThan(300);
+    await context.close();
+  });
+});
+
 test("the branding page previews each image as it is typed, on light and dark backgrounds", async ({ browser }) => {
   const state = await loggedInState(browser, TEST_USER.email, TEST_USER.password);
   const context = await browser.newContext();
@@ -175,9 +298,34 @@ test("the branding page previews each image as it is typed, on light and dark ba
   await page.locator("#config-BRANDING_LABEL_LOGO").fill("");
   await expect(preview("BRANDING_LABEL_LOGO")).toHaveAttribute("src", `${BASE_URL}/static-assets/img/logosmall.png`);
   await expect(page.locator('.brandingField[data-key="BRANDING_LABEL_LOGO"] .brandingPreviewError')).toBeHidden();
+  // Uploading stores the image and puts its path in the box, with its preview; a refusal is said beside the box
+  const label = page.locator('.brandingField[data-key="BRANDING_LABEL_LOGO"]');
+  await label.locator("input[type=file]").setInputFiles({ name: "label.png", mimeType: "image/png", buffer: PNG });
+  await expect(label.locator(".brandingUploadStatus")).toHaveText("Uploaded. Save to start using it.");
+  const uploaded = await page.locator("#config-BRANDING_LABEL_LOGO").inputValue();
+  expect(uploaded).toMatch(UPLOADED);
+  await expect(preview("BRANDING_LABEL_LOGO")).toHaveAttribute("src", BASE_URL + uploaded);
+  await expect(preview("BRANDING_LABEL_LOGO")).toBeVisible();
+  const favicon = page.locator('.brandingField[data-key="BRANDING_FAVICON"]');
+  await favicon.locator("input[type=file]").setInputFiles({ name: "favicon.png", mimeType: "image/png", buffer: Buffer.from("not an image") });
+  await expect(favicon.locator(".brandingUploadStatus")).toHaveText("Choose a PNG, JPEG, GIF, WebP, ICO or SVG image");
+  await expect(page.locator("#config-BRANDING_FAVICON")).toHaveValue("");
+  // The cross empties a box, back to the built-in image
+  await page.locator('.brandingField[data-key="BRANDING_ICON"] .brandingClear').click();
+  await expect(page.locator("#config-BRANDING_ICON")).toHaveValue("");
+  await expect(preview("BRANDING_ICON")).toHaveAttribute("src", `${BASE_URL}/static-assets/img/logoicon.png`);
+  await page.locator("#config-BRANDING_ICON").fill("/static-assets/img/logosmall.png");
+  // The sketch of the login page follows the layout chosen
+  const sketch = page.locator("#brandingLayoutSketch > div");
+  await expect(sketch).toHaveCSS("border-radius", "3px");
+  await page.locator("#config-BRANDING_LOGIN_LAYOUT").selectOption("Panel on the right");
+  await expect(sketch).toHaveCSS("top", "0px");
+  await expect(sketch).toHaveCSS("border-radius", "0px");
   // Saving stores what was typed, and comes back saying so
   await Promise.all([page.waitForNavigation(), page.locator("#brandingForm input[type='submit']").click()]);
   await expect(page.getByText("Saved. Branding is shown")).toBeVisible();
   expect(stored("BRANDING_ICON")).toBe("/static-assets/img/logosmall.png");
+  expect(stored("BRANDING_LABEL_LOGO")).toBe(uploaded);
+  expect(stored("BRANDING_LOGIN_LAYOUT")).toBe("Panel on the right");
   await context.close();
 });

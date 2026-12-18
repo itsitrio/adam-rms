@@ -10,6 +10,11 @@ $update = true;
 if (isset($_POST['changingBranding']) and $_POST['changingBranding'] == "true") {
 	$update = $CONFIGCLASS->formArrayProcess($_POST, "Branding");
 	if (!is_array($update)) {
+		// Uploaded images that no setting uses any more (replaced, cleared, or never saved) are released
+		$saved = $CONFIGCLASS->getConfigArray();
+		brandingReleaseUnusedUploads(array_map(function ($key) use ($saved) {
+			return $saved[$key] ?? null;
+		}, array_keys(BRANDING_IMAGES)));
 		header("Location: " . $CONFIG['ROOTURL'] . "/server/branding.php?saved");
 		die();
 	}
@@ -31,5 +36,7 @@ foreach (BRANDING_IMAGES as $key => $path) {
 	$PAGEDATA["builtIn"][$key] = $path === null ? null : $CONFIG['ROOTURL'] . $path;
 }
 $PAGEDATA["fallbacks"] = BRANDING_FALLBACKS;
+$PAGEDATA["layouts"] = BRANDING_LOGIN_LAYOUTS;
+$PAGEDATA["uploadMaxBytes"] = BRANDING_UPLOAD_MAX_BYTES;
 
 echo $TWIG->render('server/branding.twig', $PAGEDATA);

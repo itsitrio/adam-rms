@@ -9,16 +9,20 @@ If you host AdamRMS for your own organisation or customers, you can replace the 
 
 To change it, click **Server admin** at the bottom of the menu on the left, then **Branding**. You need the `CONFIG:SET` server permission, the same as for the [configuration page](./configuration-reference). The name of the site is the **Whitelabel project name override** (`PROJECT_NAME`) on the configuration page's Customisation tab.
 
-Every branding setting is empty to begin with, and an empty setting keeps AdamRMS's own image or look, so nothing changes until you set something. Each image shows a preview beside its box as you type, on the background it will be shown on (light and dark for the menu icon). **Preview login page** shows the login page as visitors see it with the saved settings, with a link back to the Branding page.
+Every branding setting is empty to begin with, and an empty setting keeps AdamRMS's own image or look, so nothing changes until you set something. Each image shows a preview beside its box as you upload or type, on the background it will be shown on (light and dark for the menu icon). **Preview login page** shows the login page as visitors see it with the saved settings, with a link back to the Branding page.
 
 ## Giving an image
 
-Give each image as either:
+Each image has an **Upload** button beside its box. Choose a PNG, JPEG, GIF, WebP, ICO or SVG file of up to 4MB: it is uploaded straight away, its address is put in the box (starting `/api/branding/image.php`) and its preview is shown. An uploaded image is used once you click **Save**. The **×** button empties a box, to go back to the built-in image.
+
+Uploaded branding images are kept in AdamRMS's database, so uploading works whether or not [file storage](./s3-storage) is set up, and they are included in your database backups. Anyone can view them without logging in, as they have to be for the login page and emails. When you save, any uploaded image that no setting uses any more (one you replaced, or uploaded and didn't save) is removed.
+
+Instead of uploading, you can type an image's address in its box:
 
 - a web address starting with `https://` (or `http://`), such as an image in your website or a public storage bucket, or
 - a path starting with `/` for a file served alongside AdamRMS, such as `/static-assets/img/logo.png` (the site's root URL is added in front of it).
 
-Images aren't uploaded through AdamRMS, so branding works whether or not [file storage](./s3-storage) is set up. Only the characters allowed in a web address are accepted, without quotes, brackets, spaces or backslashes (use `%20` for a space). If your site uses `https://`, use `https://` addresses for images too, or browsers may refuse them.
+Only the characters allowed in a web address are accepted, without quotes, brackets, spaces or backslashes (use `%20` for a space). If your site uses `https://`, use `https://` addresses for images too, or browsers may refuse them.
 
 If the **Content Security Policy** is enabled (Security & Login tab of the configuration page), AdamRMS allows the sites your branding images come from automatically once they are saved.
 
@@ -33,6 +37,7 @@ If the **Content Security Policy** is enabled (Security & Login tab of the confi
 | Home screen icon | `BRANDING_APP_ICON` | The **Favicon**, or the AdamRMS icons if that is empty too | The icon shown when the site is added to a phone or tablet's home screen (180x180 pixels). |
 | Login page background image | `BRANDING_LOGIN_BACKGROUND` | AdamRMS spotlight | Covers the whole login page behind the box. |
 | Login page background colour | `BRANDING_LOGIN_BACKGROUND_COLOUR` | AdamRMS spotlight | A colour such as `#1a2b3c`, shown instead of the spotlight and behind the background image while it loads. |
+| Login page layout | `BRANDING_LOGIN_LAYOUT` | Box in the centre | Where the login box sits: see [Login page layouts](#login-page-layouts). |
 | Login page heading | `BRANDING_LOGIN_HEADING` | None | A heading under the logo, such as a welcome (up to 100 characters). |
 | Login page message | `BRANDING_LOGIN_MESSAGE` | None | A line of text under the heading, such as who to contact for an account (up to 500 characters). |
 | Login page link text | `BRANDING_LOGIN_LINK_TEXT` | None | The words of an extra link at the bottom of the login page, such as "Help". Shown when both the text and the address are set. |
@@ -41,6 +46,20 @@ If the **Content Security Policy** is enabled (Security & Login tab of the confi
 | Version number on the login page | `BRANDING_LOGIN_VERSION` | Show | Whether the login page shows the AdamRMS version number in its bottom corner. |
 | Email logo | `BRANDING_EMAIL_LOGO` | White AdamRMS logo | At the top of every email, on a dark grey (`#222222`) background, 200 pixels wide. It must be reachable from the internet, or recipients won't see it. |
 | Barcode label logo | `BRANDING_LABEL_LOGO` | AdamRMS logo | The platform logo a business can choose to print on asset barcode labels. |
+
+## Login page layouts
+
+The **Login page layout** chooses where the login box sits on a computer screen. The Branding page shows a small sketch of the one you pick.
+
+| Layout | What visitors see |
+|--------|-------------------|
+| Box in the centre | The login box floats in the middle of the page, over the background. This is how AdamRMS has always looked. |
+| Box on the left | The same box, towards the left of the page. |
+| Box on the right | The same box, towards the right of the page. |
+| Panel on the left | A white column the full height of the page on the left holds the login form, with the background filling the rest of the page. |
+| Panel on the right | The same, with the column on the right. |
+
+The side layouts suit a background image with its subject off to one side. On phones and other narrow screens (under 768 pixels wide) every layout shows the box in the centre. The layout also applies to the other pages that share the login page's look, such as sign-up and two-step verification.
 
 When a background image or colour is set, the login page's spotlight animation is turned off and the links at the bottom get a dark strip behind them so they stay readable.
 
