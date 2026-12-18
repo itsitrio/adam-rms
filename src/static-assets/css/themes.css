@@ -781,11 +781,11 @@ body.themed,
 }
 
 /* The pale greys AdminLTE uses on white, which are too pale on a tinted light theme (the dark themes have their own) */
-body.themed:not(.themed) .btn-tool,
-body.themed:not(.themed) .timeline-item > .time {
+body.themed:not(.dark-mode) .btn-tool,
+body.themed:not(.dark-mode) .timeline-item > .time {
     color: var(--theme-text-muted);
 }
-body.themed:not(.themed) .text-success {
+body.themed:not(.dark-mode) .text-success {
     color: var(--theme-success) !important;
 }
 

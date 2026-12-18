@@ -40,6 +40,9 @@ const PAIRS: Pair[] = [
   { what: "text on a hovered plain button", text: "--theme-text", on: "--theme-button-hover", min: 4.5 },
   { what: "the selected thing", text: "--theme-accent-text", on: "--theme-accent", min: 3 },
   { what: "white on green", text: WHITE, on: "--theme-success", min: 3 },
+  { what: "red text on a card", text: "--theme-danger-text", on: "--theme-surface", min: 4.5 },
+  { what: "red text on a raised panel", text: "--theme-danger-text", on: "--theme-surface-raised", min: 3 },
+  { what: "red text on a striped row", text: "--theme-danger-text", on: "--theme-stripe", under: "--theme-surface", min: 3 },
   // A light theme's green text (a dark theme keeps AdminLTE's)
   { what: "green text on a card", text: "--theme-success", on: "--theme-surface", min: 3, scheme: "light" },
   { what: "sidebar links", text: SIDEBAR_TEXT, on: "--theme-sidebar-bg", min: 4.5 },

@@ -1,9 +1,8 @@
-import type { Page } from "@playwright/test";
+import type { BrowserContext, Page } from "@playwright/test";
 import { cacheCdn } from "../cdn";
-import { login } from "../fixtures";
-import { TEST_USER } from "../env";
+import { BASE_URL, TEST_USER } from "../env";
 import { businessPages, placeholders, serverPages } from "../pages";
-import { expect, test } from "../tenants";
+import { expect, test as base } from "../tenants";
 import { THEMES } from "../themes";
 
 /**
@@ -13,13 +12,14 @@ import { THEMES } from "../themes";
  * Printed pages and generated documents have no theme: they must stay white (or a pale print preview), whatever
  * the user chose.
  *
- * Each theme is the user's stored choice (account/theme.php), as the account page's picker saves it.
+ * Each page is opened once, then each theme is put on it in turn, as the account page's picker does (by changing
+ * the root element's data-theme), and scanned, with each of its tabs shown. Light, Dark and Black are checked on
+ * every page. The other themes are the same rules with other values (static/themes.spec.ts checks those values
+ * pair readably), so they're checked on a representative few pages and the widgets. A failure names the theme
+ * (the start of the line), the page (the test) and the element. "A saved theme" below checks the other way in:
+ * that a theme the user saved is what the server draws first.
  *
- * Light, Dark and Black open every page. The other themes are the same rules with other values (and
- * static/themes.spec.ts checks those values pair readably), so they open a representative few: the dashboard, a
- * project, the assets list, an asset, a settings form, a report and the calendar, and the widgets.
- *
- * Slow: every page three times. While working on it, narrow it down with environment variables:
+ * While working on it, narrow it down with environment variables:
  *   THEME_AUDIT_PAGES=project   only URLs matching this regular expression
  *   THEME_AUDIT_THEMES=dark     only these themes (comma separated)
  */
@@ -35,7 +35,8 @@ const REPRESENTATIVE_PAGES = [
   "/instances/calendar.php",
   "/user.php",
 ];
-const themes = Object.keys(THEMES).filter((t) => !process.env.THEME_AUDIT_THEMES || process.env.THEME_AUDIT_THEMES.split(",").includes(t));
+const allThemes = Object.keys(THEMES).filter((t) => !process.env.THEME_AUDIT_THEMES || process.env.THEME_AUDIT_THEMES.split(",").includes(t));
+const themes = allThemes.filter((t) => EVERY_PAGE.includes(t));
 const wanted = (url: string) => !process.env.THEME_AUDIT_PAGES || new RegExp(process.env.THEME_AUDIT_PAGES).test(url);
 const isDark = (theme: Theme) => THEMES[theme].scheme === "dark";
 
@@ -69,11 +70,23 @@ const ALLOW: { selector: string; themes?: Theme[]; why: string }[] = [
   { selector: ".timeline-item > .time", themes: ["light"], why: "the pale grey time on a comment" },
 ];
 
-type Options = { lightBackgrounds: boolean; minContrast: number; allow: string[] };
+type ThemeOptions = { theme: Theme; dark: boolean; allow: string[] };
 
-/** Every visible element that breaks the rules above, as one line each (repeats of the same fault counted once) */
-function scan(page: Page, options: Options): Promise<string[]> {
-  return page.evaluate(({ lightBackgrounds, minContrast, allow }) => {
+/**
+ * The faults on a loaded page in each of these themes: one line each (repeats of the same fault counted once),
+ * starting with the theme. The page as it opened is scanned, then each of its tabs shown in turn; at each step
+ * every theme is put on the page (as the picker does, by changing the root element's data-theme) and scanned.
+ * It all runs in the page, in one call, which keeps a page with many tabs and themes quick.
+ */
+async function auditEach(page: Page, themes: Theme[]): Promise<string[]> {
+  const options: ThemeOptions[] = themes.map((theme) => ({
+    theme,
+    dark: isDark(theme),
+    allow: ALLOW.filter((a) => !a.themes || a.themes.includes(theme)).map((a) => a.selector),
+  }));
+  // Transitions would let a scan catch a colour half way through changing
+  await page.addStyleTag({ content: "*, *::before, *::after { transition: none !important; animation: none !important; }" });
+  return page.evaluate(async ({ themes, minContrast }) => {
     type Colour = { r: number; g: number; b: number; a: number };
     const parse = (value: string): Colour | null => {
       const m = value.match(/rgba?\(([^)]+)\)/);
@@ -118,102 +131,101 @@ function scan(page: Page, options: Options): Promise<string[]> {
       }
       return parts.join(" > ");
     };
-    // What's painted behind an element's content: its own background and its ancestors', down to the first
-    // opaque one. null if a gradient is in the way and the colour can't be known.
-    const canvas = parse(getComputedStyle(document.documentElement).backgroundColor);
-    const backdrop = (el: Element | null): Colour | null => {
-      const layers: Colour[] = [];
-      for (let e = el; e; e = e.parentElement) {
-        const style = getComputedStyle(e);
-        if (style.backgroundImage.includes("gradient")) return null;
-        const c = parse(style.backgroundColor);
-        if (c && c.a > 0) {
-          layers.push(c);
-          if (c.a >= 1) break;
-        }
-      }
-      let result: Colour = canvas && canvas.a > 0 ? { ...canvas, a: 1 } : { r: 255, g: 255, b: 255, a: 1 };
-      for (const layer of layers.reverse()) result = over(layer, result);
-      return result;
-    };
     const skip = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE", "OPTION", "OPTGROUP", "BR", "IMG", "CANVAS", "VIDEO", "IFRAME", "svg"]);
     const textInputs = new Set(["text", "search", "email", "number", "tel", "url", "password", "date", "datetime-local", "time", "month", "submit", "button", "reset"]);
-    const found = new Map<string, number>();
-    const report = (line: string) => found.set(line, (found.get(line) ?? 0) + 1);
+    const isDocument = !document.querySelector(".main-header");
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-    for (const el of document.body.querySelectorAll("*")) {
-      if (skip.has(el.tagName) || el.closest("svg")) continue;
-      if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
-      const rect = el.getBoundingClientRect();
-      if (rect.width < 4 || rect.height < 4) continue;
-      if (allow.some((selector) => el.closest(selector))) continue;
-      const style = getComputedStyle(el);
-
-      if (lightBackgrounds) {
-        const own = parse(style.backgroundColor);
-        if (own && own.a >= 0.5 && !style.backgroundImage.includes("gradient")) {
-          const behind = backdrop(el.parentElement);
-          const shown = behind ? over(own, behind) : own;
-          // Report the outermost light element only, not everything inside it
-          if (isLight(shown) && !(behind && isLight(behind))) report(`light background: ${describe(el)} is ${hex(shown)}`);
+    /** Every visible element that doesn't fit the theme now on the page */
+    function scan({ dark, allow }: { dark: boolean; allow: string[] }, report: (line: string) => void) {
+      const lightBackgrounds = dark && !isDocument;
+      // What's painted behind an element's content: its own background and its ancestors', down to the first
+      // opaque one. null if a gradient is in the way and the colour can't be known.
+      const canvas = parse(getComputedStyle(document.documentElement).backgroundColor);
+      const base: Colour = canvas && canvas.a > 0 ? { ...canvas, a: 1 } : { r: 255, g: 255, b: 255, a: 1 };
+      const backdrops = new Map<Element | null, Colour | null>();
+      const backdrop = (el: Element | null): Colour | null => {
+        if (!el) return base;
+        if (backdrops.has(el)) return backdrops.get(el)!;
+        const style = getComputedStyle(el);
+        let result: Colour | null;
+        if (style.backgroundImage.includes("gradient")) result = null;
+        else {
+          const own = parse(style.backgroundColor);
+          if (own && own.a >= 1) result = { ...own, a: 1 };
+          else {
+            const behind = backdrop(el.parentElement);
+            result = behind && own && own.a > 0 ? over(own, behind) : behind;
+          }
         }
+        backdrops.set(el, result);
+        return result;
+      };
+      for (const el of document.body.querySelectorAll("*")) {
+        if (skip.has(el.tagName) || el.closest("svg")) continue;
+        if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+        const rect = el.getBoundingClientRect();
+        if (rect.width < 4 || rect.height < 4) continue;
+        if (allow.some((selector) => el.closest(selector))) continue;
+        const style = getComputedStyle(el);
+
+        if (lightBackgrounds) {
+          const own = parse(style.backgroundColor);
+          if (own && own.a >= 0.5 && !style.backgroundImage.includes("gradient")) {
+            const behind = backdrop(el.parentElement);
+            const shown = behind ? over(own, behind) : own;
+            // Report the outermost light element only, not everything inside it
+            if (isLight(shown) && !(behind && isLight(behind))) report(`light background: ${describe(el)} is ${hex(shown)}`);
+          }
+        }
+
+        const value = el instanceof HTMLInputElement ? (textInputs.has(el.type) ? el.value : "")
+          : el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement ? el.value : "";
+        const text = value.trim() || [...el.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.textContent).join("").trim();
+        if (!text) continue;
+        // WCAG leaves out controls that are switched off
+        if ((el as HTMLInputElement).disabled || el.closest(".disabled, :disabled") || (el.closest("label")?.control as HTMLInputElement | null)?.disabled) continue;
+        const fg = parse(style.color);
+        const bg = backdrop(el);
+        if (!fg || fg.a === 0 || !bg) continue;
+        const shown = over(fg, bg);
+        const ratio = contrast(shown, bg);
+        if (ratio < minContrast) report(`low contrast ${ratio.toFixed(2)}: ${describe(el)} "${text.replace(/\s+/g, " ").slice(0, 30)}" is ${hex(shown)} on ${hex(bg)}`);
       }
-
-      const value = el instanceof HTMLInputElement ? (textInputs.has(el.type) ? el.value : "")
-        : el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement ? el.value : "";
-      const text = value.trim() || [...el.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.textContent).join("").trim();
-      if (!text) continue;
-      // WCAG leaves out controls that are switched off
-      if ((el as HTMLInputElement).disabled || el.closest(".disabled, :disabled") || (el.closest("label")?.control as HTMLInputElement | null)?.disabled) continue;
-      const fg = parse(style.color);
-      const bg = backdrop(el);
-      if (!fg || fg.a === 0 || !bg) continue;
-      const shown = over(fg, bg);
-      const ratio = contrast(shown, bg);
-      if (ratio < minContrast) report(`low contrast ${ratio.toFixed(2)}: ${describe(el)} "${text.replace(/\s+/g, " ").slice(0, 30)}" is ${hex(shown)} on ${hex(bg)}`);
     }
-    return [...found].map(([line, count]) => (count > 1 ? `${line} (x${count})` : line)).sort();
-  }, options);
-}
 
-/** The faults on the page as it opened, then with each of its tabs shown in turn */
-async function audit(page: Page, theme: Theme) {
-  // Transitions would let a scan catch a colour half way through changing
-  await page.addStyleTag({ content: "*, *::before, *::after { transition: none !important; animation: none !important; }" });
-  const isDocument = await page.locator(".main-header").count() === 0;
-  if (isDocument && theme !== "light") {
-    // Printed and generated documents stay light, whatever the theme (a print preview may put its white page on
-    // a pale grey desk, so this asks for light rather than exactly white)
-    const background = await page.evaluate(() => {
-      const colour = [document.body, document.documentElement].map((e) => getComputedStyle(e).backgroundColor)
-        .find((c) => !/rgba\(.*, 0\)$/.test(c)) ?? "rgb(255, 255, 255)";
-      return colour.match(/\d+/g)!.slice(0, 3).map(Number);
-    });
-    expect.soft(Math.min(...background), `a document's background stays light, not rgb(${background})`).toBeGreaterThanOrEqual(200);
-  }
-  const options = {
-    lightBackgrounds: isDark(theme) && !isDocument,
-    minContrast: MIN_CONTRAST,
-    allow: ALLOW.filter((a) => !a.themes || a.themes.includes(theme)).map((a) => a.selector),
-  };
-  const problems = new Set(await scan(page, options));
-  const tabs = await page.locator('[data-toggle="tab"]:visible, [data-toggle="pill"]:visible').count();
-  for (let i = 0; i < tabs; i++) {
-    await page.evaluate((i) => {
-      const tab = [...document.querySelectorAll('[data-toggle="tab"], [data-toggle="pill"]')].filter((t) => (t as HTMLElement).offsetParent)[i];
+    const found = themes.map(() => new Map<string, number>());
+    async function scanEveryTheme() {
+      for (const [i, theme] of themes.entries()) {
+        const report = (line: string) => found[i].set(line, (found[i].get(line) ?? 0) + 1);
+        document.documentElement.setAttribute("data-theme", theme.theme);
+        await settle(); // The template's observer switches AdminLTE's dark mode on or off
+        if (isDocument) {
+          // Printed and generated documents stay light, whatever the theme (a print preview may put its white page
+          // on a pale grey desk, so this asks for light rather than exactly white)
+          const colour = [document.body, document.documentElement].map((e) => getComputedStyle(e).backgroundColor)
+            .find((c) => !/rgba\(.*, 0\)$/.test(c)) ?? "rgb(255, 255, 255)";
+          if (Math.min(...colour.match(/\d+/g)!.slice(0, 3).map(Number)) < 200) report(`a document's background isn't light: ${colour}`);
+        } else if (document.body.classList.contains("dark-mode") !== theme.dark) {
+          report(`AdminLTE's dark mode is ${theme.dark ? "off" : "on"}`);
+        }
+        scan(theme, report);
+      }
+    }
+
+    await scanEveryTheme();
+    const visibleTabs = () => [...document.querySelectorAll('[data-toggle="tab"], [data-toggle="pill"]')].filter((t) => (t as HTMLElement).offsetParent);
+    const tabs = visibleTabs().length;
+    for (let i = 0; i < tabs; i++) {
+      const tab = visibleTabs()[i];
+      if (!tab) continue;
       // @ts-expect-error jQuery is the page's
-      if (tab) window.jQuery(tab).tab("show");
-    }, i);
-    await page.waitForTimeout(150);
-    for (const p of await scan(page, options)) problems.add(p);
-  }
-  return [...problems].sort();
-}
-
-async function useTheme(page: Page, theme: Theme) {
-  // Light the way the mobile app sets it, which also clears any theme chosen on the account page
-  const saved = await page.request.post("/api/account/theme.php", { form: theme === "light" ? {} : { theme } });
-  expect(await saved.json()).toMatchObject({ result: true });
+      window.jQuery(tab).tab("show");
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      await scanEveryTheme();
+    }
+    return themes.flatMap((theme, i) => [...found[i]].map(([line, count]) => `${theme.theme}: ${count > 1 ? `${line} (x${count})` : line}`)).sort();
+  }, { themes: options, minContrast: MIN_CONTRAST });
 }
 
 async function open(page: Page, url: string) {
@@ -221,163 +233,234 @@ async function open(page: Page, url: string) {
   await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
 }
 
-for (const theme of themes) {
-  test.describe(`${theme} theme`, () => {
-    test.afterEach(async ({ page }) => {
-      await useTheme(page, "light").catch(() => {});
+type StorageState = Awaited<ReturnType<BrowserContext["storageState"]>>;
+type Who = "businessUser" | "superAdmin";
+
+/**
+ * The audit only reads pages, so each user logs in once per worker (through the API, not the form) and every test
+ * reuses that session. Their stored theme is set to Light when they log in and the audit never saves one: it puts
+ * each theme on the loaded page instead, so a test that fails half way can't leave the next one in another theme.
+ */
+const test = base.extend<{ who: Who }, { sessions: Record<Who, StorageState> }>({
+  who: ["businessUser", { option: true }],
+  sessions: [
+    async ({ playwright, seeded }, use) => {
+      const sessions = {} as Record<Who, StorageState>;
+      const users: Record<Who, { email: string; password: string }> = {
+        businessUser: { email: seeded.a.users.full.email, password: seeded.password },
+        superAdmin: TEST_USER,
+      };
+      for (const [who, user] of Object.entries(users) as [Who, { email: string; password: string }][]) {
+        const request = await playwright.request.newContext({ baseURL: BASE_URL });
+        const login = await request.post("/api/login/login.php", { form: { formInput: user.email, password: user.password } });
+        expect(await login.json(), `logging in as ${user.email}`).toMatchObject({ result: true });
+        const light = await request.post("/api/account/theme.php", { form: {} });
+        expect(await light.json()).toMatchObject({ result: true });
+        sessions[who] = await request.storageState();
+        await request.dispose();
+      }
+      await use(sessions);
+    },
+    { scope: "worker" },
+  ],
+  storageState: async ({ sessions, who }, use) => use(sessions[who]),
+  page: async ({ page }, use) => {
+    await cacheCdn(page.context());
+    await use(page);
+  },
+});
+
+/** The URL as the test titles show it, and whether the colour themes are checked on it too */
+const themesFor = (url: string) => (REPRESENTATIVE_PAGES.includes(url) ? allThemes : themes);
+
+test.describe("as business A's full user", () => {
+  for (const c of businessPages.filter((c) => wanted(c.url(placeholders)))) {
+    const url = c.url(placeholders);
+    (c.fixme ? test.fixme : test)(`${url} fits ${REPRESENTATIVE_PAGES.includes(url) ? "every theme" : "Light, Dark and Black"}`, async ({ page, tenants: { a } }) => {
+      await open(page, c.url(a));
+      expect(await auditEach(page, themesFor(url))).toEqual([]);
+    });
+  }
+
+  if (wanted("widgets")) {
+    test("widgets: Select2 and the date range picker", async ({ page }) => {
+      await open(page, "/project/new.php");
+      await page.locator("#manager + .select2 .select2-selection").click();
+      await expect(page.locator(".select2-dropdown")).toBeVisible();
+      const problems = await auditEach(page, allThemes);
+      await page.keyboard.press("Escape");
+      await page.locator("#datePickerInput").click();
+      await expect(page.locator(".daterangepicker").first()).toBeVisible();
+      problems.push(...await auditEach(page, allThemes));
+      expect(problems).toEqual([]);
     });
 
-    test.describe("as business A's full user", () => {
-      test.beforeEach(async ({ page, tenants: { a, password } }) => {
-        await cacheCdn(page.context());
-        await login(page, a.users.full.email, password);
-        await useTheme(page, theme);
+    test("widgets: a modal with a date picker", async ({ page, tenants: { a } }) => {
+      await open(page, `/project/?id=${a.projectId}`);
+      await page.locator('a[href="#payments-view"]').click();
+      await page.locator('button.newPayment[data-type="1"]').click();
+      await expect(page.locator("#newPaymentModal")).toBeVisible();
+      await page.locator("#newPaymentModal-form-date").click();
+      expect(await auditEach(page, themes)).toEqual([]);
+    });
+
+    test("widgets: red text and outline buttons on a card, a striped table and a card inside a card", async ({ page }) => {
+      // Pages only show these with the right records (an overdue invoice on Receivables, an asset on a
+      // project's dispatch board), so the same markup is put on a page here
+      await open(page, "/");
+      await page.evaluate(() => {
+        const sample = '<small class="text-danger">12 days overdue</small> <button class="btn btn-outline-secondary">Next</button> <button class="btn btn-outline-primary">Edit</button>';
+        document.querySelector(".content-wrapper .content")!.insertAdjacentHTML("afterbegin", `<div class="card"><div class="card-body">${sample}
+          <table class="table table-striped"><tbody><tr><td>${sample}</td></tr><tr><td>${sample}</td></tr></tbody></table>
+          <div class="card"><div class="card-body">${sample}
+            <table class="table table-striped"><tbody><tr><td>${sample}</td></tr><tr><td>${sample}</td></tr></tbody></table>
+          </div></div>
+        </div></div>`);
       });
-      const pages = businessPages.filter((c) => EVERY_PAGE.includes(theme) || REPRESENTATIVE_PAGES.includes(c.url(placeholders)));
-      for (const c of pages.filter((c) => wanted(c.url(placeholders)))) {
-        (c.fixme ? test.fixme : test)(`${c.url(placeholders)} fits the theme`, async ({ page, tenants: { a } }) => {
-          await open(page, c.url(a));
-          expect(await audit(page, theme)).toEqual([]);
-        });
-      }
+      expect(await auditEach(page, allThemes)).toEqual([]);
+    });
 
-      if (wanted("widgets")) {
-        test("widgets: Select2 and the date range picker", async ({ page }) => {
-          await open(page, "/project/new.php");
-          await page.locator("#manager + .select2 .select2-selection").click();
-          await expect(page.locator(".select2-dropdown")).toBeVisible();
-          const problems = await audit(page, theme);
-          await page.keyboard.press("Escape");
-          await page.locator("#datePickerInput").click();
-          await expect(page.locator(".daterangepicker").first()).toBeVisible();
-          problems.push(...await audit(page, theme));
-          expect(problems).toEqual([]);
-        });
-
-        if (EVERY_PAGE.includes(theme)) test("widgets: a modal with a date picker", async ({ page, tenants: { a } }) => {
-          await open(page, `/project/?id=${a.projectId}`);
-          await page.locator('a[href="#payments-view"]').click();
-          await page.locator('button.newPayment[data-type="1"]').click();
-          await expect(page.locator("#newPaymentModal")).toBeVisible();
-          await page.locator("#newPaymentModal-form-date").click();
-          expect(await audit(page, theme)).toEqual([]);
-        });
-
-        test("widgets: red text and outline buttons on a card, a striped table and a card inside a card", async ({ page }) => {
-          // Pages only show these with the right records (an overdue invoice on Receivables, an asset on a
-          // project's dispatch board), so the same markup is put on a page here
-          await open(page, "/");
-          await page.evaluate(() => {
-            const sample = '<small class="text-danger">12 days overdue</small> <button class="btn btn-outline-secondary">Next</button> <button class="btn btn-outline-primary">Edit</button>';
-            document.querySelector(".content-wrapper .content")!.insertAdjacentHTML("afterbegin", `<div class="card"><div class="card-body">${sample}
-              <table class="table table-striped"><tbody><tr><td>${sample}</td></tr><tr><td>${sample}</td></tr></tbody></table>
-              <div class="card"><div class="card-body">${sample}
-                <table class="table table-striped"><tbody><tr><td>${sample}</td></tr><tr><td>${sample}</td></tr></tbody></table>
-              </div></div>
-            </div></div>`);
-          });
-          expect(await audit(page, theme)).toEqual([]);
-        });
-
-        test("widgets: every dashboard widget, and the dashboard's edit mode", async ({ page }) => {
-          const widgets = ["inventoryTotal", "storageUsage", "userCount", "maintenanceOutstanding", "myMaintenance", "myCalendar", "projectCalendar",
-            "notice", "quickActions", "todayAgenda", "myProjects", "goingOut", "needsAttention", "moneyOwed", "myShifts"];
-          const saved = await page.request.post("/api/account/widgetLayout.php", { form: { layout: JSON.stringify(widgets.map((widget) => ({ widget, width: "third" }))) } });
-          expect(await saved.json()).toMatchObject({ result: true });
-          try {
-            await open(page, "/");
-            const problems = await audit(page, theme);
-            await page.getByRole("button", { name: "Edit dashboard" }).click();
-            problems.push(...await audit(page, theme));
-            await page.evaluate(() => (window as any).jQuery("#dashboardAddModal").one("shown.bs.modal", () => ((window as any).__addModalShown = true)));
-            await page.getByRole("button", { name: "Add a widget" }).click();
-            await page.waitForFunction(() => (window as any).__addModalShown === true);
-            problems.push(...await audit(page, theme));
-            expect(problems).toEqual([]);
-          } finally {
-            await page.request.post("/api/account/widgetLayout.php", { form: { reset: "1" } });
-          }
-        });
-
-        if (EVERY_PAGE.includes(theme)) test("widgets: Bootbox, SweetAlert2 and a dropdown menu", async ({ page }) => {
-          await open(page, "/");
-          await page.locator(".main-header .dropdown > .nav-link").first().click();
-          const problems = await audit(page, theme);
-          await page.keyboard.press("Escape");
-          await page.evaluate(() => { (window as any).bootbox.prompt({ title: "A question", value: "An answer", callback: () => {} }); });
-          await expect(page.locator(".bootbox")).toBeVisible();
-          problems.push(...await audit(page, theme));
-          await page.evaluate(() => { (window as any).bootbox.hideAll(); });
-          await expect(page.locator(".bootbox")).toHaveCount(0);
-          await page.evaluate(() => { (window as any).Swal.fire({ title: "A question", text: "Some detail", input: "text", inputValue: "An answer", showCancelButton: true }); });
-          await expect(page.locator(".swal2-popup")).toBeVisible();
-          problems.push(...await audit(page, theme));
-          expect(problems).toEqual([]);
-        });
+    test("widgets: every dashboard widget, and the dashboard's edit mode", async ({ page }) => {
+      const widgets = ["inventoryTotal", "storageUsage", "userCount", "maintenanceOutstanding", "myMaintenance", "myCalendar", "projectCalendar",
+        "notice", "quickActions", "todayAgenda", "myProjects", "goingOut", "needsAttention", "moneyOwed", "myShifts"];
+      const saved = await page.request.post("/api/account/widgetLayout.php", { form: { layout: JSON.stringify(widgets.map((widget) => ({ widget, width: "third" }))) } });
+      expect(await saved.json()).toMatchObject({ result: true });
+      try {
+        await open(page, "/");
+        const problems = await auditEach(page, allThemes);
+        await page.getByRole("button", { name: "Edit dashboard" }).click();
+        problems.push(...await auditEach(page, allThemes));
+        await page.evaluate(() => (window as any).jQuery("#dashboardAddModal").one("shown.bs.modal", () => ((window as any).__addModalShown = true)));
+        await page.getByRole("button", { name: "Add a widget" }).click();
+        await page.waitForFunction(() => (window as any).__addModalShown === true);
+        problems.push(...await auditEach(page, allThemes));
+        expect(problems).toEqual([]);
+      } finally {
+        await page.request.post("/api/account/widgetLayout.php", { form: { reset: "1" } });
       }
     });
 
-    if (EVERY_PAGE.includes(theme)) test.describe("as the super admin", () => {
-      test.beforeEach(async ({ page }) => {
-        await cacheCdn(page.context());
-        await login(page, TEST_USER.email, TEST_USER.password);
-        await useTheme(page, theme);
-      });
-      for (const url of serverPages.filter(wanted)) {
-        test(`${url} fits the theme`, async ({ page }) => {
-          await open(page, url);
-          expect(await audit(page, theme)).toEqual([]);
-        });
-      }
+    test("widgets: Bootbox, SweetAlert2 and a dropdown menu", async ({ page }) => {
+      await open(page, "/");
+      await page.locator(".main-header .dropdown > .nav-link").first().click();
+      const problems = await auditEach(page, themes);
+      await page.keyboard.press("Escape");
+      await page.evaluate(() => { (window as any).bootbox.prompt({ title: "A question", value: "An answer", callback: () => {} }); });
+      await expect(page.locator(".bootbox")).toBeVisible();
+      problems.push(...await auditEach(page, themes));
+      await page.evaluate(() => { (window as any).bootbox.hideAll(); });
+      await expect(page.locator(".bootbox")).toHaveCount(0);
+      await page.evaluate(() => { (window as any).Swal.fire({ title: "A question", text: "Some detail", input: "text", inputValue: "An answer", showCancelButton: true }); });
+      await expect(page.locator(".swal2-popup")).toBeVisible();
+      problems.push(...await auditEach(page, themes));
+      expect(problems).toEqual([]);
     });
-  });
-}
-
-test("the moon button switches between Light and Dark, saves it, and the next page opens in it", async ({ page, tenants: { a, password } }) => {
-  await cacheCdn(page.context());
-  await login(page, a.users.full.email, password);
-  await useTheme(page, "light");
-  try {
-    await open(page, "/");
-    const root = page.locator("html");
-    await expect(root).toHaveAttribute("data-theme", "light");
-    await page.locator("#toggle-theme").click();
-    await expect(root).toHaveAttribute("data-theme", "dark");
-    await expect(page.locator("body")).toHaveClass(/\bdark-mode\b/);
-    await expect(page.locator(".main-header")).toHaveClass(/\bnavbar-dark\b/);
-    await expect(page.locator("#theme-icon")).toHaveClass(/\bfa-sun\b/);
-
-    await open(page, "/");
-    await expect(root).toHaveAttribute("data-theme", "dark");
-    await expect(page.locator("body")).toHaveClass(/\bdark-mode\b/);
-    await page.locator("#toggle-theme").click();
-    await expect(root).toHaveAttribute("data-theme", "light");
-    await expect(page.locator("body")).not.toHaveClass(/\bdark-mode\b/);
-    await expect(page.locator(".main-header")).toHaveClass(/\bnavbar-white\b/);
-    await open(page, "/");
-    await expect(root).toHaveAttribute("data-theme", "light");
-  } finally {
-    await useTheme(page, "light");
   }
 });
 
-test.describe("black theme", () => {
-  test("is true black behind the page and its cards", async ({ page, tenants: { a, password } }) => {
-    await cacheCdn(page.context());
-    await login(page, a.users.full.email, password);
-    await useTheme(page, "dark");
+test.describe("as the super admin", () => {
+  test.use({ who: "superAdmin" });
+  for (const url of serverPages.filter(wanted)) {
+    test(`${url} fits Light, Dark and Black`, async ({ page }) => {
+      await open(page, url);
+      expect(await auditEach(page, themes)).toEqual([]);
+    });
+  }
+});
+
+/*
+ * The audit puts themes on loaded pages. These check the other way in: a theme the user saved is what the server
+ * draws, from the first moment, and printed documents stay white whatever is saved. They use business A's limited
+ * user, so the audit's user is never left with a saved theme.
+ */
+test.describe("a saved theme", () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  async function loginAs(page: Page, email: string, password: string) {
+    const login = await page.request.post("/api/login/login.php", { form: { formInput: email, password } });
+    expect(await login.json()).toMatchObject({ result: true });
+  }
+  async function save(page: Page, theme: Theme) {
+    const saved = await page.request.post("/api/account/theme.php", { form: theme === "light" ? {} : { theme } });
+    expect(await saved.json()).toMatchObject({ result: true });
+  }
+
+  test("is what the server draws first, with no flash of another theme", async ({ page, tenants: { a, password } }) => {
+    await loginAs(page, a.users.limited.email, password);
+    // The theme, dark mode and top bar as the page's <body> starts, before anything in it is drawn
+    await page.addInitScript(() => {
+      new MutationObserver((_, observer) => {
+        const header = document.querySelector(".main-header");
+        if (!header) return;
+        (window as any).__first = {
+          theme: document.documentElement.getAttribute("data-theme"),
+          darkMode: document.body.classList.contains("dark-mode"),
+          themed: document.body.classList.contains("themed"),
+          navbarDark: header.classList.contains("navbar-dark"),
+        };
+        observer.disconnect();
+      }).observe(document, { childList: true, subtree: true });
+    });
+    try {
+      for (const theme of ["dark", "black", "crimson", "sepia", "light"]) {
+        await save(page, theme);
+        await page.goto("/");
+        const dark = isDark(theme);
+        expect(await page.evaluate(() => (window as any).__first), theme).toEqual({ theme, darkMode: dark, themed: theme !== "light", navbarDark: dark });
+        expect(await page.locator("#theme-icon").getAttribute("class"), theme).toContain(dark ? "fa-sun" : "fa-moon");
+        // A printed document has no theme
+        if (theme !== "light") {
+          await page.goto(`/project/projectInvoice.php?id=${a.projectId}`);
+          const colour = await page.evaluate(() => [document.body, document.documentElement].map((e) => getComputedStyle(e).backgroundColor)
+            .find((c) => !/rgba\(.*, 0\)$/.test(c)) ?? "rgb(255, 255, 255)");
+          expect(Math.min(...colour.match(/\d+/g)!.slice(0, 3).map(Number)), `the invoice in ${theme} is ${colour}`).toBeGreaterThanOrEqual(200);
+        }
+      }
+    } finally {
+      await save(page, "light");
+    }
+  });
+
+  test("the moon button switches between Light and Dark, saves it, and the next page opens in it", async ({ page, tenants: { a, password } }) => {
+    await loginAs(page, a.users.limited.email, password);
+    await save(page, "light");
+    try {
+      await open(page, "/");
+      const root = page.locator("html");
+      await expect(root).toHaveAttribute("data-theme", "light");
+      await page.locator("#toggle-theme").click();
+      await expect(root).toHaveAttribute("data-theme", "dark");
+      await expect(page.locator("body")).toHaveClass(/\bdark-mode\b/);
+      await expect(page.locator(".main-header")).toHaveClass(/\bnavbar-dark\b/);
+      await expect(page.locator("#theme-icon")).toHaveClass(/\bfa-sun\b/);
+
+      await open(page, "/");
+      await expect(root).toHaveAttribute("data-theme", "dark");
+      await expect(page.locator("body")).toHaveClass(/\bdark-mode\b/);
+      await page.locator("#toggle-theme").click();
+      await expect(root).toHaveAttribute("data-theme", "light");
+      await expect(page.locator("body")).not.toHaveClass(/\bdark-mode\b/);
+      await expect(page.locator(".main-header")).toHaveClass(/\bnavbar-white\b/);
+      await open(page, "/");
+      await expect(root).toHaveAttribute("data-theme", "light");
+    } finally {
+      await save(page, "light");
+    }
+  });
+
+  test("Black is true black behind the page and its cards", async ({ page, tenants: { a, password } }) => {
+    await loginAs(page, a.users.limited.email, password);
+    await save(page, "black");
     try {
       await open(page, "/");
       await page.addStyleTag({ content: "*, *::before, *::after { transition: none !important; }" });
-      await page.evaluate(() => document.documentElement.setAttribute("data-theme", "black"));
-      // Setting the attribute is all it takes: Black is a dark theme, so AdminLTE's dark mode comes on with it
       await expect(page.locator("body")).toHaveClass(/\bdark-mode\b/);
       const surfaces = ["body", ".content-wrapper", ".main-header", ".main-footer", ".main-sidebar", ".card"];
       const colours = await page.evaluate((surfaces) => surfaces.map(
         (s) => `${s} ${getComputedStyle(document.querySelector(s)!).backgroundColor}`), surfaces);
       expect(colours).toEqual(surfaces.map((s) => `${s} rgb(0, 0, 0)`));
     } finally {
-      await useTheme(page, "light");
+      await save(page, "light");
     }
   });
 });
