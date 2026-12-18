@@ -247,6 +247,22 @@ for (const theme of themes) {
           expect(await audit(page, theme)).toEqual([]);
         });
 
+        test("widgets: red text and outline buttons on a card, a striped table and a card inside a card", async ({ page }) => {
+          // Pages only show these with the right records (an overdue invoice on Receivables, an asset on a
+          // project's dispatch board), so the same markup is put on a page here
+          await open(page, "/");
+          await page.evaluate(() => {
+            const sample = '<small class="text-danger">12 days overdue</small> <button class="btn btn-outline-secondary">Next</button> <button class="btn btn-outline-primary">Edit</button>';
+            document.querySelector(".content-wrapper .content")!.insertAdjacentHTML("afterbegin", `<div class="card"><div class="card-body">${sample}
+              <table class="table table-striped"><tbody><tr><td>${sample}</td></tr><tr><td>${sample}</td></tr></tbody></table>
+              <div class="card"><div class="card-body">${sample}
+                <table class="table table-striped"><tbody><tr><td>${sample}</td></tr><tr><td>${sample}</td></tr></tbody></table>
+              </div></div>
+            </div></div>`);
+          });
+          expect(await audit(page, theme)).toEqual([]);
+        });
+
         test("widgets: Bootbox, SweetAlert2 and a dropdown menu", async ({ page }) => {
           await open(page, "/");
           await page.locator(".main-header .dropdown > .nav-link").first().click();

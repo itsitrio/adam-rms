@@ -35,6 +35,7 @@
     --theme-accent: #007bff;            /* the selected thing: an active tab, a picked date, a highlighted option */
     --theme-accent-text: #fff;
     --theme-success: #28a745;           /* green buttons and alerts, under white text */
+    --theme-danger-text: #dc3545;       /* red text: "overdue", a failed check */
     --theme-sidebar-bg: #343a40;
     --theme-sidebar-highlight: #f998b1; /* the page you're on, in the sidebar */
     --theme-sidebar-highlight-text: #fff;
@@ -69,6 +70,7 @@
     --theme-accent: #007bff;
     --theme-accent-text: #fff;
     --theme-success: #00a07a;
+    --theme-danger-text: #ff9aa2;
     --theme-sidebar-bg: #343a40;
     --theme-sidebar-highlight: #e83e8c;
     --theme-sidebar-highlight-text: #fff;
@@ -102,6 +104,7 @@
     --theme-accent: #0069d9;
     --theme-accent-text: #fff;
     --theme-success: #00a07a;
+    --theme-danger-text: #ff8a94;
     --theme-sidebar-bg: #000;
     --theme-sidebar-highlight: #e83e8c;
     --theme-sidebar-highlight-text: #fff;
@@ -217,6 +220,11 @@ body.dark-mode,
 .dark-mode .info-box {
     box-shadow: var(--theme-card-shadow);
 }
+/* A card inside a card sits a step above it (AdminLTE gives it Dark's grey, whatever the theme) */
+.dark-mode .card .card {
+    background-color: var(--theme-surface-raised);
+    color: var(--theme-text);
+}
 .dark-mode .info-box {
     background-color: var(--theme-surface);
     color: var(--theme-text);
@@ -284,6 +292,14 @@ body.dark-mode,
 .dark-mode .btn-outline-primary:not(:hover):not(.active) {
     color: var(--theme-link);
     border-color: var(--theme-link);
+}
+/* Bootstrap's grey outline and red text are too dim to read on a dark surface */
+.dark-mode .btn-outline-secondary:not(:hover):not(.active) {
+    color: var(--theme-text-muted);
+    border-color: var(--theme-text-muted);
+}
+.dark-mode .text-danger {
+    color: var(--theme-danger-text) !important;
 }
 
 /* Tabs and pills */
