@@ -18,6 +18,8 @@ export type Tenant = {
   clientId: number;
   /** One of the client's event brands, which the project and sub-project are tagged with */
   clientBrandId: number;
+  /** One of the business's addresses besides its main one (instancesAddresses) */
+  businessAddressId: number;
   locationId: number;
   locationBarcodeValue: string;
   locationBarcodeId: number;

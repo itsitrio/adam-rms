@@ -1,0 +1,21 @@
+{# The uploader's image options (uppy.twig), also used to reprocess stored pictures (imageReprocess.twig). idPrefix starts each field's id. #}
+{# Optional: images are resized, and a plain background made transparent, in the browser #}
+<div class="form-inline small mb-2" id="{{ idPrefix }}ImageOptions">
+    <label class="mr-2 mb-1" for="{{ idPrefix }}Resize">Resize images</label>
+    <select class="form-control form-control-sm mr-3 mb-1" id="{{ idPrefix }}Resize">
+        <option value="0" selected>Keep original size</option>
+        <option value="2560">Large (2560px)</option>
+        <option value="1600">Medium (1600px)</option>
+        <option value="800">Small (800px)</option>
+        <option value="400">Extra small (400px)</option>
+        <option value="200">Tiny (200px)</option>
+    </select>
+    <div class="custom-control custom-checkbox mb-1 mr-3" title="Makes a white or single-colour background around the edge of a JPEG, PNG or WebP image transparent. The image is saved as a PNG. You'll see the result before it's uploaded.">
+        <input type="checkbox" class="custom-control-input" id="{{ idPrefix }}RemoveBackground">
+        <label class="custom-control-label" for="{{ idPrefix }}RemoveBackground">Remove plain background</label>
+    </div>
+    <div class="custom-control custom-checkbox mb-1" title="Also makes large patches of the background's colour that are surrounded by the subject transparent. Leave this off if the subject has white or background-coloured parts, as they would be removed too.">
+        <input type="checkbox" class="custom-control-input" id="{{ idPrefix }}ClearGaps" disabled>
+        <label class="custom-control-label" for="{{ idPrefix }}ClearGaps">Also clear enclosed gaps, such as the middle of a coiled cable</label>
+    </div>
+</div>
