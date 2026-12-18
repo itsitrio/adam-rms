@@ -71,4 +71,4 @@ Give it a regular repayment, how often it's paid and the date of the first one, 
 
 ## Settings
 
-Your financial year, how long assets are depreciated over, and your payment terms are set in **Business → Settings → Invoices & documents** (the finance settings).
+Your financial year, how long assets are depreciated over, and your payment terms are set in **Business → Settings → Finance**.

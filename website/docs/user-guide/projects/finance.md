@@ -141,7 +141,7 @@ The **Payment Collection** box on a project's Finance tab shows when its payment
 - **Past due** - something is still owed after the due date
 - **In collections** / **Written off** - the project has been marked as such
 
-A project's payment is due a number of days after it ends, set as **Payment due** in the business's [invoice settings](../business/business-settings#basic-settings). With the PROJECTS:EDIT:PAYMENT_COLLECTION permission you can give a project its own due date instead (leave it blank to go back to the business's payment terms), and mark it as in collections or written off.
+A project's payment is due a number of days after it ends, set as **Payment due** in the business's [finance settings](../business/business-settings#finance). With the PROJECTS:EDIT:PAYMENT_COLLECTION permission you can give a project its own due date instead (leave it blank to go back to the business's payment terms), and mark it as in collections or written off.
 
 Only projects whose status is at the **Won** [pipeline stage](../business/business-settings#project-statuses) are counted as revenue.
 

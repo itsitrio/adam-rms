@@ -271,5 +271,8 @@
         });
     </script>
 </div>
+{% if "BUSINESS:SETTINGS:EDIT:TRUSTED_DOMAINS"|instancePermissions %}
+{% include 'instances/twigIncludes/trustedDomains.twig' %}
+{% endif %}
 
 {% endblock %}

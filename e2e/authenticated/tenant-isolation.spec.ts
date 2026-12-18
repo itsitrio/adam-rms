@@ -118,6 +118,7 @@ const pageCases: PageCase[] = [
     "instances/billing.php", "instances/calendar.php", "instances/calendarSettings.php", "instances/configuration/barcodes.php",
     "instances/configuration/invoices.php", "instances/configuration/logo.php", "instances/join.php", "instances/navigation.php",
     "instances/new.php", "instances/public.php", "instances/stats.php", "instances/trustedDomains.php",
+    "instances/configuration/finance.php", "instances/security.php",
   ].map((file) => ({ file, url: () => `/${file}`, shows: (t: Tenant) => `${t.marker} Ltd` })),
   { file: "instances/configuration/asset-status.php", url: () => `/instances/configuration/asset-status.php`, shows: (t) => `${t.marker} picked` },
   { file: "instances/customCategories.php", url: () => `/instances/customCategories.php`, shows: (t) => `${t.marker} category` },

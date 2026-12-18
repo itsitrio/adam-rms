@@ -1,0 +1,59 @@
+{% extends "assets/settingsTemplate.twig" %}
+{% block settings %}
+<div class="row">
+    <div class="col-12" style="max-width: 60rem;">
+        <div class="card ">
+                <div class="card-header">
+                    <h3 class="card-title">Finance</h3>
+                </div>
+                <div class="card-body">
+                    <div class="form-group">
+                        <label for="instances_config_paymentDueDays">Payment due</label>
+                        <div class="input-group" style="max-width: 320px;">
+                            <input type="number" min="0" max="365" step="1" class="form-control" id="instances_config_paymentDueDays" value="{{ USERDATA.instance.instances_config_paymentDueDays }}">
+                            <div class="input-group-append"><span class="input-group-text">days after a project's last date</span></div>
+                        </div>
+                        <small class="form-text text-muted">Once this has passed, anything still owed on a won project shows as past due. A project can have its own due date instead, set on its Finance tab.</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="instances_config_financialYearStart">Financial year starts in</label>
+                        <select class="form-control" id="instances_config_financialYearStart" style="max-width: 320px;">
+                            {% for month in 1..12 %}<option value="{{ month }}" {{ USERDATA.instance.instances_config_financialYearStart == month ? "selected" }}>{{ ("2000-" ~ month ~ "-01")|date("F") }}</option>{% endfor %}
+                        </select>
+                        <small class="form-text text-muted">The reports' financial year periods start on the first of this month.</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="instances_config_depreciationMonths">Depreciate assets over</label>
+                        <div class="input-group" style="max-width: 320px;">
+                            <input type="number" min="1" max="600" step="1" class="form-control" id="instances_config_depreciationMonths" value="{{ USERDATA.instance.instances_config_depreciationMonths }}">
+                            <div class="input-group-append"><span class="input-group-text">months</span></div>
+                        </div>
+                        <small class="form-text text-muted">How long an asset with a purchase cost takes to depreciate to nothing in the profit &amp; loss, unless it has its own. Set an asset's purchase cost on its Purchase tab.</small>
+                    </div>
+                </div>
+                <div class="card-footer">
+                    {% if "BUSINESS:BUSINESS_SETTINGS:EDIT"|instancePermissions %}
+                    <button id="saveFinance" class="btn btn-default">Save</button>
+                    {% endif %}
+                </div>
+            <script>
+                $(document).ready(function() {
+                    {% if "BUSINESS:BUSINESS_SETTINGS:EDIT"|instancePermissions %}
+                    $('#saveFinance').on('click', function() {
+                        ajaxcall("instances/editInstance.php", {
+                            'formData': [
+                                { 'name': 'instances_config_paymentDueDays','value':$('#instances_config_paymentDueDays').val() },
+                                { 'name': 'instances_config_financialYearStart','value':$('#instances_config_financialYearStart').val() },
+                                { 'name': 'instances_config_depreciationMonths','value':$('#instances_config_depreciationMonths').val() }
+                            ]
+                        }, function (data) {
+                            location.reload();
+                        }, false);
+                    });
+                    {% endif %}
+                });
+            </script>
+        </div>
+   </div>
+</div>
+{% endblock %}

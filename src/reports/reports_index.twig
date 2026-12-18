@@ -5,7 +5,7 @@
         <div class="col-12">
             <p class="text-muted">
                 Printable reports on {{ USERDATA.instance.instances_name }}'s projects, money and equipment. Each can be printed or saved as a PDF on the business's letterhead, or downloaded as CSV or Excel.
-                {% if "BUSINESS:BUSINESS_SETTINGS:VIEW"|instancePermissions %}The financial year, depreciation and payment terms are set in <a href="{{ CONFIG.ROOTURL }}/instances/configuration/invoices.php">the finance settings</a>.{% endif %}
+                {% if "BUSINESS:BUSINESS_SETTINGS:VIEW"|instancePermissions %}The financial year, depreciation and payment terms are set in <a href="{{ CONFIG.ROOTURL }}/instances/configuration/finance.php">the finance settings</a>.{% endif %}
             </p>
         </div>
     </div>
