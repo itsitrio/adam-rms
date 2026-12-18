@@ -17,7 +17,9 @@
                             text: "{{ party.name|escape("js") }}",
                             style: { bold: true}
                         },
-                        {% if GET['clientAddress'] %}
+                        {% if party.onBehalfOf %}"{{ ("On behalf of " ~ party.onBehalfOf)|escape("js") }}",{% endif %}
+                        {# A venue with no address saved prints no address line; a client prints one either way, as it always has #}
+                        {% if GET['clientAddress'] and (party.onBehalfOf is null or party.address) %}
                             "{{ party.address|escape("js") }}",
                             {% if GET['clientWebsite'] or GET['clientEmail'] or GET['clientPhone'] %}" ",{% endif %}
                         {% endif %}

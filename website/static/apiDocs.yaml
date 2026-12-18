@@ -7715,7 +7715,7 @@ paths:
       tags:
         - projects
       summary: 'Change Shipping'
-      description: "Set or clear a project's ship-to client, carrier and tracking reference. Only the fields sent are changed; an empty value clears one.\nRequires Instance Permission PROJECTS:EDIT:CLIENT\n"
+      description: "Set or clear a project's ship-to client, carrier and tracking reference, and whether it delivers to its venue. Only the fields sent are changed; an empty value clears one.\nRequires Instance Permission PROJECTS:EDIT:CLIENT\n"
       operationId: changeShipping
       parameters:
         -
@@ -7746,6 +7746,16 @@ paths:
           required: 'false'
           schema:
             type: string
+        -
+          name: projects_shipToVenue
+          in: query
+          description: "1 to deliver to the project's venue, on behalf of the ship-to client (or the client, without one); 0 to stop. Has no effect while the project has no venue or its type doesn't use venues."
+          required: 'false'
+          schema:
+            type: number
+            enum:
+              - 0
+              - 1
       responses:
         '200':
           description: Success
