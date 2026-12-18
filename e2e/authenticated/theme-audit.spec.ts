@@ -9,7 +9,8 @@ import { expect, test } from "../tenants";
  * Opens every page in every theme and fails on anything that doesn't fit the theme:
  *   - in a dark theme, a light background (a white card, input, table row, dropdown, picker...) showing
  *   - in any theme, text that doesn't stand out from what's behind it
- * Printed pages and generated documents have no theme: they must stay white, whatever the user chose.
+ * Printed pages and generated documents have no theme: they must stay white (or a pale print preview), whatever
+ * the user chose.
  *
  * Dark is the user's stored choice (account/theme.php), as the moon button saves it. Black has no stored
  * setting yet, so it's applied by setting the root element's data-theme, as the theme picker will.
@@ -33,12 +34,23 @@ const MIN_CONTRAST = 3;
 /**
  * Things that are meant to keep their own colours, whatever the theme. Keep this short, and say why.
  */
-const ALLOW: { selector: string; why: string }[] = [
-  // Colours a business picks for its own records (project statuses, asset categories, calendar events...): the
-  // user chose them, so they're shown as chosen.
-  { selector: "[data-theme-keep]", why: "marked in the template as a colour the user chose" },
-  // A preview of a printed document or email, which is white on paper whatever the theme
-  { selector: ".theme-document", why: "a preview of a printed document" },
+const ALLOW: { selector: string; themes?: Theme[]; why: string }[] = [
+  // A business picks its project statuses' colours itself (Settings, Project Statuses): they're shown as chosen
+  {
+    selector: "[data-user-colour]",
+    why: "marked in the template: a badge or panel in the colours a business chose for its project status",
+  },
+  { selector: ".fc-event", why: "calendar events are drawn in the colours a business chose for their project status" },
+  {
+    selector: ".daterangepicker td.off",
+    why: "days outside the month shown, faded on purpose like a switched-off control",
+  },
+  // Light is kept exactly as it was before themes. These fall short of 3:1 in it, and changing them would
+  // change how Light looks, which is a separate decision; the dark themes get readable colours for them.
+  { selector: ".nav-sidebar .nav-link.active", themes: ["light"], why: "the sidebar's pink highlight under white text" },
+  { selector: ".btn-tool", themes: ["light"], why: "AdminLTE's pale grey card tool buttons" },
+  { selector: ".select2-selection__choice__remove", themes: ["light"], why: "Select2's pale 'x' on a chosen item" },
+  { selector: ".timeline-item > .time", themes: ["light"], why: "the pale grey time on a comment" },
 ];
 
 type Options = { lightBackgrounds: boolean; minContrast: number; allow: string[] };
@@ -136,7 +148,7 @@ function scan(page: Page, options: Options): Promise<string[]> {
       const text = value.trim() || [...el.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.textContent).join("").trim();
       if (!text) continue;
       // WCAG leaves out controls that are switched off
-      if ((el as HTMLInputElement).disabled || el.closest(".disabled, :disabled")) continue;
+      if ((el as HTMLInputElement).disabled || el.closest(".disabled, :disabled") || (el.closest("label")?.control as HTMLInputElement | null)?.disabled) continue;
       const fg = parse(style.color);
       const bg = backdrop(el);
       if (!fg || fg.a === 0 || !bg) continue;
@@ -155,11 +167,20 @@ async function audit(page: Page, theme: Theme) {
   if (theme === "black") await page.evaluate(() => document.documentElement.setAttribute("data-theme", "black"));
   const isDocument = await page.locator(".main-header").count() === 0;
   if (isDocument && theme !== "light") {
-    // Printed and generated documents stay white, whatever the theme
-    const background = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    expect.soft(["rgb(255, 255, 255)", "rgba(0, 0, 0, 0)"], "a document's background stays white").toContain(background);
+    // Printed and generated documents stay light, whatever the theme (a print preview may put its white page on
+    // a pale grey desk, so this asks for light rather than exactly white)
+    const background = await page.evaluate(() => {
+      const colour = [document.body, document.documentElement].map((e) => getComputedStyle(e).backgroundColor)
+        .find((c) => !/rgba\(.*, 0\)$/.test(c)) ?? "rgb(255, 255, 255)";
+      return colour.match(/\d+/g)!.slice(0, 3).map(Number);
+    });
+    expect.soft(Math.min(...background), `a document's background stays light, not rgb(${background})`).toBeGreaterThanOrEqual(200);
   }
-  const options = { lightBackgrounds: theme !== "light" && !isDocument, minContrast: MIN_CONTRAST, allow: ALLOW.map((a) => a.selector) };
+  const options = {
+    lightBackgrounds: theme !== "light" && !isDocument,
+    minContrast: MIN_CONTRAST,
+    allow: ALLOW.filter((a) => !a.themes || a.themes.includes(theme)).map((a) => a.selector),
+  };
   const problems = new Set(await scan(page, options));
   const tabs = await page.locator('[data-toggle="tab"]:visible, [data-toggle="pill"]:visible').count();
   for (let i = 0; i < tabs; i++) {
@@ -260,6 +281,34 @@ for (const theme of themes) {
   });
 }
 
+test("the moon button switches between Light and Dark, saves it, and the next page opens in it", async ({ page, tenants: { a, password } }) => {
+  await cacheCdn(page.context());
+  await login(page, a.users.full.email, password);
+  await useTheme(page, "light");
+  try {
+    await open(page, "/");
+    const root = page.locator("html");
+    await expect(root).toHaveAttribute("data-theme", "light");
+    await page.locator("#toggle-theme").click();
+    await expect(root).toHaveAttribute("data-theme", "dark");
+    await expect(page.locator("body")).toHaveClass(/\bdark-mode\b/);
+    await expect(page.locator(".main-header")).toHaveClass(/\bnavbar-dark\b/);
+    await expect(page.locator("#theme-icon")).toHaveClass(/\bfa-sun\b/);
+
+    await open(page, "/");
+    await expect(root).toHaveAttribute("data-theme", "dark");
+    await expect(page.locator("body")).toHaveClass(/\bdark-mode\b/);
+    await page.locator("#toggle-theme").click();
+    await expect(root).toHaveAttribute("data-theme", "light");
+    await expect(page.locator("body")).not.toHaveClass(/\bdark-mode\b/);
+    await expect(page.locator(".main-header")).toHaveClass(/\bnavbar-white\b/);
+    await open(page, "/");
+    await expect(root).toHaveAttribute("data-theme", "light");
+  } finally {
+    await useTheme(page, "light");
+  }
+});
+
 test.describe("black theme", () => {
   test("is true black behind the page and its cards", async ({ page, tenants: { a, password } }) => {
     await cacheCdn(page.context());
@@ -269,9 +318,12 @@ test.describe("black theme", () => {
       await open(page, "/");
       await page.addStyleTag({ content: "*, *::before, *::after { transition: none !important; }" });
       await page.evaluate(() => document.documentElement.setAttribute("data-theme", "black"));
-      const colours = await page.evaluate(() => ["body", ".content-wrapper", ".main-header", ".main-footer"].map(
-        (s) => `${s} ${getComputedStyle(document.querySelector(s)!).backgroundColor}`));
-      expect(colours).toEqual(["body", ".content-wrapper", ".main-header", ".main-footer"].map((s) => `${s} rgb(0, 0, 0)`));
+      // Setting the attribute is all it takes: Black is a dark theme, so AdminLTE's dark mode comes on with it
+      await expect(page.locator("body")).toHaveClass(/\bdark-mode\b/);
+      const surfaces = ["body", ".content-wrapper", ".main-header", ".main-footer", ".main-sidebar", ".card"];
+      const colours = await page.evaluate((surfaces) => surfaces.map(
+        (s) => `${s} ${getComputedStyle(document.querySelector(s)!).backgroundColor}`), surfaces);
+      expect(colours).toEqual(surfaces.map((s) => `${s} rgb(0, 0, 0)`));
     } finally {
       await useTheme(page, "light");
     }
