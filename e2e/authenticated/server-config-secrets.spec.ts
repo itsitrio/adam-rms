@@ -7,8 +7,8 @@ import { BASE_URL, TEST_USER } from "../env";
  * new value replaces it, and "remove it" deletes it.
  */
 const SECRETS: Record<string, string> = {
-  STRIPE_KEY: "sk_test_e2eSecretStripeKey",
-  STRIPE_WEBHOOK_SECRET: "whsec_e2eSecretWebhook",
+  EMAILS_PROVIDERS_APIKEY: "e2e-email-provider-api-key",
+  EMAILS_SMTP_PASSWORD: "e2e-smtp-password",
   AUTH_PROVIDERS_GOOGLE_KEYS_SECRET: "e2e-google-client-secret",
   AUTH_PROVIDERS_MICROSOFT_KEYS_SECRET: "e2e-microsoft-client-secret",
   AWS_S3_SECRET: "e2eS3SecretAccessKey",
@@ -74,11 +74,11 @@ test("saved secrets are never sent back to the browser, and can be kept, replace
   expect(stored()).toEqual(SECRETS);
 
   // A new value replaces one, and "remove it" deletes another, leaving the rest
-  await save({ STRIPE_KEY: "sk_test_e2eReplaced", clearSecrets: ["STRIPE_WEBHOOK_SECRET"] });
-  expect(stored()).toEqual({ ...SECRETS, STRIPE_KEY: "sk_test_e2eReplaced", STRIPE_WEBHOOK_SECRET: undefined });
+  await save({ EMAILS_PROVIDERS_APIKEY: "e2e-replaced", clearSecrets: ["EMAILS_SMTP_PASSWORD"] });
+  expect(stored()).toEqual({ ...SECRETS, EMAILS_PROVIDERS_APIKEY: "e2e-replaced", EMAILS_SMTP_PASSWORD: undefined });
   const after = await admin.page("/server/config.php");
   expect(after.body).not.toContain("sk_test_e2eReplaced");
-  expect(after.body, "a removed secret's box is empty and offers nothing to remove").not.toContain(`name="clearSecrets[]" value="STRIPE_WEBHOOK_SECRET"`);
+  expect(after.body, "a removed secret's box is empty and offers nothing to remove").not.toContain(`name="clearSecrets[]" value="EMAILS_SMTP_PASSWORD"`);
 
   // A required secret can be replaced but not removed
   expect(after.body).not.toContain(`name="clearSecrets[]" value="AUTH_JWTKey"`);

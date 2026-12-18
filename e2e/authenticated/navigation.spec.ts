@@ -12,7 +12,6 @@ import { dbQuery, expect, formData, mentions, type Result, succeeded, type Tenan
 const sections: [string, string][] = [
   ["Business profile", "/instances/settings.php"],
   ["Public site", "/instances/public.php"],
-  ["Billing & usage", "/instances/billing.php"],
   ["Users", "/instances/users.php"],
   ["Roles & permissions", "/instances/permissions.php"],
   ["Security", "/instances/security.php"],
@@ -220,17 +219,6 @@ test("the menu and the sidebar offer only what a user may open", async ({ asLimi
     expect(sidebar(page)).toContainEqual(["Import Assets", "/instances/importAssets.php"]);
     expect(settingsLink(page)).toBeNull();
   });
-});
-
-test("whoever pays for the business reaches billing through settings", async ({ asLimitedA, tenants: { a } }) => {
-  const before = dbQuery<{ u: number | null }>("SELECT instances_billingUser u FROM instances WHERE instances_id = ?", [a.instanceId])[0].u;
-  dbQuery("UPDATE instances SET instances_billingUser = ? WHERE instances_id = ?", [a.users.limited.id, a.instanceId]);
-  try {
-    expect(settingsLink(await asLimitedA.page("/"))?.[1]).toMatch(/\/instances\/billing\.php$/);
-    expect(settingsMenu(await asLimitedA.page("/instances/billing.php"))).toMatchObject({ names: ["Billing & usage"], viewing: ["Billing & usage"] });
-  } finally {
-    dbQuery("UPDATE instances SET instances_billingUser = ? WHERE instances_id = ?", [before, a.instanceId]);
-  }
 });
 
 test.describe("in the browser", () => {

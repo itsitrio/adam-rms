@@ -3,6 +3,10 @@ require_once __DIR__ . '/../apiHeadSecure.php';
 if ($CONFIG['FILES_ENABLED'] !== "Enabled") {
     finish(false, ["code" => null, "message" => "File uploads are disabled"]);
 }
+if ($CONFIG['FILES_STORAGE_DRIVER'] !== "S3") {
+    //Browsers upload straight to the bucket only with S3. With the Local driver they upload through appUploader.php, which records the file itself
+    finish(false, ["code" => null, "message" => "Uploads go through appUploader.php with this storage driver"]);
+}
 // Files go through the server (api/s3files/upload.php) instead, and the browser is never told where the bucket is
 if ($bCMS->s3ServerTransfer()) finish(false, ["code" => null, "message" => "Files are uploaded through the server on this installation"]);
 

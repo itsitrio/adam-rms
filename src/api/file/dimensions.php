@@ -18,6 +18,12 @@ $dimensions = [];
 foreach ($ids as $id) {
     $file = $bCMS->s3ReprocessableFile($id);
     if (!$file) continue;
+    if (FileStorage::forFile($file)->name() !== "S3") {
+        //Kept by the Local storage driver, so read from disk
+        $size = @getimagesizefromstring((string) FileStorage::forFile($file)->get(FileStorage::key($file)));
+        if ($size) $dimensions[$file['s3files_id']] = ["width" => $size[0], "height" => $size[1]];
+        continue;
+    }
     $request = ['Bucket' => $CONFIGCLASS->get('AWS_S3_BUCKET'), 'Key' => $bCMS->s3ObjectKey($file)];
     try {
         $size = @getimagesizefromstring((string) $client->getObject($request + ['Range' => 'bytes=0-262143'])['Body']);

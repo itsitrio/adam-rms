@@ -77,14 +77,14 @@ if ($SEARCH['PROJECT_ID'] and $AUTH->instancePermissionCheck("PROJECTS:PROJECT_A
     $DBLIB->where("projects.projects_deleted", 0);
     $DBLIB->where("projects.projects_dates_deliver_start",NULL,"IS NOT");
     $DBLIB->where("projects.projects_dates_deliver_end",NULL,"IS NOT");
-    $thisProject = $DBLIB->getone("projects",["projects_name", "projects_dates_deliver_start","projects_dates_deliver_end"]);
+    $thisProject = $DBLIB->getone("projects",["projects_id", "projects_name", "projects_dates_deliver_start","projects_dates_deliver_end"]);
     if (!$thisProject) {
         $dateStart = false;
         $dateEnd = false;
     } else {
         $dateStart = strtotime($thisProject['projects_dates_deliver_start']);
         $dateEnd = strtotime($thisProject['projects_dates_deliver_end']);
-        $RETURN['PROJECT']['ID'] = $SEARCH['PROJECT_ID'];
+        $RETURN['PROJECT']['ID'] = $thisProject['projects_id'];
         $RETURN['PROJECT']['NAME'] = $thisProject['projects_name'];
     }
 } elseif ($dateStart and $dateEnd) {

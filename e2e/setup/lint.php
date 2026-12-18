@@ -35,8 +35,6 @@ $newTabAllowed = [
     "cms/cms_edit.twig" => ["/cms/?p="], // previews; leaving the editor would lose unsaved work
     "maintenance/barcode.twig" => ["/asset.php"], // leaving the scanner would end the scanning session
     "public/embed/jobsPublic.twig" => ["/project/crew/vacancies.php"], // shown in other sites' iframes, so must open outside the frame
-    "instances/instances_billing.twig" => ["/api/instances/billing/billingPortal.php"], // redirects to the external billing portal
-    "index_instanceBillingIssue.twig" => ["/api/instances/billing/billingPortal.php"], // redirects to the external billing portal
 ];
 $phpFiles = array_merge(files($src, "php"), files("$root/db", "php"));
 

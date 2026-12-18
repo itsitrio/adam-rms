@@ -13,7 +13,11 @@ if (!$userInstance) finish(false, ["code" => "REMOVE-USER-TO-INSTANCE-FAIL", "me
 //The people left in the business must include someone who can change its roles
 if ($userInstance["userInstances_archived"] == null and instanceRoleOnlyManagerAmongOthers($AUTH->data['instance']['instances_id'], $_POST['userid'])) finish(false, ["code" => "LAST-ROLE-MANAGER", "message"=> "This is the only person who can change roles & permissions, so they can't be archived while other people are in the business"]);
 if ($userInstance["userInstances_archived"] == null) $array = ["userInstances_archived" => date('Y-m-d H:i:s')];
-else $array = ["userInstances_archived" => null];
+else {
+    //Un-archiving adds to the users the business's limit counts
+    if (!$bCMS->instanceHasUserCapacity($AUTH->data['instance']['instances_id'])) finish(false, ["code" => "USER-LIMIT-REACHED", "message" => $bCMS->instanceLimitReachedMessage($AUTH->data['instance']['instances_id'], "user")]);
+    $array = ["userInstances_archived" => null];
+}
 $DBLIB->where("userInstances_id",$userInstance['userInstances_id']);
 $updateQuery = $DBLIB->update("userInstances", $array);
 

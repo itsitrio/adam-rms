@@ -43,7 +43,7 @@ $group = $db->query("SELECT positionsGroups_id FROM positionsGroups WHERE positi
 if ($group === false) $group = insert("positionsGroups", ["positionsGroups_name" => "E2E Developer", "positionsGroups_actions" => "USE-DEV"]);
 $serverPosition = $db->query("SELECT positions_id FROM positions WHERE positions_displayName = 'E2E Developer'")->fetchColumn();
 if ($serverPosition === false) $serverPosition = insert("positions", ["positions_displayName" => "E2E Developer", "positions_positionsGroups" => $group, "positions_rank" => 99]);
-insert("userPositions", ["users_userid" => $user, "userPositions_start" => date("Y-m-d H:i:s", strtotime("-1 day")), "positions_id" => $serverPosition, "userPositions_show" => 1]);
+insert("userPositions", ["users_userid" => $user, "positions_id" => $serverPosition, "userPositions_show" => 1]);
 
 $instance = insert("instances", ["instances_name" => "Quotes " . $unique, "instances_config_currency" => "GBP", "instances_storageEnabled" => 0]);
 $position = insert("instancePositions", ["instances_id" => $instance, "instancePositions_displayName" => "Administrator", "instancePositions_rank" => 1, "instancePositions_actions" => implode(",", array_keys($instanceActions))]);
