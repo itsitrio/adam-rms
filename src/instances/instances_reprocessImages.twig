@@ -1,0 +1,221 @@
+{% extends "assets/template.twig" %}
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <ul class="nav nav-pills">
+                    <li class="nav-item"><a class="nav-link" href="{{CONFIG.ROOTURL}}/instances/navigation.php"><i class="fas fa-arrow-left"></i> Back to Settings</a></li>
+                    <li class="nav-item"><a class="nav-link active" href="{{CONFIG.ROOTURL}}/instances/reprocessImages.php">Reprocess Images</a></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="row">
+    <div class="col-12">
+        {% if not filesEnabled %}
+        <div class="callout callout-info">
+            File storage is turned off for this business, so there are no pictures to reprocess.
+        </div>
+        {% else %}
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">Reprocess Images</h3>
+            </div>
+            <div class="card-body">
+                <p>Resize pictures of assets and asset types that are already stored, or remove a plain background from them, the same way the uploader does for new pictures. Nothing is changed unless you choose it: tick the pictures to change, choose what to do, then press "Reprocess selected".</p>
+                <p>Each picture is only replaced if something changes, and its original is deleted once the replacement has been saved. They are done one at a time in this browser, so keep the page open until it has finished.</p>
+                <h5>What to do</h5>
+                {% include 'assets/templates/imageOptions.twig' with {'idPrefix': 'reprocessBulk'} only %}
+                <h5>Pictures to show</h5>
+                <div class="form-inline small mb-2">
+                    <label class="mr-2 mb-1" for="reprocessKind">Kind</label>
+                    <select class="form-control form-control-sm mr-3 mb-1" id="reprocessKind">
+                        <option value="" selected>All pictures</option>
+                        <option value="2">Asset type thumbnails</option>
+                        <option value="3">Asset type files</option>
+                        <option value="4">Asset files</option>
+                    </select>
+                    <label class="mr-2 mb-1" for="reprocessMinSide">Longest side larger than</label>
+                    <div class="input-group input-group-sm mr-3 mb-1">
+                        <input type="number" min="0" step="1" class="form-control" id="reprocessMinSide" style="max-width: 7rem;">
+                        <div class="input-group-append"><span class="input-group-text">px</span></div>
+                    </div>
+                    <label class="mr-2 mb-1" for="reprocessMinSize">File larger than</label>
+                    <div class="input-group input-group-sm mr-3 mb-1">
+                        <input type="number" min="0" step="1" class="form-control" id="reprocessMinSize" style="max-width: 7rem;">
+                        <div class="input-group-append"><span class="input-group-text">KB</span></div>
+                    </div>
+                </div>
+                <div class="mb-2">
+                    <button type="button" class="btn btn-default btn-sm mb-1" id="reprocessSelectShown">Select all shown</button>
+                    <button type="button" class="btn btn-default btn-sm mb-1" id="reprocessSelectNone">Select none</button>
+                    <button type="button" class="btn btn-primary btn-sm mb-1" id="reprocessStart" disabled>Reprocess selected (0)</button>
+                    <button type="button" class="btn btn-danger btn-sm mb-1 d-none" id="reprocessStop">Stop</button>
+                </div>
+                <div class="progress mb-2 d-none" id="reprocessProgress">
+                    <div class="progress-bar" role="progressbar" style="width: 0%;" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+                </div>
+                <div id="reprocessSummary" aria-live="polite"></div>
+            </div>
+            <div class="card-body p-0 table-responsive">
+                <table class="table table-sm table-striped mb-0" id="reprocessTable">
+                    <thead>
+                    <tr>
+                        <th><span class="sr-only">Selected</span></th>
+                        <th>Picture</th>
+                        <th>Attached to</th>
+                        <th>Kind</th>
+                        <th>Dimensions</th>
+                        <th>File size</th>
+                        <th>Result</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {% for file in files %}
+                        <tr data-s3fileid="{{ file.s3files_id }}" data-typeid="{{ file.s3files_meta_type }}" data-subtype="{{ file.s3files_meta_subType }}" data-s3filename="{{ file.s3files_name }}" data-size="{{ file.s3files_meta_size }}">
+                            <td><input type="checkbox" class="reprocessSelect" aria-label="Select {{ file.s3files_name }}"></td>
+                            <td><img src="{{ file.s3files_id|s3URL("tiny") }}" alt="" loading="lazy" class="mr-1" style="max-height: 40px; max-width: 60px;"> {{ file.s3files_name }}.{{ file.s3files_extension }}</td>
+                            <td><a href="{{ CONFIG.ROOTURL }}{{ file.recordUrl }}">{{ file.recordName }}</a></td>
+                            <td>{{ file.kind }}</td>
+                            <td class="imageDimensions text-nowrap"><span class="text-muted">Measuring&hellip;</span></td>
+                            <td class="imageSize text-nowrap">{{ file.s3files_meta_size|formatsize }}</td>
+                            <td class="reprocessResult"></td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="7" class="text-muted">There are no stored pictures to reprocess.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% include 'assets/templates/imageReprocess.twig' %}
+        <script>
+            $(function () {
+                var rows = $('#reprocessTable tbody tr[data-s3fileid]'), running = false, stopRequested = false;
+                function checked(row) { return $(row).find('.reprocessSelect').prop('checked'); }
+                function selected() { return rows.filter(function () { return checked(this); }); }
+                function update() {
+                    var count = selected().length;
+                    $('#reprocessStart').prop('disabled', running || count === 0).text('Reprocess selected (' + count + ')');
+                }
+                // Only pictures that are shown can be selected
+                function filter() {
+                    var kind = $('#reprocessKind').val(), minSide = parseInt($('#reprocessMinSide').val(), 10) || 0, minSize = (parseFloat($('#reprocessMinSize').val()) || 0) * 1024;
+                    rows.each(function () {
+                        var row = $(this), side = Math.max(row.data('width') || 0, row.data('height') || 0);
+                        var show = (!kind || String(row.data('typeid')) === kind) && (!minSide || side > minSide) && (!minSize || row.data('size') > minSize);
+                        row.toggleClass('d-none', !show);
+                        if (!show) row.find('.reprocessSelect').prop('checked', false);
+                    });
+                    update();
+                }
+                function setDimensions(row, picture) {
+                    row.data('width', picture.width).data('height', picture.height);
+                    row.find('.imageDimensions').text(picture.width + ' × ' + picture.height);
+                }
+                $('#reprocessKind, #reprocessMinSide, #reprocessMinSize').on('input change', filter);
+                rows.find('.reprocessSelect').on('change', update);
+                $('#reprocessSelectShown').click(function () {
+                    rows.not('.d-none').find('.reprocessSelect').prop('checked', true);
+                    update();
+                });
+                $('#reprocessSelectNone').click(function () {
+                    rows.find('.reprocessSelect').prop('checked', false);
+                    update();
+                });
+
+                // Measure the pictures, a few at a time
+                var ids = rows.map(function () { return $(this).data('s3fileid'); }).get();
+                (function measure(start) {
+                    if (start >= ids.length) return;
+                    var batch = ids.slice(start, start + 10);
+                    imageReprocess.post('file/dimensions.php', {s3files_ids: batch}).then(function (response) {
+                        return response.dimensions;
+                    }).catch(function () {
+                        return {};
+                    }).then(function (dimensions) {
+                        batch.forEach(function (id) {
+                            var row = rows.filter('[data-s3fileid="' + id + '"]');
+                            if (dimensions[id]) setDimensions(row, dimensions[id]);
+                            else row.find('.imageDimensions').text('Unknown');
+                        });
+                        filter();
+                        measure(start + 10);
+                    });
+                })(0);
+
+                $('#reprocessStop').click(function () {
+                    stopRequested = true;
+                    $(this).prop('disabled', true).text('Stopping…');
+                });
+                $('#reprocessStart').click(function () {
+                    var options = imageReprocess.readOptions($('#reprocessBulkImageOptions'));
+                    if (!options.maxSide && !options.removeBackground) {
+                        bootbox.alert('Choose a size, or to remove the background, first.');
+                        return;
+                    }
+                    var queue = selected().get(), counts = {replaced: 0, unchanged: 0, failed: 0}, done = 0, sameForRest = null;
+                    var controls = $('#reprocessBulkImageOptions :input, #reprocessKind, #reprocessMinSide, #reprocessMinSize, #reprocessSelectShown, #reprocessSelectNone, .reprocessSelect');
+                    var disabled = controls.map(function () { return this.disabled; }).get();
+                    running = true;
+                    stopRequested = false;
+                    controls.prop('disabled', true);
+                    update();
+                    $('#reprocessStop').removeClass('d-none').prop('disabled', false).text('Stop');
+                    $('#reprocessProgress').removeClass('d-none');
+                    function report(finished) {
+                        var percent = Math.round(done / queue.length * 100);
+                        $('#reprocessProgress .progress-bar').css('width', percent + '%').attr('aria-valuenow', percent);
+                        $('#reprocessSummary').text((finished ? (stopRequested ? 'Stopped after ' + done + ' of ' + queue.length + '. ' : 'Finished. ') : 'Working on ' + Math.min(done + 1, queue.length) + ' of ' + queue.length + '. ') +
+                            counts.replaced + ' replaced, ' + counts.unchanged + ' unchanged, ' + counts.failed + ' failed.');
+                    }
+                    report(false);
+                    queue.reduce(function (previous, element, index) {
+                        return previous.then(function () {
+                            if (stopRequested) return;
+                            var row = $(element), result = row.find('.reprocessResult');
+                            var file = {id: row.data('s3fileid'), type: row.data('typeid'), subtype: row.data('subtype'), name: $('<textarea>').html(String(row.data('s3filename'))).text()};
+                            result.removeClass('text-success text-danger text-muted').html('<i class="fas fa-spinner fa-pulse"></i> Working&hellip;');
+                            return imageReprocess.reprocess(file, options, function (item) {
+                                // "Do the same for the others" in the preview answers for the rest of the selection
+                                if (sameForRest !== null) return sameForRest;
+                                return imageTools.reviewBackgroundRemoval([item], {remaining: queue.length - index - 1}).then(function (choices) {
+                                    if (choices.sameForRest !== null) sameForRest = choices.sameForRest;
+                                    return choices[0];
+                                });
+                            }).then(function (outcome) {
+                                if (outcome.replaced) {
+                                    counts.replaced++;
+                                    row.attr('data-s3fileid', outcome.id).data('s3fileid', outcome.id).data('size', outcome.after.size);
+                                    setDimensions(row, outcome.after);
+                                    row.find('.imageSize').text(imageReprocess.describe(outcome.after).replace(/^.*, /, ''));
+                                    result.addClass('text-success').text('Replaced (it was ' + imageReprocess.describe(outcome.before) + ')');
+                                } else {
+                                    counts.unchanged++;
+                                    result.addClass('text-muted').text('Unchanged: ' + imageReprocess.unchangedReason(outcome, options));
+                                }
+                            }).catch(function (error) {
+                                counts.failed++;
+                                result.addClass('text-danger').text('Failed: ' + error.message + '. The original hasn\'t been changed.');
+                            }).then(function () {
+                                row.find('.reprocessSelect').prop('checked', false);
+                                done++;
+                                report(false);
+                            });
+                        });
+                    }, Promise.resolve()).then(function () {
+                        running = false;
+                        controls.each(function (index) { this.disabled = disabled[index]; });
+                        $('#reprocessStop').addClass('d-none');
+                        report(true);
+                        filter();
+                    });
+                });
+            });
+        </script>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

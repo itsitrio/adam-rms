@@ -1,0 +1,177 @@
+{#
+    Reprocessing a stored picture: it is read back (api/file/original.php), resized or has its plain background removed
+    in the browser with the uploader's own tools (imageTools.twig), uploaded through the same endpoints the uploader
+    (uppy.twig) uses, and put in the original's place (api/file/replace.php), which deletes the original. If anything
+    fails the original is left where it was. Used by the "Reprocess" button on pictures (fileBox.twig) and by the
+    business's "Reprocess Images" page. Include it once per page.
+#}
+{% include 'assets/templates/imageTools.twig' %}
+<template id="imageReprocessOptions">{% include 'assets/templates/imageOptions.twig' with {'idPrefix': 'imageReprocessDialog'} only %}</template>
+<script>
+    window.imageReprocess = window.imageReprocess || (function () {
+        var serverTransfer = {{ CONFIG.FILES_TRANSFER_MODE == 'Server' ? 'true' : 'false' }};
+        var folders = {2: 'ASSET-THUMBNAIL', 3: 'ASSET-TYPE-FILE', 4: 'ASSET-FILE'}; // As the uploaders on the asset page name them
+        // Posts to an API endpoint, resolving to its response or failing with its message
+        function post(endpoint, data) {
+            var body = data;
+            if (!(data instanceof FormData)) {
+                body = new URLSearchParams();
+                Object.keys(data).forEach(function (name) {
+                    [].concat(data[name]).forEach(function (value) { body.append(Array.isArray(data[name]) ? name + '[]' : name, value); });
+                });
+            }
+            return fetch('{{ CONFIG.ROOTURL }}/api/' + endpoint, {method: 'POST', body: body, credentials: 'same-origin'}).then(function (response) {
+                return response.json().catch(function () { return null; });
+            }).then(function (json) {
+                if (!json || !json.result) throw new Error(json && json.error && json.error.message ? json.error.message : "The server didn't accept it");
+                return json.response;
+            });
+        }
+        // Uploads the new picture to the same record, the way uppy.twig does. Resolves to its file id.
+        function upload(blob, file) {
+            var extension = imageTools.extensions[blob.type];
+            var originalName = file.name + '.' + extension;
+            if (serverTransfer) {
+                var form = new FormData();
+                form.append('file', new File([blob], originalName, {type: blob.type}));
+                form.append('typeid', file.type);
+                form.append('subtype', file.subtype);
+                form.append('public', 0);
+                form.append('type', folders[file.type]);
+                return post('s3files/upload.php', form).then(function (response) { return response.id; });
+            }
+            return fetch('{{ CONFIG.ROOTURL }}/api/s3files/generateSignatureUppy.php', {
+                method: 'POST',
+                headers: {accept: 'application/json', 'content-type': 'application/json'},
+                credentials: 'same-origin',
+                body: JSON.stringify({filename: 'uploads/' + folders[file.type] + '/' + Date.now() + '.' + extension, contentType: blob.type})
+            }).then(function (response) {
+                return response.json();
+            }).then(function (data) {
+                if (data.result === false) throw new Error(data.error.message);
+                return fetch(data.url, {method: data.method, headers: data.headers, body: blob}).then(function (response) {
+                    if (!response.ok) throw new Error("The new picture couldn't be stored");
+                    return post('s3files/uploadSuccess.php', {name: data.key, public: 0, size: blob.size, typeid: file.type, subtype: file.subtype, originalName: originalName});
+                });
+            }).then(function (response) { return response.id; });
+        }
+        function measure(blob) {
+            return imageTools.loadImage(blob).then(function (image) {
+                return {width: image.naturalWidth, height: image.naturalHeight, size: blob.size};
+            });
+        }
+        // Reprocesses file ({id, type, subtype, name}) with the uploader's options ({maxSide, removeBackground,
+        // clearEnclosedGaps}). review({name, before, after}) is asked whether to use a removed background, and resolves
+        // to true or false. Resolves to {replaced, before, after, backgroundNotPlain, backgroundKept}; fails if the
+        // picture couldn't be replaced, in which case the original is untouched.
+        function reprocess(file, options, review) {
+            var result = {replaced: false, before: null, after: null, backgroundNotPlain: false, backgroundKept: false};
+            return fetch('{{ CONFIG.ROOTURL }}/api/file/original.php?s3files_id=' + encodeURIComponent(file.id), {credentials: 'same-origin'}).then(function (response) {
+                if (!response.ok) throw new Error("The stored picture couldn't be read");
+                return response.blob();
+            }).then(function (original) {
+                return measure(original).then(function (before) {
+                    result.before = before;
+                    return imageTools.processImage(original, options);
+                }).then(function (processed) {
+                    result.backgroundNotPlain = processed.backgroundNotPlain;
+                    if (!processed.backgroundRemoved) return processed.blob;
+                    // Nothing is stored with its background removed until the user has seen it
+                    return Promise.resolve(review({name: file.name, before: processed.unprocessed || original, after: processed.blob})).then(function (use) {
+                        result.backgroundKept = !use;
+                        return use ? processed.blob : processed.unprocessed;
+                    });
+                });
+            }).then(function (blob) {
+                if (!blob) return result;
+                return upload(blob, file).then(function (newId) {
+                    return post('file/replace.php', {s3files_id: file.id, replacement: newId}).catch(function (error) {
+                        // Take the new upload away again, so the original is all that's left
+                        return post('file/delete.php', {s3files_id: newId}).catch(function () {}).then(function () { throw error; });
+                    }).then(function () {
+                        result.replaced = true;
+                        result.id = newId;
+                        return measure(blob);
+                    }).then(function (after) {
+                        result.after = after;
+                        return result;
+                    });
+                });
+            });
+        }
+        function size(bytes) {
+            return bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(bytes / 1024)) + ' KB';
+        }
+        function describe(picture) {
+            return picture.width + ' × ' + picture.height + ', ' + size(picture.size);
+        }
+        // Why nothing was changed, for a result that wasn't replaced
+        function unchangedReason(result, options) {
+            if (result.backgroundKept) return "you chose to keep the original background";
+            if (result.backgroundNotPlain) return "its background isn't one plain colour, so it's been left as it is";
+            if (options.maxSide && Math.max(result.before.width, result.before.height) <= options.maxSide) return "it's already no larger than the size chosen";
+            return "there was nothing to change";
+        }
+        // Reads the uploader's options from the fields of imageOptions.twig inside container
+        function readOptions(container) {
+            var removeBackground = container.find('[id$="RemoveBackground"]').prop('checked');
+            return {
+                maxSide: parseInt(container.find('[id$="Resize"]').val(), 10) || 0,
+                removeBackground: removeBackground,
+                clearEnclosedGaps: removeBackground && container.find('[id$="ClearGaps"]').prop('checked')
+            };
+        }
+        // The gaps option only goes with background removal, as in the uploader
+        $(document).on('change', '[id$="RemoveBackground"]', function () {
+            $(this).closest('[id$="ImageOptions"]').find('[id$="ClearGaps"]').prop('disabled', !this.checked);
+        });
+
+        // The "Reprocess" button on a picture
+        $(document).on('click', '.reprocessImage', function (event) {
+            event.preventDefault();
+            var button = $(this), running = false, replaced = false;
+            var file = {id: button.data('s3fileid'), type: button.data('typeid'), subtype: button.data('subtype'), name: $('<textarea>').html(String(button.data('s3filename'))).text()};
+            var dialog = bootbox.dialog({
+                title: 'Reprocess picture',
+                message: '<p>Make a resized copy of this picture, or one with its plain background removed, to use in its place. The picture is only replaced if something changes, and the original is deleted once the new one has been saved.</p>' +
+                    $('#imageReprocessOptions').html() + '<div class="imageReprocessStatus"></div>',
+                onEscape: function () { return !running; },
+                buttons: {
+                    cancel: {label: 'Cancel', className: 'btn-secondary', callback: function () { return !running; }},
+                    reprocess: {
+                        label: 'Reprocess', className: 'btn-primary', callback: function () {
+                            var options = readOptions(dialog), status = dialog.find('.imageReprocessStatus');
+                            if (!options.maxSide && !options.removeBackground) {
+                                status.html('<div class="alert alert-warning mb-0">Choose a size, or to remove the background, first.</div>');
+                                return false;
+                            }
+                            running = true;
+                            dialog.find('[id$="ImageOptions"] :input, .modal-footer button').prop('disabled', true);
+                            status.html('<p class="mb-0"><i class="fas fa-spinner fa-pulse"></i> Reprocessing the picture&hellip;</p>');
+                            reprocess(file, options, function (item) {
+                                return imageTools.reviewBackgroundRemoval([item]).then(function (choices) { return choices[0]; });
+                            }).then(function (result) {
+                                replaced = result.replaced;
+                                status.html(result.replaced
+                                    ? '<div class="alert alert-success mb-0">The picture has been replaced. It was ' + describe(result.before) + ', and is now ' + describe(result.after) + '.</div>'
+                                    : '<div class="alert alert-info mb-0">Nothing has been changed: ' + unchangedReason(result, options) + '.</div>');
+                            }).catch(function (error) {
+                                status.html('<div class="alert alert-danger mb-0">Sorry, the picture couldn\'t be reprocessed: ' + $('<div>').text(error.message).html() + '. The original picture hasn\'t been changed.</div>');
+                            }).then(function () {
+                                running = false;
+                                dialog.find('[id$="ImageOptions"]').addClass('d-none');
+                                dialog.find('[data-bb-handler="reprocess"]').remove();
+                                dialog.find('[data-bb-handler="cancel"]').prop('disabled', false).text('Close');
+                            });
+                            return false;
+                        }
+                    }
+                }
+            });
+            dialog.on('hidden.bs.modal', function () {
+                if (replaced) location.reload();
+            });
+        });
+        return {post: post, reprocess: reprocess, readOptions: readOptions, describe: describe, unchangedReason: unchangedReason};
+    })();
+</script>

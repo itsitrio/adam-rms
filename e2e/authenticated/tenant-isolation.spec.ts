@@ -1,7 +1,7 @@
 import { test, expect, formData, mentions, newSession, seedTenants, snapshot, dbQuery, succeeded, Session, type Params, type Tenant } from "../tenants";
 import { createHash } from "crypto";
 import { BASE_URL, TEST_USER } from "../env";
-import { startFakeS3, uploadFile } from "../s3";
+import { startFakeS3, uploadFile, type FakeS3 } from "../s3";
 
 /**
  * Tenant isolation: a user of business A must not be able to read or change business B's records by
@@ -652,5 +652,57 @@ test.describe("a server admin with ASSETS:EDIT:ANY_ASSET_TYPE", () => {
     expect(succeeded(response), response.body.slice(0, 500)).toBe(true);
     await request.dispose();
     seedTenants();
+  });
+});
+
+test.describe("reprocessing pictures", () => {
+  // A 1x1 PNG
+  const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+  /** Stores a picture attached to the business's asset type, as uploaded by its full user. Returns its id. */
+  function storePicture(s3: FakeS3, t: Tenant, name: string, uploaded: string) {
+    const filename = `e2e-isolation-${name}-${Date.now()}`;
+    s3.objects.set(`uploads/E2E-ISOLATION/${filename}.png`, PNG);
+    dbQuery(`INSERT INTO s3files (instances_id, s3files_path, s3files_name, s3files_filename, s3files_extension, s3files_original_name, s3files_meta_size, s3files_meta_public,
+      s3files_meta_type, s3files_meta_subType, s3files_meta_uploaded, users_userid, s3files_meta_physicallyStored) VALUES (?, 'uploads/E2E-ISOLATION', ?, ?, 'png', ?, ?, 0, 2, ?, ?, ?, 1)`,
+    [t.instanceId, `e2e-isolation-${name}`, filename, `e2e-isolation-${name}.png`, PNG.length, t.assetTypeId, uploaded, t.users.full.id]);
+    return dbQuery<{ id: number }>("SELECT s3files_id AS id FROM s3files WHERE s3files_filename = ?", [filename])[0].id;
+  }
+  const retired = (id: number) => dbQuery<{ d: string | null }>("SELECT s3files_meta_deleteOn AS d FROM s3files WHERE s3files_id = ?", [id])[0].d !== null;
+
+  test("api/file/original.php, dimensions.php and replace.php won't read or replace another business's picture", async ({ asA, tenants: { a, b } }) => {
+    const s3 = await startFakeS3();
+    try {
+      const own = storePicture(s3, a, "a-original", "2020-01-01 10:00:00");
+      const ownReplacement = storePicture(s3, a, "a-replacement", "2030-01-01 10:00:00");
+      const other = storePicture(s3, b, "b-original", "2020-01-01 10:00:00");
+      const otherReplacement = storePicture(s3, b, "b-replacement", "2030-01-01 10:00:00");
+
+      // Reading the stored picture
+      const read = (id: number) => asA.request.get(`/api/file/original.php?s3files_id=${id}`);
+      const ownRead = await read(own);
+      expect(ownRead.status(), "control: A's own picture").toBe(200);
+      expect((await ownRead.body()).equals(PNG)).toBe(true);
+      const otherRead = await read(other);
+      expect(otherRead.status()).not.toBe(200);
+      expect((await otherRead.body()).equals(PNG)).toBe(false);
+
+      // Its dimensions
+      const dimensions = await asA.api("/api/file/dimensions.php", { s3files_ids: [own, other] });
+      expect(dimensions.json.response.dimensions, dimensions.body.slice(0, 300)).toEqual({ [own]: { width: 1, height: 1 } });
+
+      // Replacing: B's picture with A's upload, and A's picture with B's upload
+      expect(succeeded(await asA.api("/api/file/replace.php", { s3files_id: other, replacement: ownReplacement }))).toBe(false);
+      expect(succeeded(await asA.api("/api/file/replace.php", { s3files_id: own, replacement: otherReplacement }))).toBe(false);
+      expect(succeeded(await asA.api("/api/file/replace.php", { s3files_id: other, replacement: otherReplacement }))).toBe(false);
+      for (const id of [own, ownReplacement, other, otherReplacement]) expect(retired(id), `file ${id}`).toBe(false);
+      expect(dbQuery("SELECT s3files_meta_uploaded AS u FROM s3files WHERE s3files_id = ?", [otherReplacement])[0].u).toBe("2030-01-01 10:00:00");
+
+      const control = await asA.api("/api/file/replace.php", { s3files_id: own, replacement: ownReplacement });
+      expect(succeeded(control), `control: A's own picture\n${control.body.slice(0, 300)}`).toBe(true);
+      expect(retired(own)).toBe(true);
+    } finally {
+      await s3.stop();
+      dbQuery("DELETE FROM s3files WHERE s3files_name LIKE 'e2e-isolation-%'");
+    }
   });
 });
