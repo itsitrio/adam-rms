@@ -365,6 +365,8 @@ npx playwright install chromium   # not needed where a browser is pre-installed
 npm test                          # set PHP_BINARY=php8.3 if `php` on your PATH isn't 8.3
 ```
 
+CI splits the suite into parts that run at the same time, each on its own database: `E2E_SHARD=2/3 npm test` runs the second of three, exactly as that CI job does (add `CI=true` for its retries and recording settings; start from an empty database to match it). The parts are whole spec files balanced on `e2e/ci/spec-times.json` (see `e2e/ci/shard.ts`); refresh that file after a change that makes a spec much longer or shorter. Each CI job saves a blob report and the "Playwright E2E" job merges them (`e2e/merge.config.ts`) into the one HTML report linked on the pull request.
+
 `e2e/globalSetup.ts` migrates and seeds the database, then `e2e/setup/seed.php` writes the config the first-run setup form would ask for and makes sure the test super admin `test@example.com` / `password!` exists (resetting its password if it has been changed), so the suite also works against a used devcontainer database. The server runs with `DEV_MODE=true` (as the devcontainer does), so pages that require login show the auth error and a login link instead of redirecting.
 
 ### Writing E2E tests

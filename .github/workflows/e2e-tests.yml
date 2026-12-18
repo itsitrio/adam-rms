@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   # The suite shares one database, so it runs one test at a time. To finish sooner it is split across
-  # several machines (Playwright's --shard), each with its own MySQL, and the "Playwright E2E" job below
+  # several machines (e2e/ci/shard.ts), each with its own MySQL, and the "Playwright E2E" job below
   # merges their reports into one, posts it and fails if any shard failed.
   shard:
     name: E2E shard ${{ matrix.shard }} of ${{ strategy.job-total }}
@@ -77,9 +77,11 @@ jobs:
         run: npx playwright install --with-deps --only-shell chromium
 
       - name: Run E2E tests
-        run: npx playwright test --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+        run: npx playwright test
         env:
           CI: true
+          # Which part of the suite this job runs (see e2e/ci/shard.ts)
+          E2E_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
 
       - name: Upload shard report
         if: ${{ !cancelled() }}

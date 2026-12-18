@@ -77,8 +77,10 @@ export default defineConfig({
   use: {
     baseURL: BASE_URL,
     ignoreHTTPSErrors: !!httpsProxy,
-    trace: "retain-on-failure",
-    video: "retain-on-failure",
+    // Recording a trace and a video of every test made a browser test about 30% slower, so CI records them
+    // only when it retries a failed test. Screenshots cost next to nothing and the report shows them.
+    trace: process.env.CI ? "on-first-retry" : "retain-on-failure",
+    video: process.env.CI ? "on-first-retry" : "retain-on-failure",
     screenshot: "on",
   },
 
