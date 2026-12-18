@@ -290,6 +290,10 @@ function reportAssignments(ReportContext $ctx)
 /**
  * The business's assets, with their type, category and storage location, their value and (if they have a purchase
  * cost) their depreciation. Archived assets are included - each has 'endDate' (Y-m-d) if it has one.
+ *
+ * An unserialized asset with purchase batches has them in 'batches', each with its own purchaseCost (units x cost per
+ * unit) and purchaseDate; the asset's purchaseCost is then what they cost between them and its purchaseDate the first
+ * of them. Its single purchase cost and date are used only while it has no batches.
  */
 function reportAssets(ReportContext $ctx)
 {
@@ -313,6 +317,17 @@ function reportAssets(ReportContext $ctx)
         "assetCategories.assetCategories_name", "manufacturers.manufacturers_name", "locations.locations_name",
     ]);
     $defaultMonths = max(1, intval($ctx->instance['instances_config_depreciationMonths'] ?? 60));
+    $DBLIB->join("assets", "assetsPurchaseBatches.assets_id=assets.assets_id", "LEFT");
+    $DBLIB->where("assets.instances_id", $ctx->instanceId);
+    $DBLIB->where("assets.assets_deleted", 0);
+    $DBLIB->where("assets.assets_unserialized", 1);
+    $DBLIB->where("assetsPurchaseBatches.assetsPurchaseBatches_deleted", 0);
+    $DBLIB->orderBy("assetsPurchaseBatches.assetsPurchaseBatches_date", "ASC");
+    $DBLIB->orderBy("assetsPurchaseBatches.assetsPurchaseBatches_id", "ASC");
+    $batches = [];
+    foreach ($DBLIB->get("assetsPurchaseBatches", null, ["assetsPurchaseBatches.assets_id", "assetsPurchaseBatches.assetsPurchaseBatches_quantity", "assetsPurchaseBatches.assetsPurchaseBatches_date", "assetsPurchaseBatches.assetsPurchaseBatches_unitCost"]) ?: [] as $batch) {
+        $batches[$batch['assets_id']][] = ["purchaseCost" => $ctx->money($batch['assetsPurchaseBatches_unitCost'])->multiply(intval($batch['assetsPurchaseBatches_quantity'])), "purchaseDate" => $batch['assetsPurchaseBatches_date']];
+    }
     foreach ($rows as $key => $asset) {
         $quantity = $asset['assets_unserialized'] == 1 ? max(1, intval($asset['assets_quantity'])) : 1;
         $asset['quantityHeld'] = $quantity;
@@ -323,6 +338,12 @@ function reportAssets(ReportContext $ctx)
         $asset['purchaseCost'] = $asset['assets_purchaseCost'] === null ? null : $ctx->money($asset['assets_purchaseCost']);
         $asset['purchaseDate'] = $asset['assets_purchaseDate'] ?: null;
         $asset['lifeMonths'] = $asset['assets_depreciationMonths'] ? intval($asset['assets_depreciationMonths']) : $defaultMonths;
+        $asset['batches'] = $batches[$asset['assets_id']] ?? [];
+        if (count($asset['batches']) > 0) {
+            $asset['purchaseCost'] = $ctx->zero();
+            foreach ($asset['batches'] as $batch) $asset['purchaseCost'] = $asset['purchaseCost']->add($batch['purchaseCost']);
+            $asset['purchaseDate'] = $asset['batches'][0]['purchaseDate'];
+        }
         $asset['categoryName'] = $asset['assetCategories_name'] ?: "Uncategorised";
         $rows[$key] = $asset;
     }
@@ -341,11 +362,22 @@ function reportAssetHeldOn($asset, $date)
  * Straight line depreciation of an asset with a purchase cost: its cost spread evenly over its life from the day it
  * was bought, stopping when it's archived. Null if the asset has no purchase cost or date.
  *
+ * An asset with purchase batches is depreciated batch by batch - each batch's cost over the asset's life from the day
+ * that batch was bought - and the batches added up.
+ *
  * @return array|null ["charge" => depreciation in the period, "nbv" => net book value at the end of the period,
  *                     "disposal" => book value written off because it was archived in the period]
  */
 function reportDepreciation(ReportContext $ctx, $asset, $start, $end)
 {
+    if (!empty($asset['batches'])) {
+        $total = ["charge" => $ctx->zero(), "nbv" => $ctx->zero(), "disposal" => $ctx->zero()];
+        foreach ($asset['batches'] as $batch) {
+            $part = reportDepreciation($ctx, ["batches" => [], "purchaseCost" => $batch['purchaseCost'], "purchaseDate" => $batch['purchaseDate']] + $asset, $start, $end);
+            foreach ($total as $figure => $amount) $total[$figure] = $amount->add($part[$figure]);
+        }
+        return $total;
+    }
     if ($asset['purchaseCost'] === null or !$asset['purchaseDate']) return null;
     $cost = $asset['purchaseCost'];
     $bought = $asset['purchaseDate'];

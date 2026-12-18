@@ -233,11 +233,16 @@
                                     {% if asset.assetCategories_fontAwesome %}
                                         <i class="{{ asset.assetCategories_fontAwesome }}"></i>
                                     {% endif %}
-
-
+                                    {% if asset.assets_unserialized %}
+                                        {# An unserialized asset: the job can take only some of its units out of service #}
+                                        <span class="badge badge-{{ asset.unitsOutOfOrder is not null ? 'warning' : 'secondary' }} assetUnits" title="{{ job.maintenanceJobs_blockAssets == 1 ? 'Taken out of service while this job blocks its assets' : 'Taken out of service only while this job blocks its assets - it does not at the moment' }}">
+                                            {% if asset.unitsOutOfOrder is not null %}{{ asset.unitsOutOfOrder }} of {{ asset.assets_quantity }} units out of order{% else %}All {{ asset.assets_quantity }} units{% endif %}
+                                        </span>
+                                    {% endif %}
                                 </span>
                                  <div class="tools">
                                      <i class="fas fa-info-circle" style="color:#495057;" data-toggle="popover" title="{{ asset.manufacturers_name|replace({'"':"'"}) }}" data-content="{{ asset.assetTypes_name|replace({'"':"'"}) }}"></i>
+                                     {% if asset.assets_unserialized and "MAINTENANCE_JOBS:EDIT:ASSET_BLOCKS"|instancePermissions and job.maintenanceJobsStatuses_id != 2 %}<i class="fas fa-edit setAssetUnits" data-assetid="{{ asset.assets_id }}" data-units="{{ asset.unitsOutOfOrder }}" data-held="{{ asset.assets_quantity }}" title="How many units are out of order"></i>{% endif %}
                                      {% if "MAINTENANCE_JOBS:EDIT"|instancePermissions %}<i class="fas fa-trash deleteAssetJobAssignment" data-assetid="{{ asset.assets_id }}" title="Remove Asset"></i>{% endif %}
                                 </div>
                             </li>
@@ -726,6 +731,30 @@
                     location.reload();
                 });
             });
+            {% if "MAINTENANCE_JOBS:EDIT:ASSET_BLOCKS"|instancePermissions %}
+            //How many units of an unserialized asset the job takes out of service - left empty, the whole asset
+            $('.setAssetUnits').on('click', function() {
+                var assetId = $(this).data("assetid");
+                var held = $(this).data("held");
+                bootbox.prompt({
+                    title: "How many of the " + held + " units are out of order? Leave it empty for all of them.",
+                    inputType: "number",
+                    min: 1,
+                    max: held,
+                    value: $(this).data("units"),
+                    callback: function (result) {
+                        if (result === null) return;
+                        ajaxcall("maintenance/job/setAssetUnits.php", {
+                            "maintenanceJobs_id": "{{ job.maintenanceJobs_id }}",
+                            "assets_id": assetId,
+                            "maintenanceJobsAssets_quantity": result
+                        }, function () {
+                            location.reload();
+                        });
+                    }
+                });
+            });
+            {% endif %}
             $('#maintenanceJobsblockAssets').on('change', function() {
                 ajaxcall("maintenance/job/changeBlock.php", {
                     "maintenanceJobs_blockAssets": this.value,

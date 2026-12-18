@@ -53,6 +53,8 @@ foreach ($assets as $asset) {
     //Flags&Blocks
     $asset['flagsblocks'] = assetFlagsAndBlocks($asset['assets_id']);
     $asset['holds'] = assetHolds($asset['assets_id']);
+    //Units of an unserialized asset that blocking maintenance jobs have taken out of service
+    $asset['outOfOrder'] = $asset['assets_unserialized'] == 1 ? assetUnitsOutOfOrder($asset['assets_id']) : ["units" => 0, "jobs" => []];
 
     //Calendar
     $DBLIB->where("assets_id", $asset['assets_id']);
@@ -132,6 +134,21 @@ $PAGEDATA['categories'] = $DBLIB->get('assetCategories');
 
 
 if (count($PAGEDATA['assets']) == 1) {
+    //Purchases of an unserialized asset's units, for its Purchase tab - only on the business's own assets
+    $PAGEDATA['assets'][0]['purchaseBatches'] = [];
+    $PAGEDATA['assets'][0]['purchaseBatchUnits'] = 0;
+    if ($PAGEDATA['assets'][0]['assets_unserialized'] == 1 and $PAGEDATA['assets'][0]['instances_id'] == $AUTH->data['instance']['instances_id']) {
+        $DBLIB->where("assets_id", $PAGEDATA['assets'][0]['assets_id']);
+        $DBLIB->where("assetsPurchaseBatches_deleted", 0);
+        $DBLIB->orderBy("assetsPurchaseBatches_date", "ASC");
+        $DBLIB->orderBy("assetsPurchaseBatches_id", "ASC");
+        foreach ($DBLIB->get("assetsPurchaseBatches", null, ["assetsPurchaseBatches_id", "assetsPurchaseBatches_quantity", "assetsPurchaseBatches_date", "assetsPurchaseBatches_unitCost", "assetsPurchaseBatches_note"]) ?: [] as $batch) {
+            $batch['total'] = intval($batch['assetsPurchaseBatches_unitCost']) * intval($batch['assetsPurchaseBatches_quantity']);
+            $PAGEDATA['assets'][0]['purchaseBatchUnits'] += intval($batch['assetsPurchaseBatches_quantity']);
+            $PAGEDATA['assets'][0]['purchaseBatches'][] = $batch;
+        }
+    }
+
     //Jobs
     $DBLIB->where("maintenanceJobs.maintenanceJobs_deleted", 0);
     $DBLIB->where("(FIND_IN_SET(" . $PAGEDATA['assets'][0]['assets_id'] . ", maintenanceJobs.maintenanceJobs_assets) > 0)");

@@ -51,6 +51,7 @@ export type Tenant = {
   vacancyApplicationId: number;
   maintenanceJobId: number;
   holdId: number;
+  purchaseBatchId: number;
   movementId: number;
   maintenanceMessageId: number;
   cmsPageId: number;
