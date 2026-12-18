@@ -201,6 +201,10 @@ Settings to customise the appearance and branding of your AdamRMS installation.
 If you are running AdamRMS as a white-label product for your organisation, set the **Whitelabel project name override** to your preferred name. This name will appear throughout the interface in place of "AdamRMS".
 :::
 
+:::tip
+Logos, icons, the favicon and the login page's background and text are on their own **Branding** page in the server admin menu: see [Branding (White-label)](./branding).
+:::
+
 ---
 
 ## File Storage

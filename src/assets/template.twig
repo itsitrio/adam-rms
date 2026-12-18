@@ -117,13 +117,13 @@ ignoreURLs: ['searchUser.php'] // Ignore user searches
 				if (isDark) {
 					$('body').addClass("dark-mode");
 					$('.main-header').removeClass("navbar-white").removeClass("navbar-light").addClass("navbar-dark");
-					$(".brand-link img").attr("src","{{ CONFIG.ROOTURL }}/static-assets/img/logoicon-white.png");
+					$(".brand-link img").attr("src",{{ brandingImage("BRANDING_ICON_DARK")|json_encode|raw }});
 					$('.brand-link').removeClass("navbar-white").addClass("navbar-dark");
 					$('.brand-link').css("color", "rgba(255,255,255,.8)");
 				} else {
 					$('body').removeClass("dark-mode");
 					$('.main-header').addClass("navbar-white").addClass("navbar-light").removeClass("navbar-dark");
-					$(".brand-link img").attr("src","{{ CONFIG.ROOTURL }}/static-assets/img/logoicon.png");
+					$(".brand-link img").attr("src",{{ brandingImage("BRANDING_ICON")|json_encode|raw }});
 					$('.brand-link').removeClass("navbar-dark").addClass("navbar-white");
 					$('.brand-link').css("color", "rgba(0,0,0,.8)");
 				}
@@ -346,6 +346,11 @@ ignoreURLs: ['searchUser.php'] // Ignore user searches
 
 
 		<!--Favicons-->
+		{% if brandingIsCustom("BRANDING_FAVICON") or brandingIsCustom("BRANDING_APP_ICON") %}
+		{# White-label icons (server/branding.php) in place of AdamRMS's #}
+		<link rel="apple-touch-icon" href="{{ brandingImage("BRANDING_APP_ICON") }}">
+		<link rel="icon" href="{{ brandingImage("BRANDING_FAVICON") }}">
+		{% else %}
 		<link rel="apple-touch-icon" sizes="57x57" href="{{ CONFIG.ROOTURL }}/static-assets/img/icons/apple-icon-57x57.png">
 		<link rel="apple-touch-icon" sizes="60x60" href="{{ CONFIG.ROOTURL }}/static-assets/img/icons/apple-icon-60x60.png">
 		<link rel="apple-touch-icon" sizes="72x72" href="{{ CONFIG.ROOTURL }}/static-assets/img/icons/apple-icon-72x72.png">
@@ -359,6 +364,7 @@ ignoreURLs: ['searchUser.php'] // Ignore user searches
 		<link rel="icon" type="image/png" sizes="32x32" href="{{ CONFIG.ROOTURL }}/static-assets/img/icons/favicon-32x32.png">
 		<link rel="icon" type="image/png" sizes="96x96" href="{{ CONFIG.ROOTURL }}/static-assets/img/icons/favicon-96x96.png">
 		<link rel="icon" type="image/png" sizes="16x16" href="{{ CONFIG.ROOTURL }}/static-assets/img/icons/favicon-16x16.png">
+		{% endif %}
 
 	</head>
 	<body class="hold-transition layout-fixed layout-navbar-fixed control-sidebar-push-slide{% if theme.scheme == "dark" %} dark-mode{% endif %}{% if theme.shown != "light" %} themed{% endif %}{% if pageConfig.NOMENU %} sidebar-collapse{% endif %}">
@@ -453,7 +459,8 @@ ignoreURLs: ['searchUser.php'] // Ignore user searches
 			<!-- Left side column. contains the logo and sidebar -->
 			<aside class="main-sidebar {% if USERDATA.users_dark_mode or true %}{# Keep the sidebar dark, always (looks nicer) #}sidebar-dark-pink{% else%}sidebar-light-pink{% endif%} nav-compact elevation-4">
 				<a href="{{CONFIG.ROOTURL}}" class="brand-link {% if theme.scheme == "dark" %}navbar-dark{% else%}navbar-white{% endif%}" style="color: {% if theme.scheme == "dark" %}rgba(255,255,255,.8);{% else %}rgba(0,0,0,.8);{% endif %}">
-					<img src="{% if theme.scheme == "dark" %}{{ CONFIG.ROOTURL }}/static-assets/img/logoicon-white.png{% else %}{{ CONFIG.ROOTURL }}/static-assets/img/logoicon.png{% endif %}" alt="{{ CONFIG.PROJECT_NAME }} Logo" class="brand-image img-circle elevation-3" style="opacity: .8;">
+					{# A white-label icon (server/branding.php) is shown as it is, not cut to a circle and faded like AdamRMS's #}
+					<img src="{{ brandingImage(theme.scheme == "dark" ? "BRANDING_ICON_DARK" : "BRANDING_ICON") }}" alt="{{ CONFIG.PROJECT_NAME }} Logo" {% if brandingIsCustom("BRANDING_ICON_DARK") %}class="brand-image" style="object-fit: contain;"{% else %}class="brand-image img-circle elevation-3" style="opacity: .8;"{% endif %}>
 					<span class="brand-text font-weight-light">{{ CONFIG.PROJECT_NAME }}</span>
 				</a>
 

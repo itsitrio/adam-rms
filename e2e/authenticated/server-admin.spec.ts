@@ -175,6 +175,7 @@ test("a business can only be made with a real currency", async () => {
 // Every section of the server admin menu, as the super admin sees it: [name, page]
 const sections: [string, string][] = [
   ["Configuration", "/server/config.php"],
+  ["Branding", "/server/branding.php"],
   ["Businesses", "/server/instances.php"],
   ["Users", "/server/users.php"],
   ["Permissions", "/server/permissions.php"],

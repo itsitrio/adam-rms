@@ -296,3 +296,13 @@ $TWIG->addFunction(new \Twig\TwigFunction('themeColours', function () {
 $TWIG->addFunction(new \Twig\TwigFunction('themeList', function () {
     return ["themes" => THEMES, "devices" => THEME_DEVICES];
 }));
+// White-label branding - see libs/Branding/branding.php. brandingImage() is a full address, or null if there's no image
+$TWIG->addFunction(new \Twig\TwigFunction('brandingImage', function ($key) {
+    return brandingImage($key);
+}));
+$TWIG->addFunction(new \Twig\TwigFunction('brandingIsCustom', function ($key) {
+    return brandingIsCustom($key);
+}));
+$TWIG->addFunction(new \Twig\TwigFunction('branding', function ($key) {
+    return brandingSetting($key);
+}));
