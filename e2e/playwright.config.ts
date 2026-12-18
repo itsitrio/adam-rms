@@ -1,5 +1,6 @@
 import fs from "fs";
 import { defineConfig, devices } from "@playwright/test";
+import { specsInOtherShards } from "./ci/shard";
 import { APP_ENV, BASE_URL, FAKE_OAUTH_PORT, FAKE_OAUTH_URL, FAKE_S3_PORT, FAKE_S3_URL, PHP_BINARY, PORT } from "./env";
 
 /**
@@ -16,6 +17,7 @@ import { APP_ENV, BASE_URL, FAKE_OAUTH_PORT, FAKE_OAUTH_URL, FAKE_S3_PORT, FAKE_
  *
  * Run tests (from e2e/):
  *   npm test
+ *   E2E_SHARD=2/4 npm test    one of the parts CI runs at the same time (see ci/shard.ts)
  */
 
 /**
@@ -48,8 +50,11 @@ const launchOptions = {
   ...(httpsProxy && { proxy: { server: httpsProxy, bypass: "127.0.0.1,localhost" } }),
 };
 
+const shardIgnore = specsInOtherShards();
+
 export default defineConfig({
   testDir: ".",
+  ...(shardIgnore && { testIgnore: shardIgnore }),
   globalSetup: "./globalSetup.ts",
   // The suite shares one database, so run tests one at a time until tests
   // are written to be independent of each other.
@@ -59,18 +64,23 @@ export default defineConfig({
   expect: { timeout: httpsProxy ? 30_000 : 5_000 },
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
-  reporter: [
-    ["html", { outputFolder: "playwright-report", open: "never" }],
-    ["list"],
-    ["json", { outputFile: "playwright-report/results.json" }],
-    ...(process.env.CI ? [["github"] as ["github"]] : []),
-  ],
+  // A CI job runs one part of the suite and saves a blob report; the last job merges them with merge.config.ts
+  reporter: process.env.E2E_SHARD
+    ? [["blob", { fileName: `report-${process.env.E2E_SHARD.split("/")[0]}.zip` }], ["list"], ...(process.env.CI ? [["github"] as ["github"]] : [])]
+    : [
+        ["html", { outputFolder: "playwright-report", open: "never" }],
+        ["list"],
+        ["json", { outputFile: "playwright-report/results.json" }],
+        ...(process.env.CI ? [["github"] as ["github"]] : []),
+      ],
 
   use: {
     baseURL: BASE_URL,
     ignoreHTTPSErrors: !!httpsProxy,
-    trace: "retain-on-failure",
-    video: "retain-on-failure",
+    // Recording a trace and a video of every test made a browser test about 30% slower, so CI records them
+    // only when it retries a failed test. Screenshots cost next to nothing and the report shows them.
+    trace: process.env.CI ? "on-first-retry" : "retain-on-failure",
+    video: process.env.CI ? "on-first-retry" : "retain-on-failure",
     screenshot: "on",
   },
 

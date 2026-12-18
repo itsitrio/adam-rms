@@ -14,10 +14,17 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  e2e:
-    name: Playwright E2E
+  # The suite shares one database, so it runs one test at a time. To finish sooner it is split across
+  # several machines (e2e/ci/shard.ts), each with its own MySQL, and the "Playwright E2E" job below
+  # merges their reports into one, posts it and fails if any shard failed.
+  shard:
+    name: E2E shard ${{ matrix.shard }} of ${{ strategy.job-total }}
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     services:
       mysql:
         image: mysql:8.0
@@ -65,14 +72,56 @@ jobs:
           key: cdn-${{ hashFiles('src/**/*.twig') }}
           restore-keys: cdn-
 
+      # Headless tests only use Chromium's headless shell, so the full browser isn't downloaded
       - name: Install Playwright browser
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install --with-deps --only-shell chromium
 
       - name: Run E2E tests
-        id: playwright
         run: npx playwright test
         env:
           CI: true
+          # Which part of the suite this job runs (see e2e/ci/shard.ts)
+          E2E_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+
+      - name: Upload shard report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: blob-report-${{ matrix.shard }}
+          path: e2e/blob-report/
+          retention-days: 1
+
+  e2e:
+    name: Playwright E2E
+    needs: shard
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: e2e
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+
+      - name: Install test dependencies
+        run: npm ci
+
+      - name: Download shard reports
+        uses: actions/download-artifact@v4
+        with:
+          pattern: blob-report-*
+          path: e2e/all-blob-reports
+          merge-multiple: true
+
+      # The same HTML report and results.json a single run makes, with every shard's tests in them
+      - name: Merge reports
+        run: npx playwright merge-reports --config merge.config.ts all-blob-reports
 
       # Same R2 bucket and report site as adam-rms-remix-exp, under an adam-rms-v1/ prefix.
       # Skipped when the secrets aren't available (e.g. PRs from forks).
@@ -111,7 +160,7 @@ jobs:
             }
             const body = buildReportComment({
               results,
-              passed: '${{ steps.playwright.outcome }}' === 'success',
+              passed: '${{ needs.shard.result }}' === 'success',
               reportUrl: `https://githubactions-ci-reports.staff.bithell.studio/${reportPath}/index.html`,
               runUrl: `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`,
             });
@@ -148,3 +197,10 @@ jobs:
           name: playwright-report
           path: e2e/playwright-report/
           retention-days: 14
+
+      # Report the shards' result under this job's name, which checks on the pull request are keyed on
+      - name: Fail if any shard failed
+        if: ${{ !cancelled() && needs.shard.result != 'success' }}
+        run: |
+          echo "A shard's tests failed or didn't finish (${{ needs.shard.result }}); see the report above"
+          exit 1

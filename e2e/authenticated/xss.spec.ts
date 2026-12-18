@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { cacheCdn } from "../cdn";
 import { TEST_USER } from "../env";
-import { login } from "../fixtures";
+import { login, loggedInState } from "../fixtures";
 import { businessPages, placeholders, serverPages } from "../pages";
 import { dbQuery, expect, test, type Tenant } from "../tenants";
 
@@ -94,6 +94,13 @@ test.describe("record names and notes containing script", () => {
       dbQuery(`UPDATE \`${field.table}\` SET \`${field.column}\` = ? WHERE \`${field.idColumn}\` = ?`, [payload(n), field.id(a)]);
     });
   });
+  // Opening a page changes nothing, so log in once as each user and start every test from that session
+  let asA: Awaited<ReturnType<typeof loggedInState>>;
+  let asAdmin: Awaited<ReturnType<typeof loggedInState>>;
+  test.beforeAll(async ({ browser, seeded: { a, password } }) => {
+    asA = await loggedInState(browser, a.users.full.email, password);
+    asAdmin = await loggedInState(browser, TEST_USER.email, TEST_USER.password);
+  });
   test.afterAll(() => {
     for (const { field, id, value } of originals) {
       dbQuery(`UPDATE \`${field.table}\` SET \`${field.column}\` = ? WHERE \`${field.idColumn}\` = ?`, [value, id]);
@@ -110,14 +117,14 @@ test.describe("record names and notes containing script", () => {
   });
 
   for (const c of businessPages) {
-    test(`${c.url(placeholders)} doesn't run it`, async ({ page, tenants: { a, password } }) => {
-      await login(page, a.users.full.email, password);
+    test(`${c.url(placeholders)} doesn't run it`, async ({ page, tenants: { a } }) => {
+      await page.context().addCookies(asA.cookies);
       expect(await scriptsRunOpening(page, c.url(a))).toEqual([]);
     });
   }
   for (const url of serverPages) {
     test(`${url} doesn't run it`, async ({ page }) => {
-      await login(page, TEST_USER.email, TEST_USER.password);
+      await page.context().addCookies(asAdmin.cookies);
       expect(await scriptsRunOpening(page, url)).toEqual([]);
     });
   }

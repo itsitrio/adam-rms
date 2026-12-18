@@ -1,5 +1,5 @@
 import { cacheCdn } from "../cdn";
-import { login } from "../fixtures";
+import { loggedInState } from "../fixtures";
 import { TEST_USER } from "../env";
 import { businessPages, placeholders, problemsOpening, serverPages } from "../pages";
 import { expect, test } from "../tenants";
@@ -10,12 +10,17 @@ import { expect, test } from "../tenants";
  * error. Most pages are driven by inline jQuery that no other test runs, so this is what notices a PR
  * that breaks a script or a template on a page nobody clicked through.
  *
- * The pages are listed in ../pages.ts.
+ * The pages are listed in ../pages.ts. Opening a page changes nothing, so each describe logs in once and every
+ * test starts from that session rather than logging in through the form again.
  */
 test.describe("as business A's full user", () => {
-  test.beforeEach(async ({ page, tenants: { a, password } }) => {
+  let state: Awaited<ReturnType<typeof loggedInState>>;
+  test.beforeAll(async ({ browser, seeded: { a, password } }) => {
+    state = await loggedInState(browser, a.users.full.email, password);
+  });
+  test.beforeEach(async ({ page }) => {
     await cacheCdn(page.context());
-    await login(page, a.users.full.email, password);
+    await page.context().addCookies(state.cookies);
   });
   for (const c of businessPages) {
     (c.fixme ? test.fixme : test)(`${c.url(placeholders)} renders without errors`, async ({ page, tenants: { a } }) => {
@@ -25,9 +30,13 @@ test.describe("as business A's full user", () => {
 });
 
 test.describe("as the super admin", () => {
+  let state: Awaited<ReturnType<typeof loggedInState>>;
+  test.beforeAll(async ({ browser }) => {
+    state = await loggedInState(browser, TEST_USER.email, TEST_USER.password);
+  });
   test.beforeEach(async ({ page }) => {
     await cacheCdn(page.context());
-    await login(page, TEST_USER.email, TEST_USER.password);
+    await page.context().addCookies(state.cookies);
   });
   for (const url of serverPages) {
     test(`${url} renders without errors`, async ({ page }) => {
