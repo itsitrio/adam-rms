@@ -231,7 +231,7 @@
                     } else if (result && result.error && result.error.message) {
                         failed(result.error.message);
                     } else {
-                        failed(result === "404" ? "You can't change permissions." : "Sorry - the change couldn't be saved. Please reload the page and try again.");
+                        failed(result === "404" ? "You can't change permissions." : (result === "3" ? "Nobody in another role can change roles & permissions, so this role has to keep that permission." : "Sorry - the change couldn't be saved. Please reload the page and try again."));
                     }
                 },
                 error: function () { failed("Sorry - the change couldn't be saved. Please check your connection and try again."); }

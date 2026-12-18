@@ -149,6 +149,48 @@ test("the business keeps someone who can change its roles", async ({ asA, asLimi
   expect(rolesOf(a.users.full.id)).toEqual([a.positions.limited]);
 });
 
+test("the last person who can change roles keeps that ability, however it's taken away", async ({ asA, tenants: { a, sharedUser } }) => {
+  const EDITOR = "/api/permissions/instancePermissionsEditor.php";
+  const EDIT = "BUSINESS:ROLES_AND_PERMISSIONS:EDIT";
+  const canEdit = (id: number) => (role(id).actions ?? "").split(",").includes(EDIT);
+  const membership = (userId: number) =>
+    dbQuery<{ id: number; archived: string | null }>("SELECT userInstances_id id, userInstances_archived archived FROM userInstances JOIN instancePositions USING (instancePositions_id) WHERE users_userid = ? AND instances_id = ? AND userInstances_deleted = 0", [userId, a.instanceId])[0];
+  const refused = { result: false, error: { code: "LAST-ROLE-MANAGER" } };
+
+  // A's full-access role is the only one that can, so it keeps the permission; its others can still go
+  expect((await asA.api(EDITOR, { position: a.positions.full, removepermission: EDIT })).body).toBe("3");
+  expect(canEdit(a.positions.full)).toBe(true);
+  expect((await asA.api(EDITOR, { position: a.positions.full, removepermission: "PROJECTS:DELETE" })).body).toBe("1");
+
+  // Two people hold it. With the other archived, the one left can't be archived, removed or moved to a role that can't
+  dbQuery("UPDATE userInstances SET userInstances_archived = '2020-01-01 00:00:00' WHERE users_userid = ? AND instancePositions_id = ?", [sharedUser.id, a.positions.full]);
+  const full = membership(a.users.full.id);
+  expect((await asA.api("/api/instances/archiveUser.php", { userid: a.users.full.id })).json).toMatchObject(refused);
+  expect((await asA.api("/api/instances/removeUser.php", { userid: a.users.full.id })).json).toMatchObject(refused);
+  expect((await asA.api("/api/instances/editUser.php", { userinstanceid: full.id, position: a.positions.limited, label: "e2e" })).json).toMatchObject(refused);
+  expect(membership(a.users.full.id)).toEqual(full);
+  expect(rolesOf(a.users.full.id)).toEqual([a.positions.full]);
+
+  // A move to another role that can is fine, and then the role they left may lose the permission
+  const spare = await newRole(asA, { name: "e2e made spare admin", template: "administrator" });
+  expect(succeeded(await asA.api("/api/instances/editUser.php", { userinstanceid: full.id, position: spare, label: "e2e" }))).toBe(true);
+  expect(rolesOf(a.users.full.id)).toEqual([spare]);
+  expect((await asA.api(EDITOR, { position: a.positions.full, removepermission: EDIT })).body).toBe("1");
+  expect(canEdit(a.positions.full)).toBe(false);
+  expect((await asA.api(EDITOR, { position: spare, removepermission: EDIT })).body).toBe("3");
+  expect(canEdit(spare)).toBe(true);
+
+  // Someone else can be archived and brought back, and the last person in a business can still leave it
+  expect(succeeded(await asA.api("/api/instances/archiveUser.php", { userid: a.users.limited.id }))).toBe(true);
+  expect(membership(a.users.limited.id).archived).not.toBeNull();
+  expect(succeeded(await asA.api("/api/instances/archiveUser.php", { userid: a.users.limited.id }))).toBe(true);
+  expect(membership(a.users.limited.id).archived).toBeNull();
+  expect((await asA.api("/api/instances/removeUser.php", { userid: a.users.full.id })).json).toMatchObject(refused);
+  dbQuery("UPDATE userInstances SET userInstances_deleted = 1 WHERE users_userid = ?", [a.users.limited.id]);
+  expect(succeeded(await asA.api("/api/instances/removeUser.php", { userid: a.users.full.id }))).toBe(true);
+  expect(rolesOf(a.users.full.id)).toEqual([]);
+});
+
 test("the page's New role, Duplicate and Delete", async ({ page, tenants: { a, password } }) => {
   await cacheCdn(page.context());
   await login(page, a.users.full.email, password);
@@ -201,12 +243,15 @@ test("the page's New role, Duplicate and Delete", async ({ page, tenants: { a, p
   expect(role(copy).deleted).toBe(1);
 
   // One that's held says by whom, and wants another role for them
+  // (the seeded signup code gives it, and so may codes other specs have made)
+  const codes = Number(dbQuery<{ n: number }>("SELECT COUNT(*) n FROM signupCodes WHERE instancePositions_id = ? AND signupCodes_deleted = 0", [a.positions.limited])[0].n);
+  expect(codes).toBeGreaterThan(0);
   await pill(a.positions.limited).click();
   await page.locator("#deleteInstancePosition").click();
   await expect(remove.locator("#deleteRoleUses li")).toHaveText([
     "1 person holds this role",
     "1 archived or deleted person still has it",
-    "1 signup code gives it to people who join",
+    `${codes} signup ${codes === 1 ? "code gives" : "codes give"} it to people who join`,
   ]);
   await expect(remove.locator("#deleteRoleUnused")).toBeHidden();
   await expect(remove.locator(`#deleteRoleMoveTo option[value="${a.positions.limited}"]`)).toBeDisabled();
@@ -227,4 +272,13 @@ test("the page's New role, Duplicate and Delete", async ({ page, tenants: { a, p
   await expect(remove.locator("#deleteRoleConfirm")).toBeHidden();
   await expect(remove.locator("#deleteRoleInUse")).toBeHidden();
   await expect(remove.locator("#deleteRoleName")).not.toBeEmpty();
+
+  // Nor can the only role that can change roles have that switched off: the tick goes back, with why
+  await remove.getByRole("button", { name: "Cancel" }).click();
+  await expect(remove).toBeHidden();
+  await page.locator(".permissionsAreaToggle", { hasText: "Business" }).click();
+  const editRoles = page.locator('#permissionsOne .permissionItem[data-key="BUSINESS:ROLES_AND_PERMISSIONS:EDIT"]');
+  await editRoles.locator("label").click();
+  await expect(page.locator(".bootbox")).toContainText("Nobody in another role can change roles & permissions, so this role has to keep that permission.");
+  await expect(editRoles.locator("input")).toBeChecked();
 });

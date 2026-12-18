@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../apiHeadSecure.php';
+require_once __DIR__ . '/../../common/libs/Auth/instanceRoles.php';
 
 if (!$AUTH->instancePermissionCheck("BUSINESS:USERS:EDIT:ARCHIVE") or !isset($_POST['userid']) and count($_POST['userid']) > 0) finish(false, ["code" => "AUTH-ERROR", "message"=> "No auth for action"]);
 
@@ -9,6 +10,8 @@ $DBLIB->join("instancePositions", "userInstances.instancePositions_id=instancePo
 $DBLIB->where("instancePositions.instances_id", $AUTH->data['instance']['instances_id']);
 $userInstance = $DBLIB->getone("userInstances",["userInstances_id","userInstances_archived"]);
 if (!$userInstance) finish(false, ["code" => "REMOVE-USER-TO-INSTANCE-FAIL", "message"=> "Could not remove user from Business"]);
+//The people left in the business must include someone who can change its roles
+if ($userInstance["userInstances_archived"] == null and instanceRoleOnlyManagerAmongOthers($AUTH->data['instance']['instances_id'], $_POST['userid'])) finish(false, ["code" => "LAST-ROLE-MANAGER", "message"=> "This is the only person who can change roles & permissions, so they can't be archived while other people are in the business"]);
 if ($userInstance["userInstances_archived"] == null) $array = ["userInstances_archived" => date('Y-m-d H:i:s')];
 else $array = ["userInstances_archived" => null];
 $DBLIB->where("userInstances_id",$userInstance['userInstances_id']);

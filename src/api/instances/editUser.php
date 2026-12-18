@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../apiHeadSecure.php';
+require_once __DIR__ . '/../../common/libs/Auth/instanceRoles.php';
 
 if (!$AUTH->instancePermissionCheck("BUSINESS:USERS:EDIT:CHANGE_ROLE") or !isset($_POST['userinstanceid']) and count($_POST['userinstanceid']) > 0) finish(false, ["code" => "AUTH-ERROR", "message"=> "No auth for action"]);
 
@@ -10,6 +11,12 @@ $DBLIB->join("instancePositions", "userInstances.instancePositions_id=instancePo
 $DBLIB->where("instancePositions.instances_id", $AUTH->data['instance']['instances_id']);
 if (!$DBLIB->getOne("userInstances", ["userInstances.userInstances_id"])) finish(false, ["code" => "EDIT-USER-TO-INSTANCE-FAIL", "message"=> "Could not edit user in Business"]);
 if (!$bCMS->positionIsInInstance($_POST['position'], $AUTH->data['instance']['instances_id'])) finish(false, ["code" => "EDIT-USER-TO-INSTANCE-FAIL", "message"=> "Could not edit user in Business"]);
+//The business must be left with someone who can change its roles
+if (instanceRoleOnlyManagers($AUTH->data['instance']['instances_id'], "userInstances_id", $_POST['userinstanceid'])) {
+    $DBLIB->where("instancePositions_id", $_POST['position']);
+    $DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
+    if (!instanceRoleManagesRoles($DBLIB->getValue("instancePositions", "instancePositions_actions"))) finish(false, ["code" => "LAST-ROLE-MANAGER", "message"=> "This is the only person who can change roles & permissions, so their role has to stay one that can"]);
+}
 $DBLIB->where("userInstances.userInstances_id", $_POST['userinstanceid']);
 $DBLIB->where("userInstances.userInstances_deleted", 0);
 $updateQuery = $DBLIB->update("userInstances", ["instancePositions_id" => $_POST['position'], "userInstances_label" => $_POST['label']]);
