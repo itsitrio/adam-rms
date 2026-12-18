@@ -62,25 +62,30 @@ Users who log in with Google or Microsoft, and the mobile app, aren't affected. 
 
 ## Generated Documents
 ---
-**Settings > Documents** also controls how quotes, invoices and delivery notes are generated. A preview beside the settings shows one of your projects' documents as you change them, before anything is saved.
+**Settings > Documents** controls how quotes, invoices and delivery notes are generated. Its settings are on five tabs: **Look & layout** for what every document shares, a tab each for **Invoice**, **Quote** and **Delivery note**, and **Wording**. One **Save** at the bottom saves every tab. **Preview** shows one of your projects' documents with the settings as they are, before anything is saved - beside the settings on a wide screen, otherwise over the right of the page - and it shows the document whose tab you are on.
+
+On **Look & layout**:
 
 - **Page size** - A4 or US Letter.
 - **Dates and times** - how they are written, such as "31 Jan 2030" or "Jan 31, 2030", and 12 or 24 hour times.
 - **Logo** - left, centre or right, and small, medium or large.
 - **Accent colour** - used for the heading bands and a rule under the title.
-- **Page header and footer text** - the text at the top left (your business's name by default) and bottom right of each page, and whether they are shown on the first page too.
+- **Running header and footer** - the text at the top left (your business's name by default) and bottom right of each page, and whether they are shown on the first page too.
+- **Cover page** - what the cover page shows, and how its text is aligned.
 
-For each type of document you can also set:
+On each document's own tab:
 
 - **What it is called** - for example, a delivery note can be called a "Manifest", or a quotation an "Estimate". The name is used on the PDF and on the buttons that create it.
 - **Reference** - what is printed as its reference. `{project}` is the project's number and `{version}` counts up each time the document is generated, so `INV-{project}-{version}` gives "INV-1042-2".
 - **Opening text** - a paragraph at the start of the document.
 - **Cover page text** - printed on the cover page, when one is asked for. Tick **Cover Page** when creating a document to start it with a page showing your logo, the project, who it was prepared for and by, the date and this text. Save that as a default to have one on every quote, say.
-  The cover page can instead show only your logo and your text, aligned as you choose. The cover page text, opening text and footers can be formatted: `# Heading`, `## Smaller heading`, `**bold**`, `*italic*`, `- list item`, `---` for a line, `===` to start a new page, and an empty line between paragraphs. `{project}`, `{client}`, `{business}`, `{manager}`, `{managerEmail}`, `{document}`, `{date}`, `{number}` and `{reference}` are swapped for the project's details.
+  The cover page can instead show only your logo and your text, aligned as you choose. The cover page text, opening text and footers can be formatted (click **Formatting help** beside each box): `# Heading`, `## Smaller heading`, `**bold**`, `*italic*`, `- list item`, `---` for a line, `===` to start a new page, and an empty line between paragraphs. `{project}`, `{client}`, `{business}`, `{manager}`, `{managerEmail}`, `{document}`, `{date}`, `{number}` and `{reference}` are swapped for the project's details.
 - **Signature line** - a line to sign and date at the end, with the label you give it, such as "Accepted by".
-- **Footer** - the quotation and invoice footers, and one for delivery notes.
+- **Parties printed** - which of the bill-to client, ship-to client and carrier are named at the top.
+- **Footer** - printed at the end of the document. The preview shows the quote and invoice footers as they were last saved.
+- **Mail payments to** (invoices only) - which of your addresses invoices say to send payments to.
 
-Under **Wording**, any of the words printed on the documents ("Our Reference", "Equipment", "Grand Total" and so on) can be changed.
+On **Wording**, any of the words printed on the documents ("Our Reference", "Equipment", "Grand Total" and so on) can be changed.
 
 ### Default options
 When creating a document from a project, a preview beside the options shows it as you tick and untick them. To keep a set of options for next time, click **Save these options as my default** - or, with permission to edit the business's settings, **Save these options as the default for everyone**. Defaults are saved separately for quotes, invoices and delivery notes; your own go on top of the business's.

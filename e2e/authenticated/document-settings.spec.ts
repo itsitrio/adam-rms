@@ -224,6 +224,97 @@ test("settings can be previewed before they are saved", async ({ asA, tenants: {
   expect(settings).toContain('id="documentPreview"');
 });
 
+test("the settings page has a tab for each part, one Save for all of it, and a preview that follows the tab", async ({ page, tenants: { a, password } }) => {
+  const instance = () => dbQuery<Record<string, unknown>>("SELECT * FROM instances WHERE instances_id = ?", [a.instanceId])[0];
+  const before = instance();
+  try {
+    await cacheCdn(page.context());
+    await login(page, a.users.full.email, password);
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    // An address with a tab's name opens that tab
+    await page.goto("/instances/configuration/invoices.php#quote", { waitUntil: "domcontentloaded" });
+    await expect(page.locator("#documentsPane_quote")).toBeVisible();
+    await expect(page.locator("#documentsTabs .nav-link.active")).toHaveText("Quote");
+    await expect(page.locator("#documentsTabs .nav-link")).toHaveText(["Look & layout", "Invoice", "Quote", "Delivery note", "Wording"]);
+
+    // What each tab holds: the fields shared by every document on the first, each document's own on its tab
+    const fields = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll("#documentSettings .tab-pane")].map((pane) => [
+      pane.id.replace("documentsPane_", ""),
+      [...new Set([...pane.querySelectorAll("input, select, textarea")].map((field) => (field as HTMLInputElement).name || field.id))],
+    ])));
+    const own = (type: string, footer: string, extra: string[] = []) => [
+      `name_${type}`, `reference_${type}`, `signature_${type}`, `party_${type}_billTo`, `party_${type}_shipTo`, `party_${type}_carrier`, `intro_${type}`, footer, ...extra, `cover_${type}`,
+    ];
+    expect(fields.look).toEqual(["pageSize", "dateFormat", "timeFormat", "logoAlign", "logoSize", "documentsUseAccent", "documentsAccent", "accentColour", "headerText", "footerText", "firstPage", "coverLayout", "coverAlign"]);
+    expect(fields.invoice).toEqual(own("invoice", "instances_termsAndPayment", ["mailPaymentsTo"]));
+    expect(fields.quote).toEqual(own("quote", "instances_quoteTerms"));
+    expect(fields.deliveryNote).toEqual(own("deliveryNote", "deliveryNoteFooter"));
+    expect(fields.wording.length).toBeGreaterThan(10);
+    expect(fields.wording.filter((name) => !name.startsWith("label_"))).toEqual([]);
+    // "Mail payments to" is the Invoice tab's alone
+    await expect(page.locator('#documentSettings [name="mailPaymentsTo"]')).toHaveCount(1);
+
+    // The formatting help, once in the page, shows under the box whose link was clicked
+    await expect(page.locator(".documentsFormattingLink")).toHaveCount(9);
+    await page.locator("#documentsPane_quote .documentsFormattingLink").first().click();
+    await expect(page.locator("#documentsPane_quote .form-group").filter({ has: page.locator("#documentsIntro_quote") }).locator("#documentsFormattingHelp")).toBeVisible();
+
+    // The preview opens on its button, over the page at this width, showing the tab's document
+    const preview = page.locator("#documentPreview");
+    const previewing = () => page.locator("#documentPreviewForm");
+    await expect(preview).toBeHidden();
+    await page.locator("#documentPreviewToggle").click();
+    await expect(preview).toBeVisible();
+    await expect(page.locator("#documentPreviewType")).toHaveValue("quote");
+    await expect(previewing()).toHaveAttribute("action", /type=quote&/);
+    await expect(page.frameLocator("#documentPreview").locator("body")).toHaveAttribute("data-preview-bytes", /^[1-9]\d{3,}$/);
+    const box = (await page.locator("#documentPreviewColumn").boundingBox())!;
+    expect(Math.round(box.x + box.width)).toBe(1440);
+    // It follows the tab, and the address follows it too; the tabs that aren't a document keep the one last shown
+    await page.locator("#documentsTab_invoice").click();
+    await expect(page.locator("#documentPreviewType")).toHaveValue("invoice");
+    await expect(previewing()).toHaveAttribute("action", /type=invoice&/);
+    await expect(page).toHaveURL(/invoices\.php#invoice$/);
+    // At this width it covers the right of the page until it is closed
+    await page.locator("#documentPreviewClose").click();
+    await expect(preview).toBeHidden();
+    await page.locator("#documentsTab_wording").click();
+    await expect(page).toHaveURL(/invoices\.php#wording$/);
+    await page.locator("#documentsTab_look").click();
+    await expect(page).toHaveURL(/invoices\.php$/);
+    await page.locator("#documentPreviewToggle").click();
+    await expect(page.locator("#documentPreviewType")).toHaveValue("invoice");
+    await expect(previewing()).toHaveAttribute("action", /type=invoice&/);
+    await page.locator("#documentPreviewClose").click();
+    await expect(preview).toBeHidden();
+
+    // One Save stores a footer and a generated-document setting together, each through the endpoint it always used
+    const sent: { url: string; data: string }[] = [];
+    page.on("request", (request) => { if (request.method() === "POST" && request.url().includes("/api/")) sent.push({ url: request.url(), data: decodeURIComponent(request.postData() ?? "") }); });
+    await page.locator("#documentsTab_quote").click();
+    await page.locator("#instances_quoteTerms").fill("E2E footer saved with the rest");
+    await page.locator("#documentsName_quote").fill("E2E Estimate");
+    await expect(page.locator("#documentsSave")).toBeInViewport();
+    const reloaded = page.waitForEvent("load");
+    await page.locator("#documentsSave").click();
+    await reloaded;
+    await expect(page.locator("#documentsPane_quote")).toBeVisible();
+    await expect(page.locator("#instances_quoteTerms")).toHaveValue("E2E footer saved with the rest");
+    await expect(page.locator("#documentsName_quote")).toHaveValue("E2E Estimate");
+    expect(sent.map((request) => request.url.replace(/^.*\/api\//, ""))).toEqual(["instances/editInstanceDocuments.php", "instances/editInstance.php"]);
+    expect([...sent[1].data.matchAll(/formData\[\d+\]\[name\]=([^&]+)/g)].map((match) => match[1])).toEqual(["instances_termsAndPayment", "instances_quoteTerms"]);
+    expect(sent[0].data).not.toContain("instances_");
+    // Nothing else changed: the other footer is as it was, and so is the rest of the business
+    const after = instance();
+    expect(after.instances_quoteTerms).toBe("E2E footer saved with the rest");
+    expect(JSON.parse(after.instances_config_documents as string).names).toEqual({ invoice: "", quote: "E2E Estimate", deliveryNote: "" });
+    const rest = (row: Record<string, unknown>) => ({ ...row, instances_quoteTerms: null, instances_config_documents: null });
+    expect(rest(after)).toEqual(rest(before));
+  } finally {
+    dbQuery("UPDATE instances SET instances_quoteTerms = ? WHERE instances_id = ?", [before.instances_quoteTerms, a.instanceId]);
+  }
+});
+
 test("dollars are written with a plain $", async ({ asA, tenants: { a } }) => {
   try {
     dbQuery("UPDATE instances SET instances_config_currency = 'USD' WHERE instances_id = ?", [a.instanceId]);

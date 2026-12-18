@@ -1,274 +1,280 @@
 {% extends "assets/settingsTemplate.twig" %}
+{# A box that takes the documents' formatting: its label, with a link beside it that shows the formatting help under it #}
+{% macro formattedLabel(label, field) %}
+    <div class="d-flex justify-content-between align-items-baseline">
+        <label for="{{ field }}">{{ label }}</label>
+        <a href="#documentsFormattingHelp" class="small documentsFormattingLink" role="button" aria-controls="documentsFormattingHelp" aria-expanded="false">Formatting help</a>
+    </div>
+{% endmacro %}
 {% block settings %}
-<div class="row">
-    <div class="col-12" style="max-width: 60rem;">
-        <div class="card ">
-                <div class="card-header">
-                    <h3 class="card-title">Quote and invoice footers</h3>
-                </div>
-                <div class="card-body">
-                    <div class="form-group">
-                        <label for="instances_quoteTerms">Quotation Footer</label>
-                        <textarea class="form-control" id="instances_quoteTerms" placeholder="Place some text here" style="width: 100%; height: 200px; font-size: 14px; line-height: 18px; border: 1px solid #dddddd; padding: 10px;">{{ USERDATA.instance.instances_quoteTerms }}</textarea>
-                    </div>
-                    <div class="form-group">
-                        <label for="instances_termsAndPayment">Invoice Footer</label>
-                        <textarea class="form-control" id="instances_termsAndPayment" placeholder="Place some text here" style="width: 100%; height: 200px; font-size: 14px; line-height: 18px; border: 1px solid #dddddd; padding: 10px;">{{ USERDATA.instance.instances_termsAndPayment }}</textarea>
-                    </div>
-                </div>
-                <div class="card-footer">
-                    {% if "BUSINESS:BUSINESS_SETTINGS:EDIT"|instancePermissions %}
-                    <button id="saveTermsAndPayment" class="btn btn-default">Save</button>
-                    {% endif %}
-                </div>
-            <script>
-                $(document).ready(function() {
-                    {% if "BUSINESS:BUSINESS_SETTINGS:EDIT"|instancePermissions %}
-                    $('#saveTermsAndPayment').on('click', function() {
-                        ajaxcall("instances/editInstance.php", {
-                            'formData': [
-                                { 'name': 'instances_termsAndPayment','value':$('#instances_termsAndPayment').val() },
-                                { 'name': 'instances_quoteTerms','value':$('#instances_quoteTerms').val() }
-                            ]
-                        }, function (data) {
-                            location.reload();
-                        }, false);
-                    });
-                    {% endif %}
-                });
-            </script>
-        </div>
-   </div>
-</div>
+{% import _self as macros %}
 {% set documents = documentSettings() %}
 {% set stored = documentSettingsStored() %}
 {% set types = {"invoice": "Invoice", "quote": "Quote", "deliveryNote": "Delivery note"} %}
-<div class="row">
-    <div class="col-12 settingsHalf">
-        <div class="card">
-            <form id="documentSettings">
-                <div class="card-header">
-                    <h3 class="card-title">Generated Documents</h3>
+{% set namePlaceholders = {"invoice": "Invoice", "quote": "Quotation", "deliveryNote": "Delivery Note"} %}
+{% set signaturePlaceholders = {"invoice": "None", "quote": "e.g. Accepted by", "deliveryNote": "e.g. Received by"} %}
+{% set canEdit = "BUSINESS:BUSINESS_SETTINGS:EDIT"|instancePermissions %}
+<style>
+    #documentsTabs { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; }
+    #documentsTabs .nav-link { white-space: nowrap; }
+    #documentSettings .documentsHeading { font-size: .75rem; letter-spacing: .04em; }
+    #documentsSaveBar { position: sticky; bottom: 0; z-index: 3; background-color: var(--theme-surface); }
+    #documentsFormattingHelp code { white-space: nowrap; }
+    #documentsLayout:not(.previewOpen) #documentsMain { max-width: 64rem; }
+    #documentPreviewColumn { display: none; }
+    #documentsLayout.previewOpen #documentPreviewColumn { display: block; }
+    #documentPreview { width: 100%; border: 0; display: block; }
+    /* Where there is room the preview sits beside the settings; otherwise it opens over the page on the right */
+    @media (min-width: 1700px) {
+        #documentsLayout.previewOpen #documentsMain, #documentsLayout.previewOpen #documentPreviewColumn { flex: 0 0 50%; max-width: 50%; }
+        #documentPreviewPanel { position: sticky; top: 70px; }
+        #documentPreview { height: 75vh; }
+    }
+    @media (max-width: 1699.98px) {
+        #documentsLayout.previewOpen #documentPreviewColumn { position: fixed; top: 0; right: 0; bottom: 0; width: min(46rem, 92vw); max-width: none; padding: 0; z-index: 1039; }
+        #documentPreviewPanel { height: 100%; margin: 0; border-radius: 0; display: flex; flex-direction: column; }
+        #documentPreviewPanel .card-body { flex: 1 1 auto; min-height: 0; }
+        #documentPreview { height: 100%; }
+    }
+</style>
+<div class="row" id="documentsLayout">
+    <div class="col-12" id="documentsMain">
+        <form id="documentSettings">
+            <div class="card card-primary card-outline card-outline-tabs">
+                <div class="card-header p-0 border-bottom-0">
+                    <ul class="nav nav-tabs" id="documentsTabs" role="tablist">
+                        <li class="nav-item"><a class="nav-link active" id="documentsTab_look" data-toggle="tab" data-hash="" href="#documentsPane_look" role="tab" aria-controls="documentsPane_look" aria-selected="true">Look &amp; layout</a></li>
+                        {% for type, name in types %}
+                        <li class="nav-item"><a class="nav-link" id="documentsTab_{{ type }}" data-toggle="tab" data-hash="{{ type }}" data-type="{{ type }}" href="#documentsPane_{{ type }}" role="tab" aria-controls="documentsPane_{{ type }}" aria-selected="false">{{ name }}</a></li>
+                        {% endfor %}
+                        <li class="nav-item"><a class="nav-link" id="documentsTab_wording" data-toggle="tab" data-hash="wording" href="#documentsPane_wording" role="tab" aria-controls="documentsPane_wording" aria-selected="false">Wording</a></li>
+                    </ul>
                 </div>
                 <div class="card-body">
-                    <h5>Page</h5>
-                    <div class="form-row">
-                        <div class="form-group col-md-4">
-                            <label>Page size</label>
-                            <select class="form-control" name="pageSize">
-                                <option value="A4" {{ documents.pageSize == 'A4' ? 'selected' }}>A4</option>
-                                <option value="LETTER" {{ documents.pageSize == 'LETTER' ? 'selected' }}>US Letter</option>
-                            </select>
-                        </div>
-                        <div class="form-group col-md-4">
-                            <label>Dates</label>
-                            <select class="form-control" name="dateFormat">
-                                {% for format in documentDateFormats() %}
-                                    <option value="{{ format }}" {{ documents.dateFormat == format ? 'selected' }}>{{ "2030-01-31"|date(format) }}</option>
-                                {% endfor %}
-                            </select>
-                        </div>
-                        <div class="form-group col-md-4">
-                            <label>Times</label>
-                            <select class="form-control" name="timeFormat">
-                                {% for format in documentTimeFormats() %}
-                                    <option value="{{ format }}" {{ documents.timeFormat == format ? 'selected' }}>{{ "2030-01-31 14:30"|date(format) }}</option>
-                                {% endfor %}
-                            </select>
-                        </div>
-                    </div>
-                    <div class="form-row">
-                        <div class="form-group col-md-4">
-                            <label>Logo position</label>
-                            <select class="form-control" name="logoAlign">
-                                <option value="left" {{ documents.logoAlign == 'left' ? 'selected' }}>Left</option>
-                                <option value="center" {{ documents.logoAlign == 'center' ? 'selected' }}>Centre</option>
-                                <option value="right" {{ documents.logoAlign == 'right' ? 'selected' }}>Right</option>
-                            </select>
-                        </div>
-                        <div class="form-group col-md-4">
-                            <label>Logo size</label>
-                            <select class="form-control" name="logoSize">
-                                <option value="small" {{ documents.logoSize == 'small' ? 'selected' }}>Small</option>
-                                <option value="medium" {{ documents.logoSize == 'medium' ? 'selected' }}>Medium</option>
-                                <option value="large" {{ documents.logoSize == 'large' ? 'selected' }}>Large</option>
-                            </select>
-                        </div>
-                        <div class="form-group col-md-4">
-                            <label>Accent colour</label>
-                            <div class="input-group">
-                                <div class="input-group-prepend">
-                                    <div class="input-group-text">
-                                        <input type="checkbox" id="documentsUseAccent" title="Use an accent colour" {{ documents.accentColour ? 'checked' }}>
-                                    </div>
+                    <div class="tab-content">
+                        <div class="tab-pane fade show active" id="documentsPane_look" role="tabpanel" aria-labelledby="documentsTab_look">
+                            <p class="text-muted">How every quote, invoice and delivery note looks. What each one says is on its own tab.</p>
+                            <h6 class="documentsHeading text-muted text-uppercase font-weight-bold">Page</h6>
+                            <div class="form-row">
+                                <div class="form-group col-md-4">
+                                    <label for="documentsPageSize">Page size</label>
+                                    <select class="form-control" name="pageSize" id="documentsPageSize">
+                                        <option value="A4" {{ documents.pageSize == 'A4' ? 'selected' }}>A4</option>
+                                        <option value="LETTER" {{ documents.pageSize == 'LETTER' ? 'selected' }}>US Letter</option>
+                                    </select>
                                 </div>
-                                <input type="color" class="form-control" id="documentsAccent" value="{{ documents.accentColour ?: '#1f6feb' }}">
-                                <input type="hidden" name="accentColour" value="{{ documents.accentColour }}">
+                                <div class="form-group col-md-4">
+                                    <label for="documentsDateFormat">Dates</label>
+                                    <select class="form-control" name="dateFormat" id="documentsDateFormat">
+                                        {% for format in documentDateFormats() %}
+                                            <option value="{{ format }}" {{ documents.dateFormat == format ? 'selected' }}>{{ "2030-01-31"|date(format) }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="form-group col-md-4">
+                                    <label for="documentsTimeFormat">Times</label>
+                                    <select class="form-control" name="timeFormat" id="documentsTimeFormat">
+                                        {% for format in documentTimeFormats() %}
+                                            <option value="{{ format }}" {{ documents.timeFormat == format ? 'selected' }}>{{ "2030-01-31 14:30"|date(format) }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+                            <h6 class="documentsHeading text-muted text-uppercase font-weight-bold mt-2">Branding</h6>
+                            <div class="form-row">
+                                <div class="form-group col-md-4">
+                                    <label for="documentsLogoAlign">Logo position</label>
+                                    <select class="form-control" name="logoAlign" id="documentsLogoAlign">
+                                        <option value="left" {{ documents.logoAlign == 'left' ? 'selected' }}>Left</option>
+                                        <option value="center" {{ documents.logoAlign == 'center' ? 'selected' }}>Centre</option>
+                                        <option value="right" {{ documents.logoAlign == 'right' ? 'selected' }}>Right</option>
+                                    </select>
+                                </div>
+                                <div class="form-group col-md-4">
+                                    <label for="documentsLogoSize">Logo size</label>
+                                    <select class="form-control" name="logoSize" id="documentsLogoSize">
+                                        <option value="small" {{ documents.logoSize == 'small' ? 'selected' }}>Small</option>
+                                        <option value="medium" {{ documents.logoSize == 'medium' ? 'selected' }}>Medium</option>
+                                        <option value="large" {{ documents.logoSize == 'large' ? 'selected' }}>Large</option>
+                                    </select>
+                                </div>
+                                <div class="form-group col-md-4">
+                                    <label for="documentsAccent">Accent colour</label>
+                                    <div class="input-group">
+                                        <div class="input-group-prepend">
+                                            <div class="input-group-text">
+                                                <input type="checkbox" id="documentsUseAccent" title="Use an accent colour" {{ documents.accentColour ? 'checked' }}>
+                                            </div>
+                                        </div>
+                                        <input type="color" class="form-control" id="documentsAccent" value="{{ documents.accentColour ?: '#1f6feb' }}">
+                                        <input type="hidden" name="accentColour" value="{{ documents.accentColour }}">
+                                    </div>
+                                    <small class="form-text text-muted">For the heading bands and the rule under the title. Untick for none.</small>
+                                </div>
+                            </div>
+                            <h6 class="documentsHeading text-muted text-uppercase font-weight-bold mt-2">Running header and footer</h6>
+                            <div class="form-row">
+                                <div class="form-group col-md-6">
+                                    <label for="documentsHeaderText">Top left of each page</label>
+                                    <input type="text" class="form-control" name="headerText" id="documentsHeaderText" maxlength="100" value="{{ documents.headerText }}" placeholder="{{ USERDATA.instance.instances_name }}">
+                                </div>
+                                <div class="form-group col-md-6">
+                                    <label for="documentsFooterText">Bottom right of each page</label>
+                                    <input type="text" class="form-control" name="footerText" id="documentsFooterText" maxlength="100" value="{{ documents.footerText }}" placeholder="Generated by AdamRMS">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <div class="form-check">
+                                    <input type="hidden" name="firstPage" value="false">
+                                    <input class="form-check-input" type="checkbox" name="firstPage" value="true" id="documentsFirstPage" {{ documents.firstPage ? 'checked' }}>
+                                    <label class="form-check-label" for="documentsFirstPage">Show the page header and footer on the first page too</label>
+                                </div>
+                            </div>
+                            <h6 class="documentsHeading text-muted text-uppercase font-weight-bold mt-2">Cover page</h6>
+                            <div class="form-row">
+                                <div class="form-group col-md-6">
+                                    <label for="documentsCoverLayout">Shows</label>
+                                    <select class="form-control" name="coverLayout" id="documentsCoverLayout">
+                                        <option value="standard" {{ documents.coverLayout == 'standard' ? 'selected' }}>The project, who it is for, then my text</option>
+                                        <option value="custom" {{ documents.coverLayout == 'custom' ? 'selected' }}>Only my logo and my text</option>
+                                    </select>
+                                </div>
+                                <div class="form-group col-md-6">
+                                    <label for="documentsCoverAlign">Text is</label>
+                                    <select class="form-control" name="coverAlign" id="documentsCoverAlign">
+                                        <option value="left" {{ documents.coverAlign == 'left' ? 'selected' }}>Left aligned</option>
+                                        <option value="center" {{ documents.coverAlign == 'center' ? 'selected' }}>Centred</option>
+                                        <option value="right" {{ documents.coverAlign == 'right' ? 'selected' }}>Right aligned</option>
+                                        <option value="justify" {{ documents.coverAlign == 'justify' ? 'selected' }}>Justified</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <p class="small text-muted">A cover page is printed when one is ticked while generating a document. Each document's cover page text is on its own tab.</p>
+                            <p class="text-muted mb-0">To choose which options are ticked to start with for each type of document, set them when generating one from a project and save them as the default there.</p>
+                        </div>
+                        {% for type, name in types %}
+                        <div class="tab-pane fade" id="documentsPane_{{ type }}" role="tabpanel" aria-labelledby="documentsTab_{{ type }}">
+                            <div class="form-row">
+                                <div class="form-group col-md-4">
+                                    <label for="documentsName_{{ type }}">Called</label>
+                                    <input type="text" class="form-control" name="name_{{ type }}" id="documentsName_{{ type }}" maxlength="50" value="{{ stored.names[type] }}" placeholder="{{ namePlaceholders[type] }}">
+                                </div>
+                                <div class="form-group col-md-4">
+                                    <label for="documentsReference_{{ type }}">Reference</label>
+                                    <input type="text" class="form-control" name="reference_{{ type }}" id="documentsReference_{{ type }}" maxlength="50" value="{{ stored.reference[type] }}" placeholder="v{version}">
+                                </div>
+                                <div class="form-group col-md-4">
+                                    <label for="documentsSignature_{{ type }}">Signature line</label>
+                                    <input type="text" class="form-control" name="signature_{{ type }}" id="documentsSignature_{{ type }}" maxlength="50" value="{{ stored.signature[type] }}" placeholder="{{ signaturePlaceholders[type] }}">
+                                </div>
+                            </div>
+                            <small class="form-text text-muted mt-n2 mb-3">The reference is printed as the document's reference: <code>{project}</code> is the project's number and <code>{version}</code> counts up each time the document is generated, so <code>INV-{project}-{version}</code> gives INV-1042-2. The signature line adds a line to sign and date at the end of the document; leave it empty for none.</small>
+                            <div class="form-group">
+                                <label class="d-block mb-1">Parties printed at the top</label>
+                                {% for party, partyName in documentParties() %}
+                                    <div class="form-check form-check-inline"><input class="form-check-input documentParty" type="checkbox" id="party_{{ type }}_{{ party }}" data-type="{{ type }}" data-party="{{ party }}" {{ party in documents.parties[type] ? 'checked' }}><label class="form-check-label" for="party_{{ type }}_{{ party }}">{{ partyName }}</label></div>
+                                {% endfor %}
+                                <small class="form-text text-muted">Who is named at the top left of the document. A project's client is who is billed; it can also have a ship-to client and a carrier. If a project has no ship-to, the client is printed in its place.</small>
+                            </div>
+                            <div class="form-group">
+                                {{ macros.formattedLabel("Opening text", "documentsIntro_" ~ type) }}
+                                <textarea class="form-control" name="intro_{{ type }}" id="documentsIntro_{{ type }}" rows="3" maxlength="2000">{{ stored.intro[type] }}</textarea>
+                                <small class="form-text text-muted">Printed at the start of the document.</small>
+                            </div>
+                            <div class="form-group">
+                                {% if type == "deliveryNote" %}
+                                    {{ macros.formattedLabel("Footer", "documentsDeliveryNoteFooter") }}
+                                    <textarea class="form-control" name="deliveryNoteFooter" id="documentsDeliveryNoteFooter" rows="4" maxlength="5000">{{ documents.deliveryNoteFooter }}</textarea>
+                                    <small class="form-text text-muted">Printed at the end of the document. Footers run on to further pages when they are long.</small>
+                                {% else %}
+                                    {# Saved with the business's details rather than with the rest of these settings, so it has no name: the Save sends it on its own #}
+                                    {% set footerField = type == "quote" ? "instances_quoteTerms" : "instances_termsAndPayment" %}
+                                    {{ macros.formattedLabel("Footer", footerField) }}
+                                    <textarea class="form-control" id="{{ footerField }}" rows="6" placeholder="Place some text here">{{ attribute(USERDATA.instance, footerField) }}</textarea>
+                                    <small class="form-text text-muted">Printed at the end of the document, when payment terms are ticked while generating it. Footers run on to further pages when they are long. The preview shows this footer as it was last saved.</small>
+                                {% endif %}
+                            </div>
+                            {% if type == "invoice" %}
+                            {# Which of the business's addresses invoices say to send payments to - see the Addresses card in the basic settings #}
+                            {% set addresses = businessAddresses() %}
+                            <div class="form-group">
+                                <label for="documentsMailPaymentsTo">Mail payments to</label>
+                                <select class="form-control" name="mailPaymentsTo" id="documentsMailPaymentsTo" style="max-width: 400px;">
+                                    <option value="">Don't say where to mail payments</option>
+                                    <option value="main" {{ stored.mailPaymentsTo == "main" ? 'selected' }}>Main address</option>
+                                    {% for address in addresses %}
+                                        <option value="{{ address.instancesAddresses_id }}" {{ stored.mailPaymentsTo == address.instancesAddresses_id ? 'selected' }}>{{ address.instancesAddresses_name }}</option>
+                                    {% endfor %}
+                                </select>
+                                <small class="form-text text-muted">
+                                    Invoices print this address under the totals, headed "{{ documents.labels.mailPaymentsTo }}". Add other addresses in the <a href="{{ CONFIG.ROOTURL }}/instances/settings.php#businessAddresses">business profile</a>.
+                                    {% if stored.mailPaymentsTo is not same as("") and stored.mailPaymentsTo is not same as("main") and stored.mailPaymentsTo not in addresses|map(address => address.instancesAddresses_id) %}The address chosen before has been removed, so invoices don't say where to mail payments.{% endif %}
+                                </small>
+                            </div>
+                            {% endif %}
+                            <div class="form-group mb-0">
+                                {{ macros.formattedLabel("Cover page text", "documentsCover_" ~ type) }}
+                                <textarea class="form-control" name="cover_{{ type }}" id="documentsCover_{{ type }}" rows="8" maxlength="30000">{{ stored.cover[type] }}</textarea>
+                                <small class="form-text text-muted">Printed on the cover page, when one is ticked while generating the document. What else the cover page shows is under Look &amp; layout.</small>
+                            </div>
+                        </div>
+                        {% endfor %}
+                        <div class="tab-pane fade" id="documentsPane_wording" role="tabpanel" aria-labelledby="documentsTab_wording">
+                            <p class="text-muted">Change any of the words printed on the documents. Leave one empty to keep it as it is.</p>
+                            <div class="form-row" id="documentLabels">
+                                {% for key, default in documentLabels() %}
+                                    <div class="form-group col-md-4">
+                                        <label class="mb-0 small" for="documentsLabel_{{ key }}">{{ default }}</label>
+                                        <input type="text" class="form-control form-control-sm" name="label_{{ key }}" id="documentsLabel_{{ key }}" maxlength="50" value="{{ stored.labels[key] }}" placeholder="{{ default }}">
+                                    </div>
+                                {% endfor %}
                             </div>
                         </div>
                     </div>
-                    <div class="form-row">
-                        <div class="form-group col-md-6">
-                            <label>Page header text (top left)</label>
-                            <input type="text" class="form-control" name="headerText" maxlength="100" value="{{ documents.headerText }}" placeholder="{{ USERDATA.instance.instances_name }}">
-                        </div>
-                        <div class="form-group col-md-6">
-                            <label>Page footer text (bottom right)</label>
-                            <input type="text" class="form-control" name="footerText" maxlength="100" value="{{ documents.footerText }}" placeholder="Generated by AdamRMS">
-                        </div>
-                    </div>
-                    <div class="form-group">
-                        <div class="form-check">
-                            <input type="hidden" name="firstPage" value="false">
-                            <input class="form-check-input" type="checkbox" name="firstPage" value="true" id="documentsFirstPage" {{ documents.firstPage ? 'checked' }}>
-                            <label class="form-check-label" for="documentsFirstPage">Show the page header and footer on the first page too</label>
-                        </div>
-                    </div>
-                    <hr/>
-                    <h5>Each type of document</h5>
-                    <div class="table-responsive">
-                        <table class="table table-sm table-borderless">
-                            <thead>
-                                <tr><th></th>{% for type, name in types %}<th>{{ name }}</th>{% endfor %}</tr>
-                            </thead>
-                            <tbody>
-                                <tr>
-                                    <td>Called</td>
-                                    <td><input type="text" class="form-control form-control-sm" name="name_invoice" maxlength="50" value="{{ stored.names.invoice }}" placeholder="Invoice"></td>
-                                    <td><input type="text" class="form-control form-control-sm" name="name_quote" maxlength="50" value="{{ stored.names.quote }}" placeholder="Quotation"></td>
-                                    <td><input type="text" class="form-control form-control-sm" name="name_deliveryNote" maxlength="50" value="{{ stored.names.deliveryNote }}" placeholder="Delivery Note"></td>
-                                </tr>
-                                <tr>
-                                    <td>Parties printed <i class="fas fa-info-circle" title="Who is named at the top left of the document. A project's client is who is billed; it can also have a ship-to client and a carrier. If a project has no ship-to, the client is printed in its place."></i></td>
-                                    {% for type, name in types %}
-                                        <td>
-                                            {% for party, partyName in documentParties() %}
-                                                <div class="form-check"><input class="form-check-input documentParty" type="checkbox" id="party_{{ type }}_{{ party }}" data-type="{{ type }}" data-party="{{ party }}" {{ party in documents.parties[type] ? 'checked' }}><label class="form-check-label small" for="party_{{ type }}_{{ party }}">{{ partyName }}</label></div>
-                                            {% endfor %}
-                                        </td>
-                                    {% endfor %}
-                                </tr>
-                                <tr>
-                                    <td>Reference <i class="fas fa-info-circle" title="What is printed as the document's reference. {project} is the project's number and {version} counts up each time the document is generated, so INV-{project}-{version} gives INV-1042-2."></i></td>
-                                    {% for type, name in types %}
-                                        <td><input type="text" class="form-control form-control-sm" name="reference_{{ type }}" maxlength="50" value="{{ stored.reference[type] }}" placeholder="v{version}"></td>
-                                    {% endfor %}
-                                </tr>
-                                <tr>
-                                    <td>Opening text <i class="fas fa-info-circle" title="Can be formatted in the same way as the cover page text."></i></td>
-                                    {% for type, name in types %}
-                                        <td><textarea class="form-control form-control-sm" name="intro_{{ type }}" rows="3" maxlength="2000">{{ stored.intro[type] }}</textarea></td>
-                                    {% endfor %}
-                                </tr>
-                                <tr>
-                                    <td>Signature line <i class="fas fa-info-circle" title="Adds a line to sign and date at the end of the document. Leave empty for none."></i></td>
-                                    <td><input type="text" class="form-control form-control-sm" name="signature_invoice" maxlength="50" value="{{ stored.signature.invoice }}" placeholder="None"></td>
-                                    <td><input type="text" class="form-control form-control-sm" name="signature_quote" maxlength="50" value="{{ stored.signature.quote }}" placeholder="e.g. Accepted by"></td>
-                                    <td><input type="text" class="form-control form-control-sm" name="signature_deliveryNote" maxlength="50" value="{{ stored.signature.deliveryNote }}" placeholder="e.g. Received by"></td>
-                                </tr>
-                                <tr>
-                                    <td>Cover page text <i class="fas fa-info-circle" title="Printed on the cover page, when one is ticked while generating the document."></i></td>
-                                    {% for type, name in types %}
-                                        <td><textarea class="form-control form-control-sm" name="cover_{{ type }}" rows="8" maxlength="30000">{{ stored.cover[type] }}</textarea></td>
-                                    {% endfor %}
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                    <div class="form-row">
-                        <div class="form-group col-md-6">
-                            <label>Cover page shows</label>
-                            <select class="form-control" name="coverLayout">
-                                <option value="standard" {{ documents.coverLayout == 'standard' ? 'selected' }}>The project, who it is for, then my text</option>
-                                <option value="custom" {{ documents.coverLayout == 'custom' ? 'selected' }}>Only my logo and my text</option>
-                            </select>
-                        </div>
-                        <div class="form-group col-md-6">
-                            <label>Cover page text is</label>
-                            <select class="form-control" name="coverAlign">
-                                <option value="left" {{ documents.coverAlign == 'left' ? 'selected' }}>Left aligned</option>
-                                <option value="center" {{ documents.coverAlign == 'center' ? 'selected' }}>Centred</option>
-                                <option value="right" {{ documents.coverAlign == 'right' ? 'selected' }}>Right aligned</option>
-                                <option value="justify" {{ documents.coverAlign == 'justify' ? 'selected' }}>Justified</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div class="callout callout-info small">
-                        <b>Formatting the cover page, opening text and footers:</b> <code># Heading</code>, <code>## Smaller heading</code>, <code>**bold**</code>, <code>*italic*</code>, <code>- list item</code>, <code>---</code> for a line, <code>===</code> to start a new page, and an empty line between paragraphs.<br/>
+                    {# One copy of the formatting help, moved under whichever box's "Formatting help" was clicked #}
+                    <div class="callout callout-info small mt-2 mb-0" id="documentsFormattingHelp" style="display: none;">
+                        <b>Formatting:</b> <code># Heading</code>, <code>## Smaller heading</code>, <code>**bold**</code>, <code>*italic*</code>, <code>- list item</code>, <code>---</code> for a line, <code>===</code> to start a new page, and an empty line between paragraphs.<br/>
                         These are swapped for the project's details: <code>{project}</code> <code>{client}</code> <code>{business}</code> <code>{manager}</code> <code>{managerEmail}</code> <code>{document}</code> <code>{date}</code> <code>{number}</code> <code>{reference}</code>
                     </div>
-                    <div class="form-group">
-                        <label>Delivery note footer</label>
-                        <textarea class="form-control" name="deliveryNoteFooter" rows="3" maxlength="5000">{{ documents.deliveryNoteFooter }}</textarea>
-                        <small class="form-text text-muted">The footers for quotes and invoices are above. Footers run on to further pages when they are long.</small>
-                    </div>
-                    {# Which of the business's addresses invoices say to send payments to - see the Addresses card in the basic settings #}
-                    {% set addresses = businessAddresses() %}
-                    <div class="form-group">
-                        <label for="documentsMailPaymentsTo">Mail payments to</label>
-                        <select class="form-control" name="mailPaymentsTo" id="documentsMailPaymentsTo" style="max-width: 400px;">
-                            <option value="">Don't say where to mail payments</option>
-                            <option value="main" {{ stored.mailPaymentsTo == "main" ? 'selected' }}>Main address</option>
-                            {% for address in addresses %}
-                                <option value="{{ address.instancesAddresses_id }}" {{ stored.mailPaymentsTo == address.instancesAddresses_id ? 'selected' }}>{{ address.instancesAddresses_name }}</option>
-                            {% endfor %}
-                        </select>
-                        <small class="form-text text-muted">
-                            Invoices print this address under the totals, headed "{{ documents.labels.mailPaymentsTo }}". Add other addresses in the <a href="{{ CONFIG.ROOTURL }}/instances/settings.php#businessAddresses">business profile</a>.
-                            {% if stored.mailPaymentsTo is not same as("") and stored.mailPaymentsTo is not same as("main") and stored.mailPaymentsTo not in addresses|map(address => address.instancesAddresses_id) %}The address chosen before has been removed, so invoices don't say where to mail payments.{% endif %}
-                        </small>
-                    </div>
-                    <hr/>
-                    <h5><a data-toggle="collapse" href="#documentLabels">Wording <i class="fas fa-caret-down"></i></a></h5>
-                    <div class="collapse" id="documentLabels">
-                        <p class="text-muted">Change any of the words printed on the documents. Leave one empty to keep it as it is.</p>
-                        <div class="form-row">
-                            {% for key, default in documentLabels() %}
-                                <div class="form-group col-md-4">
-                                    <label class="mb-0 small">{{ default }}</label>
-                                    <input type="text" class="form-control form-control-sm" name="label_{{ key }}" maxlength="50" value="{{ stored.labels[key] }}" placeholder="{{ default }}">
-                                </div>
-                            {% endfor %}
-                        </div>
-                    </div>
-                    <p class="text-muted mb-0">To choose which options are ticked to start with for each type of document, set them when generating one from a project and save them as the default there.</p>
                 </div>
-                <div class="card-footer">
-                    {% if "BUSINESS:BUSINESS_SETTINGS:EDIT"|instancePermissions %}
-                    <button type="submit" class="btn btn-default">Save</button>
+                <div class="card-footer d-flex align-items-center" id="documentsSaveBar">
+                    {% if canEdit %}
+                    <button type="submit" class="btn btn-primary" id="documentsSave">Save</button>
                     {% endif %}
+                    <button type="button" class="btn btn-default{{ canEdit ? " ml-2" }}" id="documentPreviewToggle" aria-controls="documentPreviewColumn" aria-expanded="false"><i class="far fa-eye mr-1"></i>Preview</button>
                 </div>
-            </form>
-        </div>
+            </div>
+        </form>
     </div>
-    <div class="col-12 settingsHalf">
-        <div class="card" style="position: sticky; top: 70px;">
+    <div class="col-12" id="documentPreviewColumn">
+        <div class="card shadow-lg" id="documentPreviewPanel" role="region" aria-label="Preview">
             <div class="card-header">
                 <h3 class="card-title">Preview</h3>
-                {% if previewProject %}
                 <div class="card-tools form-inline">
+                    {% if previewProject %}
                     <div class="form-check mr-3">
                         <input class="form-check-input" type="checkbox" id="documentPreviewCover">
                         <label class="form-check-label" for="documentPreviewCover">Cover page</label>
                     </div>
-                    <select class="form-control form-control-sm" id="documentPreviewType">
+                    <select class="form-control form-control-sm" id="documentPreviewType" aria-label="Document to preview">
                         <option value="quote">Quote</option>
                         <option value="invoice">Invoice</option>
                         <option value="deliveryNote">Delivery note</option>
                     </select>
+                    {% endif %}
+                    <button type="button" class="btn btn-tool ml-2" id="documentPreviewClose" aria-label="Close the preview" title="Close the preview"><i class="fas fa-times"></i></button>
                 </div>
-                {% endif %}
             </div>
             <div class="card-body p-0">
                 {% if previewProject %}
-                    <iframe name="documentPreview" id="documentPreview" title="Preview" style="width: 100%; height: 75vh; border: 0; display: block;"></iframe>
+                    <iframe name="documentPreview" id="documentPreview" title="Preview"></iframe>
                     <form id="documentPreviewForm" method="POST" target="documentPreview" class="d-none"></form>
                 {% else %}
                     <p class="p-3 mb-0">Once the business has a project, a preview of its documents with these settings is shown here.</p>
                 {% endif %}
             </div>
             {% if previewProject %}
-            <div class="card-footer text-muted small">Using {{ previewProject.projects_name }}, with settings as they are on the left - saved or not.</div>
+            <div class="card-footer text-muted small">Using {{ previewProject.projects_name }}, with these settings as they are now - saved or not.</div>
             {% endif %}
         </div>
     </div>
@@ -278,7 +284,39 @@
         $("#documentsUseAccent, #documentsAccent").on("change input", function () {
             $('#documentSettings input[name="accentColour"]').val($("#documentsUseAccent").prop("checked") ? $("#documentsAccent").val() : "").trigger("change");
         });
-        {% if "BUSINESS:BUSINESS_SETTINGS:EDIT"|instancePermissions %}
+
+        //The formatting help, shown under the box whose link was clicked, or hidden if it is already shown there
+        $(".documentsFormattingLink").on("click", function (e) {
+            e.preventDefault();
+            var help = $("#documentsFormattingHelp"), group = $(this).closest(".form-group");
+            var shownHere = help.is(":visible") && help.parent().is(group);
+            $(".documentsFormattingLink").attr("aria-expanded", "false");
+            if (shownHere) help.hide();
+            else {
+                help.appendTo(group).show();
+                $(this).attr("aria-expanded", "true");
+            }
+        });
+
+        //A #invoice, #quote, #deliveryNote or #wording address opens that tab, and the address follows the tab so a reload stays on it
+        var tabs = $('#documentsTabs a[data-toggle="tab"]');
+        function showTabFromHash() {
+            var tab = tabs.filter('[data-hash="' + location.hash.replace(/^#/, "") + '"]');
+            if (tab.length) tab.tab("show");
+        }
+        showTabFromHash();
+        $(window).on("hashchange", showTabFromHash);
+        tabs.on("shown.bs.tab", function () {
+            var hash = $(this).data("hash");
+            //On a phone the tab strip scrolls sideways: bring the tab shown into it
+            var strip = $("#documentsTabs")[0], tab = this.getBoundingClientRect(), shown = strip.getBoundingClientRect();
+            if (tab.left < shown.left || tab.right > shown.right) strip.scrollLeft += tab.left - shown.left - (shown.width - tab.width) / 2;
+            history.replaceState(null, "", location.pathname + location.search + (hash ? "#" + hash : ""));
+        });
+
+        {% if canEdit %}
+        //One Save for the page: the generated document settings, then the quote and invoice footers, which are
+        //kept with the business's details
         $("#documentSettings").on("submit", function(e) {
             e.preventDefault();
             var data = {};
@@ -286,18 +324,41 @@
             $.each(["invoice", "quote", "deliveryNote"], function (i, type) {
                 data["parties_" + type] = $(".documentParty[data-type=" + type + "]:checked").map(function () { return $(this).data("party"); }).get().join(",");
             });
-            ajaxcall("instances/editInstanceDocuments.php", data, function (data) {
-                location.reload();
+            ajaxcall("instances/editInstanceDocuments.php", data, function () {
+                ajaxcall("instances/editInstance.php", {
+                    'formData': [
+                        { 'name': 'instances_termsAndPayment','value':$('#instances_termsAndPayment').val() },
+                        { 'name': 'instances_quoteTerms','value':$('#instances_quoteTerms').val() }
+                    ]
+                }, function (data) {
+                    location.reload();
+                }, false);
             }, false);
         });
         {% endif %}
+
+        //The preview opens on the button: beside the settings where there is room, otherwise over the page
+        var previewOpen = false;
+        function documentPreviewShow(open) {
+            previewOpen = open;
+            $("#documentsLayout").toggleClass("previewOpen", open);
+            $("#documentPreviewToggle").attr("aria-expanded", open ? "true" : "false").toggleClass("active", open);
+            if (open && typeof documentPreviewRefresh === "function") documentPreviewRefresh();
+        }
+        $("#documentPreviewToggle").on("click", function () { documentPreviewShow(!previewOpen); });
+        $("#documentPreviewClose").on("click", function () { documentPreviewShow(false); });
+        $(document).on("keydown", function (e) {
+            if (e.key === "Escape" && previewOpen && !$(".modal.show").length) documentPreviewShow(false);
+        });
         {% if previewProject %}
         //The options ticked when generating: the usual ones, then the business's saved defaults for the type
         var previewOptions = { instancelogo: true, clientAddress: true, clientEmail: true, clientPhone: true, clientWebsite: true, ourAddress: true, ourEmail: true, ourPhone: true, ourWebsite: true, pmdetails: true, totalmass: true, totalvalue: true, venue: true, invoiceNotes: true, assets: true, masses: true, publishedNames: true, finance: true, prices: true, discounts: true, subHires: true, sales: true, staff: true, paymentTerms: true, paymentStamp: true };
         var previewDefaults = {{ documents.defaults|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_FORCE_OBJECT'))|raw }};
         var previewTimer;
+        //Only while it is open: it is brought up to date when it is opened
         function documentPreviewRefresh() {
             clearTimeout(previewTimer);
+            if (!previewOpen) return;
             previewTimer = setTimeout(function () {
                 var type = $("#documentPreviewType").val();
                 var options = $.extend({}, previewOptions, previewDefaults[type]);
@@ -314,9 +375,20 @@
                 form.submit();
             }, 500);
         }
+        //The preview follows the tab: a document's own tab shows that document; the others keep the one last shown
+        function documentPreviewType(type) {
+            if ($("#documentPreviewType").val() === type) return;
+            $("#documentPreviewType").val(type);
+            documentPreviewRefresh();
+        }
+        tabs.on("shown.bs.tab", function () {
+            if ($(this).data("type")) documentPreviewType($(this).data("type"));
+        });
+        if (tabs.filter(".active").data("type")) $("#documentPreviewType").val(tabs.filter(".active").data("type"));
         //Show an invoice while choosing where it says to mail payments
         $('#documentSettings select[name="mailPaymentsTo"]').on("change", function () { $("#documentPreviewType").val("invoice"); });
-        $("#documentSettings").on("change input", "input, select, textarea", documentPreviewRefresh);
+        //The quote and invoice footers aren't part of these settings: the preview shows them as saved
+        $("#documentSettings").on("change input", "input[name], select[name], textarea[name], .documentParty", documentPreviewRefresh);
         $("#documentPreviewType, #documentPreviewCover").on("change", documentPreviewRefresh);
         //Show the cover page while its text is being written
         $('#documentSettings textarea[name^="cover_"]').on("focus", function () {
@@ -324,7 +396,6 @@
             $("#documentPreviewCover").prop("checked", true);
             documentPreviewRefresh();
         });
-        documentPreviewRefresh();
         {% endif %}
     });
 </script>
