@@ -33,7 +33,7 @@
                             <a href="{{ CONFIG.ROOTURL }}/project/?id={{ row.project.projects_id }}">{{ row.project.projects_name }}</a>
                         {% endif %}
                     </td>
-                    <td><span class="badge" style="background-color: {{ row.project.projectsStatuses_backgroundColour }}; color: {{ row.project.projectsStatuses_foregroundColour }}; border: 1px solid rgba(0,0,0,0.15);">{{ row.project.projectsStatuses_name }}</span></td>
+                    <td><span class="badge" data-user-colour style="background-color: {{ row.project.projectsStatuses_backgroundColour }}; color: {{ row.project.projectsStatuses_foregroundColour }}; border: 1px solid rgba(0,0,0,0.15);">{{ row.project.projectsStatuses_name }}</span></td>
                     <td>
                         {% if row.project.projects_dates_use_start %}
                             {{ row.project.projects_dates_use_start|date("D j M Y") }}{% if row.project.projects_dates_use_end and row.project.projects_dates_use_end|date("Y-m-d") != row.project.projects_dates_use_start|date("Y-m-d") %} - {{ row.project.projects_dates_use_end|date("D j M Y") }}{% endif %}

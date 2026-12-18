@@ -1,0 +1,508 @@
+/*
+ * Themes
+ *
+ * The root element's data-theme attribute picks a theme: <html data-theme="dark">. A theme is one block of
+ * values below and nothing else. To add a theme, copy a block, give it a new name and change the values.
+ *
+ * --theme-scheme says whether a theme is light or dark. template.twig reads it to switch AdminLTE's own dark
+ * mode (body.dark-mode, the dark top bar and the white logo) on or off, so a dark theme starts from AdminLTE's
+ * dark colours and the rules further down put the theme's own values on top.
+ *
+ * Printed pages and generated documents don't use this file, so they stay white whatever the theme.
+ */
+
+/* Light: the colours AdminLTE and Bootstrap use, unchanged */
+:root,
+:root[data-theme="light"] {
+    --theme-scheme: light;
+    color-scheme: light;
+    --theme-page-bg: #f4f6f9;           /* behind the cards */
+    --theme-surface: #fff;              /* cards, modals, menus, the top bar and footer */
+    --theme-surface-raised: #f8f9fa;    /* something sitting on a card: a callout, a .bg-light panel, a table head */
+    --theme-border: #dee2e6;
+    --theme-text: #212529;
+    --theme-text-muted: #6c757d;
+    --theme-link: #007bff;
+    --theme-link-hover: #0056b3;
+    --theme-code: #e83e8c;
+    --theme-input-bg: #fff;
+    --theme-input-text: #495057;
+    --theme-input-border: #ced4da;
+    --theme-input-addon-bg: #e9ecef;    /* the grey label stuck to the side of an input */
+    --theme-placeholder: #6c757d;
+    --theme-hover: rgba(0, 0, 0, .075); /* a row or menu item under the pointer */
+    --theme-stripe: rgba(0, 0, 0, .05); /* every other row of a striped table */
+    --theme-accent: #007bff;            /* the selected thing: an active tab, a picked date, a highlighted option */
+    --theme-accent-text: #fff;
+    --theme-success: #28a745;           /* green buttons and alerts, under white text */
+    --theme-danger-text: #dc3545;       /* red text: "overdue", a failed check */
+    --theme-sidebar-bg: #343a40;
+    --theme-sidebar-highlight: #f998b1; /* the page you're on, in the sidebar */
+    --theme-sidebar-highlight-text: #fff;
+    --theme-sidebar-child-active-bg: rgba(255, 255, 255, .9);
+    --theme-sidebar-child-active-text: #343a40;
+    /* the edge of a card; Black draws a fine line instead, as a shadow can't show on black */
+    --theme-card-shadow: 0 0 1px rgba(0, 0, 0, .125), 0 1px 3px rgba(0, 0, 0, .2);
+    --theme-button: #f8f9fa;           /* plain (default) buttons */
+    --theme-button-hover: #e9ecef;
+}
+
+/* Dark: AdminLTE's dark mode, with links, code and highlights made readable */
+:root[data-theme="dark"] {
+    --theme-scheme: dark;
+    color-scheme: dark;
+    --theme-page-bg: #454d55;
+    --theme-surface: #343a40;
+    --theme-surface-raised: #3f474e;
+    --theme-border: #6c757d;
+    --theme-text: #fff;
+    --theme-text-muted: #adb5bd;
+    --theme-link: #7cbcff;
+    --theme-link-hover: #a6d1ff;
+    --theme-code: #f39fc6;
+    --theme-input-bg: #343a40;
+    --theme-input-text: #fff;
+    --theme-input-border: #6c757d;
+    --theme-input-addon-bg: #3f474e;
+    --theme-placeholder: #adb5bd;
+    --theme-hover: #3a4047;
+    --theme-stripe: rgba(255, 255, 255, .05);
+    --theme-accent: #007bff;
+    --theme-accent-text: #fff;
+    --theme-success: #00a07a;
+    --theme-danger-text: #ff9aa2;
+    --theme-sidebar-bg: #343a40;
+    --theme-sidebar-highlight: #e83e8c;
+    --theme-sidebar-highlight-text: #fff;
+    --theme-sidebar-child-active-bg: rgba(255, 255, 255, .12);
+    --theme-sidebar-child-active-text: #fff;
+    --theme-card-shadow: 0 0 1px rgba(0, 0, 0, .125), 0 1px 3px rgba(0, 0, 0, .2);
+    --theme-button: #3a4047;
+    --theme-button-hover: #3f474e;
+}
+
+/* Black: true black behind everything, for OLED screens */
+:root[data-theme="black"] {
+    --theme-scheme: dark;
+    color-scheme: dark;
+    --theme-page-bg: #000;
+    --theme-surface: #000;
+    --theme-surface-raised: #141414;
+    --theme-border: #3a3a3a;
+    --theme-text: #e9ecef;
+    --theme-text-muted: #a0a7ae;
+    --theme-link: #7cbcff;
+    --theme-link-hover: #a6d1ff;
+    --theme-code: #f39fc6;
+    --theme-input-bg: #000;
+    --theme-input-text: #e9ecef;
+    --theme-input-border: #4a4a4a;
+    --theme-input-addon-bg: #141414;
+    --theme-placeholder: #a0a7ae;
+    --theme-hover: #1c1c1c;
+    --theme-stripe: rgba(255, 255, 255, .04);
+    --theme-accent: #0069d9;
+    --theme-accent-text: #fff;
+    --theme-success: #00a07a;
+    --theme-danger-text: #ff8a94;
+    --theme-sidebar-bg: #000;
+    --theme-sidebar-highlight: #e83e8c;
+    --theme-sidebar-highlight-text: #fff;
+    --theme-sidebar-child-active-bg: rgba(255, 255, 255, .12);
+    --theme-sidebar-child-active-text: #fff;
+    --theme-card-shadow: 0 0 0 1px #262626;
+    --theme-button: #1c1c1c;
+    --theme-button-hover: #262626;
+}
+
+/*
+ * The rules that read the values. Each selector list has a :where([data-theme]) form, which weighs the same as
+ * Bootstrap's own rule and so replaces it in every theme (Light's values are Bootstrap's, so Light looks the
+ * same), and a .dark-mode form, which outweighs AdminLTE's dark mode rules in dark themes.
+ */
+
+/* The page, the top bar and the footer */
+:where([data-theme]) .content-wrapper,
+body.dark-mode,
+.dark-mode .content-wrapper {
+    background-color: var(--theme-page-bg) !important;
+}
+:where([data-theme]) .main-footer,
+.dark-mode .main-footer,
+.dark-mode .main-header.navbar-dark,
+.dark-mode .brand-link.navbar-dark {
+    background-color: var(--theme-surface);
+    border-color: var(--theme-border);
+}
+:where([data-theme]) [class*="sidebar-dark-"] {
+    background-color: var(--theme-sidebar-bg);
+}
+.dark-mode .content-wrapper,
+.dark-mode {
+    color: var(--theme-text);
+}
+
+/* The sidebar's highlights */
+.sidebar-dark-pink .nav-sidebar > .nav-item > .nav-link.active {
+    background-color: var(--theme-sidebar-highlight);
+    color: var(--theme-sidebar-highlight-text);
+}
+[class*="sidebar-dark-"] .nav-treeview > .nav-item > .nav-link.active,
+[class*="sidebar-dark-"] .nav-treeview > .nav-item > .nav-link.active:hover,
+[class*="sidebar-dark-"] .nav-treeview > .nav-item > .nav-link.active:focus {
+    background-color: var(--theme-sidebar-child-active-bg);
+    color: var(--theme-sidebar-child-active-text);
+}
+
+/* Cards, modals, menus and lists */
+:where([data-theme]) .card,
+:where([data-theme]) .modal-content,
+:where([data-theme]) .dropdown-menu,
+:where([data-theme]) .popover,
+.dark-mode .card,
+.dark-mode .modal-content,
+.dark-mode .dropdown-menu,
+.dark-mode .list-group-item,
+.dark-mode .popover,
+.dark-mode .timeline > div > .timeline-item,
+.dark-mode .nav-tabs .nav-link.active,
+.dark-mode .nav-tabs .nav-item.show .nav-link {
+    background-color: var(--theme-surface);
+}
+.dark-mode .card-header,
+.dark-mode .card-footer,
+.dark-mode .modal-header,
+.dark-mode .modal-footer,
+.dark-mode .list-group-item,
+.dark-mode .dropdown-divider,
+.dark-mode .timeline > div > .timeline-item,
+.dark-mode .timeline > div > .timeline-item > .timeline-header,
+.dark-mode .nav-tabs,
+.dark-mode hr {
+    border-color: var(--theme-border);
+}
+.dark-mode .card,
+.dark-mode .modal-content,
+.dark-mode .dropdown-menu,
+.dark-mode .dropdown-item,
+.dark-mode .list-group-item,
+.dark-mode .timeline > div > .timeline-item,
+.dark-mode .popover-body {
+    color: var(--theme-text);
+}
+.dark-mode .popover-header,
+.dark-mode .callout,
+.dark-mode .bg-light,
+.dark-mode .bg-white,
+.dark-mode .alert-light,
+.dark-mode .small-box.bg-light,
+.dark-mode .card-header.bg-light {
+    background-color: var(--theme-surface-raised) !important;
+    color: var(--theme-text) !important;
+    border-color: var(--theme-border);
+}
+.dark-mode .dropdown-item:hover,
+.dark-mode .dropdown-item:focus,
+.dark-mode .list-group-item-action:hover,
+.dark-mode .table-hover tbody tr:hover {
+    background-color: var(--theme-hover);
+    color: var(--theme-text);
+}
+/* Bootstrap 3's row colours, still used in a few tables, have no dark version: show them as an ordinary row */
+.dark-mode .table > tbody > tr.warning > td,
+.dark-mode .table > tbody > tr.info > td,
+.dark-mode .table > tbody > tr.active > td {
+    background-color: var(--theme-surface-raised);
+}
+
+/* Cards, info boxes and plain buttons in the dark themes */
+.dark-mode .card,
+.dark-mode .info-box {
+    box-shadow: var(--theme-card-shadow);
+}
+/* A card inside a card sits a step above it (AdminLTE gives it Dark's grey, whatever the theme) */
+.dark-mode .card .card {
+    background-color: var(--theme-surface-raised);
+    color: var(--theme-text);
+}
+.dark-mode .info-box {
+    background-color: var(--theme-surface);
+    color: var(--theme-text);
+}
+.dark-mode .btn-default,
+.dark-mode .btn-app {
+    background-color: var(--theme-button);
+    border-color: var(--theme-border);
+}
+.dark-mode .btn-default:hover,
+.dark-mode .btn-default:focus,
+.dark-mode .btn-app:hover,
+.dark-mode .btn-app:focus {
+    background-color: var(--theme-button-hover);
+}
+
+/* Text, links and code. Links that are part of a component (buttons, tabs, menus, badges, the sidebar, links
+   inside a coloured alert...) keep the component's colour. */
+:where([data-theme]) a,
+.dark-mode a:where(:not(.btn, .nav-link, .dropdown-item, .page-link, .badge, [class*="bg-"], .small-box-footer, .brand-link, .fc-event, .alert a, .main-sidebar a, .main-header a)) {
+    color: var(--theme-link);
+}
+:where([data-theme]) a:hover,
+.dark-mode a:where(:not(.btn, .nav-link, .dropdown-item, .page-link, .badge, [class*="bg-"], .small-box-footer, .brand-link, .fc-event, .alert a, .main-sidebar a, .main-header a)):hover {
+    color: var(--theme-link-hover);
+}
+:where([data-theme]) .text-primary,
+.dark-mode .text-primary {
+    color: var(--theme-link) !important;
+}
+:where([data-theme]) .btn-link,
+.dark-mode .btn-link {
+    color: var(--theme-link);
+}
+.dark-mode .page-item .page-link {
+    color: var(--theme-link);
+    background-color: var(--theme-surface);
+    border-color: var(--theme-border);
+}
+.dark-mode .page-item.active .page-link {
+    color: var(--theme-accent-text);
+    background-color: var(--theme-accent);
+    border-color: var(--theme-accent);
+}
+/* An alert's links are white on its strong colour; on a pale alert they'd vanish */
+.alert-light a,
+.alert-white a {
+    color: var(--theme-link);
+}
+:where([data-theme]) code,
+.dark-mode code {
+    color: var(--theme-code);
+}
+:where([data-theme]) pre,
+.dark-mode pre {
+    color: var(--theme-text);
+}
+.dark-mode .text-muted {
+    color: var(--theme-text-muted) !important;
+}
+.dark-mode .text-dark {
+    color: var(--theme-text) !important;
+}
+
+.dark-mode .btn-outline-primary:not(:hover):not(.active) {
+    color: var(--theme-link);
+    border-color: var(--theme-link);
+}
+/* Bootstrap's grey outline and red text are too dim to read on a dark surface */
+.dark-mode .btn-outline-secondary:not(:hover):not(.active) {
+    color: var(--theme-text-muted);
+    border-color: var(--theme-text-muted);
+}
+.dark-mode .text-danger {
+    color: var(--theme-danger-text) !important;
+}
+
+/* Tabs and pills */
+.dark-mode .nav-pills .nav-link.active,
+.dark-mode .nav-pills .show > .nav-link {
+    background-color: var(--theme-accent);
+    color: var(--theme-accent-text);
+}
+
+/* Green buttons and alerts: AdminLTE's dark green is too pale for white text */
+.dark-mode .btn-success,
+.dark-mode .alert-success,
+.dark-mode .bg-success,
+.dark-mode .badge-success {
+    background-color: var(--theme-success) !important;
+    border-color: var(--theme-success);
+    color: #fff !important;
+}
+
+/* Form controls */
+:where([data-theme]) .form-control,
+:where([data-theme]) .custom-select,
+.dark-mode .form-control:not(.form-control-navbar):not(.form-control-sidebar),
+.dark-mode .custom-select,
+.dark-mode .custom-file-label {
+    background-color: var(--theme-input-bg);
+    color: var(--theme-input-text);
+}
+.dark-mode .form-control:not(.form-control-navbar):not(.form-control-sidebar):not(.is-invalid):not(:focus),
+.dark-mode .custom-select,
+.dark-mode .custom-file-label,
+.dark-mode .input-group-text {
+    border-color: var(--theme-input-border);
+}
+.dark-mode .input-group-text {
+    background-color: var(--theme-input-addon-bg);
+    color: var(--theme-input-text);
+}
+.dark-mode .form-control:disabled,
+.dark-mode .form-control[readonly] {
+    background-color: var(--theme-input-addon-bg);
+}
+.dark-mode .form-control::placeholder {
+    color: var(--theme-placeholder);
+}
+
+/* Tables */
+.dark-mode .table {
+    color: var(--theme-text);
+}
+.dark-mode .table th,
+.dark-mode .table td,
+.dark-mode .table thead th,
+.dark-mode .table-bordered,
+.dark-mode .table-bordered th,
+.dark-mode .table-bordered td {
+    border-color: var(--theme-border);
+}
+.dark-mode .table-striped tbody tr:nth-of-type(odd) {
+    background-color: var(--theme-stripe);
+}
+
+/* Select2 */
+.dark-mode .select2-container--default .select2-selection,
+.dark-mode .select2-container--bootstrap4 .select2-selection,
+.dark-mode .select2-dropdown,
+.dark-mode .select2-search,
+.dark-mode .select2-results,
+.dark-mode .select2-search .select2-search__field,
+.dark-mode .select2-search--inline .select2-search__field {
+    background-color: var(--theme-input-bg);
+    border-color: var(--theme-input-border);
+    color: var(--theme-input-text);
+}
+.dark-mode .select2-container .select2-selection__rendered,
+.dark-mode .select2-results__option {
+    color: var(--theme-input-text);
+}
+.dark-mode .select2-container .select2-selection__placeholder {
+    color: var(--theme-placeholder);
+}
+.dark-mode .select2-container .select2-selection__choice {
+    background-color: var(--theme-surface-raised);
+    border-color: var(--theme-border);
+    color: var(--theme-text);
+}
+.dark-mode .select2-container .select2-selection__choice__remove {
+    color: var(--theme-text-muted);
+}
+.dark-mode .select2-container .select2-results__option--highlighted[aria-selected] {
+    background-color: var(--theme-accent);
+    color: var(--theme-accent-text);
+}
+.dark-mode .select2-container .select2-results__option[aria-selected="true"] {
+    background-color: var(--theme-surface-raised);
+}
+
+/* The date range picker */
+.dark-mode .daterangepicker,
+.dark-mode .daterangepicker .calendar-table,
+.dark-mode .daterangepicker select,
+.dark-mode .daterangepicker .calendar-time select {
+    background-color: var(--theme-surface);
+    border-color: var(--theme-border);
+    color: var(--theme-text);
+}
+.dark-mode .daterangepicker:before {
+    border-bottom-color: var(--theme-border);
+}
+.dark-mode .daterangepicker:after {
+    border-bottom-color: var(--theme-surface);
+}
+.dark-mode .daterangepicker.drop-up:before {
+    border-top-color: var(--theme-border);
+}
+.dark-mode .daterangepicker.drop-up:after {
+    border-top-color: var(--theme-surface);
+}
+.dark-mode .daterangepicker td.off,
+.dark-mode .daterangepicker td.off.in-range,
+.dark-mode .daterangepicker td.off.start-date,
+.dark-mode .daterangepicker td.off.end-date {
+    background-color: var(--theme-surface);
+    color: var(--theme-text-muted);
+}
+.dark-mode .daterangepicker td.available:hover,
+.dark-mode .daterangepicker th.available:hover {
+    background-color: var(--theme-hover);
+}
+.dark-mode .daterangepicker td.in-range {
+    background-color: var(--theme-surface-raised);
+    color: var(--theme-text);
+}
+.dark-mode .daterangepicker td.active,
+.dark-mode .daterangepicker td.active:hover {
+    background-color: var(--theme-accent);
+    color: var(--theme-accent-text);
+}
+.dark-mode .daterangepicker .calendar-table .next span,
+.dark-mode .daterangepicker .calendar-table .prev span {
+    border-color: var(--theme-text);
+}
+.dark-mode .daterangepicker .drp-buttons,
+.dark-mode .daterangepicker .ranges li:hover {
+    border-color: var(--theme-border);
+    background-color: var(--theme-surface);
+}
+
+/* SweetAlert2 and Bootbox */
+.dark-mode .swal2-popup {
+    background-color: var(--theme-surface);
+}
+.dark-mode .swal2-title,
+.dark-mode .swal2-content {
+    color: var(--theme-text);
+}
+.dark-mode .swal2-input,
+.dark-mode .swal2-textarea,
+.dark-mode .swal2-select {
+    background-color: var(--theme-input-bg);
+    border-color: var(--theme-input-border);
+    color: var(--theme-input-text);
+}
+.dark-mode .bootbox .close,
+.dark-mode .modal-header .close {
+    color: var(--theme-text);
+}
+
+/* FullCalendar */
+.dark-mode .fc-theme-standard td,
+.dark-mode .fc-theme-standard th,
+.dark-mode .fc-theme-standard .fc-scrollgrid,
+.dark-mode .fc-theme-standard .fc-list {
+    border-color: var(--theme-border);
+}
+.dark-mode .fc-col-header-cell,
+.dark-mode .fc-week-number,
+.dark-mode .fc-day-header,
+.dark-mode .fc-theme-standard .fc-list-day-cushion {
+    background-color: var(--theme-surface-raised) !important;
+}
+.dark-mode .fc .fc-day-today,
+.dark-mode .fc-today {
+    background-color: var(--theme-hover) !important;
+}
+.dark-mode .fc-list-event:hover td {
+    background-color: var(--theme-hover);
+}
+
+/* DataTables */
+.dark-mode table.dataTable tbody tr {
+    background-color: transparent;
+}
+.dark-mode .dataTables_wrapper .dataTables_paginate .paginate_button {
+    color: var(--theme-text) !important;
+}
+
+/* Uppy, the file uploader */
+.dark-mode .uppy-Dashboard-inner,
+.dark-mode .uppy-DashboardContent-bar,
+.dark-mode .uppy-StatusBar,
+.dark-mode .uppy-StatusBar-actions {
+    background-color: var(--theme-surface);
+    border-color: var(--theme-border);
+    color: var(--theme-text);
+}

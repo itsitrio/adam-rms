@@ -403,7 +403,7 @@
                                         {% for assignment in sectionAssignments %}
                                             <tr{% if assignment.projectsStatuses_pipelineStage != "WON" %} class="text-muted"{% endif %}>
                                                 <td><a href="{{ CONFIG.ROOTURL }}/project/?id={{ assignment.projects_id }}">{{ assignment.projects_name }}</a></td>
-                                                <td><span class="badge" style="background-color: {{ assignment.projectsStatuses_backgroundColour }}; color: {{ assignment.projectsStatuses_foregroundColour }};">{{ assignment.projectsStatuses_name }}</span> <small>{{ assignment.pipelineStageName }}</small></td>
+                                                <td><span class="badge" data-user-colour style="background-color: {{ assignment.projectsStatuses_backgroundColour }}; color: {{ assignment.projectsStatuses_foregroundColour }};">{{ assignment.projectsStatuses_name }}</span> <small>{{ assignment.pipelineStageName }}</small></td>
                                                 <td>{{ assignment.projects_dates_deliver_start|date("d M Y") }} - {{ assignment.projects_dates_deliver_end|date("d M Y") }}</td>
                                                 <td>{{ assignment.assetsAssignments_quantity > 1 ? assignment.assetsAssignments_quantity : 1 }}</td>
                                                 {% if showRevenue %}

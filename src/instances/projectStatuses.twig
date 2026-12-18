@@ -70,7 +70,7 @@
                                 <i class="{{ status.projectsStatuses_fontAwesome }}"></i>
                             </td>
                             <td><a href="{{CONFIG.ROOTURL}}/project/list.php?status={{status.projectsStatuses_id}}">{{ status.project_count > 0 ? status.project_count : '' }}</a></td>
-                            <td style="background-color:{{ status.projectsStatuses_backgroundColour }}; color: {{ status.projectsStatuses_foregroundColour }}">
+                            <td data-user-colour style="background-color:{{ status.projectsStatuses_backgroundColour }}; color: {{ status.projectsStatuses_foregroundColour }}">
                                 {{status.projectsStatuses_name}}
                                 {% if status.projectsStatuses_description != '' %}
                                     <br/><small>{{status.projectsStatuses_description}}</small>
