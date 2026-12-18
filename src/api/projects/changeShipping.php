@@ -34,6 +34,12 @@ if (isset($_POST['projects_trackingReference'])) {
     $update["projects.projects_trackingReference"] = $reference === "" ? null : $reference;
     $described[] = $reference === "" ? "removed the tracking reference" : "set the tracking reference to " . $reference;
 }
+//Delivering to the venue: the ship-to client (or the client, without one) becomes who it's delivered on behalf of
+if (isset($_POST['projects_shipToVenue'])) {
+    if ($_POST['projects_shipToVenue'] !== "1" and $_POST['projects_shipToVenue'] !== "0") finish(false, ["code" => "PARAM-ERROR", "message" => "Deliver to the venue has to be 1 or 0"]);
+    $update["projects.projects_shipToVenue"] = (int) $_POST['projects_shipToVenue'];
+    $described[] = $_POST['projects_shipToVenue'] === "1" ? "set the ship-to to the venue" : "stopped shipping to the venue";
+}
 if (count($update) == 0) finish(false, ["code" => "PARAM-ERROR", "message" => "No data for action"]);
 
 $DBLIB->where("projects.instances_id", $AUTH->data['instance']['instances_id']);
@@ -46,7 +52,7 @@ finish(true);
 /** @OA\Post(
  *     path="/projects/changeShipping.php",
  *     summary="Change Shipping",
- *     description="Set or clear a project's ship-to client, carrier and tracking reference. Only the fields sent are changed; an empty value clears one.
+ *     description="Set or clear a project's ship-to client, carrier and tracking reference, and whether it delivers to its venue. Only the fields sent are changed; an empty value clears one.
 Requires Instance Permission PROJECTS:EDIT:CLIENT
 ",
  *     operationId="changeShipping",
@@ -101,6 +107,15 @@ Requires Instance Permission PROJECTS:EDIT:CLIENT
  *         required="false",
  *         @OA\Schema(
  *             type="string"),
+ *         ),
+ *     @OA\Parameter(
+ *         name="projects_shipToVenue",
+ *         in="query",
+ *         description="1 to deliver to the project's venue, on behalf of the ship-to client (or the client, without one); 0 to stop. Has no effect while the project has no venue or its type doesn't use venues.",
+ *         required="false",
+ *         @OA\Schema(
+ *             type="number",
+ *             enum={0, 1}),
  *         ),
  * )
  */

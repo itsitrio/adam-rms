@@ -287,6 +287,8 @@
                                                 <h3 class="card-title"><i class="fas fa-address-card mr-1"></i> Client and delivery</h3>
                                             </div>
                                             <div class="card-body text-muted">
+                                                {# Delivering to the venue - only for project types that use venues #}
+                                                {% set deliverToVenue = project.projects_shipToVenue == 1 and project.projectsTypes_config_venue == 1 %}
                                                 <div id="projectClientContainer">
                                                     {% if "PROJECTS:EDIT:CLIENT"|instancePermissions and project.projectsTypes_config_client == 1 %}
                                                         <div class="d-flex flex-row">
@@ -316,14 +318,23 @@
                                                                 <option value="{{ brand.clientsBrands_id }}" {{ project.clientsBrands_id == brand.clientsBrands_id ? 'selected' }}>{{ brand.clientsBrands_name }}{{ brand.clients_id ? '' : ' (shared)' }}</option>
                                                             {% endfor %}
                                                         </select>
-                                                        <p class="text-sm mt-2 mb-1">Ship to <small>(if not the client)</small></p>
+                                                        {% if project.projectsTypes_config_venue == 1 %}
+                                                            <div class="custom-control custom-switch mt-2">
+                                                                <input type="checkbox" class="custom-control-input" id="editProjectShipToVenue" {{ project.projects_shipToVenue == 1 ? 'checked' }}>
+                                                                <label class="custom-control-label text-sm font-weight-normal" for="editProjectShipToVenue">Deliver to the venue</label>
+                                                            </div>
+                                                        {% endif %}
+                                                        <p class="text-sm mt-2 mb-1">{{ deliverToVenue ? "On behalf of" : "Ship to" }} <small>(if not the client)</small></p>
                                                         <select class="form-control" id="editProjectShipTo">
                                                             <option value="">Same as the client</option>
                                                             {% for client in clients|filter(c => c.clients_archived == 0 or c.clients_id == project.shipToClients_id) %}
                                                                 <option value="{{ client.clients_id }}" {{ project.shipToClients_id == client.clients_id ? 'selected' }}>{{ client.clients_name }}</option>
                                                             {% endfor %}
                                                         </select>
-                                                    {% if projectParties.shipTo %}{{ overview.contactDetails("projectShipToDetails", projectParties.shipTo, "this ship-to") }}{% elseif not project.shipToClients_id %}<div class="small mt-1" id="projectShipToDetails">Deliveries go to the client's address</div>{% endif %}
+                                                    {% if deliverToVenue and project.locations_id %}{{ overview.venueDelivery(project, projectParties) }}{% else %}
+                                                    {% if deliverToVenue %}<div class="small mt-1 text-muted" id="projectShipToVenueHint">Until a venue is chosen, documents use {{ projectParties.shipTo ? "this" : "the" }} client's address</div>{% endif %}
+                                                    {% if projectParties.shipTo %}{{ overview.contactDetails("projectShipToDetails", projectParties.shipTo, "this ship-to") }}{% elseif not project.shipToClients_id and not deliverToVenue %}<div class="small mt-1" id="projectShipToDetails">Deliveries go to the client's address</div>{% endif %}
+                                                    {% endif %}
                                                         <p class="text-sm mt-2 mb-1">Carrier <small>(clients marked as carriers)</small></p>
                                                         <select class="form-control" id="editProjectCarrier">
                                                             <option value="">No carrier</option>
@@ -347,8 +358,14 @@
                                                                 <b class="d-block">{{ project.clientsBrands_name }}</b>
                                                             </p>
                                                         {% endif %}
-                                                        {% if project.shipTo_name %}<p class="text-sm">Ship to <b class="d-block">{{ project.shipTo_name }}</b></p>{% endif %}
-                                                    {% if projectParties.shipTo %}{{ overview.contactDetails("projectShipToDetails", projectParties.shipTo, "this ship-to") }}{% elseif not project.shipToClients_id %}<div class="small mt-1" id="projectShipToDetails">Deliveries go to the client's address</div>{% endif %}
+                                                    {% if deliverToVenue and project.locations_id %}
+                                                        <p class="text-sm mb-1">Ship to <small>(delivered to the venue)</small></p>
+                                                        {{ overview.venueDelivery(project, projectParties) }}
+                                                    {% else %}
+                                                        {% if project.shipTo_name %}<p class="text-sm">{{ deliverToVenue ? "On behalf of" : "Ship to" }} <b class="d-block">{{ project.shipTo_name }}</b></p>{% endif %}
+                                                    {% if deliverToVenue %}<div class="small mt-1 text-muted" id="projectShipToVenueHint">Delivered to the venue once one is chosen; until then documents use {{ projectParties.shipTo ? "this" : "the" }} client's address</div>{% endif %}
+                                                    {% if projectParties.shipTo %}{{ overview.contactDetails("projectShipToDetails", projectParties.shipTo, "this ship-to") }}{% elseif not project.shipToClients_id and not deliverToVenue %}<div class="small mt-1" id="projectShipToDetails">Deliveries go to the client's address</div>{% endif %}
+                                                    {% endif %}
                                                         {% if project.carrier_name %}<p class="text-sm">Carrier <b class="d-block">{{ project.carrier_name }}</b></p>{% endif %}
                                                     {% if projectParties.carrier %}{{ overview.contactDetails("projectCarrierDetails", projectParties.carrier, "this carrier") }}{% endif %}
                                                         {% if project.projects_trackingReference %}<p class="text-sm">Waybill / tracking reference <b class="d-block">{{ project.projects_trackingReference }}</b></p>{% endif %}
@@ -1283,6 +1300,9 @@
             $('#editProjectShipTo').on("change", function () {
                 ajaxcall("projects/changeShipping.php", {"shipToClients_id": $(this).val(), "projects_id": "{{ project.projects_id }}"}, function () { location.reload(); });
             });
+            $('#editProjectShipToVenue').on("change", function () {
+                ajaxcall("projects/changeShipping.php", {"projects_shipToVenue": $(this).is(":checked") ? "1" : "0", "projects_id": "{{ project.projects_id }}"}, function () { location.reload(); });
+            });
             $('#editProjectCarrier').on("change", function () {
                 ajaxcall("projects/changeShipping.php", {"carrierClients_id": $(this).val(), "projects_id": "{{ project.projects_id }}"}, function () { location.reload(); });
             });
@@ -2169,5 +2189,14 @@
         {% if details.clients_phone %}<div><i class="fas fa-phone fa-fw"></i> <a href="tel:{{ details.clients_phone|replace({' ': ''}) }}">{{ details.clients_phone }}</a></div>{% endif %}
         {% if details.clients_website %}<div><i class="fas fa-globe fa-fw"></i> {% if details.clients_website|lower starts with 'http://' or details.clients_website|lower starts with 'https://' %}<a href="{{ details.clients_website }}" target="_blank" rel="noopener">{{ details.clients_website }}</a>{% else %}{{ details.clients_website }}{% endif %}</div>{% endif %}
         {% if not (details.clients_address or details.clients_email or details.clients_phone or details.clients_website) %}No address or contact details saved for {{ whose }}{% endif %}
+    </div>
+{% endmacro %}
+{# What a document prints as the ship-to when the project delivers to its venue: the venue, who it's on behalf of (the ship-to client, else the client) and the venue's own address #}
+{% macro venueDelivery(project, projectParties) %}
+    {% set onBehalfOf = projectParties.shipTo ? projectParties.shipTo.clients_name : project.clients_name %}
+    <div class="small mt-1 text-break" id="projectShipToVenueDetails">
+        <b class="d-block">{{ project.locations_name }}</b>
+        {% if onBehalfOf %}<div>On behalf of {{ onBehalfOf }}</div>{% endif %}
+        {% if project.locations_address %}<div><i class="fas fa-map-marker-alt fa-fw"></i> {{ project.locations_address|nl2br }}</div>{% else %}<div>No address saved for this venue</div>{% endif %}
     </div>
 {% endmacro %}

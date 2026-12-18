@@ -861,7 +861,8 @@ function documentSettingsFromInput($settings, $input)
  * The parties to print at the top of a document of this type for this project, in order, as the business has chosen:
  * each with a label (empty when it is the only one printed), name and contact details. The bill-to is the project's
  * client. If a document is meant to print the ship-to but the project has none, the client is printed in its place, as
- * documents did before there were ship-to clients.
+ * documents did before there were ship-to clients. A project that delivers to its venue (and has one) prints the venue
+ * as its ship-to, with `onBehalfOf` the name of who it's delivered for ("" if nobody); `onBehalfOf` is null otherwise.
  */
 function documentParties($project, $type, $settings)
 {
@@ -876,13 +877,26 @@ function documentParties($project, $type, $settings)
     return $found ?: null;
   };
   $billTo = ($project['projectsTypes_config_client'] == 1 and ($project['clients_name'] ?? "") !== "") ? array_intersect_key($project, array_flip(["clients_name", "clients_address", "clients_website", "clients_email", "clients_phone"])) : null;
+  //Delivering to the venue: its name and address (its own, as the project page's venue box shows it), on behalf of the
+  //ship-to client or else the client, whose contact details are printed as the venue has none
+  $venue = null;
+  if (($project['projects_shipToVenue'] ?? 0) == 1 and ($project['projectsTypes_config_venue'] ?? 0) == 1 and !empty($project['locations_id'])) {
+    $DBLIB->where("locations_id", $project['locations_id']);
+    $DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
+    $venue = $DBLIB->getone("locations", ["locations_name", "locations_address"]) ?: null;
+  }
   $parties = [];
   foreach (array_keys(DOCUMENT_PARTIES) as $party) {
     if (!in_array($party, $chosen, true)) continue;
     if ($party == "billTo") $found = $billTo;
+    elseif ($party == "shipTo" and $venue) {
+      $behalf = $client($project['shipToClients_id'] ?? null) ?: $billTo;
+      $parties[] = ["key" => $party, "name" => $venue['locations_name'], "onBehalfOf" => $behalf ? $behalf['clients_name'] : "", "address" => $venue['locations_address'], "website" => $behalf['clients_website'] ?? null, "email" => $behalf['clients_email'] ?? null, "phone" => $behalf['clients_phone'] ?? null];
+      continue;
+    }
     elseif ($party == "shipTo") $found = $client($project['shipToClients_id'] ?? null) ?: (in_array("billTo", $chosen, true) ? null : $billTo);
     else $found = $client($project['carrierClients_id'] ?? null);
-    if ($found) $parties[] = ["key" => $party, "name" => $found['clients_name'], "address" => $found['clients_address'], "website" => $found['clients_website'], "email" => $found['clients_email'], "phone" => $found['clients_phone']];
+    if ($found) $parties[] = ["key" => $party, "name" => $found['clients_name'], "onBehalfOf" => null, "address" => $found['clients_address'], "website" => $found['clients_website'], "email" => $found['clients_email'], "phone" => $found['clients_phone']];
   }
   foreach ($parties as &$printed) $printed['label'] = (count($parties) > 1 and $printed['key'] != "billTo") ? ($settings['labels'][$printed['key']] ?? DOCUMENT_PARTIES[$printed['key']]) : "";
   return $parties;
