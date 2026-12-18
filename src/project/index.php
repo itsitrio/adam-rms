@@ -41,6 +41,16 @@ if ($AUTH->instancePermissionCheck("PROJECTS:EDIT:CLIENT")) {
     $PAGEDATA['clientBrands'] = $DBLIB->get("clientsBrands", null, ["clientsBrands_id", "clients_id", "clientsBrands_name"]);
 }
 
+//The ship-to's and carrier's address and contact details, for the overview - as the documents print them, so only the business's own clients
+$PAGEDATA['projectParties'] = ["shipTo" => null, "carrier" => null];
+foreach (["shipTo" => "shipToClients_id", "carrier" => "carrierClients_id"] as $party => $column) {
+    if (!$PAGEDATA['project'][$column]) continue;
+    $DBLIB->where("clients_id", $PAGEDATA['project'][$column]);
+    $DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
+    $DBLIB->where("clients_deleted", 0);
+    $PAGEDATA['projectParties'][$party] = $DBLIB->getOne("clients", ["clients_name", "clients_address", "clients_email", "clients_phone", "clients_website"]);
+}
+
 //Edit Options - Locations list
 if ($AUTH->instancePermissionCheck("PROJECTS:EDIT:ADDRESS")) {
     $thisProjectLocationFound = false;
