@@ -6470,12 +6470,51 @@ paths:
       summary: 'Notify function'
       description: "This function is called by the notify function in the client-side code.  \nIt returns a function to call rather than a response.\n"
       operationId: ''
+  /permissions/deleteInstancePosition.php:
+    post:
+      tags:
+        - permissions
+      summary: 'Delete Instance Position'
+      description: "Delete one of the business's roles. The people who hold it, and the signup codes and trusted domains that give it, move to another role first. The role of the person asking can't be deleted, nor the only role held by anyone that can change roles & permissions.  \nRequires Instance Permission BUSINESS:ROLES_AND_PERMISSIONS:EDIT\n"
+      operationId: deleteInstancePosition
+      parameters:
+        -
+          name: position
+          in: query
+          description: 'Position id'
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: moveTo
+          in: query
+          description: "Position id of the role that takes over this one's people, signup codes and trusted domains. Required when there are any"
+          required: 'false'
+          schema:
+            type: number
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
+                type: object
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
+                type: object
   /permissions/instancePermissionEditor.php:
     post:
       tags:
         - permissions
       summary: 'Instance Permission Editor'
-      description: "Edit the permissions of a position  \nRequires Instance Permission BUSINESS:ROLES_AND_PERMISSIONS:EDIT\n"
+      description: "Edit the permissions of a position  \nReturns 1 when saved, 2 when not, and 3 when the permission to edit roles & permissions can't be removed because nobody in another role could then change the business's roles  \nRequires Instance Permission BUSINESS:ROLES_AND_PERMISSIONS:EDIT\n"
       operationId: instancePermissionEditor
       parameters:
         -
@@ -6511,7 +6550,7 @@ paths:
       tags:
         - permissions
       summary: 'New Instance Permission'
-      description: "Create a new permission group  \nRequires Instance Permission BUSINESS:ROLES_AND_PERMISSIONS:CREATE\n"
+      description: "Create a new permission group, with no permissions or starting with those of another role or of a template  \nRequires Instance Permission BUSINESS:ROLES_AND_PERMISSIONS:CREATE, and BUSINESS:ROLES_AND_PERMISSIONS:EDIT to start with permissions\n"
       operationId: newInstancePermission
       parameters:
         -
@@ -6519,6 +6558,20 @@ paths:
           in: query
           description: 'Permission Group name'
           required: 'true'
+          schema:
+            type: string
+        -
+          name: copyFrom
+          in: query
+          description: "Position id of one of the business's roles, whose permissions the new one starts with"
+          required: 'false'
+          schema:
+            type: number
+        -
+          name: template
+          in: query
+          description: 'A template whose permissions the new one starts with: administrator, project-manager, warehouse, crew, finance or view-only. Ignored when copyFrom is given'
+          required: 'false'
           schema:
             type: string
       responses:

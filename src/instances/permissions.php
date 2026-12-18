@@ -2,6 +2,8 @@
 require_once __DIR__ . '/../common/headSecure.php';
 require_once __DIR__ . '/../common/libs/Auth/instanceActions.php';
 require_once __DIR__ . '/../common/libs/Auth/permissionsEditor.php';
+require_once __DIR__ . '/../common/libs/Auth/instanceRoles.php';
+require_once __DIR__ . '/../common/libs/Auth/instanceRoleTemplates.php';
 
 $PAGEDATA['pageConfig'] = ["TITLE" => "Roles & permissions", "BREADCRUMB" => false];
 
@@ -13,22 +15,15 @@ $DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
 $DBLIB->where("instancePositions_deleted",0);
 $positions = $DBLIB->get("instancePositions");
 
-// How many people hold each role, counted as the Users page counts them: accounts not deleted, memberships not removed or archived
-$DBLIB->join("users", "userInstances.users_userid=users.users_userid", "LEFT");
-$DBLIB->join("instancePositions", "userInstances.instancePositions_id=instancePositions.instancePositions_id", "LEFT");
-$DBLIB->where("instancePositions.instances_id", $AUTH->data['instance']['instances_id']);
-$DBLIB->where("users.users_deleted", 0);
-$DBLIB->where("userInstances.userInstances_deleted", 0);
-$DBLIB->where("(userInstances.userInstances_archived IS NULL OR userInstances.userInstances_archived >= ?)", [date('Y-m-d H:i:s')]);
-$DBLIB->groupBy("userInstances.instancePositions_id");
-$counts = array_column($DBLIB->get("userInstances", null, ["userInstances.instancePositions_id", "COUNT(*) AS people"]), "people", "instancePositions_id");
+// What points at each role: how many people hold it (as the Users page counts them), and what would need another role if it went
+$use = instanceRolesUse($AUTH->data['instance']['instances_id'], $positions);
 
 $roles = [];
 foreach ($positions as $position) {
   $roles[] = [
     "id" => $position['instancePositions_id'],
     "name" => $position['instancePositions_displayName'],
-    "count" => (int) ($counts[$position['instancePositions_id']] ?? 0),
+    "count" => $use[$position['instancePositions_id']]['people'],
     "granted" => explode(",", (string) $position['instancePositions_actions']),
   ];
 }
@@ -38,6 +33,31 @@ $PAGEDATA['editor'] = permissionsEditor($instanceActions, ["Projects", "Assets",
 $PAGEDATA['current'] = count($roles) ? $roles[0]['id'] : null;
 foreach ($roles as $role) {
   if (isset($_GET['role']) and (string) $role['id'] === (string) $_GET['role']) $PAGEDATA['current'] = $role['id'];
+}
+
+// For the New role, Duplicate and Delete dialogs: each role's name, what a delete would have to move and why it can't be
+// deleted (if it can't), and the templates a new role can start from
+$PAGEDATA['roleTools'] = ["roles" => [], "templates" => []];
+foreach ($positions as $position) {
+  $roleUse = $use[$position['instancePositions_id']];
+  $PAGEDATA['roleTools']['roles'][] = [
+    "id" => $position['instancePositions_id'],
+    "name" => $position['instancePositions_displayName'],
+    "people" => $roleUse['people'],
+    "otherMemberships" => $roleUse['memberships'] - $roleUse['people'],
+    "signupCodes" => $roleUse['signupCodes'],
+    "trustedDomains" => $roleUse['trustedDomains'],
+    "inUse" => instanceRoleInUse($roleUse),
+    "blocked" => instanceRoleDeleteBlocked($position, $positions, $use, $AUTH->data['instance']['instancePositions_id'] ?? null),
+  ];
+}
+foreach ($instanceRoleTemplates as $key => $template) {
+  $PAGEDATA['roleTools']['templates'][] = [
+    "key" => $key,
+    "name" => $template['name'],
+    "description" => $template['description'],
+    "count" => count($template['actions'] ?? $instanceActions),
+  ];
 }
 
 echo $TWIG->render('instances/instances_permissions.twig', $PAGEDATA);

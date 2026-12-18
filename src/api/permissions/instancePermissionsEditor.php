@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../apiHeadSecure.php';
+require_once __DIR__ . '/../../common/libs/Auth/instanceRoles.php';
 header("Content-Type: text/plain");
 
 
@@ -14,6 +15,8 @@ $position['permissions'] = explode(",",$position['instancePositions_actions']);
 
 if (isset($_POST['removepermission'])) {
 	if(($key = array_search($_POST['removepermission'], $position['permissions'])) !== false) {
+		//The business must be left with someone who can change its roles
+		if ($_POST['removepermission'] === "BUSINESS:ROLES_AND_PERMISSIONS:EDIT" and instanceRoleOnlyManagers($AUTH->data['instance']['instances_id'], "instancePositions_id", $position['instancePositions_id'])) die('3');
 		unset($position['permissions'][$key]);
 	} else die('2');
 } elseif (isset($_POST['addpermission'])) {
@@ -32,6 +35,7 @@ else die('2');
  *     path="/permissions/instancePermissionEditor.php", 
  *     summary="Instance Permission Editor", 
  *     description="Edit the permissions of a position  
+Returns 1 when saved, 2 when not, and 3 when the permission to edit roles & permissions can't be removed because nobody in another role could then change the business's roles  
 Requires Instance Permission BUSINESS:ROLES_AND_PERMISSIONS:EDIT
 ", 
  *     operationId="instancePermissionEditor", 

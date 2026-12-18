@@ -7,6 +7,8 @@
      param       the URL parameter the chosen role is kept in
      roleWord    what a role is called ("role", "group"), and roleWords for more than one
      newRole     whether to show the New role button (#addNewInstancePosition; the page adds what it does)
+     duplicateRole, deleteRole   whether to show the Duplicate and Delete buttons for the role shown
+                 (#duplicateInstancePosition, #deleteInstancePosition; the page adds what they do)
    One role is shown at a time, by area and block; "Compare" shows every role side by side. Both views hold a tick box
    per permission, and the script keeps them in step from one record of what each role holds. #}
 <style>
@@ -57,6 +59,12 @@
                     </div>
                     {% if newRole %}
                     <button type="button" class="btn btn-sm btn-outline-primary ml-2 text-nowrap" id="addNewInstancePosition"><i class="fas fa-plus mr-1"></i>New {{ roleWord }}</button>
+                    {% endif %}
+                    {% if duplicateRole|default(false) %}
+                    <button type="button" class="btn btn-sm btn-outline-secondary ml-1 text-nowrap" id="duplicateInstancePosition" title="Duplicate the {{ roleWord }} shown" aria-label="Duplicate the {{ roleWord }} shown"><i class="fas fa-copy"></i><span class="d-none d-md-inline ml-1">Duplicate</span></button>
+                    {% endif %}
+                    {% if deleteRole|default(false) %}
+                    <button type="button" class="btn btn-sm btn-outline-danger ml-1 text-nowrap" id="deleteInstancePosition" title="Delete the {{ roleWord }} shown" aria-label="Delete the {{ roleWord }} shown"><i class="fas fa-trash-alt"></i><span class="d-none d-md-inline ml-1">Delete</span></button>
                     {% endif %}
                 </div>
                 {% for area in editor.areas %}
@@ -223,7 +231,7 @@
                     } else if (result && result.error && result.error.message) {
                         failed(result.error.message);
                     } else {
-                        failed(result === "404" ? "You can't change permissions." : "Sorry - the change couldn't be saved. Please reload the page and try again.");
+                        failed(result === "404" ? "You can't change permissions." : (result === "3" ? "Nobody in another role can change roles & permissions, so this role has to keep that permission." : "Sorry - the change couldn't be saved. Please reload the page and try again."));
                     }
                 },
                 error: function () { failed("Sorry - the change couldn't be saved. Please check your connection and try again."); }
