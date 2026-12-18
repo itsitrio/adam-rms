@@ -52,6 +52,7 @@
   "authenticated/same-tab-links.spec.ts": 11,
   "authenticated/searches.spec.ts": 1,
   "authenticated/server-admin.spec.ts": 12,
+  "authenticated/server-config-secrets.spec.ts": 3,
   "authenticated/server-file-transfer.spec.ts": 14,
   "authenticated/sql-injection.spec.ts": 75,
   "authenticated/tenant-isolation.spec.ts": 57,
