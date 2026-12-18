@@ -391,6 +391,283 @@
 }
 
 /*
+ * The other version of each colour: a light one for each dark colour above, and a dark one for each light colour.
+ * Each keeps its partner's hue, sidebar and highlight, so the corner button moves between two looks of one colour.
+ */
+
+/* Ash's light version: soft cool grey, with Ash's blue-violet highlight */
+[data-theme="ash-light"] {
+    --theme-scheme: light;
+    color-scheme: light;
+    --theme-page-bg: #e3e5e8;
+    --theme-surface: #fbfbfc;
+    --theme-surface-raised: #f2f3f5;
+    --theme-border: #d4d7dc;
+    --theme-text: #2e3035;
+    --theme-text-muted: #5c5e66;
+    --theme-link: #4752c4;
+    --theme-link-hover: #3c45a5;
+    --theme-code: #b0306a;
+    --theme-input-bg: #fff;
+    --theme-input-text: #2e3035;
+    --theme-input-border: #c4c9d0;
+    --theme-input-addon-bg: #ebedef;
+    --theme-placeholder: #6d6f78;
+    --theme-hover: rgba(46, 48, 53, .07);
+    --theme-stripe: rgba(46, 48, 53, .045);
+    --theme-accent: #5865f2;
+    --theme-accent-text: #fff;
+    --theme-success: #1f8a4c;
+    --theme-danger-text: #c62828;
+    --theme-sidebar-bg: #2e2f34;
+    --theme-sidebar-highlight: #5865f2;
+    --theme-sidebar-highlight-text: #fff;
+    --theme-sidebar-child-active-bg: rgba(255, 255, 255, .9);
+    --theme-sidebar-child-active-text: #2e2f34;
+    --theme-card-shadow: 0 0 1px rgba(30, 31, 34, .15), 0 1px 3px rgba(30, 31, 34, .2);
+    --theme-button: #f2f3f5;
+    --theme-button-hover: #e3e5e8;
+}
+
+/* Midnight Blue's light version: pale blue-grey, with a navy sidebar */
+[data-theme="midnight-light"] {
+    --theme-scheme: light;
+    color-scheme: light;
+    --theme-page-bg: #e2e9f5;
+    --theme-surface: #f7f9fd;
+    --theme-surface-raised: #ecf1f9;
+    --theme-border: #c9d4e8;
+    --theme-text: #131c31;
+    --theme-text-muted: #4a5878;
+    --theme-link: #2152c4;
+    --theme-link-hover: #183e96;
+    --theme-code: #b0306a;
+    --theme-input-bg: #fff;
+    --theme-input-text: #131c31;
+    --theme-input-border: #b3c1dc;
+    --theme-input-addon-bg: #e1e8f4;
+    --theme-placeholder: #5c6a88;
+    --theme-hover: rgba(19, 40, 90, .07);
+    --theme-stripe: rgba(19, 40, 90, .045);
+    --theme-accent: #3d6fe0;
+    --theme-accent-text: #fff;
+    --theme-success: #1d8a5e;
+    --theme-danger-text: #b8232c;
+    --theme-sidebar-bg: #131c31;
+    --theme-sidebar-highlight: #3d6fe0;
+    --theme-sidebar-highlight-text: #fff;
+    --theme-sidebar-child-active-bg: rgba(255, 255, 255, .9);
+    --theme-sidebar-child-active-text: #131c31;
+    --theme-card-shadow: 0 0 1px rgba(15, 30, 70, .15), 0 1px 3px rgba(15, 30, 70, .2);
+    --theme-button: #ecf1f9;
+    --theme-button-hover: #dde5f3;
+}
+
+/* Forest's light version: pale sage, with a deep green sidebar */
+[data-theme="forest-light"] {
+    --theme-scheme: light;
+    color-scheme: light;
+    --theme-page-bg: #e1e9e2;
+    --theme-surface: #f8faf7;
+    --theme-surface-raised: #edf2ec;
+    --theme-border: #c5d5c8;
+    --theme-text: #15211b;
+    --theme-text-muted: #4a6455;
+    --theme-link: #22704a;
+    --theme-link-hover: #185636;
+    --theme-code: #a1306b;
+    --theme-input-bg: #fff;
+    --theme-input-text: #15211b;
+    --theme-input-border: #a9c2b0;
+    --theme-input-addon-bg: #e0e9e1;
+    --theme-placeholder: #5a7666;
+    --theme-hover: rgba(20, 70, 40, .07);
+    --theme-stripe: rgba(20, 70, 40, .045);
+    --theme-accent: #2f7d55;
+    --theme-accent-text: #fff;
+    --theme-success: #2a7f4f;
+    --theme-danger-text: #b3261e;
+    --theme-sidebar-bg: #15211b;
+    --theme-sidebar-highlight: #2f7d55;
+    --theme-sidebar-highlight-text: #fff;
+    --theme-sidebar-child-active-bg: rgba(255, 255, 255, .9);
+    --theme-sidebar-child-active-text: #15211b;
+    --theme-card-shadow: 0 0 1px rgba(20, 50, 30, .15), 0 1px 3px rgba(20, 50, 30, .2);
+    --theme-button: #edf2ec;
+    --theme-button-hover: #dee8df;
+}
+
+/* Dusk's light version: pale lavender, with a violet sidebar */
+[data-theme="dusk-light"] {
+    --theme-scheme: light;
+    color-scheme: light;
+    --theme-page-bg: #ebe7f4;
+    --theme-surface: #fbfaff;
+    --theme-surface-raised: #f2effa;
+    --theme-border: #d6cfe8;
+    --theme-text: #1e1a2c;
+    --theme-text-muted: #5b5274;
+    --theme-link: #5b3cc4;
+    --theme-link-hover: #452c9c;
+    --theme-code: #a1306b;
+    --theme-input-bg: #fff;
+    --theme-input-text: #1e1a2c;
+    --theme-input-border: #c4bbdc;
+    --theme-input-addon-bg: #e8e3f3;
+    --theme-placeholder: #6c6388;
+    --theme-hover: rgba(60, 40, 120, .07);
+    --theme-stripe: rgba(60, 40, 120, .045);
+    --theme-accent: #6f4fe0;
+    --theme-accent-text: #fff;
+    --theme-success: #1d8a68;
+    --theme-danger-text: #b3203a;
+    --theme-sidebar-bg: #1e1a2c;
+    --theme-sidebar-highlight: #6f4fe0;
+    --theme-sidebar-highlight-text: #fff;
+    --theme-sidebar-child-active-bg: rgba(255, 255, 255, .9);
+    --theme-sidebar-child-active-text: #1e1a2c;
+    --theme-card-shadow: 0 0 1px rgba(40, 25, 80, .15), 0 1px 3px rgba(40, 25, 80, .2);
+    --theme-button: #f2effa;
+    --theme-button-hover: #e5dff3;
+}
+
+/* Crimson's light version: pale blush, with a deep red sidebar and highlight */
+[data-theme="crimson-light"] {
+    --theme-scheme: light;
+    color-scheme: light;
+    --theme-page-bg: #f2e4e5;
+    --theme-surface: #fffafa;
+    --theme-surface-raised: #f8ecec;
+    --theme-border: #e5c8cb;
+    --theme-text: #211416;
+    --theme-text-muted: #6e4a4f;
+    --theme-link: #a3202f;
+    --theme-link-hover: #7c1824;
+    --theme-code: #8a3fa0;
+    --theme-input-bg: #fff;
+    --theme-input-text: #211416;
+    --theme-input-border: #d8b0b5;
+    --theme-input-addon-bg: #f1dfe1;
+    --theme-placeholder: #85626a;
+    --theme-hover: rgba(120, 20, 30, .07);
+    --theme-stripe: rgba(120, 20, 30, .045);
+    --theme-accent: #b3263a;
+    --theme-accent-text: #fff;
+    --theme-success: #237a43;
+    --theme-danger-text: #a33a00;
+    --theme-sidebar-bg: #211416;
+    --theme-sidebar-highlight: #b3263a;
+    --theme-sidebar-highlight-text: #fff;
+    --theme-sidebar-child-active-bg: rgba(255, 255, 255, .9);
+    --theme-sidebar-child-active-text: #211416;
+    --theme-card-shadow: 0 0 1px rgba(80, 20, 25, .15), 0 1px 3px rgba(80, 20, 25, .2);
+    --theme-button: #f8ecec;
+    --theme-button-hover: #efdcde;
+}
+
+/* Sepia's dark version: dark brown, with Sepia's amber highlight */
+[data-theme="sepia-dark"] {
+    --theme-scheme: dark;
+    color-scheme: dark;
+    --theme-page-bg: #2b241b;
+    --theme-surface: #231d16;
+    --theme-surface-raised: #342b21;
+    --theme-border: #54452f;
+    --theme-text: #f1e7d6;
+    --theme-text-muted: #c2b196;
+    --theme-link: #e0a868;
+    --theme-link-hover: #f0c896;
+    --theme-code: #f3b0c8;
+    --theme-input-bg: #1c1712;
+    --theme-input-text: #f1e7d6;
+    --theme-input-border: #5e4d35;
+    --theme-input-addon-bg: #342b21;
+    --theme-placeholder: #a39278;
+    --theme-hover: #30281e;
+    --theme-stripe: rgba(255, 255, 255, .04);
+    --theme-accent: #a0632a;
+    --theme-accent-text: #fff;
+    --theme-success: #2e7d32;
+    --theme-danger-text: #ff9e8f;
+    --theme-sidebar-bg: #1a1510;
+    --theme-sidebar-highlight: #a0632a;
+    --theme-sidebar-highlight-text: #fff;
+    --theme-sidebar-child-active-bg: rgba(255, 255, 255, .12);
+    --theme-sidebar-child-active-text: #fff;
+    --theme-card-shadow: 0 0 1px rgba(0, 0, 0, .3), 0 1px 3px rgba(0, 0, 0, .3);
+    --theme-button: #342b21;
+    --theme-button-hover: #403528;
+}
+
+/* Mint's dark version: deep teal, with Mint's green highlight */
+[data-theme="mint-dark"] {
+    --theme-scheme: dark;
+    color-scheme: dark;
+    --theme-page-bg: #182b28;
+    --theme-surface: #12211e;
+    --theme-surface-raised: #1e3531;
+    --theme-border: #305049;
+    --theme-text: #e0f4ee;
+    --theme-text-muted: #9cc7bb;
+    --theme-link: #66dfc0;
+    --theme-link-hover: #9aeed8;
+    --theme-code: #f3b0c8;
+    --theme-input-bg: #0d1916;
+    --theme-input-text: #e0f4ee;
+    --theme-input-border: #386058;
+    --theme-input-addon-bg: #1e3531;
+    --theme-placeholder: #84aea3;
+    --theme-hover: #1d302c;
+    --theme-stripe: rgba(255, 255, 255, .04);
+    --theme-accent: #0f7a57;
+    --theme-accent-text: #fff;
+    --theme-success: #1e7e45;
+    --theme-danger-text: #ffa3a3;
+    --theme-sidebar-bg: #0c1714;
+    --theme-sidebar-highlight: #0f7a57;
+    --theme-sidebar-highlight-text: #fff;
+    --theme-sidebar-child-active-bg: rgba(255, 255, 255, .12);
+    --theme-sidebar-child-active-text: #fff;
+    --theme-card-shadow: 0 0 1px rgba(0, 0, 0, .3), 0 1px 3px rgba(0, 0, 0, .3);
+    --theme-button: #1e3531;
+    --theme-button-hover: #26423d;
+}
+
+/* Rose's dark version: deep plum-pink, with Rose's pink highlight */
+[data-theme="rose-dark"] {
+    --theme-scheme: dark;
+    color-scheme: dark;
+    --theme-page-bg: #2d1f25;
+    --theme-surface: #24181d;
+    --theme-surface-raised: #37252c;
+    --theme-border: #5a3a46;
+    --theme-text: #f6e8ed;
+    --theme-text-muted: #cda9b6;
+    --theme-link: #ff94b8;
+    --theme-link-hover: #ffbdd3;
+    --theme-code: #d9a6f0;
+    --theme-input-bg: #1c1216;
+    --theme-input-text: #f6e8ed;
+    --theme-input-border: #66414f;
+    --theme-input-addon-bg: #37252c;
+    --theme-placeholder: #a88894;
+    --theme-hover: #32222a;
+    --theme-stripe: rgba(255, 255, 255, .04);
+    --theme-accent: #b0285a;
+    --theme-accent-text: #fff;
+    --theme-success: #237a43;
+    --theme-danger-text: #ffab91;
+    --theme-sidebar-bg: #1a1014;
+    --theme-sidebar-highlight: #c2185b;
+    --theme-sidebar-highlight-text: #fff;
+    --theme-sidebar-child-active-bg: rgba(255, 255, 255, .12);
+    --theme-sidebar-child-active-text: #fff;
+    --theme-card-shadow: 0 0 1px rgba(0, 0, 0, .3), 0 1px 3px rgba(0, 0, 0, .3);
+    --theme-button: #37252c;
+    --theme-button-hover: #45303a;
+}
+
+/*
  * The rules that read the values. Each selector list has a :where([data-theme]) form, which weighs the same as
  * Bootstrap's own rule and so replaces it in every theme (Light's values are Bootstrap's, so Light looks the
  * same), and a .themed form for every other theme, which weighs the same as AdminLTE's dark mode rules and comes
@@ -799,7 +1076,26 @@ body.themed:not(.dark-mode) .text-success {
     color: var(--theme-text);
 }
 
-/* The theme picker on the account page: each swatch carries its theme's data-theme, so it shows that theme's values */
+/* The theme picker on the account page: each colour, with its versions side by side. Each swatch carries its
+   theme's data-theme, so it shows that theme's values */
+.theme-colour-name {
+    margin-bottom: .25rem;
+    font-weight: 600;
+}
+.theme-colour-choices {
+    display: flex;
+}
+.theme-colour-choices > .theme-swatch {
+    flex: 1;
+    min-width: 0;
+}
+.theme-colour-choices > .theme-swatch + .theme-swatch {
+    margin-left: .5rem;
+}
+.theme-colour-choices .theme-swatch-name {
+    padding: .3rem .4rem;
+    font-size: .875rem;
+}
 .theme-swatch {
     display: block;
     width: 100%;
@@ -826,6 +1122,8 @@ body.themed:not(.dark-mode) .text-success {
 .theme-swatch-preview > [data-theme] {
     display: flex;
     flex: 1;
+    min-width: 0;
+    overflow: hidden;
     background-color: var(--theme-page-bg);
 }
 .theme-swatch-sidebar {

@@ -3,7 +3,7 @@ import { cacheCdn } from "../cdn";
 import { login } from "../fixtures";
 import { BASE_URL } from "../env";
 import { dbQuery, expect, newSession, test } from "../tenants";
-import { THEME_CHOICES, THEMES } from "../themes";
+import { THEME_CHOICES, THEME_COLOURS, THEMES } from "../themes";
 
 /**
  * The account page's theme picker, the theme API (account/theme.php) and what a stored theme does to a page.
@@ -50,14 +50,25 @@ async function openPicker(page: Page) {
 
 const swatch = (page: Page, choice: string) => page.locator(`#theme-picker .theme-swatch[data-theme-choice="${choice}"]`);
 
-test("the picker offers every theme, and Match my device first", async ({ page, tenants: { a, password } }) => {
+test("the picker offers each colour once, with its versions together, and Match my device first", async ({ page, tenants: { a, password } }) => {
   await cacheCdn(page.context());
   reset(a.users.full.id);
   await login(page, a.users.full.email, password);
   await openPicker(page);
-  const offered = await page.locator("#theme-picker .theme-swatch").evaluateAll((swatches) =>
-    swatches.map((s) => [s.getAttribute("data-theme-choice"), s.querySelector(".theme-swatch-name")!.textContent!.trim()]));
-  expect(offered).toEqual(Object.entries(THEME_CHOICES).map(([key, choice]) => [key, choice.name]));
+  const offered = await page.locator("#theme-picker .theme-colour").evaluateAll((colours) => colours.map((c) => [
+    c.getAttribute("data-theme-colour"),
+    c.querySelector(".theme-colour-name")!.textContent!.trim(),
+    [...c.querySelectorAll(".theme-swatch")].map((s) => [s.getAttribute("data-theme-choice"), s.querySelector(".theme-swatch-name")!.textContent!.trim(), s.getAttribute("aria-label")]),
+  ]));
+  expect(offered.map(([colour]) => colour)).toEqual(["standard", "ash", "midnight", "forest", "dusk", "crimson", "sepia", "mint", "rose"]);
+  expect(offered).toEqual(Object.entries(THEME_COLOURS).map(([colour, name]) => [colour, name,
+    Object.entries(THEME_CHOICES).filter(([, choice]) => choice.colour === colour).map(([key, choice]) => [key, choice.label, choice.name])]));
+  // Every choice once, Match my device first, and each colour has its Match my device, a light and a dark version
+  expect(offered.flatMap(([, , choices]) => (choices as string[][]).map(([key]) => key))).toEqual(Object.keys(THEME_CHOICES));
+  expect((offered[0][2] as string[][]).map(([key]) => key)).toEqual(["device", "light", "dark", "black"]);
+  for (const [colour, , choices] of offered.slice(1)) {
+    expect((choices as string[][]).map(([, label]) => label), colour as string).toEqual(["Match my device", "Light", "Dark"]);
+  }
   // A user who never chose has Light, as before
   await expect(swatch(page, "light")).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator('#theme-picker .theme-swatch[aria-pressed="true"]')).toHaveCount(1);
@@ -113,11 +124,12 @@ test("a theme chosen on the account page shows at once, is saved, and follows th
 });
 
 test.describe("the theme API", () => {
-  test("dark alone still sets light or dark, as the mobile app sends it, and clears a chosen theme", async ({ playwright, tenants: { a, password } }) => {
+  // A colour theme moves to its other version instead (theme-pairs.spec.ts)
+  test("dark alone still sets light or dark, as the mobile app sends it, and clears Match my device", async ({ playwright, tenants: { a, password } }) => {
     const request = await playwright.request.newContext({ baseURL: BASE_URL });
     const session = await newSession(request, a.users.full.email, password);
     try {
-      dbQuery("UPDATE users SET users_theme = 'forest', users_dark_mode = 1 WHERE users_userid = ?", [a.users.full.id]);
+      dbQuery("UPDATE users SET users_theme = 'device', users_dark_mode = 1 WHERE users_userid = ?", [a.users.full.id]);
       expect((await session.api("/api/account/theme.php", {})).json).toMatchObject({ result: true });
       expect(stored(a.users.full.id)).toEqual({ users_theme: null, users_dark_mode: 0 });
       expect((await session.page("/")).body).toMatch(/<html data-theme="light"/);
@@ -147,9 +159,10 @@ test.describe("the theme API", () => {
         expect(bodyClass.includes("themed"), key).toBe(key !== "light");
         expect(html.match(/<nav class="main-header[^"]*"/)![0].includes("navbar-dark"), key).toBe(theme.scheme === "dark");
       }
-      // Match my device leaves dark mode (which the mobile app reads) as it was
+      // Match my device leaves dark mode (which the mobile app reads) as it was: as the last theme above set it
+      const lastDark = Object.values(THEMES).at(-1)!.scheme === "dark" ? 1 : 0;
       expect((await session.api("/api/account/theme.php", { theme: "device" })).json).toMatchObject({ result: true });
-      expect(stored(a.users.full.id)).toEqual({ users_theme: "device", users_dark_mode: 0 });
+      expect(stored(a.users.full.id)).toEqual({ users_theme: "device", users_dark_mode: lastDark });
     } finally {
       reset(a.users.full.id);
       await request.dispose();
@@ -235,22 +248,22 @@ test.describe("Match my device", () => {
   });
 });
 
-test("the moon button switches a colour theme to Light or Dark, whichever it isn't", async ({ page, tenants: { a, password } }) => {
+test("the moon button switches a colour theme to its other version", async ({ page, tenants: { a, password } }) => {
   await cacheCdn(page.context());
   try {
     await login(page, a.users.full.email, password);
-    // A dark colour theme: to Light
+    // A dark colour theme: to its light version
     dbQuery("UPDATE users SET users_theme = 'crimson', users_dark_mode = 1 WHERE users_userid = ?", [a.users.full.id]);
     await page.goto("/");
     await page.locator("#toggle-theme").click();
-    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-    await expect.poll(() => stored(a.users.full.id)).toEqual({ users_theme: "light", users_dark_mode: 0 });
-    // A light colour theme: to Dark
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "crimson-light");
+    await expect.poll(() => stored(a.users.full.id)).toEqual({ users_theme: "crimson-light", users_dark_mode: 0 });
+    // A light colour theme: to its dark version
     dbQuery("UPDATE users SET users_theme = 'rose', users_dark_mode = 0 WHERE users_userid = ?", [a.users.full.id]);
     await page.goto("/");
     await page.locator("#toggle-theme").click();
-    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-    await expect.poll(() => stored(a.users.full.id)).toEqual({ users_theme: "dark", users_dark_mode: 1 });
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "rose-dark");
+    await expect.poll(() => stored(a.users.full.id)).toEqual({ users_theme: "rose-dark", users_dark_mode: 1 });
   } finally {
     reset(a.users.full.id);
   }
