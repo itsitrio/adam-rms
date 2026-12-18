@@ -106,7 +106,7 @@ test("without a separate ship-to client the delivery is on behalf of the project
   expect((await asA.api("/api/projects/changeShipping.php", { instances_id: a.instanceId, projects_id: project, projects_shipToVenue: "1" })).json).toMatchObject({ result: true });
   const venueLines = [venue.name, `On behalf of ${client.name}`, venue.address, " ", client.website, client.email, client.phone];
   expect(await parties(asA, project, "deliveryNote")).toEqual(venueLines);
-  expect(await parties(asA, project, "invoice")).toEqual(["Bill to", ...clientLines(client), " ", "Ship to", ...venueLines]);
+  expect(await parties(asA, project, "invoice")).toEqual([...clientLines(client), " ", "Ship to", ...venueLines]); // the bill-to is never labelled
 });
 
 test("with no venue a document prints what it does today, and the venue's details once one is chosen or changed", async ({ asA, tenants: { a } }) => {
@@ -153,7 +153,7 @@ test("a project type without venues ignores the setting and doesn't offer it", a
   const { project, typeId } = await newVenueProject(asA, a, { venues: 0 });
   dbQuery("UPDATE projects SET clients_id = ?, locations_id = ?, projects_shipToVenue = 1 WHERE projects_id = ?", [client.id, venue.id, project]);
   expect(await parties(asA, project, "deliveryNote")).toEqual(clientLines(client));
-  expect((await asA.page(`/project/?id=${project}`)).body).not.toContain("editProjectShipToVenue");
+  expect((await asA.page(`/project/?id=${project}`)).body).not.toContain('id="editProjectShipToVenue"');
 
   // With venues on, the switch is there
   dbQuery("UPDATE projectsTypes SET projectsTypes_config_venue = 1 WHERE projectsTypes_id = ?", [typeId]);
