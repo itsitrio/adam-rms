@@ -285,6 +285,8 @@ const writeCases: WriteCase[] = [
   { endpoint: "/api/maintenance/job/unTagUser.php", params: (t, self) => ({ maintenanceJobs_id: t.maintenanceJobId, users_userid: self.users.limited.id }), control: false },
   { endpoint: "/api/maintenance/job/addAsset.php", params: (t, self) => ({ maintenanceJobs_id: t.maintenanceJobId, maintenanceJobs_assets: [self.assetId] }) },
   { endpoint: "/api/maintenance/job/deleteJob.php", params: (t) => ({ maintenanceJobs_id: t.maintenanceJobId }) },
+  // The dashboard default for one of the business's roles
+  { endpoint: "/api/instances/dashboardDefault.php", params: (t) => ({ layout: JSON.stringify([{ widget: "myCalendar", width: "full" }]), instancePositions_id: t.positions.limited }) },
 ];
 
 // Endpoints that save the submitted form fields as they are: can a user move their own record into another business?
