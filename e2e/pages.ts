@@ -120,6 +120,8 @@ export const serverPages: string[] = [
   "/server/analytics/pageViews.php",
   "/server/analytics/tables.php",
   "/server/auditLog.php",
+  "/server/branding.php",
+  "/server/brandingPreview.php",
   "/server/config.php",
   "/server/instances.php",
   "/server/permissions.php",

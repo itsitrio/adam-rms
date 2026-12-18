@@ -1,0 +1,135 @@
+{% extends "assets/serverTemplate.twig" %}
+{% block htmlIncludes %}
+{% endblock %}
+{# White-label branding: the config's "Branding" group (common/libs/Branding/branding.php), saved by server/branding.php.
+   Every setting left empty keeps AdamRMS's own image or look. #}
+{% macro field(key, field, errors, previews = []) %}
+    {% set value = null is same as(field.value) ? field.form.default : field.value %}
+    <div class="form-group brandingField" data-key="{{ key }}">
+        <label for="config-{{ key }}">{{ field.form.name }}</label>
+        <div class="d-flex flex-wrap align-items-start">
+            <div class="flex-grow-1 mr-3" style="min-width: 16rem;">
+                {% if field.form.type == 'select' %}
+                    <select name="{{ key }}" id="config-{{ key }}" class="form-control{{ errors[key] is defined ? ' is-invalid' }}">
+                        {% for option in field.form.options %}
+                            <option value="{{ option|escape('html_attr') }}" {{ option == value ? 'selected' : '' }}>{{ option }}</option>
+                        {% endfor %}
+                    </select>
+                {% else %}
+                    <input type="text" class="form-control{{ errors[key] is defined ? ' is-invalid' }}" id="config-{{ key }}" name="{{ key }}" value="{{ value }}" maxlength="{{ field.form.maxlength }}" autocomplete="off" {% if previews|length > 0 %}placeholder="Empty: the built-in image" data-image="true"{% endif %}/>
+                {% endif %}
+                {% if errors[key] is defined %}
+                    <small class="form-text text-danger configFieldError">{{ errors[key] }}</small>
+                {% endif %}
+                <small class="form-text text-muted">{{ field.form.description }}</small>
+            </div>
+            {% for preview in previews %}
+                <div class="brandingPreview text-center mt-1 mr-2" title="{{ preview.title }}">
+                    <div class="border rounded d-flex align-items-center justify-content-center" style="background-color: {{ preview.background }}; width: {{ preview.width }}; height: {{ preview.height }}; overflow: hidden;">
+                        <img alt="Preview of {{ field.form.name|lower }}{{ preview.title ? ' ' ~ preview.title|lower }}" style="max-width: 100%; max-height: 100%;{{ preview.cover ? ' width: 100%; height: 100%; object-fit: cover;' }}"/>
+                        <span class="small text-muted brandingPreviewNone" style="display: none;">{{ preview.none ?: 'None' }}</span>
+                    </div>
+                    <span class="small text-muted d-block">{{ preview.title }}</span>
+                    <span class="small text-danger brandingPreviewError" style="display: none;">Couldn't load</span>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+{% endmacro %}
+{% import _self as branding %}
+{% block settings %}
+    <form method="post" id="brandingForm" class="card card-primary card-outline">
+        <div class="card-header">
+            <h3 class="card-title">Branding</h3>
+            <div class="card-tools">
+                <a href="{{ CONFIG.ROOTURL }}/server/brandingPreview.php" class="btn btn-sm btn-default" id="brandingPreviewLink"><i class="fas fa-eye mr-1"></i>Preview login page</a>
+            </div>
+        </div>
+        <div class="card-body">
+            {% if saved %}
+                <div class="alert alert-success" role="status">Saved. Branding is shown to everyone on this server straight away.</div>
+            {% endif %}
+            {% if errors %}
+                <p class="text-danger">Could not save - please check the settings marked below</p>
+            {% endif %}
+            <p class="text-muted">
+                Replace the AdamRMS images and the login page's look with your own, for everyone on this server. The site's name is the
+                <a href="{{ CONFIG.ROOTURL }}/server/config.php#customisation">project name</a> on the configuration page.
+                Give each image as a web address (<code>https://</code>), or as a path starting with <code>/</code> for a file served alongside AdamRMS.
+                Leave a box empty to keep the built-in image.
+                {% if CONFIG.CSP_ENABLED == "Enabled" %}The Content Security Policy is on: an image from another site is allowed once it is saved, so its preview here may only appear after saving.{% endif %}
+            </p>
+
+            <h5 class="mt-4">Logos and icons</h5>
+            {{ branding.field("BRANDING_LOGIN_LOGO", form.BRANDING_LOGIN_LOGO, errors, [{title: "", background: "#ffffff", width: "12rem", height: "5rem"}]) }}
+            {{ branding.field("BRANDING_ICON", form.BRANDING_ICON, errors, [{title: "Light theme", background: "#ffffff", width: "3.5rem", height: "3.5rem"}]) }}
+            {{ branding.field("BRANDING_ICON_DARK", form.BRANDING_ICON_DARK, errors, [{title: "Dark theme", background: "#343a40", width: "3.5rem", height: "3.5rem"}]) }}
+            {{ branding.field("BRANDING_FAVICON", form.BRANDING_FAVICON, errors, [{title: "", background: "#ffffff", width: "3.5rem", height: "3.5rem"}]) }}
+            {{ branding.field("BRANDING_APP_ICON", form.BRANDING_APP_ICON, errors, [{title: "", background: "#ffffff", width: "3.5rem", height: "3.5rem"}]) }}
+
+            <h5 class="mt-4">Login page</h5>
+            {{ branding.field("BRANDING_LOGIN_BACKGROUND", form.BRANDING_LOGIN_BACKGROUND, errors, [{title: "", background: "#000000", width: "12rem", height: "6.75rem", cover: true, none: "Spotlight"}]) }}
+            {{ branding.field("BRANDING_LOGIN_BACKGROUND_COLOUR", form.BRANDING_LOGIN_BACKGROUND_COLOUR, errors) }}
+            {{ branding.field("BRANDING_LOGIN_HEADING", form.BRANDING_LOGIN_HEADING, errors) }}
+            {{ branding.field("BRANDING_LOGIN_MESSAGE", form.BRANDING_LOGIN_MESSAGE, errors) }}
+            <div class="form-row">
+                <div class="col-md-4">{{ branding.field("BRANDING_LOGIN_LINK_TEXT", form.BRANDING_LOGIN_LINK_TEXT, errors) }}</div>
+                <div class="col-md-8">{{ branding.field("BRANDING_LOGIN_LINK_URL", form.BRANDING_LOGIN_LINK_URL, errors) }}</div>
+            </div>
+            {{ branding.field("BRANDING_LOGIN_ABOUT_URL", form.BRANDING_LOGIN_ABOUT_URL, errors) }}
+            {{ branding.field("BRANDING_LOGIN_VERSION", form.BRANDING_LOGIN_VERSION, errors) }}
+
+            <h5 class="mt-4">Emails and printed labels</h5>
+            {{ branding.field("BRANDING_EMAIL_LOGO", form.BRANDING_EMAIL_LOGO, errors, [{title: "", background: "#222222", width: "12rem", height: "4rem"}]) }}
+            {{ branding.field("BRANDING_LABEL_LOGO", form.BRANDING_LABEL_LOGO, errors, [{title: "", background: "#ffffff", width: "5rem", height: "5rem"}]) }}
+        </div>
+        <div class="card-footer" id="configSave" style="position: sticky; bottom: 0; z-index: 3; background-color: var(--theme-surface);">
+            <input type="submit" value="Save" class="btn btn-danger"><input type="hidden" name="changingBranding" value="true"/>
+        </div>
+    </form>
+    <script>
+        $(document).ready(function () {
+            // The image each box shows when it's empty: the setting it falls back to, or the built-in one
+            var builtIn = {{ builtIn|json_encode|raw }};
+            var fallbacks = {{ fallbacks|json_encode|raw }};
+            var rootUrl = {{ CONFIG.ROOTURL|json_encode|raw }};
+            function address(value) {
+                value = $.trim(value || "");
+                if (/^https?:\/\//i.test(value)) return value;
+                if (value.charAt(0) === "/" && value.charAt(1) !== "/") return rootUrl + value;
+                return null;
+            }
+            function shown(key) {
+                var own = address($("#config-" + key).val());
+                if (own) return own;
+                if (fallbacks[key]) {
+                    var fallback = address($("#config-" + fallbacks[key]).val());
+                    if (fallback) return fallback;
+                }
+                return builtIn[key];
+            }
+            function refresh() {
+                $("#brandingForm .brandingField").each(function () {
+                    var key = $(this).data("key");
+                    if (!(key in builtIn)) return;
+                    var src = shown(key);
+                    $(this).find(".brandingPreview").each(function () {
+                        var preview = $(this), img = preview.find("img");
+                        preview.find(".brandingPreviewError").hide();
+                        preview.find(".brandingPreviewNone").toggle(!src);
+                        if (!src) { img.removeAttr("src").hide(); return; }
+                        if (img.attr("src") !== src) img.attr("src", src);
+                        img.show();
+                    });
+                });
+            }
+            $("#brandingForm .brandingPreview img").on("error", function () {
+                $(this).hide().closest(".brandingPreview").find(".brandingPreviewError").show();
+            }).on("load", function () {
+                $(this).show().closest(".brandingPreview").find(".brandingPreviewError").hide();
+            });
+            $("#brandingForm input[data-image]").on("input change", refresh);
+            refresh();
+        });
+    </script>
+{% endblock %}

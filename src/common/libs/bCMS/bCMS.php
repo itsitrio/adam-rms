@@ -744,6 +744,7 @@ function serverMenu()
   $groups = [
     "Server" => [
       ["Configuration", "fas fa-cog", "server/config.php", $can("CONFIG:SET")],
+      ["Branding", "fas fa-paint-brush", "server/branding.php", $can("CONFIG:SET")],
       ["Businesses", "fas fa-city", "server/instances.php", $can("INSTANCES:VIEW")],
     ],
     "People" => [

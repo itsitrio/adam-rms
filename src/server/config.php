@@ -12,7 +12,10 @@ if (isset($_POST['changingConfigUsingConfigFormTwig']) and $_POST['changingConfi
 	}
 }
 
-$PAGEDATA["form"] = $CONFIGCLASS->formArrayBuild();
+// Branding has its own page, server/branding.php
+$PAGEDATA["form"] = array_filter($CONFIGCLASS->formArrayBuild(), function ($field) {
+	return $field['form']['group'] !== "Branding";
+});
 $PAGEDATA["errors"] = is_array($update) ? $update : [];
 
 echo $TWIG->render('server/config.twig', $PAGEDATA);

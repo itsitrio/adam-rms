@@ -8,6 +8,7 @@
   "authenticated/assets-table-view.spec.ts": 6,
   "authenticated/barcode-print.spec.ts": 1,
   "authenticated/barcode-scans.spec.ts": 5,
+  "authenticated/branding.spec.ts": 7,
   "authenticated/business-addresses.spec.ts": 18,
   "authenticated/business-on-login.spec.ts": 7,
   "authenticated/business.spec.ts": 1,

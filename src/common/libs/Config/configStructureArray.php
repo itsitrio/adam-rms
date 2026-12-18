@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../Branding/branding.php';
 $configStructureArray = [
   "ROOTURL" => [
     "form" => [
@@ -653,6 +654,165 @@ $configStructureArray = [
     "default" => null,
     "envFallback" => "bCMS__CLARITY_PROJECT_ID",
   ],
+  // White-label branding, set on server/branding.php - see libs/Branding/branding.php. Empty means the built-in look.
+  "BRANDING_LOGIN_LOGO" => brandingImageConfig("Login page logo", "Shown at the top of the login, sign-up and password pages, on a white box. Up to 5em high. Leave empty for the AdamRMS logo."),
+  "BRANDING_ICON" => brandingImageConfig("Icon", "The small square icon beside the site name at the top of the menu, on a light background. Leave empty for the AdamRMS icon."),
+  "BRANDING_ICON_DARK" => brandingImageConfig("Icon for dark themes", "The menu icon for people using a dark theme. Leave empty to use the icon above (or, if that is empty too, the white AdamRMS icon)."),
+  "BRANDING_FAVICON" => brandingImageConfig("Favicon", "The icon in the browser tab, 32x32 pixels or larger (PNG, ICO or SVG). Leave empty for the AdamRMS favicons."),
+  "BRANDING_APP_ICON" => brandingImageConfig("Home screen icon", "The icon a phone or tablet shows when the site is added to its home screen, 180x180 pixels. Leave empty to use the favicon above (or, if that is empty too, the AdamRMS icons)."),
+  "BRANDING_LOGIN_BACKGROUND" => brandingImageConfig("Login page background image", "Covers the whole login page behind the box. Leave empty for the AdamRMS spotlight."),
+  "BRANDING_LOGIN_BACKGROUND_COLOUR" => [
+    "form" => [
+      "type" => "text",
+      "default" => function () {
+        return null;
+      },
+      "name" => "Login page background colour",
+      "group" => "Branding",
+      "description" => "A colour such as #1a2b3c for the login page, shown instead of the AdamRMS spotlight (and behind the background image while it loads). Leave empty for the spotlight.",
+      "required" => false,
+      "maxlength" => 7,
+      "minlength" => 0,
+      "options" => [],
+      "verifyMatch" => function ($value, $options) {
+        if (brandingValidColour($value)) return ["valid" => true, "value" => strtolower($value), "error" => null];
+        return ["valid" => false, "value" => null, "error" => "Enter a colour as # and six hexadecimal digits, such as #1a2b3c"];
+      }
+    ],
+    "specialRequest" => false,
+    "default" => null,
+    "envFallback" => false,
+  ],
+  "BRANDING_LOGIN_HEADING" => [
+    "form" => [
+      "type" => "text",
+      "default" => function () {
+        return null;
+      },
+      "name" => "Login page heading",
+      "group" => "Branding",
+      "description" => "A heading under the logo on the login page, such as a welcome. Leave empty for none.",
+      "required" => false,
+      "maxlength" => 100,
+      "minlength" => 0,
+      "options" => [],
+      "verifyMatch" => function ($value, $options) {
+        return ["valid" => true, "value" => trim($value), "error" => null];
+      }
+    ],
+    "specialRequest" => false,
+    "default" => null,
+    "envFallback" => false,
+  ],
+  "BRANDING_LOGIN_MESSAGE" => [
+    "form" => [
+      "type" => "text",
+      "default" => function () {
+        return null;
+      },
+      "name" => "Login page message",
+      "group" => "Branding",
+      "description" => "A line of text under the heading, such as who to contact for an account. Leave empty for none.",
+      "required" => false,
+      "maxlength" => 500,
+      "minlength" => 0,
+      "options" => [],
+      "verifyMatch" => function ($value, $options) {
+        return ["valid" => true, "value" => trim($value), "error" => null];
+      }
+    ],
+    "specialRequest" => false,
+    "default" => null,
+    "envFallback" => false,
+  ],
+  "BRANDING_LOGIN_LINK_TEXT" => [
+    "form" => [
+      "type" => "text",
+      "default" => function () {
+        return null;
+      },
+      "name" => "Login page link text",
+      "group" => "Branding",
+      "description" => "The words of an extra link at the bottom of the login page, such as Help. It is shown when both this and its address are set.",
+      "required" => false,
+      "maxlength" => 40,
+      "minlength" => 0,
+      "options" => [],
+      "verifyMatch" => function ($value, $options) {
+        return ["valid" => true, "value" => trim($value), "error" => null];
+      }
+    ],
+    "specialRequest" => false,
+    "default" => null,
+    "envFallback" => false,
+  ],
+  "BRANDING_LOGIN_LINK_URL" => [
+    "form" => [
+      "type" => "text",
+      "default" => function () {
+        return null;
+      },
+      "name" => "Login page link address",
+      "group" => "Branding",
+      "description" => "Where the extra link goes (http:// or https://).",
+      "required" => false,
+      "maxlength" => 500,
+      "minlength" => 0,
+      "options" => [],
+      "verifyMatch" => function ($value, $options) {
+        if (brandingValidLink($value)) return ["valid" => true, "value" => $value, "error" => null];
+        return ["valid" => false, "value" => null, "error" => "Enter an http:// or https:// address"];
+      }
+    ],
+    "specialRequest" => false,
+    "default" => null,
+    "envFallback" => false,
+  ],
+  "BRANDING_LOGIN_ABOUT_URL" => [
+    "form" => [
+      "type" => "text",
+      "default" => function () {
+        return "https://adam-rms.com";
+      },
+      "name" => "Login page About link",
+      "group" => "Branding",
+      "description" => "Where the About link at the bottom of the login page goes (http:// or https://). Leave empty to hide the link.",
+      "required" => false,
+      "maxlength" => 500,
+      "minlength" => 0,
+      "options" => [],
+      "verifyMatch" => function ($value, $options) {
+        if (brandingValidLink($value)) return ["valid" => true, "value" => $value, "error" => null];
+        return ["valid" => false, "value" => null, "error" => "Enter an http:// or https:// address"];
+      }
+    ],
+    "specialRequest" => false,
+    "default" => "https://adam-rms.com",
+    "envFallback" => false,
+  ],
+  "BRANDING_LOGIN_VERSION" => [
+    "form" => [
+      "type" => "select",
+      "default" => function () {
+        return "Show";
+      },
+      "name" => "Version number on the login page",
+      "group" => "Branding",
+      "description" => "Whether the login page shows the AdamRMS version number in its bottom corner.",
+      "required" => false,
+      "maxlength" => 4,
+      "minlength" => 0,
+      "options" => ["Show", "Hide"],
+      "verifyMatch" => function ($value, $options) {
+        return ["valid" => in_array($value, $options), "value" => $value, "error" => in_array($value, $options) ? '' : "Invalid option selected"];
+      }
+    ],
+    "specialRequest" => false,
+    "default" => "Show",
+    "envFallback" => false,
+  ],
+  "BRANDING_EMAIL_LOGO" => brandingImageConfig("Email logo", "The logo at the top of every email, on a dark grey (#222222) background, shown 200 pixels wide. Must be reachable from the internet, not a private address. Leave empty for the white AdamRMS logo."),
+  "BRANDING_LABEL_LOGO" => brandingImageConfig("Barcode label logo", "The platform logo businesses can choose to print on asset barcode labels. Leave empty for the AdamRMS logo."),
   "FILES_ENABLED" => [
     "form" => [
       "type" => "select",

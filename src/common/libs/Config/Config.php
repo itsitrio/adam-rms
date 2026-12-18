@@ -112,11 +112,16 @@ class Config
     }
     return $formArray;
   }
-  public function formArrayProcess($formInput)
+  /**
+   * Validates and saves the settings in $formInput. $group limits it to one group's settings (a page that shows only
+   * that group), so the settings of the others, required or not, are left as they are.
+   */
+  public function formArrayProcess($formInput, $group = null)
   {
     $changesToMake = [];
     $errors = [];
     foreach ($this->CONFIG_STRUCTURE as $key => $value) {
+      if ($group !== null and $value['form']['group'] !== $group) continue;
       if (isset($formInput[$key])) {
         try {
           $currentValue = $this->get($key);

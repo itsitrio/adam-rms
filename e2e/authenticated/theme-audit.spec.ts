@@ -57,6 +57,7 @@ const ALLOW: { selector: string; themes?: Theme[]; why: string }[] = [
     why: "marked in the template: a badge or panel in the colours a business chose for its project status",
   },
   { selector: ".theme-swatch-preview", why: "the account page's theme picker shows each theme in its own colours" },
+  { selector: ".brandingPreview", why: "server/branding.php previews each image on the background it is shown on (the white login box, the dark email header)" },
   { selector: ".fc-event", why: "calendar events are drawn in the colours a business chose for their project status" },
   {
     selector: ".daterangepicker td.off",
@@ -452,7 +453,8 @@ test.describe("as business A's full user", () => {
 
 test.describe("as the super admin", () => {
   test.use({ who: "superAdmin" });
-  for (const url of serverPages.filter(wanted)) {
+  // server/brandingPreview.php is the login page, which has its own look and no themes
+  for (const url of serverPages.filter(wanted).filter((url) => url !== "/server/brandingPreview.php")) {
     test(`${url} fits Light, Dark and Black`, async ({ page }) => {
       await open(page, url);
       expect(await auditEach(page, themes)).toEqual([]);

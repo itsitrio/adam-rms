@@ -926,6 +926,10 @@ if (!empty($CONFIG['ANALYTICS_CLARITY_PROJECT_ID'])) {
     $CSP['img-src'][] = ["value" => "https://*.clarity.ms", "comment" => "Microsoft Clarity"];
 }
 
+foreach (brandingImageOrigins() as $origin) {
+    $CSP['img-src'][] = ["value" => $origin, "comment" => "White-label branding image (server/branding.php)"];
+}
+
 if ($CONFIG['CSP_ENABLED'] === "Enabled") {
     $CSPString = "Content-Security-Policy: ";
     foreach ($CSP as $key => $value) {

@@ -123,8 +123,34 @@
 				margin: 0;
 			}
 		</style>
+		{# White-label branding (server/branding.php): a background colour and/or image in place of the spotlight. Both are checked when saved and shown (libs/Branding/branding.php), and the image's address is CSS-escaped too #}
+		{% set loginBackground = brandingImage("BRANDING_LOGIN_BACKGROUND") %}
+		{% set loginColour = branding("BRANDING_LOGIN_BACKGROUND_COLOUR") ?: "#000000" %}
+		{% if loginBackground or branding("BRANDING_LOGIN_BACKGROUND_COLOUR") %}
+		<style>
+			html {
+				background-color: {{ loginColour }};
+			}
+			body {
+				animation: none;
+				background: {{ loginColour }}{% if loginBackground %} url("{{ loginBackground|escape('css') }}") center / cover no-repeat fixed{% endif %};
+			}
+			.footer {
+				background-color: rgba(0, 0, 0, .55);
+			}
+		</style>
+		{% endif %}
+		{% if brandingIsCustom("BRANDING_FAVICON") or brandingIsCustom("BRANDING_APP_ICON") %}
+		<link rel="apple-touch-icon" href="{{ brandingImage("BRANDING_APP_ICON") }}">
+		<link rel="icon" href="{{ brandingImage("BRANDING_FAVICON") }}">
+		{% endif %}
 	</head>
 	<body>
+		{% if brandingPreview|default(false) %}
+			<div class="alert alert-info fixed-top m-2 shadow" role="status" id="brandingPreviewBanner">
+				<strong>Preview</strong> of the login page with the saved branding. <a href="{{ CONFIG.ROOTURL }}/server/branding.php" style="text-decoration: underline;">Back to Branding</a>
+			</div>
+		{% endif %}
 		<div class="container">
 			<div class="row align-items-center" id="masterRow">
 				<div class="col-lg-6 offset-lg-3
@@ -132,7 +158,17 @@
 						                            col-sm-8 offset-sm-2
 						                            col-xs-10 offset-xs-1">
 					<div id="masterBox">
-						<a href="{{CONFIG.ROOTURL}}/login/?"><img src="{{ CONFIG.ROOTURL}}/static-assets/img/login/logo.svg" style="height:5em; margin-bottom: 15px; margin-top: 10px;" id="bCMSLogoHeader"/></a>
+						{% if brandingIsCustom("BRANDING_LOGIN_LOGO") %}
+							<a href="{{CONFIG.ROOTURL}}/login/?"><img src="{{ brandingImage("BRANDING_LOGIN_LOGO") }}" alt="{{ CONFIG.PROJECT_NAME }}" style="max-height:5em; max-width: 100%; margin-bottom: 15px; margin-top: 10px;" id="bCMSLogoHeader"/></a>
+						{% else %}
+							<a href="{{CONFIG.ROOTURL}}/login/?"><img src="{{ CONFIG.ROOTURL}}/static-assets/img/login/logo.svg" style="height:5em; margin-bottom: 15px; margin-top: 10px;" id="bCMSLogoHeader"/></a>
+						{% endif %}
+						{% if branding("BRANDING_LOGIN_HEADING") %}
+							<h4 id="loginHeading" class="mb-2">{{ branding("BRANDING_LOGIN_HEADING") }}</h4>
+						{% endif %}
+						{% if branding("BRANDING_LOGIN_MESSAGE") %}
+							<p id="loginMessage" class="text-muted">{{ branding("BRANDING_LOGIN_MESSAGE") }}</p>
+						{% endif %}
 						<div class="alert alert-danger" style="border: 0px; text-align: left; display: none;" id="defaultAccountEnabledWarning">
 							<h4>The default super administrator account for {{ CONFIG.PROJECT_NAME }} is enabled</h4>
 							<p>Login to this account and change the password. Default username is <strong>username</strong> and password is <strong>password!</strong></p>
@@ -152,10 +188,15 @@
 			<div class="footer fixed-bottom">
 				<div class="row">
 					<div class="col-4">
-						{{ VERSION }}
+						{% if branding("BRANDING_LOGIN_VERSION") != "Hide" %}{{ VERSION }}{% endif %}
 					</div>
 					<div class="col-8" style="text-align: right;">
-						<a style="margin-right: 15px;" href="https://adam-rms.com">About</a>
+						{% if branding("BRANDING_LOGIN_LINK_TEXT") and branding("BRANDING_LOGIN_LINK_URL") %}
+							<a style="margin-right: 15px;" href="{{ branding("BRANDING_LOGIN_LINK_URL") }}" target="_blank" rel="noopener" id="loginExtraLink">{{ branding("BRANDING_LOGIN_LINK_TEXT") }}</a>
+						{% endif %}
+						{% if branding("BRANDING_LOGIN_ABOUT_URL") %}
+						<a style="margin-right: 15px;" href="{{ branding("BRANDING_LOGIN_ABOUT_URL") }}">About</a>
+						{% endif %}
 {% if CONFIG.LINKS_TERMSOFSERVICEURL %}
 	<a href="{{ CONFIG.LINKS_TERMSOFSERVICEURL }}" target="_blank">Terms &amp; Privacy</a>
 {% endif %}
