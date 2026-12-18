@@ -274,3 +274,13 @@ $TWIG->addFilter(new \Twig\TwigFilter('nbsp', function ($string) {
     'pre_escape' => 'html',
     'is_safe' => ['html'],
 ]));
+//The theme a user has chosen and what's shown for it, and every theme they can choose - see libs/Themes/themes.php
+$TWIG->addFunction(new \Twig\TwigFunction('themeForUser', function ($user) {
+    return themeForUser(is_array($user) ? $user : null);
+}));
+$TWIG->addFunction(new \Twig\TwigFunction('themeChoices', function () {
+    return themeChoices();
+}));
+$TWIG->addFunction(new \Twig\TwigFunction('themeDevice', function () {
+    return ["light" => THEME_DEVICE_LIGHT, "dark" => THEME_DEVICE_DARK];
+}));

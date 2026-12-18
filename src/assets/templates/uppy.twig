@@ -83,7 +83,8 @@ x-amz-meta-size
             proudlyDisplayPoweredByUppy: false,
             hideProgressAfterFinish: true,
 
-            theme: '{% if USERDATA.users_dark_mode %}dark{% else %}light{% endif %}',
+            // Light or dark as the page is shown now: with "Match my device" that can differ from the dark mode the user last saved
+            theme: $('body').hasClass('dark-mode') ? 'dark' : 'light',
 
             {% if fileLimit is defined and fileLimit == 1 and imagesOnly is defined and imagesOnly %}
             autoOpenFileEditor: true,
