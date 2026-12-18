@@ -32,6 +32,13 @@ async function openDashboard(page: Page, email: string, password: string) {
   await login(page, email, password);
   await page.goto("/");
 }
+/** Saving reloads the page: wait for that, so the checks after it read the saved dashboard, not the edited one */
+async function saveAndWaitForReload(page: Page) {
+  const reloaded = page.waitForEvent("framenavigated", (frame) => frame === page.mainFrame());
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await reloaded;
+  await page.waitForLoadState("domcontentloaded");
+}
 async function domWidgets(page: Page) {
   return page.locator("#dashboardWidgets .dashboardWidget").evaluateAll((els) => els.map((el) => ({ widget: el.getAttribute("data-widget"), width: el.getAttribute("data-width") })));
 }
@@ -62,8 +69,7 @@ test("reordering, resizing, removing and adding widgets is saved and kept after 
   await shownModal;
   await page.locator("#dashboardAddModal").getByRole("button", { name: /^Users/ }).click();
   await expect(page.locator("#dashboardAddModal")).toBeHidden();
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await page.waitForLoadState("domcontentloaded");
+  await saveAndWaitForReload(page);
 
   const expected = [
     { widget: "inventoryTotal", width: "half" },
@@ -92,7 +98,7 @@ test("widgets can be dragged into a new place", async ({ page, tenants: { a, pas
   for (let step = 1; step <= 10; step++) await page.mouse.move(from.x + ((to.x + 10 - from.x) * step) / 10, from.y + ((to.y + 10 - from.y) * step) / 10);
   await page.mouse.up();
   expect((await domWidgets(page))[0].widget).toBe("userCount");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await saveAndWaitForReload(page);
   await expect.poll(async () => (await domWidgets(page))[0]?.widget).toBe("userCount");
 });
 
