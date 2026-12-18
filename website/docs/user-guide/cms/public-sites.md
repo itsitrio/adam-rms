@@ -33,7 +33,7 @@ The widget is responsive, displaying as a table on desktop and as stacked cards 
 
 ## Enabling Public Site Widgets
 
-1. Navigate to **Business Settings > Public Site**.
+1. Navigate to **Settings > Public site**.
 2. Enable the **Crew Vacancies** widget.
 3. Optionally configure:
    - **Show client names** -- whether to display the client associated with each project

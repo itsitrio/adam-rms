@@ -466,245 +466,158 @@ ignoreURLs: ['searchUser.php'] // Ignore user searches
 								<!-- Add icons to the links using the .nav-icon class
 																								                         with font-awesome or any other icon font library -->
 
+								{# What the business does day to day, by area. Anything set up once and then left lives under Settings, whose sections are settingsMenu() in common/libs/bCMS/bCMS.php #}
 								{% if USERDATA.instances|length > 0 %}
 									<li class="nav-item">
 										<a href="{{ CONFIG.ROOTURL }}/" class="nav-link">
 											<i class="nav-icon fas fa-tachometer-alt"></i>
-											<p>
-												Dashboard
-											</p>
+											<p>Dashboard</p>
 										</a>
 									</li>
-								{% endif %}
-{% if CONFIG.LINKS_SUPPORTURL|length > 0 %}
-
-								<li class="nav-item">
-									<a href="{{ CONFIG.LINKS_SUPPORTURL }}" target="_blank" class="nav-link">
-
-										<i class="nav-icon fas fa-question-circle"></i>
-										<p>
-											Support
-										</p>
-									</a>
-								</li>
-{% endif %}
-
-								{% if "TRAINING:VIEW"|instancePermissions %}
 									<li class="nav-item">
-										<a href="{{ CONFIG.ROOTURL}}/training/" class="nav-link">
-											<i class="nav-icon fas fa-graduation-cap"></i>
-											<p>Training</p>
+										<a href="{{ CONFIG.ROOTURL }}/instances/calendar.php" class="nav-link">
+											<i class="nav-icon far fa-calendar-alt"></i>
+											<p>Calendar</p>
 										</a>
 									</li>
-								{% endif %}
-								{% if "PROJECTS:PROJECT_CREW:VIEW:VIEW_AND_APPLY_FOR_CREW_ROLES"|instancePermissions %}
-									<li class="nav-item">
-										<a href="{{ CONFIG.ROOTURL}}/project/crew/vacancies.php" class="nav-link">
-											<i class="nav-icon fas fa-notes-medical"></i>
-											<p>Crew Vacancies</p>
-										</a>
-									</li>
-								{% endif %}
-								{% if USERDATA.instance.instances_billingUser == USERDATA.users_userid %}
-									<li class="nav-item">
-										<a href="{{ CONFIG.ROOTURL}}/instances/billing.php" class="nav-link">
-											<i class="nav-icon fas fa-money-check"></i>
-											<p>Billing</p>
-										</a>
-									</li>
-								{% endif %}
-								{% if USERDATA.instances|length > 0 %}
-									<li class="nav-item has-treeview">
-										<a href="#" class="nav-link">
-											<i class="nav-icon fas fa-city"></i>
-											<p>
-												Business
-												<i class="fas fa-angle-left right"></i>
-											</p>
-										</a>
-										<ul class="nav nav-treeview">
-											{% if "BUSINESS:BUSINESS_STATS:VIEW"|instancePermissions %}
-												<li class="nav-item">
-													<a href="{{ CONFIG.ROOTURL }}/instances/stats.php" class="nav-link">
-														<i class="nav-icon fas fa-chart-bar"></i>
-														<p>
-															Stats
-														</p>
-													</a>
-												</li>
-											{% endif %}
-											<li class="nav-item">
-												<a href="{{ CONFIG.ROOTURL }}/instances/calendar.php" class="nav-link">
-													<i class="nav-icon far fa-calendar-alt"></i>
-													<p>
-														Calendar
-													</p>
-												</a>
-											</li>
-
-											{% if "CLIENTS:VIEW"|instancePermissions %}
-												<li class="nav-item">
-													<a href="{{ CONFIG.ROOTURL }}/clients.php" class="nav-link">
-														<i class="nav-icon fas fa-briefcase"></i>
-														<p>
-															Clients
-														</p>
-													</a>
-												</li>
-											{% endif %}
-											{% if "FINANCE:PAYMENTS_LEDGER:VIEW"|instancePermissions %}
-												<li class="nav-item">
-													<a href="{{ CONFIG.ROOTURL }}/ledger.php" class="nav-link">
-														<i class="nav-icon fas fa-coins"></i>
-														<p>
-															Payments
-														</p>
-													</a>
-												</li>
-												<li class="nav-item">
-													<a href="{{ CONFIG.ROOTURL }}/receivables.php" class="nav-link">
-														<i class="nav-icon fas fa-hand-holding-usd"></i>
-														<p>
-															Receivables
-														</p>
-													</a>
-												</li>
-											{% endif %}
-
-											{% if "FINANCE:REPORTS:VIEW"|instancePermissions or "REPORTS:VIEW"|instancePermissions or "FINANCE:EXPENSES:VIEW"|instancePermissions or "FINANCE:LIABILITIES:VIEW"|instancePermissions %}
-												<li class="nav-item">
-													<a href="{{ CONFIG.ROOTURL }}/reports/" class="nav-link">
-														<i class="nav-icon fas fa-file-invoice-dollar"></i>
-														<p>
-															Reports
-														</p>
-													</a>
-												</li>
-											{% endif %}
-
-											{% if "LOCATIONS:VIEW"|instancePermissions %}
-												<li class="nav-item">
-													<a href="{{ CONFIG.ROOTURL }}/location/" class="nav-link">
-														<i class="fa fa-map-marked-alt nav-icon"></i>
-														<p>
-															Locations
-														</p>
-													</a>
-												</li>
-											{% endif %}
-											<li class="nav-item">
-												<a href="{{ CONFIG.ROOTURL }}/manufacturers.php" class="nav-link">
-													<i class="nav-icon fas fa-industry"></i>
-													<p>
-														Manufacturers
-													</p>
-												</a>
-											</li>
-											{% if "CMS:CMS_PAGES:CREATE"|instancePermissions %}
-												<li class="nav-item">
-													<a href="{{ CONFIG.ROOTURL }}/cms/list.php" class="nav-link">
-														<i class="far fa-newspaper nav-icon"></i>
-														<p>
-															CMS Pages
-														</p>
-													</a>
-												</li>
-											{% endif %}
-											{% if "BUSINESS:SETTINGS:EDIT:TRUSTED_DOMAINS"|instancePermissions or "BUSINESS:USER_SIGNUP_CODES:VIEW"|instancePermissions or "BUSINESS:ROLES_AND_PERMISSIONS:VIEW"|instancePermissions or "BUSINESS:USERS:VIEW:LIST"|instancePermissions or "BUSINESS:BUSINESS_SETTINGS:VIEW"|instancePermissions or "PROJECTS:PROJECT_TYPES:VIEW"|instancePermissions or "PROJECTS:PROJECT_STATUSES:VIEW"|instancePermissions or "ASSETS:ASSET_CATEGORIES:VIEW"|instancePermissions %}
-												<li class="nav-item">
-													<a href="{{ CONFIG.ROOTURL }}/instances/navigation.php" class="nav-link">
-														<i class="nav-icon fas fa-cog"></i>
-														<p>
-															Users &amp; Settings
-														</p>
-													</a>
-												</li>
-											{% endif %}
-										</ul>
-									</li>
-
-									{% if NAVIGATIONCMSPages %}
-										<li class="nav-header">PAGES</li>
-										{% for page in NAVIGATIONCMSPages %}
-											{% if page.SUBPAGES %}
-												<li class="nav-item has-treeview">
-													<a href="#" class="nav-link">
-														<i class="nav-icon {{ page.cmsPages_fontAwesome }}"></i>
-														<p>
-															{{ page.cmsPages_name }}
-															<i class="fas fa-angle-left right"></i>
-														</p>
-													</a>
-													<ul class="nav nav-treeview">
-														<li class="nav-item">
-															<a href="{{ CONFIG.ROOTURL }}/cms/?p={{ page.cmsPages_id }}" class="nav-link">
-																<i class="nav-icon {{ page.cmsPages_fontAwesome }}"></i>
-																<p>{{ page.cmsPages_name }}</p>
-															</a>
-														</li>
-														{% for page in page.SUBPAGES %}
-															<li class="nav-item">
-																<a href="{{ CONFIG.ROOTURL }}/cms/?p={{ page.cmsPages_id }}" class="nav-link">
-																	<i class="nav-icon {{ page.cmsPages_fontAwesome }}"></i>
-																	<p>{{ page.cmsPages_name }}</p>
-																</a>
-															</li>
-														{% endfor %}
-													</ul>
-												</li>
-											{% else %}
-												<li class="nav-item">
-													<a href="{{ CONFIG.ROOTURL }}/cms/?p={{ page.cmsPages_id }}" class="nav-link">
-														<i class="nav-icon {{ page.cmsPages_fontAwesome }}"></i>
-														<p>{{ page.cmsPages_name }}</p>
-													</a>
-												</li>
-											{% endif %}
-										{% endfor %}
-									{% endif %}
 									<li class="nav-header">ASSETS</li>
 									<li class="nav-item">
-										<a href="{{ CONFIG.ROOTURL}}/assets.php" class="nav-link">
+										<a href="{{ CONFIG.ROOTURL }}/assets.php" class="nav-link">
 											<i class="nav-icon fas fa-warehouse"></i>
 											<p>Assets</p>
 										</a>
 									</li>
 									{% if "ASSETS:CREATE"|instancePermissions %}
 										<li class="nav-item">
-											<a href="{{ CONFIG.ROOTURL}}/newAsset.php" class="nav-link">
-												<i class="fas fa-plus nav-icon"></i>
+											<a href="{{ CONFIG.ROOTURL }}/newAsset.php" class="nav-link">
+												<i class="nav-icon fas fa-plus"></i>
 												<p>New Asset</p>
+											</a>
+										</li>
+									{% endif %}
+									{% if "ASSETS:IMPORT"|instancePermissions %}
+										<li class="nav-item">
+											<a href="{{ CONFIG.ROOTURL }}/instances/importAssets.php" class="nav-link">
+												<i class="nav-icon fas fa-upload"></i>
+												<p>Import Assets</p>
 											</a>
 										</li>
 									{% endif %}
 									<li class="nav-item">
 										<a href="{{ CONFIG.ROOTURL }}/instances/groups.php" class="nav-link">
 											<i class="nav-icon fas fa-layer-group"></i>
-											<p>
-												Groups
-											</p>
+											<p>Groups</p>
 										</a>
 									</li>
+									{% if "LOCATIONS:VIEW"|instancePermissions %}
+										<li class="nav-item">
+											<a href="{{ CONFIG.ROOTURL }}/location/" class="nav-link">
+												<i class="nav-icon fa fa-map-marked-alt"></i>
+												<p>Locations</p>
+											</a>
+										</li>
+									{% endif %}
 									{% if "MAINTENANCE_JOBS:VIEW"|instancePermissions %}
 										<li class="nav-item">
 											<a href="{{ CONFIG.ROOTURL }}/maintenance/" class="nav-link">
 												<i class="nav-icon fas fa-paint-roller"></i>
-												<p>
-													Maintenance
-												</p>
+												<p>Maintenance</p>
 											</a>
 										</li>
 									{% endif %}
 									{% if "ASSETS:ASSET_BARCODES:VIEW"|instancePermissions %}
 										<li class="nav-item">
-											<a href="{{ CONFIG.ROOTURL}}/maintenance/barcode.php" class="nav-link">
-												<i class="fas fa-barcode nav-icon"></i>
+											<a href="{{ CONFIG.ROOTURL }}/maintenance/barcode.php" class="nav-link">
+												<i class="nav-icon fas fa-barcode"></i>
 												<p>Barcode Scanner</p>
+											</a>
+										</li>
+									{% endif %}
+									{% set settingsGroups = settingsMenu() %}
+									{% if "CLIENTS:VIEW"|instancePermissions or "FINANCE:PAYMENTS_LEDGER:VIEW"|instancePermissions or "FINANCE:REPORTS:VIEW"|instancePermissions or "REPORTS:VIEW"|instancePermissions or "FINANCE:EXPENSES:VIEW"|instancePermissions or "FINANCE:LIABILITIES:VIEW"|instancePermissions or "BUSINESS:BUSINESS_STATS:VIEW"|instancePermissions or settingsGroups|length > 0 %}
+										<li class="nav-header">BUSINESS</li>
+									{% endif %}
+									{% if "CLIENTS:VIEW"|instancePermissions %}
+										<li class="nav-item">
+											<a href="{{ CONFIG.ROOTURL }}/clients.php" class="nav-link">
+												<i class="nav-icon fas fa-briefcase"></i>
+												<p>Clients</p>
+											</a>
+										</li>
+									{% endif %}
+									{% if "FINANCE:PAYMENTS_LEDGER:VIEW"|instancePermissions %}
+										<li class="nav-item">
+											<a href="{{ CONFIG.ROOTURL }}/ledger.php" class="nav-link">
+												<i class="nav-icon fas fa-coins"></i>
+												<p>Payments</p>
+											</a>
+										</li>
+										<li class="nav-item">
+											<a href="{{ CONFIG.ROOTURL }}/receivables.php" class="nav-link">
+												<i class="nav-icon fas fa-hand-holding-usd"></i>
+												<p>Receivables</p>
+											</a>
+										</li>
+									{% endif %}
+									{% if "FINANCE:REPORTS:VIEW"|instancePermissions or "REPORTS:VIEW"|instancePermissions or "FINANCE:EXPENSES:VIEW"|instancePermissions or "FINANCE:LIABILITIES:VIEW"|instancePermissions %}
+										<li class="nav-item">
+											<a href="{{ CONFIG.ROOTURL }}/reports/" class="nav-link">
+												<i class="nav-icon fas fa-file-invoice-dollar"></i>
+												<p>Reports</p>
+											</a>
+										</li>
+									{% endif %}
+									{% if "BUSINESS:BUSINESS_STATS:VIEW"|instancePermissions %}
+										<li class="nav-item">
+											<a href="{{ CONFIG.ROOTURL }}/instances/stats.php" class="nav-link">
+												<i class="nav-icon fas fa-chart-bar"></i>
+												<p>Stats</p>
+											</a>
+										</li>
+									{% endif %}
+									{% if settingsGroups|length > 0 %}
+										<li class="nav-item">
+											<a href="{{ settingsGroups[0].sections[0].url }}" class="nav-link{% if settingsGroups|filter(group => group.sections|filter(section => section.active)|length > 0)|length > 0 %} active{% endif %}" id="settingsLink">
+												<i class="nav-icon fas fa-cog"></i>
+												<p>Settings</p>
+											</a>
+										</li>
+									{% endif %}
+									{% if "PROJECTS:PROJECT_CREW:VIEW:VIEW_AND_APPLY_FOR_CREW_ROLES"|instancePermissions or "TRAINING:VIEW"|instancePermissions %}
+										<li class="nav-header">TEAM</li>
+									{% endif %}
+									{% if "PROJECTS:PROJECT_CREW:VIEW:VIEW_AND_APPLY_FOR_CREW_ROLES"|instancePermissions %}
+										<li class="nav-item">
+											<a href="{{ CONFIG.ROOTURL }}/project/crew/vacancies.php" class="nav-link">
+												<i class="nav-icon fas fa-notes-medical"></i>
+												<p>Crew Vacancies</p>
+											</a>
+										</li>
+									{% endif %}
+									{% if "TRAINING:VIEW"|instancePermissions %}
+										<li class="nav-item">
+											<a href="{{ CONFIG.ROOTURL }}/training/" class="nav-link">
+												<i class="nav-icon fas fa-graduation-cap"></i>
+												<p>Training</p>
 											</a>
 										</li>
 									{% endif %}
 									{% if "PROJECTS:VIEW"|instancePermissions %}
 										<li class="nav-header">PROJECTS</li>
+										{% if "PROJECTS:CREATE"|instancePermissions %}
+											<li class="nav-item">
+												<a href="{{ CONFIG.ROOTURL }}/project/new.php" class="nav-link">
+													<i class="nav-icon fas fa-plus"></i>
+													<p>New Project</p>
+												</a>
+											</li>
+										{% endif %}
+										<li class="nav-item">
+											<a href="{{ CONFIG.ROOTURL }}/project/list.php" class="nav-link">
+												<i class="nav-icon fas fa-list-ol"></i>
+												<p>All Projects</p>
+											</a>
+										</li>
 										{% set archive = false %}
 										{% for project in projects %}
 											{% if project.subProjects %}
@@ -767,22 +680,58 @@ ignoreURLs: ['searchUser.php'] // Ignore user searches
 												</li>
 											{% endif %}
 										{% endfor %}
-										<li class="nav-item">
-											<a href="{{CONFIG.ROOTURL}}/project/list.php" class="nav-link">
-												<i class="nav-icon fas fa-list-ol"></i>
-												<p>List</p>
-											</a>
-										</li>
-										{% if "PROJECTS:CREATE"|instancePermissions %}
-											<li class="nav-item">
-												<a href="{{ CONFIG.ROOTURL }}/project/new.php" class="nav-link">
-													<i class="nav-icon fas fa-plus"></i>
-													<p>New Project</p>
-												</a>
-											</li>
-										{% endif %}
 									{% endif %}
-									{% if "USERS:VIEW"|serverPermissions or "PERMISSIONS:VIEW"|serverPermissions or "VIEW-AUDIT-LOG"|serverPermissions or "VIEW-ANALYTICS"|serverPermissions %}
+									{% if NAVIGATIONCMSPages %}
+										<li class="nav-header">PAGES</li>
+										{% for page in NAVIGATIONCMSPages %}
+											{% if page.SUBPAGES %}
+												<li class="nav-item has-treeview">
+													<a href="#" class="nav-link">
+														<i class="nav-icon {{ page.cmsPages_fontAwesome }}"></i>
+														<p>
+															{{ page.cmsPages_name }}
+															<i class="fas fa-angle-left right"></i>
+														</p>
+													</a>
+													<ul class="nav nav-treeview">
+														<li class="nav-item">
+															<a href="{{ CONFIG.ROOTURL }}/cms/?p={{ page.cmsPages_id }}" class="nav-link">
+																<i class="nav-icon {{ page.cmsPages_fontAwesome }}"></i>
+																<p>{{ page.cmsPages_name }}</p>
+															</a>
+														</li>
+														{% for page in page.SUBPAGES %}
+															<li class="nav-item">
+																<a href="{{ CONFIG.ROOTURL }}/cms/?p={{ page.cmsPages_id }}" class="nav-link">
+																	<i class="nav-icon {{ page.cmsPages_fontAwesome }}"></i>
+																	<p>{{ page.cmsPages_name }}</p>
+																</a>
+															</li>
+														{% endfor %}
+													</ul>
+												</li>
+											{% else %}
+												<li class="nav-item">
+													<a href="{{ CONFIG.ROOTURL }}/cms/?p={{ page.cmsPages_id }}" class="nav-link">
+														<i class="nav-icon {{ page.cmsPages_fontAwesome }}"></i>
+														<p>{{ page.cmsPages_name }}</p>
+													</a>
+												</li>
+											{% endif %}
+										{% endfor %}
+									{% endif %}
+								{% endif %}
+								{% if CONFIG.LINKS_SUPPORTURL|length > 0 %}
+									<li class="nav-header">HELP</li>
+									<li class="nav-item">
+										<a href="{{ CONFIG.LINKS_SUPPORTURL }}" target="_blank" class="nav-link">
+											<i class="nav-icon fas fa-question-circle"></i>
+											<p>Support</p>
+										</a>
+									</li>
+								{% endif %}
+								{% if USERDATA.instances|length > 0 %}
+									{% if "CONFIG:SET"|serverPermissions or "USERS:VIEW"|serverPermissions or "PERMISSIONS:VIEW"|serverPermissions or "INSTANCES:VIEW"|serverPermissions or "VIEW-AUDIT-LOG"|serverPermissions or "VIEW-ANALYTICS"|serverPermissions %}
 										<li class="nav-header">SERVER ADMIN</li>
 									{% endif %}
 									{% if "CONFIG:SET"|serverPermissions %}

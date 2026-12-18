@@ -1,28 +1,7 @@
-{% extends "assets/template.twig" %}
-{% block content %}
+{% extends "assets/settingsTemplate.twig" %}
+{% block settings %}
 <div class="row">
-    <div class="col-12">
-        <div class="card">
-			<div class="card-header">
-				<ul class="nav nav-pills">
-					<li class="nav-item"><a class="nav-link" href="{{CONFIG.ROOTURL}}/instances/navigation.php"><i class="fas fa-arrow-left"></i> Back to Settings</span></a></li>
-					{% if "PROJECTS:PROJECT_TYPES:VIEW"|instancePermissions %}
-                    <li class="nav-item"><a class="nav-link" href="{{CONFIG.ROOTURL}}/instances/projectTypes.php">Project Types</a></li>
-                    {% endif %}
-					{% if "PROJECTS:PROJECT_STATUSES:VIEW"|instancePermissions %}
-					<li class="nav-item"><a class="nav-link" href="{{CONFIG.ROOTURL}}/instances/projectStatuses.php">Project Statuses</a></li>
-                    {% endif %}
-					{% if "BUSINESS:BUSINESS_SETTINGS:VIEW"|instancePermissions %}
-					<li class="nav-item"><a class="nav-link" href="{{CONFIG.ROOTURL}}/instances/configuration/asset-status.php">Asset Statuses</a></li>
-					<li class="nav-item"><a class="nav-link active" href="{{CONFIG.ROOTURL}}/instances/configuration/invoices.php">Invoices</a></li>
-                    {% endif %}
-				</ul>
-			</div>
-		</div>
-    </div>
-</div>
-<div class="row">
-    <div class="col-12 col-md-8 offset-md-2">
+    <div class="col-12" style="max-width: 60rem;">
         <div class="card ">
                 <div class="card-header">
                     <h3 class="card-title">Project Invoice Footer</h3>
@@ -91,7 +70,7 @@
 {% set stored = documentSettingsStored() %}
 {% set types = {"invoice": "Invoice", "quote": "Quote", "deliveryNote": "Delivery note"} %}
 <div class="row">
-    <div class="col-12 col-lg-6">
+    <div class="col-12 settingsHalf">
         <div class="card">
             <form id="documentSettings">
                 <div class="card-header">
@@ -288,7 +267,7 @@
             </form>
         </div>
     </div>
-    <div class="col-12 col-lg-6">
+    <div class="col-12 settingsHalf">
         <div class="card" style="position: sticky; top: 70px;">
             <div class="card-header">
                 <h3 class="card-title">Preview</h3>

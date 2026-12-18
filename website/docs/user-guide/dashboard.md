@@ -61,24 +61,28 @@ The top bar contains the following controls (left to right):
 The side menu provides access to all major sections of AdamRMS, organised under headers:
 
 - **Dashboard** -- return to the home page
-- **Business** -- expands to show business-wide tools:
-  - **Stats** -- business statistics and [dashboard widget](./business/business-utilities#statistics--widgets) configuration
-  - **Calendar** -- business-wide calendar view
-  - **Clients** -- manage your [client directory](./business/clients)
-  - **Payments** -- view [payment records](./business/ledger) (the ledger)
-  - **Locations** -- manage [venues and storage locations](./business/locations)
-  - **Manufacturers** -- manage [equipment manufacturers](./assets/manufacturers)
-  - **CMS Pages** -- [content management pages](./cms/cms-pages) (if visible to your role)
-  - **Users & Settings** -- [user management](./business/user-management) and [business configuration](./business/business-settings) (if you have permission)
+- **Calendar** -- business-wide calendar view
 - **ASSETS** header:
   - **Assets** -- browse and [search your equipment](./assets/finding-assets) catalogue
   - **New Asset** -- [create a new asset type](./assets/new-assets)
+  - **Import Assets** -- [add assets in bulk](./assets/asset-import) from a CSV file
   - **Groups** -- manage [asset groups](./assets/asset-groups)
+  - **Locations** -- manage [venues and storage locations](./business/locations)
   - **Maintenance** -- manage [maintenance jobs](./assets/maintenance)
   - **Barcode Scanner** -- scan [asset barcodes](./assets/asset-barcodes)
-- **PROJECTS** header:
-  - All non-archived projects are listed individually, with icons and colours indicating your role and the project status (see [Projects](./projects/projects.md) for the colour code reference)
+- **BUSINESS** header:
+  - **Clients** -- manage your [client directory](./business/clients)
+  - **Payments** -- view [payment records](./business/ledger) (the ledger)
+  - **Receivables** -- what your clients owe you
+  - **Reports** -- printable [reports](./business/reports) on projects, money and equipment
+  - **Stats** -- business statistics and [dashboard widget](./business/business-utilities#statistics--widgets) configuration
+  - **Settings** -- [user management](./business/user-management), [business configuration](./business/business-settings), [manufacturers](./assets/manufacturers) and [CMS pages](./cms/cms-pages) (if you have permission) -- see [Finding a setting](./business/business-settings#finding-a-setting)
+- **TEAM** header:
+  - **Crew Vacancies** -- roles on projects that still need filling
   - **Training** -- [training modules](./training/training.md) and progress
+- **PROJECTS** header:
+  - **New Project** and **All Projects**
+  - All non-archived projects are listed individually, with icons and colours indicating your role and the project status (see [Projects](./projects/projects.md) for the colour code reference)
 
 :::caution Please note
 AdamRMS uses a granular permission management system, so the items visible in your side menu depend on the permissions assigned to your role group. You may not see all of the sections listed above.

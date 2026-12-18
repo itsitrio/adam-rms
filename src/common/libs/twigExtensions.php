@@ -260,6 +260,10 @@ $TWIG->addFunction(new \Twig\TwigFunction('invoicePaymentStamp', function ($proj
 $TWIG->addFunction(new \Twig\TwigFunction('documentUserDefaults', function () {
     return documentUserDefaults();
 }));
+//The business settings sections this user may open, by group - see settingsMenu()
+$TWIG->addFunction(new \Twig\TwigFunction('settingsMenu', function () {
+    return settingsMenu();
+}));
 //The business's addresses besides its main one - see businessAddresses()
 $TWIG->addFunction(new \Twig\TwigFunction('businessAddresses', function () {
     return businessAddresses();

@@ -673,6 +673,69 @@ class bCMS
   }
 }
 
+/* BUSINESS SETTINGS MENU */
+/**
+ * The business settings menu: the sections the current user may open, in the groups the menu lists them in,
+ * with the one being viewed marked "active". Every settings page shows it down its left (assets/settingsTemplate.twig),
+ * the sidebar links to Settings when there is anything in it, and instances/navigation.php opens its first section.
+ */
+function settingsMenu()
+{
+  global $AUTH, $CONFIG, $bCMS;
+  if (!isset($AUTH) or !$AUTH->login or !$AUTH->data['instance']) return [];
+  $can = function ($permission) use ($AUTH) {
+    return $AUTH->instancePermissionCheck($permission);
+  };
+  $settings = $can("BUSINESS:BUSINESS_SETTINGS:VIEW");
+  $files = $CONFIG['FILES_ENABLED'] == "Enabled";
+  //Each section: name, Font Awesome icon, page and whether this user may open it
+  $groups = [
+    "Business" => [
+      ["Basic settings", "fas fa-building", "instances/settings.php", $settings],
+      ["Branding", "far fa-images", "instances/configuration/logo.php", $settings and $files and $AUTH->data['instance']['instances_storageEnabled'] == 1],
+      ["Public site", "fas fa-globe", "instances/public.php", $settings],
+      ["Billing & usage", "fas fa-money-check", "instances/billing.php", $settings or $AUTH->data['instance']['instances_billingUser'] == $AUTH->data['users_userid']],
+    ],
+    "People & access" => [
+      ["Users", "fas fa-users", "instances/users.php", $can("BUSINESS:USERS:VIEW:LIST")],
+      ["Roles & permissions", "fas fa-unlock-alt", "instances/permissions.php", $can("BUSINESS:ROLES_AND_PERMISSIONS:VIEW")],
+      ["Sign-up codes", "fas fa-key", "instances/signupCodes.php", $can("BUSINESS:USER_SIGNUP_CODES:VIEW")],
+      ["Trusted domains", "fas fa-at", "instances/trustedDomains.php", $can("BUSINESS:SETTINGS:EDIT:TRUSTED_DOMAINS")],
+    ],
+    "Projects" => [
+      ["Project types", "fas fa-tags", "instances/projectTypes.php", $can("PROJECTS:PROJECT_TYPES:VIEW")],
+      ["Project statuses", "fas fa-stream", "instances/projectStatuses.php", $can("PROJECTS:PROJECT_STATUSES:VIEW")],
+      ["Asset statuses", "fas fa-dolly", "instances/configuration/asset-status.php", $settings],
+      ["Calendar", "far fa-calendar-alt", "instances/calendarSettings.php", $settings],
+    ],
+    "Money & documents" => [
+      ["Invoices & documents", "fas fa-file-invoice", "instances/configuration/invoices.php", $settings],
+    ],
+    "Assets" => [
+      ["Categories", "fas fa-sitemap", "instances/customCategories.php", $can("ASSETS:ASSET_CATEGORIES:VIEW")],
+      //Anyone may look at the list of manufacturers; it is a setting for those who keep it
+      ["Manufacturers", "fas fa-industry", "manufacturers.php", $can("ASSETS:MANUFACTURERS:CREATE") or $can("ASSETS:MANUFACTURERS:EDIT")],
+      ["Cable colours", "fas fa-palette", "instances/configuration/barcodes.php", $settings],
+      ["Reprocess images", "fas fa-magic", "instances/reprocessImages.php", $files and count($bCMS->s3ReprocessTypes()) > 0],
+    ],
+    "Pages" => [
+      ["CMS pages", "far fa-newspaper", "cms/list.php", $can("CMS:CMS_PAGES:CREATE")],
+      ["Dashboards by role", "fas fa-tachometer-alt", "cms/customDashboards.php", $can("CMS:CMS_PAGES:EDIT:CUSTOM_DASHBOARDS")],
+    ],
+  ];
+  $viewing = $_SERVER['SCRIPT_NAME'] ?? "";
+  $menu = [];
+  foreach ($groups as $name => $sections) {
+    $items = [];
+    foreach ($sections as $section) {
+      if (!$section[3]) continue;
+      $items[] = ["name" => $section[0], "icon" => $section[1], "url" => $CONFIG['ROOTURL'] . "/" . $section[2], "active" => str_ends_with($viewing, "/" . $section[2])];
+    }
+    if (count($items) > 0) $menu[] = ["name" => $name, "sections" => $items];
+  }
+  return $menu;
+}
+
 /* UNITS & GENERATED DOCUMENTS - settings each business chooses, see instances/configuration/invoices.php */
 const KG_TO_LB = 2.20462262185;
 /**

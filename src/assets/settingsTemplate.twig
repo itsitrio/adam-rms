@@ -1,0 +1,84 @@
+{# The frame every business settings page sits in: the settings menu down the left (a drop-down on a phone) and the
+   page beside it. A settings page extends this and fills the "settings" block. The sections come from settingsMenu()
+   in common/libs/bCMS/bCMS.php, which leaves out those this user can't open - add a new settings page there. #}
+{% extends "assets/template.twig" %}
+{% block content %}
+{% set settingsGroups = settingsMenu() %}
+<div class="d-xl-flex align-items-start">
+    <style>
+        #settingsMenu { flex: 0 0 15.5rem; }
+        #settingsMenu .settingsMenuGroupName { font-size: .72rem; letter-spacing: .04em; }
+        @media (min-width: 1200px) {
+            #settingsMenu { position: sticky; top: 4.5rem; max-height: calc(100vh - 5.5rem); overflow-y: auto; }
+        }
+        /* Beside the menu a page is narrower than the window, so Bootstrap's window-width columns come too early:
+           a "col-12 settingsHalf" pair sits side by side only once there is room for both */
+        @media (min-width: 1700px) {
+            #settingsPage .settingsHalf { flex: 0 0 50%; max-width: 50%; }
+        }
+    </style>
+    {% if settingsGroups|length > 0 %}
+    <nav class="card mr-xl-3" id="settingsMenu" aria-label="Settings">
+        <div class="card-body p-2">
+            <div class="d-xl-none">
+                <label class="small text-muted text-uppercase font-weight-bold mb-1" for="settingsMenuSelect">Settings</label>
+                <select class="form-control" id="settingsMenuSelect">
+                    {% set viewing = false %}
+                    {% for group in settingsGroups %}{% for section in group.sections %}{% if section.active %}{% set viewing = true %}{% endif %}{% endfor %}{% endfor %}
+                    {% if not viewing %}<option value="" selected disabled>Choose a section</option>{% endif %}
+                    {% for group in settingsGroups %}
+                    <optgroup label="{{ group.name }}">
+                        {% for section in group.sections %}
+                        <option value="{{ section.url }}" {{ section.active ? "selected" }}>{{ section.name }}</option>
+                        {% endfor %}
+                    </optgroup>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="d-none d-xl-block">
+                <input type="search" class="form-control form-control-sm mb-1" id="settingsMenuFind" placeholder="Find a setting" aria-label="Find a setting" autocomplete="off">
+                {% for group in settingsGroups %}
+                <div class="settingsMenuGroup">
+                    <div class="settingsMenuGroupName text-muted text-uppercase font-weight-bold px-3 pt-2 pb-1">{{ group.name }}</div>
+                    <ul class="nav nav-pills flex-column">
+                        {% for section in group.sections %}
+                        <li class="nav-item"><a class="nav-link py-1{{ section.active ? " active" }}" href="{{ section.url }}"><i class="{{ section.icon }} fa-fw mr-2"></i>{{ section.name }}</a></li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endfor %}
+                <p class="small text-muted px-3 pt-2 mb-1" id="settingsMenuNone" style="display: none;">No settings match.</p>
+            </div>
+        </div>
+    </nav>
+    <script>
+        $(document).ready(function () {
+            $("#settingsMenuSelect").on("change", function () {
+                if (this.value) window.location.href = this.value;
+            });
+            //Typing narrows the menu to the sections whose names match; Enter opens the first of them
+            $("#settingsMenuFind").on("input", function () {
+                var find = $.trim(this.value).toLowerCase();
+                $("#settingsMenu .settingsMenuGroup").each(function () {
+                    var shown = 0;
+                    $(this).find("li").each(function () {
+                        var match = $(this).text().toLowerCase().indexOf(find) !== -1;
+                        $(this).toggle(match);
+                        if (match) shown++;
+                    });
+                    $(this).toggle(shown > 0);
+                });
+                $("#settingsMenuNone").toggle($("#settingsMenu li:visible").length === 0);
+            }).on("keydown", function (e) {
+                if (e.key !== "Enter") return;
+                var first = $("#settingsMenu li:visible a").first();
+                if (first.length) window.location.href = first.attr("href");
+            });
+        });
+    </script>
+    {% endif %}
+    <div class="flex-fill" id="settingsPage" style="min-width: 0;">
+        {% block settings %}{% endblock %}
+    </div>
+</div>
+{% endblock %}
