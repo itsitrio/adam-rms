@@ -284,11 +284,12 @@ test.describe("as business A's full user", () => {
 
   if (wanted("/project/list.php")) {
     test("/project/list.php with an archived project fits every theme", async ({ page, tenants: { a } }) => {
-      // The "Archived Projects" heading row is only there when the business has an archived project
+      // The "Archived Projects" heading row is only there when the page of the list has an archived project on it.
+      // The list is 30 to a page with archived projects last, so search for this one: other tests add projects
       const [{ archived }] = dbQuery<{ archived: number }>("SELECT projects_archived archived FROM projects WHERE projects_id = ?", [a.projectId]);
       dbQuery("UPDATE projects SET projects_archived = 1 WHERE projects_id = ?", [a.projectId]);
       try {
-        await open(page, "/project/list.php");
+        await open(page, `/project/list.php?q=${encodeURIComponent(`${a.marker} project`)}`);
         await expect(page.locator("tr", { hasText: "Archived Projects" }).first()).toBeVisible();
         expect(await auditEach(page, allThemes)).toEqual([]);
       } finally {
