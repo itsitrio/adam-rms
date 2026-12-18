@@ -1,6 +1,6 @@
 import { cacheCdn } from "../cdn";
 import { login } from "../fixtures";
-import { dbQuery, expect, mentions, type Result, type Tenant, test } from "../tenants";
+import { dbQuery, expect, formData, mentions, type Result, succeeded, type Tenant, test } from "../tenants";
 
 /**
  * How a user finds their way around: the sidebar, which lists what the business does day to day, and the business
@@ -10,18 +10,19 @@ import { dbQuery, expect, mentions, type Result, type Tenant, test } from "../te
 
 // Every section of the settings menu, as the full-access user sees it without file storage: [name, page]
 const sections: [string, string][] = [
-  ["Basic settings", "/instances/settings.php"],
+  ["Business profile", "/instances/settings.php"],
   ["Public site", "/instances/public.php"],
   ["Billing & usage", "/instances/billing.php"],
   ["Users", "/instances/users.php"],
   ["Roles & permissions", "/instances/permissions.php"],
-  ["Sign-up codes", "/instances/signupCodes.php"],
-  ["Trusted domains", "/instances/trustedDomains.php"],
+  ["Security", "/instances/security.php"],
+  ["Joining", "/instances/signupCodes.php"],
   ["Project types", "/instances/projectTypes.php"],
   ["Project statuses", "/instances/projectStatuses.php"],
   ["Asset statuses", "/instances/configuration/asset-status.php"],
   ["Calendar", "/instances/calendarSettings.php"],
-  ["Invoices & documents", "/instances/configuration/invoices.php"],
+  ["Finance", "/instances/configuration/finance.php"],
+  ["Documents", "/instances/configuration/invoices.php"],
   ["Categories", "/instances/customCategories.php"],
   ["Manufacturers", "/manufacturers.php"],
   ["Cable colours", "/instances/configuration/barcodes.php"],
@@ -94,13 +95,15 @@ test("the sidebar lists the business's work by area, with settings behind one li
   expect(settingsMenu(dashboard), "the dashboard has no settings menu").toBeNull();
 });
 
-test("settings opens on its first section, and every section shows the menu with itself marked", async ({ asA }) => {
+test("settings opens on its first section, and every section shows the menu with itself marked", async ({ asA, tenants: { a } }) => {
   // The old landing page's address still works
   const landing = await asA.page("/instances/navigation.php");
-  expect(settingsMenu(landing)?.viewing).toEqual(["Basic settings"]);
+  expect(settingsMenu(landing)?.viewing).toEqual(["Business profile"]);
 
+  const pages = new Map<string, Result>();
   for (const [name, url] of sections) {
     const page = await asA.page(url);
+    pages.set(url, page);
     const menu = settingsMenu(page);
     expect(menu, `${url} has the settings menu`).not.toBeNull();
     expect(menu!.names, url).toEqual(sections.map(([section]) => section));
@@ -110,6 +113,79 @@ test("settings opens on its first section, and every section shows the menu with
     expect(settingsLink(page)?.[2], `${url} lights Settings in the sidebar`).toBe(" active");
     expect(page.body, `${url} has no tab bar of its own`).not.toContain("Back to Settings");
   }
+
+  // Two-step verification for the business has a section of its own, out of the business profile
+  expect(pages.get("/instances/security.php")!.body).toContain('id="mfaPolicy"');
+  expect(pages.get("/instances/settings.php")!.body).not.toContain('id="mfaPolicy"');
+  expect(pages.get("/instances/settings.php")!.body).toContain('id="basicSettings"');
+  // Joining is the sign-up codes with the trusted domains below them
+  const joining = pages.get("/instances/signupCodes.php")!;
+  expect(mentions(joining, `${a.marker} signup code`)).toBe(true);
+  expect(joining.body).toContain('name="domains"');
+});
+
+test("the trusted domains page's address leads to Joining", async ({ asA }) => {
+  const response = await asA.request.get("/instances/trustedDomains.php", { maxRedirects: 0 });
+  expect(response.status()).toBe(302);
+  expect(response.headers()["location"]).toMatch(/\/instances\/signupCodes\.php$/);
+});
+
+test("Finance and Documents each save only their own settings", async ({ asA, tenants: { a } }) => {
+  const stored = () => dbQuery<Record<string, string | number | null>>("SELECT instances_quoteTerms, instances_termsAndPayment, instances_config_paymentDueDays, instances_config_financialYearStart, instances_config_depreciationMonths FROM instances WHERE instances_id = ?", [a.instanceId])[0];
+  /** The fields a page's Save button sends to editInstance.php */
+  const saves = (page: Result, button: string) => {
+    const from = page.body.indexOf(`$('#${button}').on('click'`);
+    expect(from, button).toBeGreaterThan(-1);
+    const script = page.body.slice(from, page.body.indexOf("location.reload", from));
+    return [...script.matchAll(/'name': '([^']+)'/g)].map((match) => match[1]);
+  };
+  const finance = ["instances_config_paymentDueDays", "instances_config_financialYearStart", "instances_config_depreciationMonths"];
+  const footers = ["instances_termsAndPayment", "instances_quoteTerms"];
+  const financePage = await asA.page("/instances/configuration/finance.php");
+  const documentsPage = await asA.page("/instances/configuration/invoices.php");
+  expect(saves(financePage, "saveFinance")).toEqual(finance);
+  expect(saves(documentsPage, "saveTermsAndPayment")).toEqual(footers);
+  for (const field of finance) {
+    expect(financePage.body, field).toContain(`id="${field}"`);
+    expect(documentsPage.body, field).not.toContain(`id="${field}"`);
+  }
+  for (const field of footers) {
+    expect(documentsPage.body, field).toContain(`id="${field}"`);
+    expect(financePage.body, field).not.toContain(`id="${field}"`);
+  }
+
+  // What each sends changes those settings and leaves the other page's alone
+  const before = stored();
+  const send = (fields: Record<string, string>) => asA.api("/api/instances/editInstance.php", { instances_id: a.instanceId, formData: formData(fields) });
+  try {
+    dbQuery("UPDATE instances SET instances_quoteTerms = 'E2E quote footer', instances_termsAndPayment = 'E2E invoice footer' WHERE instances_id = ?", [a.instanceId]);
+    expect(succeeded(await send({ instances_config_paymentDueDays: "21", instances_config_financialYearStart: "4", instances_config_depreciationMonths: "36" }))).toBe(true);
+    expect(stored()).toEqual({ instances_quoteTerms: "E2E quote footer", instances_termsAndPayment: "E2E invoice footer", instances_config_paymentDueDays: 21, instances_config_financialYearStart: 4, instances_config_depreciationMonths: 36 });
+    expect(succeeded(await send({ instances_termsAndPayment: "New invoice footer", instances_quoteTerms: "New quote footer" }))).toBe(true);
+    expect(stored()).toEqual({ instances_quoteTerms: "New quote footer", instances_termsAndPayment: "New invoice footer", instances_config_paymentDueDays: 21, instances_config_financialYearStart: 4, instances_config_depreciationMonths: 36 });
+  } finally {
+    dbQuery("UPDATE instances SET instances_quoteTerms = ?, instances_termsAndPayment = ?, instances_config_paymentDueDays = ?, instances_config_financialYearStart = ?, instances_config_depreciationMonths = ? WHERE instances_id = ?",
+      [before.instances_quoteTerms, before.instances_termsAndPayment, before.instances_config_paymentDueDays, before.instances_config_financialYearStart, before.instances_config_depreciationMonths, a.instanceId]);
+  }
+});
+
+test("Joining offers whichever of sign-up codes and trusted domains a user may set", async ({ asLimitedA, tenants: { a } }) => {
+  // Trusted domains alone: Joining is the trusted domains page, marked in the menu
+  await withPermissions(a, ["BUSINESS:SETTINGS:EDIT:TRUSTED_DOMAINS"], async () => {
+    expect(settingsLink(await asLimitedA.page("/"))?.[1]).toMatch(/\/instances\/trustedDomains\.php$/);
+    const page = await asLimitedA.page("/instances/trustedDomains.php");
+    expect(settingsMenu(page)).toMatchObject({ names: ["Joining"], viewing: ["Joining"], groups: ["People & access"] });
+    expect(page.body).toContain('name="domains"');
+    expect(mentions(await asLimitedA.page("/instances/signupCodes.php"), "Page not found")).toBe(true);
+  });
+  // Sign-up codes alone: Joining is those, without the trusted domains
+  await withPermissions(a, ["BUSINESS:USER_SIGNUP_CODES:VIEW"], async () => {
+    const page = await asLimitedA.page("/instances/signupCodes.php");
+    expect(settingsMenu(page)).toMatchObject({ names: ["Joining"], viewing: ["Joining"] });
+    expect(mentions(page, `${a.marker} signup code`)).toBe(true);
+    expect(page.body).not.toContain('name="domains"');
+    expect(mentions(await asLimitedA.page("/instances/trustedDomains.php"), "Page not found")).toBe(true);
+  });
 });
 
 test("the menu and the sidebar offer only what a user may open", async ({ asLimitedA, tenants: { a } }) => {
@@ -168,7 +244,7 @@ test.describe("in the browser", () => {
     await expect(menu.locator("#settingsMenuSelect")).toBeHidden();
     // The sidebar keeps Settings lit, and the menu marks the page being viewed
     await expect(page.locator("#settingsLink")).toHaveClass(/active/);
-    await expect(menu.locator("a.nav-link.active")).toHaveText("Basic settings");
+    await expect(menu.locator("a.nav-link.active")).toHaveText("Business profile");
 
     // Typing narrows the menu, hiding the groups left with nothing in them
     await menu.locator("#settingsMenuFind").fill("status");

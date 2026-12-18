@@ -63,7 +63,7 @@ Asset Generation is customisable to add what you need to the stickers. Settings 
 - Show Asset Type
 - Show Asset Mass
 - List Asset Type’s 1st Definable tag
-- Use Cable Length Colours (see [Basic Settings](./../business/business-settings#basic-settings))
+- Use Cable Length Colours (see [Settings > Cable colours](./../business/business-settings#basic-settings))
 - Show Logos
 - Use Cable Wrap or Standard format
 

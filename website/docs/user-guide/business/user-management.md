@@ -46,6 +46,8 @@ Permissions are assigned to a Role Group, which can be created on a per-business
 
 ## Signup Codes
 ---
+Signup codes and [trusted domains](#trusted-domains) are both in **Settings > Joining**, the trusted domains below the codes.
+
 Signup codes are a way for individuals to automatically be added to your business as a specific role Group.
 
 :::note Permissions Required
@@ -66,6 +68,8 @@ AdamRMS tracks how many uses a code has had, and you can receive an email every 
 Trusted Domains allows users on AdamRMS with verified email addresses to join your businesses if their email matches a domain you enter below.
 
 They are similar to Signup Codes, in that they allow others to join your business, but they are automatic and are offered to any user in any domain you list.
+
+If you can set trusted domains but can't see signup codes, **Settings > Joining** shows only the trusted domains.
 
 :::note Permissions Required
 BUSINESS:SETTINGS:EDIT:TRUSTED_DOMAINS  

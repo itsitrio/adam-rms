@@ -243,7 +243,7 @@ test("a business admin chooses how long remembered devices are accepted", async 
   expect(succeeded(await asA.api("/api/instances/editInstanceMfaPolicy.php", { instances_mfaRememberDays: 7 }))).toBe(true);
   expect(days(a.instanceId)).toBe(7);
   expect(days(b.instanceId)).toBe(30);
-  expect((await asA.page("/instances/settings.php")).body).toMatch(/<option value="7"\s+selected>/);
+  expect((await asA.page("/instances/security.php")).body).toMatch(/<option value="7"\s+selected>/);
 
   expect((await asLimitedA.api("/api/instances/editInstanceMfaPolicy.php", { instances_mfaRememberDays: 0 })).json).toMatchObject({ result: false, error: { code: "AUTH-ERROR" } });
   expect(days(a.instanceId)).toBe(7);

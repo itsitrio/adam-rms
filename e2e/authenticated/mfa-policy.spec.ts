@@ -45,8 +45,8 @@ test("a business admin turns the requirement on and off for their own business",
   const setup = await asA.api("/api/account/mfa/totpSetup.php", { password });
   expect(succeeded(await asA.api("/api/account/mfa/totpConfirm.php", { code: totp(setup.json.response.secret) }))).toBe(true);
 
-  // The settings page shows it, with how many users still need to set it up
-  const settings = await asA.page("/instances/settings.php");
+  // The Security settings page shows it, with how many users still need to set it up
+  const settings = await asA.page("/instances/security.php");
   expect(settings.body).toMatch(/id="instances_mfaRequired"\s+checked/);
   expect(settings.body).toMatch(/\d+ users haven't set it up yet/);
 
@@ -56,7 +56,7 @@ test("a business admin turns the requirement on and off for their own business",
 
 test("a user without the permission can see the setting but not change it", async ({ asLimitedA, tenants: { a } }) => {
   dbQuery("UPDATE instancePositions SET instancePositions_actions = CONCAT(instancePositions_actions, ',BUSINESS:BUSINESS_SETTINGS:VIEW') WHERE instancePositions_id = ?", [a.positions.limited]);
-  const settings = await asLimitedA.page("/instances/settings.php");
+  const settings = await asLimitedA.page("/instances/security.php");
   expect(settings.body).toMatch(/id="instances_mfaRequired"\s+disabled/);
   expect(settings.body).not.toContain("editInstanceMfaPolicy.php");
   expect((await asLimitedA.api("/api/instances/editInstanceMfaPolicy.php", { instances_mfaRequired: 1 })).json).toMatchObject({ result: false, error: { code: "AUTH-ERROR" } });

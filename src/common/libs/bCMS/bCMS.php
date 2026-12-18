@@ -688,10 +688,10 @@ function settingsMenu()
   };
   $settings = $can("BUSINESS:BUSINESS_SETTINGS:VIEW");
   $files = $CONFIG['FILES_ENABLED'] == "Enabled";
-  //Each section: name, Font Awesome icon, page and whether this user may open it
+  //Each section: name, Font Awesome icon, page, whether this user may open it and, if it is more than one page, the pages it is marked on
   $groups = [
     "Business" => [
-      ["Basic settings", "fas fa-building", "instances/settings.php", $settings],
+      ["Business profile", "fas fa-building", "instances/settings.php", $settings],
       ["Branding", "far fa-images", "instances/configuration/logo.php", $settings and $files and $AUTH->data['instance']['instances_storageEnabled'] == 1],
       ["Public site", "fas fa-globe", "instances/public.php", $settings],
       ["Billing & usage", "fas fa-money-check", "instances/billing.php", $settings or $AUTH->data['instance']['instances_billingUser'] == $AUTH->data['users_userid']],
@@ -699,8 +699,9 @@ function settingsMenu()
     "People & access" => [
       ["Users", "fas fa-users", "instances/users.php", $can("BUSINESS:USERS:VIEW:LIST")],
       ["Roles & permissions", "fas fa-unlock-alt", "instances/permissions.php", $can("BUSINESS:ROLES_AND_PERMISSIONS:VIEW")],
-      ["Sign-up codes", "fas fa-key", "instances/signupCodes.php", $can("BUSINESS:USER_SIGNUP_CODES:VIEW")],
-      ["Trusted domains", "fas fa-at", "instances/trustedDomains.php", $can("BUSINESS:SETTINGS:EDIT:TRUSTED_DOMAINS")],
+      ["Security", "fas fa-shield-alt", "instances/security.php", $settings],
+      //Sign-up codes, with trusted domains below them; those who may only set trusted domains get those on their own page
+      ["Joining", "fas fa-user-plus", $can("BUSINESS:USER_SIGNUP_CODES:VIEW") ? "instances/signupCodes.php" : "instances/trustedDomains.php", $can("BUSINESS:USER_SIGNUP_CODES:VIEW") or $can("BUSINESS:SETTINGS:EDIT:TRUSTED_DOMAINS"), ["instances/signupCodes.php", "instances/trustedDomains.php"]],
     ],
     "Projects" => [
       ["Project types", "fas fa-tags", "instances/projectTypes.php", $can("PROJECTS:PROJECT_TYPES:VIEW")],
@@ -709,7 +710,8 @@ function settingsMenu()
       ["Calendar", "far fa-calendar-alt", "instances/calendarSettings.php", $settings],
     ],
     "Money & documents" => [
-      ["Invoices & documents", "fas fa-file-invoice", "instances/configuration/invoices.php", $settings],
+      ["Finance", "fas fa-coins", "instances/configuration/finance.php", $settings],
+      ["Documents", "fas fa-file-invoice", "instances/configuration/invoices.php", $settings],
     ],
     "Assets" => [
       ["Categories", "fas fa-sitemap", "instances/customCategories.php", $can("ASSETS:ASSET_CATEGORIES:VIEW")],
@@ -729,7 +731,11 @@ function settingsMenu()
     $items = [];
     foreach ($sections as $section) {
       if (!$section[3]) continue;
-      $items[] = ["name" => $section[0], "icon" => $section[1], "url" => $CONFIG['ROOTURL'] . "/" . $section[2], "active" => str_ends_with($viewing, "/" . $section[2])];
+      $active = false;
+      foreach ($section[4] ?? [$section[2]] as $page) {
+        if (str_ends_with($viewing, "/" . $page)) $active = true;
+      }
+      $items[] = ["name" => $section[0], "icon" => $section[1], "url" => $CONFIG['ROOTURL'] . "/" . $section[2], "active" => $active];
     }
     if (count($items) > 0) $menu[] = ["name" => $name, "sections" => $items];
   }

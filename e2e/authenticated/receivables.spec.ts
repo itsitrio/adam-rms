@@ -108,7 +108,7 @@ test("a business's payment terms are a whole number of days", async ({ asA, tena
   expect(terms()).toBe(30);
   expect((await set("14")).json).toMatchObject({ result: true });
   expect(terms()).toBe(14);
-  expect((await asA.page("/instances/configuration/invoices.php")).body).toContain('id="instances_config_paymentDueDays" value="14"');
+  expect((await asA.page("/instances/configuration/finance.php")).body).toContain('id="instances_config_paymentDueDays" value="14"');
   await set("30");
 });
 

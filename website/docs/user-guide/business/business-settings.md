@@ -7,24 +7,24 @@ title: Business Settings
 
 ## Finding a setting
 ---
-Open **Settings**, under **BUSINESS** in the side menu. Every settings page has the settings menu down its left, grouped into Business, People & access, Projects, Money & documents, Assets and Pages, so you can move from one to another without going back. Type in **Find a setting** at the top of the menu to narrow it down, and press Enter to open the first match. On a phone or a small tablet the menu is a drop-down at the top of the page.
+Open **Settings**, under **BUSINESS** in the side menu. Every settings page has the settings menu down its left, grouped into Business, People & access, Projects, Money & documents, Assets and Pages, so you can move from one to another without going back. Type in **Find a setting** at the top of the menu to narrow it down, and press Enter to open the first match. For example, the business's two-step verification policy is under **Security**, payment terms, the financial year and depreciation under **Finance**, and signup codes and trusted domains under **Joining**. On a phone or a small tablet the menu is a drop-down at the top of the page.
 
 You only see the sections your role lets you open. If you can't open any, **Settings** isn't shown in the side menu.
 
-## Basic Settings
+## Business Profile {#basic-settings}
 ---
-Basic settings cover a number of useful settings about your business, including business information and invoice settings.
+**Settings > Business profile** covers your business's details. The other sections of the settings menu cover the rest, as listed below.
 
 :::note Permissions Required
 BUSINESS:BUSINESS_SETTINGS:VIEW  
 BUSINESS:BUSINESS_SETTINGS:EDIT  
 :::
 
-![Basic Settings](/img/tutorial/businesses/settings-basic.png)
+![Business Profile](/img/tutorial/businesses/settings-basic.png)
 *Business Settings*
 
-The Basic Settings page includes the following information:
-- Basic Business settings:
+The settings include:
+- Business profile:
   - Name
   - Address 
   - Email Address
@@ -33,10 +33,10 @@ The Basic Settings page includes the following information:
 - Business Logo
 - Email Header
 - Mass unit - whether masses are shown and entered in kilograms or pounds
-- Invoice Footer - Note on the bottom of all generated invoices
-- Payment due - how many days after a project ends its payment is due (30 to start with). Anything still owed on a won project after that shows as past due.
-- Generated Documents - see [below](#generated-documents)
-- Cable length colours - assign a colour to each length for ease of identification
+- Quotation and Invoice Footers - notes on the bottom of all generated quotes and invoices (**Settings > Documents**)
+- Generated Documents - see [below](#generated-documents) (**Settings > Documents**)
+- Finance - see [below](#finance) (**Settings > Finance**)
+- Cable length colours - assign a colour to each length for ease of identification (**Settings > Cable colours**)
 - Asset Statuses - used for asset dispatch
 - Calendar Settings - configure how calendars are displayed across the dashboard
 
@@ -46,15 +46,23 @@ The Basic Settings page includes the following information:
 BUSINESS:SETTINGS:EDIT:REQUIRE_MFA
 :::
 
-Turn on **Require two-step verification** under **Security** to make everyone in your business who logs in with a password set up [two-step verification](../account#two-step-verification) (an authenticator app or a passkey). Users who haven't are shown a page to set it up when they next open AdamRMS, and can't carry on until they have. This includes you. The page shows how many of your users still need to set it up.
+Turn on **Require two-step verification** in **Settings > Security** to make everyone in your business who logs in with a password set up [two-step verification](../account#two-step-verification) (an authenticator app or a passkey). Users who haven't are shown a page to set it up when they next open AdamRMS, and can't carry on until they have. This includes you. The page shows how many of your users still need to set it up.
 
 Users who log in with Google or Microsoft, and the mobile app, aren't affected. If a user belongs to more than one business, they have to set it up if any of their businesses requires it.
 
 **Remembered devices** sets how long this business accepts a device a user has asked not to be asked for a code on: 30 days (the most a device is remembered for), 7 days, or always ask for a code. It's checked against the business the user is in, so a user who moves into this business from one that accepts their device for longer is asked for a code then.
 
+## Finance
+---
+**Settings > Finance** sets:
+
+- **Payment due** - how many days after a project ends its payment is due (30 to start with). Anything still owed on a won project after that shows as past due.
+- **Financial year starts in** - the month the reports' financial year periods start in.
+- **Depreciate assets over** - how many months an asset with a purchase cost takes to depreciate, unless it has its own.
+
 ## Generated Documents
 ---
-The Invoices settings page also controls how quotes, invoices and delivery notes are generated. A preview beside the settings shows one of your projects' documents as you change them, before anything is saved.
+**Settings > Documents** also controls how quotes, invoices and delivery notes are generated. A preview beside the settings shows one of your projects' documents as you change them, before anything is saved.
 
 - **Page size** - A4 or US Letter.
 - **Dates and times** - how they are written, such as "31 Jan 2030" or "Jan 31, 2030", and 12 or 24 hour times.
