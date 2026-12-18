@@ -24,6 +24,16 @@ async function show(session: Session, widget: string) {
   return widgetHtml(page.body, widget);
 }
 
+/** The money owed widget's totals, in pence */
+function totals(html: string) {
+  const amount = (id: string) => {
+    const match = html.match(new RegExp(`id="${id}">£([\\d,]+)\\.(\\d\\d)<`));
+    expect(match, id).not.toBeNull();
+    return Number(match![1].replace(/,/g, "")) * 100 + Number(match![2]);
+  };
+  return { outstanding: amount("moneyOwedOutstanding"), overdue: amount("moneyOwedOverdue") };
+}
+
 const day = (offset: number, time = "12:00:00") => {
   const date = new Date(Date.now() + offset * 86400000);
   return `${date.toISOString().slice(0, 10)} ${time}`;
@@ -63,8 +73,19 @@ test("my projects lists current and upcoming projects I manage or crew, from my 
   expect(html).toContain(`${a.marker} project`);
   expect(html).toContain("Manager");
   expect(html).not.toContain(b.marker);
-  // The limited user neither manages nor crews it
-  expect(await show(asLimitedA, "myProjects")).toContain("You aren't managing or crewing any current or upcoming projects.");
+  // The limited user neither manages nor crews it. Other specs leave projects the limited user manages, so check
+  // that every project listed is one of theirs rather than that the list is empty.
+  const limited = (await show(asLimitedA, "myProjects"))!;
+  expect(limited).not.toContain(`/project/?id=${a.projectId}"`);
+  expect(limited).not.toContain(`/project/?id=${a.subProjectId}"`);
+  const listed = [...limited.matchAll(/\/project\/\?id=(\d+)"/g)].map((m) => Number(m[1]));
+  for (const id of listed) {
+    const [mine] = dbQuery<{ n: number }>(
+      "SELECT COUNT(*) n FROM projects WHERE projects_id = ? AND instances_id = ? AND (projects_manager = ? OR projects_id IN (SELECT projects_id FROM crewAssignments WHERE users_userid = ? AND crewAssignments_deleted = 0))",
+      [id, a.instanceId, a.users.limited.id, a.users.limited.id]);
+    expect(Number(mine.n), `project ${id} is the limited user's own`).toBe(1);
+  }
+  if (listed.length === 0) expect(limited).toContain("You aren't managing or crewing any current or upcoming projects.");
 
   // Finished projects drop off
   setDates(a, { use_start: day(-5), use_end: day(-4), deliver_start: day(-6), deliver_end: day(-3) });
@@ -117,24 +138,30 @@ test("needs attention counts overdue returns, quotes awaiting a reply and booked
 });
 
 test("money owed totals what's outstanding and overdue, as the Receivables page does", async ({ asA, tenants: { a, b } }) => {
+  // Other specs leave won, unpaid projects in business A, so measure what A's own records add to the totals
+  const before = totals((await show(asA, "moneyOwed"))!);
+  // Large amounts, so A's project is among the largest overdue whatever else is owed
   for (const t of [a, b]) {
     setStage(t, "WON");
     setDates(t, { use_start: "2024-01-02 09:00:00", use_end: "2024-01-04 18:00:00", deliver_start: "2024-01-01 09:00:00", deliver_end: "2024-01-05 18:00:00" });
-    dbQuery("UPDATE projectsFinanceCache SET projectsFinanceCache_grandTotal = 5000 WHERE projects_id = ?", [t.projectId]);
-    dbQuery("UPDATE projectsFinanceCache SET projectsFinanceCache_grandTotal = 2500 WHERE projects_id = ?", [t.subProjectId]);
+    dbQuery("UPDATE projectsFinanceCache SET projectsFinanceCache_grandTotal = 500000000 WHERE projects_id = ?", [t.projectId]);
+    dbQuery("UPDATE projectsFinanceCache SET projectsFinanceCache_grandTotal = 250000000 WHERE projects_id = ?", [t.subProjectId]);
   }
   // The sub-project isn't due until 2030
   dbQuery("UPDATE projects SET projects_paymentDueDate = '2030-01-01' WHERE projects_id = ?", [a.subProjectId]);
   const html = (await show(asA, "moneyOwed"))!;
-  expect(html).toMatch(/id="moneyOwedOutstanding">£75\.00</);
-  expect(html).toMatch(/id="moneyOwedOverdue">£50\.00</);
+  const after = totals(html);
+  expect(after.outstanding - before.outstanding).toBe(750000000); // Both of A's projects; none of B's
+  expect(after.overdue - before.overdue).toBe(500000000); // Only the project, which is past due
   expect(html).toContain(`${a.marker} project`);
   expect(html).not.toContain(`${a.marker} sub-project`);
   expect(html).not.toContain(b.marker);
 
   // Written off isn't owed
   dbQuery("UPDATE projects SET projects_collectionStatus = 'WRITTEN_OFF' WHERE projects_id = ?", [a.projectId]);
-  expect(await show(asA, "moneyOwed")).toMatch(/id="moneyOwedOutstanding">£25\.00</);
+  const writtenOff = totals((await show(asA, "moneyOwed"))!);
+  expect(writtenOff.outstanding - before.outstanding).toBe(250000000);
+  expect(writtenOff.overdue - before.overdue).toBe(0);
 });
 
 test("a user without the payments ledger permission never gets money owed", async ({ asA, asLimitedA }) => {
