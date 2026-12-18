@@ -1,28 +1,189 @@
 {% extends "assets/settingsTemplate.twig" %}
 
 {% block settings %}
+	{% set canCreate = "BUSINESS:ROLES_AND_PERMISSIONS:CREATE"|instancePermissions %}
+	{% set canEdit = "BUSINESS:ROLES_AND_PERMISSIONS:EDIT"|instancePermissions %}
 	{% include "twigIncludes/permissionsEditor.twig" with {
 		current: current,
-		canEdit: "BUSINESS:ROLES_AND_PERMISSIONS:EDIT"|instancePermissions,
+		canEdit: canEdit,
 		endpoint: CONFIG.ROOTURL ~ "/api/permissions/instancePermissionsEditor.php",
 		param: "role",
 		roleWord: "role",
 		roleWords: "roles",
-		newRole: "BUSINESS:ROLES_AND_PERMISSIONS:CREATE"|instancePermissions,
+		newRole: canCreate,
+		duplicateRole: canCreate and canEdit and current,
+		deleteRole: canEdit and current,
 	} %}
 
-	{% if "BUSINESS:ROLES_AND_PERMISSIONS:CREATE"|instancePermissions %}
+	{% if canCreate %}
+	{# A new role: its name and, for someone who can also change permissions, what it starts with #}
+	<div class="modal fade" id="newRoleModal" tabindex="-1" role="dialog" aria-labelledby="newRoleTitle" aria-hidden="true">
+		<div class="modal-dialog" role="document">
+			<form class="modal-content" id="newRoleForm">
+				<div class="modal-header">
+					<h5 class="modal-title" id="newRoleTitle">New role</h5>
+					<button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+				</div>
+				<div class="modal-body">
+					<div class="form-group{{ canEdit ? "" : " mb-0" }}">
+						<label for="newRoleName">Name</label>
+						<input type="text" class="form-control" id="newRoleName" maxlength="200" required autocomplete="off">
+					</div>
+					{% if canEdit %}
+					<div class="form-group mb-0">
+						<label for="newRoleStart">Start with</label>
+						<select class="form-control" id="newRoleStart">
+							<option value="">No permissions</option>
+							<optgroup label="A template">
+								{% for template in roleTools.templates %}
+								<option value="template:{{ template.key }}">{{ template.name }}</option>
+								{% endfor %}
+							</optgroup>
+							{% if roleTools.roles|length > 0 %}
+							<optgroup label="A copy of a role">
+								{% for role in roleTools.roles %}
+								<option value="role:{{ role.id }}">{{ role.name }}</option>
+								{% endfor %}
+							</optgroup>
+							{% endif %}
+						</select>
+						<small class="form-text text-muted" id="newRoleStartHelp"></small>
+					</div>
+					{% endif %}
+				</div>
+				<div class="modal-footer">
+					<button type="button" class="btn btn-default" data-dismiss="modal">Cancel</button>
+					<button type="submit" class="btn btn-primary" id="newRoleCreate">Create role</button>
+				</div>
+			</form>
+		</div>
+	</div>
+	{% endif %}
+
+	{% if canEdit %}
+	{# Deleting the role shown: whoever holds it moves to another role first #}
+	<div class="modal fade" id="deleteRoleModal" tabindex="-1" role="dialog" aria-labelledby="deleteRoleTitle" aria-hidden="true">
+		<div class="modal-dialog" role="document">
+			<form class="modal-content" id="deleteRoleForm">
+				<div class="modal-header">
+					<h5 class="modal-title" id="deleteRoleTitle">Delete role</h5>
+					<button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+				</div>
+				<div class="modal-body">
+					<p>Delete the role <strong id="deleteRoleName"></strong>?</p>
+					<p class="mb-0" id="deleteRoleBlocked" role="alert"><i class="fas fa-lock mr-1"></i><span></span></p>
+					<div id="deleteRoleInUse">
+						<ul class="pl-4" id="deleteRoleUses"></ul>
+						<div class="form-group">
+							<label for="deleteRoleMoveTo">Move them to</label>
+							<select class="form-control" id="deleteRoleMoveTo">
+								<option value="">Choose a role</option>
+								{% for role in roleTools.roles %}
+								<option value="{{ role.id }}">{{ role.name }}</option>
+								{% endfor %}
+							</select>
+						</div>
+					</div>
+					<p class="mb-0" id="deleteRoleUnused">Nobody holds this role.</p>
+					<p class="small text-muted mt-3 mb-0" id="deleteRoleNote">Anything shown only to this role (training modules, CMS pages, its own dashboard) isn't passed on.</p>
+				</div>
+				<div class="modal-footer">
+					<button type="button" class="btn btn-default" data-dismiss="modal">Cancel</button>
+					<button type="submit" class="btn btn-danger" id="deleteRoleConfirm">Delete role</button>
+				</div>
+			</form>
+		</div>
+	</div>
+	{% endif %}
+
+	{% if canCreate or canEdit %}
+	<script type="application/json" id="roleToolsData">{{ roleTools|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP') b-or constant('JSON_HEX_APOS') b-or constant('JSON_HEX_QUOT'))|raw }}</script>
 	<script>
 		$(document).ready(function() {
-			$("#addNewInstancePosition").on("click", function () {
-				bootbox.prompt("Enter role group name", function(result){
-					if (result) {
-						ajaxcall("permissions/newInstancePosition.php", {"name": result}, function() {
-							location.reload();
-						}, true);
-					}
-				});
+			var tools = JSON.parse($("#roleToolsData").text());
+			var roles = {}, templates = {};
+			$.each(tools.roles, function (i, role) { roles[role.id] = role; });
+			$.each(tools.templates, function (i, template) { templates[template.key] = template; });
+			// The role the editor is showing
+			var shown = function () { return roles[$("#permissionsEditor").attr("data-role")]; };
+			var plural = function (count, one, many) { return count + " " + (count === 1 ? one : many); };
+			var open = function (role) {
+				var url = new URL(window.location.href);
+				if (role) url.searchParams.set("role", role);
+				else url.searchParams.delete("role");
+				window.location.href = url.toString();
+			};
+
+			{% if canCreate %}
+			// What the chosen starting point gives the new role
+			function startHelp() {
+				var start = String($("#newRoleStart").val() || "").split(":");
+				var text = "Starts with nothing switched on.";
+				if (start[0] === "template" && templates[start[1]]) text = templates[start[1]].description + " " + plural(templates[start[1]].count, "permission", "permissions") + " to start with.";
+				else if (start[0] === "role" && roles[start[1]]) text = "Starts with the same permissions as " + roles[start[1]].name + ". The people who hold that role stay in it.";
+				$("#newRoleStartHelp").text(text + ($("#newRoleStart").val() ? " You can change any of them afterwards." : ""));
+			}
+			function newRole(name, start) {
+				$("#newRoleName").val(name);
+				$("#newRoleStart").val(start);
+				startHelp();
+				$("#newRoleCreate").prop("disabled", false);
+				$("#newRoleModal").modal("show");
+			}
+			$("#newRoleStart").on("change", startHelp);
+			$("#newRoleModal").on("shown.bs.modal", function () { $("#newRoleName").trigger("focus").trigger("select"); });
+			$("#addNewInstancePosition").on("click", function () { newRole("", ""); });
+			$("#duplicateInstancePosition").on("click", function () {
+				var role = shown();
+				if (role) newRole("Copy of " + role.name, "role:" + role.id);
 			});
+			$("#newRoleForm").on("submit", function (event) {
+				event.preventDefault();
+				var name = $.trim($("#newRoleName").val());
+				if (!name) return;
+				var data = { name: name }, start = String($("#newRoleStart").val() || "").split(":");
+				if (start[0] === "template") data.template = start[1];
+				else if (start[0] === "role") data.copyFrom = start[1];
+				$("#newRoleCreate").prop("disabled", true);
+				ajaxcall("permissions/newInstancePosition.php", data, function (result) {
+					open(result.response && result.response.instancePositions_id);
+				}, true);
+			});
+			{% endif %}
+
+			{% if canEdit %}
+			var deleting = null;
+			$("#deleteInstancePosition").on("click", function () {
+				deleting = shown();
+				if (!deleting) return;
+				$("#deleteRoleName").text(deleting.name);
+				$("#deleteRoleBlocked").toggle(!!deleting.blocked).find("span").text(deleting.blocked || "");
+				$("#deleteRoleInUse").toggle(!deleting.blocked && deleting.inUse);
+				$("#deleteRoleUnused").toggle(!deleting.blocked && !deleting.inUse);
+				$("#deleteRoleNote").toggle(!deleting.blocked);
+				var uses = [];
+				if (deleting.people) uses.push(plural(deleting.people, "person holds", "people hold") + " this role");
+				if (deleting.otherMemberships) uses.push(plural(deleting.otherMemberships, "archived or deleted person still has", "archived or deleted people still have") + " it");
+				if (deleting.signupCodes) uses.push(plural(deleting.signupCodes, "signup code gives", "signup codes give") + " it to people who join");
+				if (deleting.trustedDomains) uses.push("The trusted domains give it to people who join");
+				$("#deleteRoleUses").empty().append($.map(uses, function (use) { return $("<li>").text(use); }));
+				$("#deleteRoleMoveTo").val("").prop("required", deleting.inUse).find("option").each(function () {
+					$(this).prop("hidden", this.value === String(deleting.id)).prop("disabled", this.value === String(deleting.id));
+				});
+				$("#deleteRoleConfirm").toggle(!deleting.blocked).prop("disabled", false);
+				$("#deleteRoleModal").modal("show");
+			});
+			$("#deleteRoleForm").on("submit", function (event) {
+				event.preventDefault();
+				if (!deleting || deleting.blocked) return;
+				var data = { position: deleting.id };
+				if (deleting.inUse) data.moveTo = $("#deleteRoleMoveTo").val();
+				$("#deleteRoleConfirm").prop("disabled", true);
+				ajaxcall("permissions/deleteInstancePosition.php", data, function () {
+					open(data.moveTo);
+				}, true);
+			});
+			{% endif %}
 		});
 	</script>
 	{% endif %}

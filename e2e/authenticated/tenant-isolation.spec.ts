@@ -255,6 +255,8 @@ const writeCases: WriteCase[] = [
   { endpoint: "/api/instances/editInstanceDocuments.php", params: (t) => ({ footerText: `Changed by e2e for ${t.marker}` }) },
   { endpoint: "/api/instances/editInstancePublicSite.php", params: () => ({ formData: formData({ enabled: "on" }) }) },
   { endpoint: "/api/permissions/newInstancePosition.php", params: () => ({ name: "Role by e2e" }) },
+  // A role is deleted, and its people moved to another, only within the caller's own business
+  { endpoint: "/api/permissions/deleteInstancePosition.php", params: (t) => ({ position: t.positions.limited, moveTo: t.positions.full }) },
   // Maintenance jobs read fields from the top level of the request too, as the app sends them
   { endpoint: "/api/maintenance/newJob.php", params: (t, self) => ({ formData: formData({ maintenanceJobs_title: "Job by e2e", maintenanceJobs_assets: String(self.assetId) }), instances_id: t.instanceId }) },
   // Clients

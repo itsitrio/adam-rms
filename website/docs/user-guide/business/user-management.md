@@ -45,7 +45,9 @@ Permissions are assigned to a Role Group, which can be created on a per-business
 
 Role groups are managed in **Settings > Roles & permissions**:
 
-- The roles are listed across the top, with how many people hold each. Choose one to see its permissions, grouped by area (Projects, Assets, Clients and so on) with how many of each area's are switched on. Open an area to switch its permissions on and off: each change is saved straight away. **New role** adds a role group.
+- The roles are listed across the top, with how many people hold each. Choose one to see its permissions, grouped by area (Projects, Assets, Clients and so on) with how many of each area's are switched on. Open an area to switch its permissions on and off: each change is saved straight away.
+- **New role** adds a role group. If you can also edit roles, it can start with a template's permissions (Administrator, Project manager, Warehouse & technicians, Crew member, Finance or View only) or as a copy of one of your roles; either way you can change them afterwards. **Duplicate** does the same for the role you are looking at. A copy has the role's permissions, not its people.
+- **Delete** removes the role you are looking at. If people hold it, or a signup code or the trusted domains give it to people who join, you choose another role for them to move to. Training modules, CMS pages and a dashboard shown only to the deleted role are not passed on. You can't delete the role you hold yourself, nor the only role whose people can edit roles & permissions.
 - **Find a permission** narrows the list as you type. **Show codes** adds each permission's code (such as `PROJECTS:VIEW`), as used in this guide and the API.
 - A permission that needs others first can't be switched on until they are, and says what it needs. Switching off a permission doesn't switch off the ones that need it. Permissions marked **Caution** carry a warning (point at the badge to read it), and ask you to confirm before they're switched on.
 - **Compare roles** shows every role side by side, and can be changed in the same way.
