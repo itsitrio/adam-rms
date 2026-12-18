@@ -210,6 +210,34 @@ class bCMS
     if (!in_array($typeid, [2, 3]) or !$AUTH->serverPermissionCheck("ASSETS:EDIT:ANY_ASSET_TYPE")) $DBLIB->where($inBusiness, [$instanceId]);
     return (bool) $DBLIB->getOne($table, [$idColumn]);
   }
+  /** Pictures that can be reprocessed (resized, or a plain background removed, in the browser) and put back in the original's place: the file types, with the permission needed to add files of that type, and the extensions the browser can edit */
+  const S3_REPROCESS_TYPES = [2 => "ASSETS:ASSET_TYPE_FILE_ATTACHMENTS:CREATE", 3 => "ASSETS:ASSET_TYPE_FILE_ATTACHMENTS:CREATE", 4 => "ASSETS:ASSET_FILE_ATTACHMENTS:CREATE"];
+  const S3_REPROCESS_EXTENSIONS = ["jpg", "jpeg", "png", "webp"];
+  /** The file types whose pictures this user may reprocess: replacing a file deletes the original, and adds a new file to the record */
+  function s3ReprocessTypes()
+  {
+    global $AUTH;
+    if (!$AUTH->login or !$AUTH->instancePermissionCheck("ASSETS:FILE_ATTACHMENTS:DELETE")) return [];
+    return array_keys(array_filter(self::S3_REPROCESS_TYPES, function ($permission) use ($AUTH) {
+      return $AUTH->instancePermissionCheck($permission);
+    }));
+  }
+  /** The s3files row of a picture this user may reprocess, stored by their business and not deleted, or false */
+  function s3ReprocessableFile($fileid)
+  {
+    global $DBLIB, $AUTH;
+    $types = $this->s3ReprocessTypes();
+    if (!$types or !is_scalar($fileid) or !ctype_digit((string) $fileid)) return false;
+    $DBLIB->where("s3files_id", intval($fileid));
+    $DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
+    $DBLIB->where("s3files_meta_type", $types, "IN");
+    $DBLIB->where("s3files_extension", self::S3_REPROCESS_EXTENSIONS, "IN");
+    $DBLIB->where("s3files_meta_deleteOn IS NULL");
+    $DBLIB->where("s3files_meta_physicallyStored", 1);
+    $file = $DBLIB->getOne("s3files");
+    if (!$file or !$this->s3SubTypeIsInInstance($file['s3files_meta_type'], $file['s3files_meta_subType'])) return false;
+    return $file;
+  }
   function s3List($typeid, $subTypeid = false, $sort = 's3files_meta_uploaded', $sortOrder = 'ASC', $limit = null)
   {
     global $DBLIB, $CONFIG;
@@ -218,7 +246,7 @@ class bCMS
     $DBLIB->where("(s3files_meta_deleteOn >= '" . date("Y-m-d H:i:s") . "' OR s3files_meta_deleteOn IS NULL)"); //If the file is to be deleted soon or has been deleted don't let them download it
     $DBLIB->where("s3files_meta_physicallyStored", 1); //If we've lost the file or deleted it we can't actually let them download it
     $DBLIB->orderBy($sort, $sortOrder);
-    $files = $DBLIB->get("s3files", $limit, ["s3files_id", "s3files_extension", "s3files_name", "s3files_meta_size", "s3files_meta_uploaded", "s3files_shareKey"]);
+    $files = $DBLIB->get("s3files", $limit, ["s3files_id", "s3files_extension", "s3files_name", "s3files_meta_size", "s3files_meta_uploaded", "s3files_shareKey", "s3files_meta_public"]);
     //The key a share link carries is a hash of the stored one (see share.php and s3URL)
     foreach ($files as &$file) $file['s3files_shareKeyHash'] = empty($file['s3files_shareKey']) ? null : hash('sha256', $file['s3files_shareKey'] . "|" . $file['s3files_id']);
     return $files;

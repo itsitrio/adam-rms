@@ -1,4 +1,5 @@
-import { test, expect, formData, mentions, seedTenants, snapshot, succeeded, type Params, type Tenant } from "../tenants";
+import { test, expect, dbQuery, formData, mentions, seedTenants, snapshot, succeeded, type Params, type Tenant } from "../tenants";
+import { startFakeS3 } from "../s3";
 
 /**
  * Instance permissions: a user whose position lacks the permission an endpoint needs is refused, and
@@ -165,6 +166,7 @@ const refusedPages: { file: string; url: string | ((a: Tenant) => string); permi
   { file: "cms/log.php", url: (a) => `/cms/log.php?p=${a.cmsPageId}`, permission: "CMS:CMS_PAGES:VIEW:ACCESS_LOG" },
   { file: "cms/customDashboards.php", url: "/cms/customDashboards.php", permission: "CMS:CMS_PAGES:EDIT:CUSTOM_DASHBOARDS" },
   { file: "training/index.php", url: "/training/", permission: "TRAINING:VIEW" },
+  { file: "instances/reprocessImages.php", url: "/instances/reprocessImages.php", permission: "ASSETS:FILE_ATTACHMENTS:DELETE" },
   ...[
     ["instances/calendarSettings.php", "BUSINESS:BUSINESS_SETTINGS:VIEW"], ["instances/configuration/asset-status.php", "BUSINESS:BUSINESS_SETTINGS:VIEW"],
     ["instances/configuration/barcodes.php", "BUSINESS:BUSINESS_SETTINGS:VIEW"], ["instances/configuration/invoices.php", "BUSINESS:BUSINESS_SETTINGS:VIEW"],
@@ -218,5 +220,44 @@ test.describe("a user with only view permissions", () => {
     expect(mentions(page, `${a.marker} brand`)).toBe(true);
     expect(mentions(page, "brandEditButton")).toBe(false);
     expect(mentions(await asA.page(`/client.php?id=${a.clientId}`), "brandEditButton"), "control: the full-access user can").toBe(true);
+  });
+});
+
+test.describe("reprocessing pictures", () => {
+  test("needs permission to delete files and to add them to the record (ASSETS:FILE_ATTACHMENTS:DELETE, ASSETS:ASSET_TYPE_FILE_ATTACHMENTS:CREATE)", async ({ asA, asLimitedA, tenants: { a } }) => {
+    const s3 = await startFakeS3();
+    // A 1x1 PNG attached to the asset type, and a newer one to put in its place
+    const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+    const store = (name: string, uploaded: string, userId: number) => {
+      s3.objects.set(`uploads/E2E-PERMISSIONS/${name}.png`, png);
+      dbQuery(`INSERT INTO s3files (instances_id, s3files_path, s3files_name, s3files_filename, s3files_extension, s3files_original_name, s3files_meta_size, s3files_meta_public,
+        s3files_meta_type, s3files_meta_subType, s3files_meta_uploaded, users_userid, s3files_meta_physicallyStored) VALUES (?, 'uploads/E2E-PERMISSIONS', ?, ?, 'png', ?, ?, 0, 2, ?, ?, ?, 1)`,
+      [a.instanceId, name, name, `${name}.png`, png.length, a.assetTypeId, uploaded, userId]);
+      return dbQuery<{ id: number }>("SELECT s3files_id AS id FROM s3files WHERE s3files_filename = ?", [name])[0].id;
+    };
+    try {
+      const stamp = Date.now();
+      const original = store(`e2e-permissions-original-${stamp}`, "2020-01-01 10:00:00", a.users.full.id);
+      const limitedReplacement = store(`e2e-permissions-limited-${stamp}`, "2030-01-01 10:00:00", a.users.limited.id);
+      const fullReplacement = store(`e2e-permissions-full-${stamp}`, "2030-01-01 10:00:00", a.users.full.id);
+      const retired = () => dbQuery<{ d: string | null }>("SELECT s3files_meta_deleteOn AS d FROM s3files WHERE s3files_id = ?", [original])[0].d !== null;
+
+      expect((await asLimitedA.request.get(`/api/file/original.php?s3files_id=${original}`)).status()).not.toBe(200);
+      expect((await asA.request.get(`/api/file/original.php?s3files_id=${original}`)).status(), "control: the full-access user can").toBe(200);
+      expect(succeeded(await asLimitedA.api("/api/file/dimensions.php", { s3files_ids: [original] }))).toBe(false);
+      expect((await asA.api("/api/file/dimensions.php", { s3files_ids: [original] })).json.response.dimensions, "control").toEqual({ [original]: { width: 1, height: 1 } });
+      expect(succeeded(await asLimitedA.api("/api/file/replace.php", { s3files_id: original, replacement: limitedReplacement }))).toBe(false);
+      expect(retired()).toBe(false);
+      expect(succeeded(await asA.api("/api/file/replace.php", { s3files_id: original, replacement: fullReplacement })), "control").toBe(true);
+      expect(retired()).toBe(true);
+
+      // The page and the button aren't offered either
+      expect(mentions(await asLimitedA.page(`/asset.php?id=${a.assetTypeId}`), "reprocessImage")).toBe(false);
+      expect(mentions(await asLimitedA.page("/instances/navigation.php"), "reprocessImages.php")).toBe(false);
+      expect(mentions(await asA.page("/instances/navigation.php"), "reprocessImages.php"), "control").toBe(true);
+    } finally {
+      await s3.stop();
+      dbQuery("DELETE FROM s3files WHERE s3files_name LIKE 'e2e-permissions-%'");
+    }
   });
 });
