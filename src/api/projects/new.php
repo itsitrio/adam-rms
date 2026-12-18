@@ -18,7 +18,7 @@ if (isset($_POST['projects_parent_project_id']) and $_POST['projects_parent_proj
     $DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
     $DBLIB->where("projects_deleted", 0);
     $DBLIB->where("projects_id", $_POST['projects_parent_project_id']);
-    $parentProject = $DBLIB->getOne("projects", ["projects_id", "projects_manager"]);
+    $parentProject = $DBLIB->getOne("projects", ["projects_id", "projects_manager", "instancesAddresses_id"]);
     if (!$parentProject) finish(false, ["code" => "PARAM-ERROR", "message" => "Parent project not found"]);
 }
 if (!$bCMS->userIsInInstance($_POST['projects_manager'], $AUTH->data['instance']['instances_id'])) {
@@ -37,6 +37,7 @@ $project = $DBLIB->insert("projects", [
     "projectsTypes_id" => $_POST['projectsType_id'],
     "projectsStatuses_id" => $projectsStatus,
     "projects_parent_project_id" => ($_POST['projects_parent_project_id'] ?? null),
+    "instancesAddresses_id" => isset($parentProject) ? $parentProject['instancesAddresses_id'] : null, //A sub-project is run from the same address as its parent
     "projects_dates_use_start" => $hasProjectDates ? date("Y-m-d H:i:s", strtotime($_POST['projects_dates_use_start'])) : null,
     "projects_dates_use_end" => $hasProjectDates ? date("Y-m-d H:i:s", strtotime($_POST['projects_dates_use_end'])) : null
 ]);

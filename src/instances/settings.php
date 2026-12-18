@@ -24,5 +24,17 @@ foreach ($DBLIB->get("userInstances", null, ["users.users_userid"]) as $member) 
     if (!mfa::enabled($member['users_userid'])) $PAGEDATA['mfaUsersWithout']++;
 }
 
+//The business's addresses besides its main one, and what uses each, so removing one that is in use can say so
+$PAGEDATA['businessAddresses'] = businessAddresses();
+$mailPaymentsTo = documentSettingsStored()['mailPaymentsTo'];
+foreach ($PAGEDATA['businessAddresses'] as &$address) {
+    $DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
+    $DBLIB->where("projects_deleted", 0);
+    $DBLIB->where("instancesAddresses_id", $address['instancesAddresses_id']);
+    $address['projects'] = (int) $DBLIB->getValue("projects", "COUNT(*)");
+    $address['mailPaymentsTo'] = $mailPaymentsTo === (int) $address['instancesAddresses_id'];
+}
+unset($address);
+
 echo $TWIG->render('instances/instances_settings.twig', $PAGEDATA);
 ?>

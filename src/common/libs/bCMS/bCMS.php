@@ -210,6 +210,34 @@ class bCMS
     if (!in_array($typeid, [2, 3]) or !$AUTH->serverPermissionCheck("ASSETS:EDIT:ANY_ASSET_TYPE")) $DBLIB->where($inBusiness, [$instanceId]);
     return (bool) $DBLIB->getOne($table, [$idColumn]);
   }
+  /** Pictures that can be reprocessed (resized, or a plain background removed, in the browser) and put back in the original's place: the file types, with the permission needed to add files of that type, and the extensions the browser can edit */
+  const S3_REPROCESS_TYPES = [2 => "ASSETS:ASSET_TYPE_FILE_ATTACHMENTS:CREATE", 3 => "ASSETS:ASSET_TYPE_FILE_ATTACHMENTS:CREATE", 4 => "ASSETS:ASSET_FILE_ATTACHMENTS:CREATE"];
+  const S3_REPROCESS_EXTENSIONS = ["jpg", "jpeg", "png", "webp"];
+  /** The file types whose pictures this user may reprocess: replacing a file deletes the original, and adds a new file to the record */
+  function s3ReprocessTypes()
+  {
+    global $AUTH;
+    if (!$AUTH->login or !$AUTH->instancePermissionCheck("ASSETS:FILE_ATTACHMENTS:DELETE")) return [];
+    return array_keys(array_filter(self::S3_REPROCESS_TYPES, function ($permission) use ($AUTH) {
+      return $AUTH->instancePermissionCheck($permission);
+    }));
+  }
+  /** The s3files row of a picture this user may reprocess, stored by their business and not deleted, or false */
+  function s3ReprocessableFile($fileid)
+  {
+    global $DBLIB, $AUTH;
+    $types = $this->s3ReprocessTypes();
+    if (!$types or !is_scalar($fileid) or !ctype_digit((string) $fileid)) return false;
+    $DBLIB->where("s3files_id", intval($fileid));
+    $DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
+    $DBLIB->where("s3files_meta_type", $types, "IN");
+    $DBLIB->where("s3files_extension", self::S3_REPROCESS_EXTENSIONS, "IN");
+    $DBLIB->where("s3files_meta_deleteOn IS NULL");
+    $DBLIB->where("s3files_meta_physicallyStored", 1);
+    $file = $DBLIB->getOne("s3files");
+    if (!$file or !$this->s3SubTypeIsInInstance($file['s3files_meta_type'], $file['s3files_meta_subType'])) return false;
+    return $file;
+  }
   function s3List($typeid, $subTypeid = false, $sort = 's3files_meta_uploaded', $sortOrder = 'ASC', $limit = null)
   {
     global $DBLIB, $CONFIG;
@@ -218,7 +246,7 @@ class bCMS
     $DBLIB->where("(s3files_meta_deleteOn >= '" . date("Y-m-d H:i:s") . "' OR s3files_meta_deleteOn IS NULL)"); //If the file is to be deleted soon or has been deleted don't let them download it
     $DBLIB->where("s3files_meta_physicallyStored", 1); //If we've lost the file or deleted it we can't actually let them download it
     $DBLIB->orderBy($sort, $sortOrder);
-    $files = $DBLIB->get("s3files", $limit, ["s3files_id", "s3files_extension", "s3files_name", "s3files_meta_size", "s3files_meta_uploaded", "s3files_shareKey"]);
+    $files = $DBLIB->get("s3files", $limit, ["s3files_id", "s3files_extension", "s3files_name", "s3files_meta_size", "s3files_meta_uploaded", "s3files_shareKey", "s3files_meta_public"]);
     //The key a share link carries is a hash of the stored one (see share.php and s3URL)
     foreach ($files as &$file) $file['s3files_shareKeyHash'] = empty($file['s3files_shareKey']) ? null : hash('sha256', $file['s3files_shareKey'] . "|" . $file['s3files_id']);
     return $files;
@@ -714,6 +742,7 @@ const DOCUMENT_LABELS = [
   "shipTo" => "Ship to", "carrier" => "Carrier", "totalItems" => "Total Items", "additionalHires" => "Additional Hire Items", "sales" => "Sales", "staff" => "Staff", "summary" => "Summary",
   "grandTotal" => "Grand Total", "grandTotalOutstanding" => "Grand Total Outstanding", "signature" => "Signature", "date" => "Date", "preparedFor" => "Prepared for", "preparedBy" => "Prepared by",
   "stampPaid" => "Paid", "stampCredit" => "In Credit", "stampNoBalance" => "No Balance Due", "stampPartPaid" => "Part Paid", "stampOverdue" => "Overdue", "stampPaidOn" => "Paid on", "stampCreditOf" => "Credit of",
+  "mailPaymentsTo" => "Mail payments to",
 ];
 //Free text settings and how long each can be. Those ending _ are one for each type of document
 const DOCUMENT_TEXTS = ["headerText" => 100, "footerText" => 100, "deliveryNoteFooter" => 5000];
@@ -775,6 +804,9 @@ function documentSettingsNormalise($stored)
     if (is_array($stored['parties'][$type] ?? null)) $parties = array_values(array_filter(array_keys(DOCUMENT_PARTIES), fn($party) => in_array($party, $stored['parties'][$type], true)));
     $settings['parties'][$type] = $parties;
   }
+  //Where invoices say to mail payments: nowhere (""), the main address ("main") or one of the business's other addresses, by its id
+  $settings['mailPaymentsTo'] = "";
+  if (($stored['mailPaymentsTo'] ?? null) === "main" or (is_int($stored['mailPaymentsTo'] ?? null) and $stored['mailPaymentsTo'] > 0)) $settings['mailPaymentsTo'] = $stored['mailPaymentsTo'];
   $settings['defaults'] = documentDefaultsNormalise($stored['defaults'] ?? null);
   return $settings;
 }
@@ -815,6 +847,14 @@ function documentSettingsFromInput($settings, $input)
   foreach (DOCUMENT_LABELS as $key => $default) {
     if ($text("label_" . $key, 50) !== null) $settings['labels'][$key] = $text("label_" . $key, 50);
   }
+  if (isset($input['mailPaymentsTo'])) {
+    if ($input['mailPaymentsTo'] === "" or $input['mailPaymentsTo'] === "main") $settings['mailPaymentsTo'] = $input['mailPaymentsTo'];
+    else {
+      $address = businessAddress($input['mailPaymentsTo']);
+      if (!$address) return "Address to mail payments to not found";
+      $settings['mailPaymentsTo'] = (int) $address['instancesAddresses_id'];
+    }
+  }
   return $settings;
 }
 /**
@@ -846,6 +886,48 @@ function documentParties($project, $type, $settings)
   }
   foreach ($parties as &$printed) $printed['label'] = (count($parties) > 1 and $printed['key'] != "billTo") ? ($settings['labels'][$printed['key']] ?? DOCUMENT_PARTIES[$printed['key']]) : "";
   return $parties;
+}
+/**
+ * The current business's addresses besides its main one, by name. A removed one is left out.
+ */
+function businessAddresses()
+{
+  global $DBLIB, $AUTH;
+  if (!isset($AUTH) or !$AUTH->login or !$AUTH->data['instance']) return [];
+  $DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
+  $DBLIB->where("instancesAddresses_deleted", 0);
+  $DBLIB->orderBy("instancesAddresses_name", "ASC");
+  return $DBLIB->get("instancesAddresses", null, ["instancesAddresses_id", "instancesAddresses_name", "instancesAddresses_address", "instancesAddresses_phone", "instancesAddresses_email"]);
+}
+/**
+ * One of the current business's addresses besides its main one, or null if it has none with this id - another
+ * business's address, or one that has been removed, is treated as not found
+ */
+function businessAddress($id)
+{
+  global $DBLIB, $AUTH;
+  if (!isset($AUTH) or !$AUTH->login or !$AUTH->data['instance'] or !(is_int($id) or (is_string($id) and ctype_digit($id)))) return null;
+  $DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
+  $DBLIB->where("instancesAddresses_deleted", 0);
+  $DBLIB->where("instancesAddresses_id", $id);
+  return $DBLIB->getOne("instancesAddresses", ["instancesAddresses_id", "instancesAddresses_name", "instancesAddresses_address", "instancesAddresses_phone", "instancesAddresses_email"]) ?: null;
+}
+/**
+ * The business's own details as a document prints them: its main address, or the other address given (from
+ * businessAddress()), whose phone and email are used instead of the main ones when it has them. The website is always
+ * the business's.
+ */
+function documentOurDetails($address = null)
+{
+  global $AUTH;
+  $instance = $AUTH->data['instance'];
+  $details = ["address" => $instance['instances_address'], "phone" => $instance['instances_phone'], "email" => $instance['instances_email'], "website" => $instance['instances_website']];
+  if ($address) {
+    $details['address'] = $address['instancesAddresses_address'];
+    if ((string) $address['instancesAddresses_phone'] !== "") $details['phone'] = $address['instancesAddresses_phone'];
+    if ((string) $address['instancesAddresses_email'] !== "") $details['email'] = $address['instancesAddresses_email'];
+  }
+  return $details;
 }
 /**
  * Settings worked out from the ones a business chooses, for the templates

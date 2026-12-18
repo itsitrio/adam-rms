@@ -260,6 +260,10 @@ $TWIG->addFunction(new \Twig\TwigFunction('invoicePaymentStamp', function ($proj
 $TWIG->addFunction(new \Twig\TwigFunction('documentUserDefaults', function () {
     return documentUserDefaults();
 }));
+//The business's addresses besides its main one - see businessAddresses()
+$TWIG->addFunction(new \Twig\TwigFunction('businessAddresses', function () {
+    return businessAddresses();
+}));
 //A string as a JavaScript string literal, quotes included, that reads the same in the page's source
 $TWIG->addFilter(new \Twig\TwigFilter('jsString', function ($string) {
     return json_encode((string) $string, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE);

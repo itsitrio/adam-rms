@@ -35,8 +35,8 @@
                         text: "{{ USERDATA['instance']['instances_name']|escape("js") }}",
                         style: { bold: true}
                     },
-                    {# The business's own details, each printed only if its option is ticked #}
-                    {% set our = {address: USERDATA.instance.instances_address, website: USERDATA.instance.instances_website, phone: USERDATA.instance.instances_phone, email: USERDATA.instance.instances_email} %}
+                    {# The business's own details - from the address the document is for (see projectInvoice.php) - each printed only if its option is ticked #}
+                    {% set our = OURDETAILS ?? {address: USERDATA.instance.instances_address, website: USERDATA.instance.instances_website, phone: USERDATA.instance.instances_phone, email: USERDATA.instance.instances_email} %}
                     {% if GET['ourAddress'] %}
                         "{{ our.address|escape("js") }}",
                         {% if GET['ourWebsite'] or GET['ourPhone'] or GET['ourEmail'] %}" ",{% endif %}
@@ -553,6 +553,17 @@
             ],
         },
         layout: 'noBorders',
+    },
+    {% endif %}
+    {% if MAILPAYMENTSTO %}
+    {
+        stack: [
+            { text: {{ DOCUMENTS.labels.mailPaymentsTo|jsString }}, style: { bold: true } },
+            "{{ USERDATA['instance']['instances_name']|escape("js") }}",
+            "{{ MAILPAYMENTSTO.address|escape("js") }}",
+        ],
+        margin: [ 0, 15, 0, 0 ],
+        unbreakable: true
     },
     {% endif %}
     {% if GET['paymentTerms'] and FOOTERTEXT|length > 0 %}

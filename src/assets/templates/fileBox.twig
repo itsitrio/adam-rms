@@ -36,6 +36,9 @@
                         {% if AUTH.login and "FILES:FILE_ATTACHMENTS:EDIT:SHARING_SETTINGS"|instancePermissions and galleryOnly != true and readOnly != true %}
                             <a href="#" class="btn btn-default btn-sm float-right shareFile" title="Manage Sharing" data-s3fileid="{{ file.s3files_id }}" data-s3filesharekey="{{ file.s3files_shareKeyHash }}"><i class="fas fa-share"></i></a>
                         {% endif %}
+                        {% if reprocess is defined and reprocess and AUTH.login and "ASSETS:FILE_ATTACHMENTS:DELETE"|instancePermissions and readOnly != true and file.s3files_extension|lower in ["jpg", "jpeg", "png", "webp"] %}
+                            <a href="#" class="btn btn-default btn-sm float-right reprocessImage" title="Reprocess: resize, or remove a plain background" data-s3fileid="{{ file.s3files_id }}" data-typeid="{{ reprocess.typeId }}" data-subtype="{{ reprocess.subTypeId }}" data-s3filename="{{ file.s3files_name }}" data-shared="{{ (file.s3files_shareKeyHash or file.s3files_meta_public == 1) ? 1 : 0 }}"><i class="fas fa-magic"></i></a>
+                        {% endif %}
                         {% if AUTH.login and "ASSETS:FILE_ATTACHMENTS:DELETE"|instancePermissions and readOnly != true %}
                             <a href="#" class="btn btn-default btn-sm float-right deleteFile" title="Delete" data-s3fileid="{{ file.s3files_id }}" ><i class="fas fa-trash-alt"></i></a>
                         {% endif %}

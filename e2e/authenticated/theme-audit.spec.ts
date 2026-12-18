@@ -263,6 +263,42 @@ for (const theme of themes) {
           expect(await audit(page, theme)).toEqual([]);
         });
 
+        test("widgets: red text and outline buttons on a card, a striped table and a card inside a card", async ({ page }) => {
+          // Pages only show these with the right records (an overdue invoice on Receivables, an asset on a
+          // project's dispatch board), so the same markup is put on a page here
+          await open(page, "/");
+          await page.evaluate(() => {
+            const sample = '<small class="text-danger">12 days overdue</small> <button class="btn btn-outline-secondary">Next</button> <button class="btn btn-outline-primary">Edit</button>';
+            document.querySelector(".content-wrapper .content")!.insertAdjacentHTML("afterbegin", `<div class="card"><div class="card-body">${sample}
+              <table class="table table-striped"><tbody><tr><td>${sample}</td></tr><tr><td>${sample}</td></tr></tbody></table>
+              <div class="card"><div class="card-body">${sample}
+                <table class="table table-striped"><tbody><tr><td>${sample}</td></tr><tr><td>${sample}</td></tr></tbody></table>
+              </div></div>
+            </div></div>`);
+          });
+          expect(await audit(page, theme)).toEqual([]);
+        });
+
+        test("widgets: every dashboard widget, and the dashboard's edit mode", async ({ page }) => {
+          const widgets = ["inventoryTotal", "storageUsage", "userCount", "maintenanceOutstanding", "myMaintenance", "myCalendar", "projectCalendar",
+            "notice", "quickActions", "todayAgenda", "myProjects", "goingOut", "needsAttention", "moneyOwed", "myShifts"];
+          const saved = await page.request.post("/api/account/widgetLayout.php", { form: { layout: JSON.stringify(widgets.map((widget) => ({ widget, width: "third" }))) } });
+          expect(await saved.json()).toMatchObject({ result: true });
+          try {
+            await open(page, "/");
+            const problems = await audit(page, theme);
+            await page.getByRole("button", { name: "Edit dashboard" }).click();
+            problems.push(...await audit(page, theme));
+            await page.evaluate(() => (window as any).jQuery("#dashboardAddModal").one("shown.bs.modal", () => ((window as any).__addModalShown = true)));
+            await page.getByRole("button", { name: "Add a widget" }).click();
+            await page.waitForFunction(() => (window as any).__addModalShown === true);
+            problems.push(...await audit(page, theme));
+            expect(problems).toEqual([]);
+          } finally {
+            await page.request.post("/api/account/widgetLayout.php", { form: { reset: "1" } });
+          }
+        });
+
         if (EVERY_PAGE.includes(theme)) test("widgets: Bootbox, SweetAlert2 and a dropdown menu", async ({ page }) => {
           await open(page, "/");
           await page.locator(".main-header .dropdown > .nav-link").first().click();

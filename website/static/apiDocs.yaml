@@ -910,6 +910,35 @@ paths:
             text/plain:
               schema:
                 type: string
+  /account/widgetLayout.php:
+    post:
+      tags:
+        - account
+      summary: 'Save Dashboard Layout'
+      description: "Save the order and widths of the widgets on your dashboard in the current business, or go back to the business's default"
+      operationId: widgetLayout
+      parameters:
+        -
+          name: layout
+          in: query
+          description: 'JSON list of {widget, width}, in the order they show. Width is third, half, twothirds or full'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: reset
+          in: query
+          description: "Set to go back to the business's default layout instead"
+          required: 'false'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
   /account/widgetToggle.php:
     post:
       tags:
@@ -2901,6 +2930,33 @@ paths:
                   result: { description: 'Whether the request was successful', type: boolean }
                   error: { description: 'A null array', type: array }
                 type: object
+  /file/dimensions.php:
+    post:
+      tags:
+        - file_uploads
+      summary: 'Picture Dimensions'
+      description: "The width and height of stored asset and asset type pictures the user may reprocess  \nRequires Instance Permission ASSETS:FILE_ATTACHMENTS:DELETE, and ASSETS:ASSET_TYPE_FILE_ATTACHMENTS:CREATE or ASSETS:ASSET_FILE_ATTACHMENTS:CREATE\n"
+      operationId: fileDimensions
+      parameters:
+        -
+          name: s3files_ids
+          in: query
+          description: 'Up to 50 file ids'
+          required: 'true'
+          schema:
+            type: array
+            items:
+              type: integer
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
+                  response: { description: "dimensions: each file id's width and height", type: object }
+                type: object
   /file/index.php:
     post:
       tags:
@@ -2968,6 +3024,26 @@ paths:
                 properties:
                   result: { description: 'Whether the request was successful', type: boolean }
                 type: object
+  /file/original.php:
+    get:
+      tags:
+        - file_uploads
+      summary: 'Stored Picture'
+      description: "Send a stored asset or asset type picture, for the browser to reprocess (resize or remove its background) and upload in its place. Only pictures the user may replace.  \nRequires Instance Permission ASSETS:FILE_ATTACHMENTS:DELETE, and ASSETS:ASSET_TYPE_FILE_ATTACHMENTS:CREATE or ASSETS:ASSET_FILE_ATTACHMENTS:CREATE for the file's type\n"
+      operationId: originalFile
+      parameters:
+        -
+          name: s3files_id
+          in: query
+          description: 'File ID'
+          required: 'true'
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: 'The picture'
+        '404':
+          description: "The picture doesn't exist, or can't be reprocessed by this user"
   /file/removeShare.php:
     post:
       tags:
@@ -3046,6 +3122,37 @@ paths:
                 properties:
                   result: { description: 'Whether the request was successful', type: boolean }
                   error: { description: 'A null array', type: array }
+                type: object
+  /file/replace.php:
+    post:
+      tags:
+        - file_uploads
+      summary: 'Replace Picture'
+      description: "Put a reprocessed picture, uploaded to the same record, in the place of the original, which is deleted  \nRequires Instance Permission ASSETS:FILE_ATTACHMENTS:DELETE, and ASSETS:ASSET_TYPE_FILE_ATTACHMENTS:CREATE or ASSETS:ASSET_FILE_ATTACHMENTS:CREATE for the file's type\n"
+      operationId: replaceFile
+      parameters:
+        -
+          name: s3files_id
+          in: query
+          description: "The original file's id"
+          required: 'true'
+          schema:
+            type: integer
+        -
+          name: replacement
+          in: query
+          description: 'The id of the new upload to put in its place'
+          required: 'true'
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
                 type: object
   /file/share.php:
     post:
@@ -3490,6 +3597,135 @@ paths:
                 properties:
                   result: { description: 'Whether the request was successful', type: boolean }
                 type: object
+  /instances/addresses/delete.php:
+    post:
+      tags:
+        - instances
+      summary: 'Remove Business Address'
+      description: "Remove one of the business's addresses besides its main one. Projects run from it go back to the main address, and invoices that said to mail payments to it no longer say where to.\nRequires Instance Permission BUSINESS:BUSINESS_SETTINGS:EDIT"
+      operationId: deleteBusinessAddress
+      parameters:
+        -
+          name: instancesAddresses_id
+          in: query
+          description: 'Address ID'
+          required: 'true'
+          schema:
+            type: number
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
+                  response: { properties: { projects: { description: 'How many projects were run from the address, and now use the main address', type: number }, mailPaymentsTo: { description: 'Whether invoices said to mail payments to the address', type: boolean } }, type: object }
+                type: object
+        '404':
+          description: 'Permission Error'
+  /instances/addresses/edit.php:
+    post:
+      tags:
+        - instances
+      summary: 'Edit Business Address'
+      description: "Change one of the business's addresses besides its main one. Documents already generated keep the address they were made with.\nRequires Instance Permission BUSINESS:BUSINESS_SETTINGS:EDIT"
+      operationId: editBusinessAddress
+      parameters:
+        -
+          name: instancesAddresses_id
+          in: query
+          description: 'Address ID'
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: instancesAddresses_name
+          in: query
+          description: 'What the business calls the address'
+          required: 'true'
+          schema:
+            type: string
+        -
+          name: instancesAddresses_address
+          in: query
+          description: 'The address'
+          required: 'true'
+          schema:
+            type: string
+        -
+          name: instancesAddresses_phone
+          in: query
+          description: "A phone number printed with this address instead of the business's. Empty for none"
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: instancesAddresses_email
+          in: query
+          description: "An email address printed with this address instead of the business's. Empty for none"
+          required: 'false'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
+                type: object
+        '404':
+          description: 'Permission Error'
+  /instances/addresses/new.php:
+    post:
+      tags:
+        - instances
+      summary: 'Add Business Address'
+      description: "Add an address to the business besides its main one, such as another warehouse or where payments are sent. Projects can be run from it, and invoices can say to mail payments to it.\nRequires Instance Permission BUSINESS:BUSINESS_SETTINGS:EDIT"
+      operationId: newBusinessAddress
+      parameters:
+        -
+          name: instancesAddresses_name
+          in: query
+          description: 'What the business calls the address, such as North warehouse'
+          required: 'true'
+          schema:
+            type: string
+        -
+          name: instancesAddresses_address
+          in: query
+          description: 'The address'
+          required: 'true'
+          schema:
+            type: string
+        -
+          name: instancesAddresses_phone
+          in: query
+          description: "A phone number printed with this address instead of the business's"
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: instancesAddresses_email
+          in: query
+          description: "An email address printed with this address instead of the business's"
+          required: 'false'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
+                  response: { properties: { instancesAddresses_id: { description: "The new address's ID", type: number } }, type: object }
+                type: object
+        '404':
+          description: 'Permission Error'
   /instances/archiveUser.php:
     post:
       tags:
@@ -3726,6 +3962,64 @@ paths:
             text/calendar:
               schema:
                 type: string
+  /instances/dashboardDefault.php:
+    post:
+      tags:
+        - instances
+      summary: 'Set Default Dashboard'
+      description: 'Set the dashboard layout people in the business see until they arrange their own, for everyone or for one role. Requires Instance Permission BUSINESS:BUSINESS_SETTINGS:EDIT'
+      operationId: dashboardDefault
+      parameters:
+        -
+          name: layout
+          in: query
+          description: 'JSON list of {widget, width}, in the order they show. Width is third, half, twothirds or full'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: instancePositions_id
+          in: query
+          description: 'The role the default is for - empty for everyone in the business'
+          required: 'false'
+          schema:
+            type: number
+        -
+          name: remove
+          in: query
+          description: 'Set to remove the default instead'
+          required: 'false'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
+  /instances/dashboardNotice.php:
+    post:
+      tags:
+        - instances
+      summary: 'Set Dashboard Notice'
+      description: "Set the short message pinned to the business's dashboards. Requires Instance Permission BUSINESS:BUSINESS_SETTINGS:EDIT"
+      operationId: dashboardNotice
+      parameters:
+        -
+          name: notice
+          in: query
+          description: 'Plain text, up to 1000 characters. Empty to take the notice down'
+          required: 'true'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
   /instances/delete.php:
     post:
       tags:
@@ -3935,6 +4229,13 @@ paths:
           required: 'false'
           schema:
             type: boolean
+        -
+          name: mailPaymentsTo
+          in: query
+          description: "Where invoices say to mail payments: empty for nowhere, main for the business's main address, or the ID of one of its other addresses (see instances/addresses)"
+          required: 'false'
+          schema:
+            type: string
       responses:
         '200':
           description: Success
@@ -6834,6 +7135,39 @@ paths:
           required: 'false'
           schema:
             type: number
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
+                type: object
+        '404':
+          description: 'Permission Error'
+  /projects/changeBusinessAddress.php:
+    post:
+      tags:
+        - projects
+      summary: 'Change Our Address'
+      description: "Choose which of the business's addresses a project is run from. Its quotes, invoices and delivery notes print that address (and its phone and email, if it has its own) as the business's.\nRequires Instance Permission PROJECTS:EDIT:CLIENT\n"
+      operationId: changeBusinessAddress
+      parameters:
+        -
+          name: projects_id
+          in: query
+          description: 'Project ID'
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: instancesAddresses_id
+          in: query
+          description: "One of the business's addresses (see instances/addresses), or empty for its main address"
+          required: 'true'
+          schema:
+            type: string
       responses:
         '200':
           description: Success

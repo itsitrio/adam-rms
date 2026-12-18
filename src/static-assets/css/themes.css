@@ -38,6 +38,7 @@
     --theme-accent: #007bff;            /* the selected thing: an active tab, a picked date, a highlighted option */
     --theme-accent-text: #fff;
     --theme-success: #28a745;           /* green buttons and alerts, under white text */
+    --theme-danger-text: #dc3545;       /* red text: "overdue", a failed check */
     --theme-sidebar-bg: #343a40;
     --theme-sidebar-highlight: #f998b1; /* the page you're on, in the sidebar */
     --theme-sidebar-highlight-text: #fff;
@@ -72,6 +73,7 @@
     --theme-accent: #007bff;
     --theme-accent-text: #fff;
     --theme-success: #00a07a;
+    --theme-danger-text: #ff9aa2;
     --theme-sidebar-bg: #343a40;
     --theme-sidebar-highlight: #e83e8c;
     --theme-sidebar-highlight-text: #fff;
@@ -105,6 +107,7 @@
     --theme-accent: #0069d9;
     --theme-accent-text: #fff;
     --theme-success: #00a07a;
+    --theme-danger-text: #ff8a94;
     --theme-sidebar-bg: #000;
     --theme-sidebar-highlight: #e83e8c;
     --theme-sidebar-highlight-text: #fff;
@@ -138,6 +141,7 @@
     --theme-accent: #5865f2;
     --theme-accent-text: #fff;
     --theme-success: #1f8a4c;
+    --theme-danger-text: #ff9aa2;
     --theme-sidebar-bg: #232428;
     --theme-sidebar-highlight: #5865f2;
     --theme-sidebar-highlight-text: #fff;
@@ -171,6 +175,7 @@
     --theme-accent: #3d6fe0;
     --theme-accent-text: #fff;
     --theme-success: #1d8a5e;
+    --theme-danger-text: #ff9aa2;
     --theme-sidebar-bg: #0d1424;
     --theme-sidebar-highlight: #3d6fe0;
     --theme-sidebar-highlight-text: #fff;
@@ -204,6 +209,7 @@
     --theme-accent: #2f7d55;
     --theme-accent-text: #fff;
     --theme-success: #2a7f4f;
+    --theme-danger-text: #ffa3a3;
     --theme-sidebar-bg: #0f1913;
     --theme-sidebar-highlight: #2f7d55;
     --theme-sidebar-highlight-text: #fff;
@@ -237,6 +243,7 @@
     --theme-accent: #6f4fe0;
     --theme-accent-text: #fff;
     --theme-success: #1d8a68;
+    --theme-danger-text: #ff9fb0;
     --theme-sidebar-bg: #17141f;
     --theme-sidebar-highlight: #6f4fe0;
     --theme-sidebar-highlight-text: #fff;
@@ -270,6 +277,7 @@
     --theme-accent: #b3263a;
     --theme-accent-text: #fff;
     --theme-success: #1d8a5e;
+    --theme-danger-text: #ffb59e;
     --theme-sidebar-bg: #170d0f;
     --theme-sidebar-highlight: #b3263a;
     --theme-sidebar-highlight-text: #fff;
@@ -303,6 +311,7 @@
     --theme-accent: #8a5a1f;
     --theme-accent-text: #fff;
     --theme-success: #2e7d32;
+    --theme-danger-text: #a8261f;
     --theme-sidebar-bg: #3b2f22;
     --theme-sidebar-highlight: #a0632a;
     --theme-sidebar-highlight-text: #fff;
@@ -336,6 +345,7 @@
     --theme-accent: #0f7a57;
     --theme-accent-text: #fff;
     --theme-success: #1e7e45;
+    --theme-danger-text: #b8232c;
     --theme-sidebar-bg: #1f3b31;
     --theme-sidebar-highlight: #0f7a57;
     --theme-sidebar-highlight-text: #fff;
@@ -369,6 +379,7 @@
     --theme-accent: #b0285a;
     --theme-accent-text: #fff;
     --theme-success: #237a43;
+    --theme-danger-text: #a51d24;
     --theme-sidebar-bg: #3a2229;
     --theme-sidebar-highlight: #c2185b;
     --theme-sidebar-highlight-text: #fff;
@@ -492,6 +503,11 @@ body.themed,
 .themed .info-box {
     box-shadow: var(--theme-card-shadow);
 }
+/* A card inside a card sits a step above it (AdminLTE gives it Dark's grey, whatever the theme) */
+.themed .card .card {
+    background-color: var(--theme-surface-raised);
+    color: var(--theme-text);
+}
 .themed .info-box {
     background-color: var(--theme-surface);
     color: var(--theme-text);
@@ -559,6 +575,14 @@ body.themed,
 .themed .btn-outline-primary:not(:hover):not(.active) {
     color: var(--theme-link);
     border-color: var(--theme-link);
+}
+/* Bootstrap's grey outline and red text are too dim to read on a dark surface */
+.themed .btn-outline-secondary:not(:hover):not(.active) {
+    color: var(--theme-text-muted);
+    border-color: var(--theme-text-muted);
+}
+.themed .text-danger {
+    color: var(--theme-danger-text) !important;
 }
 
 /* Tabs and pills */
@@ -757,11 +781,11 @@ body.themed,
 }
 
 /* The pale greys AdminLTE uses on white, which are too pale on a tinted light theme (the dark themes have their own) */
-body.themed:not(.dark-mode) .btn-tool,
-body.themed:not(.dark-mode) .timeline-item > .time {
+body.themed:not(.themed) .btn-tool,
+body.themed:not(.themed) .timeline-item > .time {
     color: var(--theme-text-muted);
 }
-body.themed:not(.dark-mode) .text-success {
+body.themed:not(.themed) .text-success {
     color: var(--theme-success) !important;
 }
 

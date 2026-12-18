@@ -68,6 +68,23 @@ if ($PAGEDATA['PREVIEW'] and count($_POST) > 0) {
     }
 }
 
+//Which of the business's addresses the document prints as ours: the one chosen when generating it ("main" or one of the
+//business's other addresses), otherwise the project's. A project whose address has since been removed uses the main one
+$chosenAddress = $_GET['businessAddress'] ?? "";
+if ($chosenAddress === "main") $ourAddress = null;
+elseif ($chosenAddress !== "") {
+    $ourAddress = businessAddress($chosenAddress);
+    if (!$ourAddress) die($TWIG->render('404.twig', $PAGEDATA));
+} else $ourAddress = businessAddress($PAGEDATA['project']['instancesAddresses_id']);
+$PAGEDATA['OURDETAILS'] = documentOurDetails($ourAddress);
+//Where an invoice says to mail payments, if the business has chosen somewhere that it still has
+$PAGEDATA['MAILPAYMENTSTO'] = null;
+if ($PAGEDATA['documentType'] == "invoice" and $PAGEDATA['DOCUMENTS']['mailPaymentsTo'] === "main") $PAGEDATA['MAILPAYMENTSTO'] = documentOurDetails();
+elseif ($PAGEDATA['documentType'] == "invoice" and $PAGEDATA['DOCUMENTS']['mailPaymentsTo'] !== "") {
+    $mailTo = businessAddress($PAGEDATA['DOCUMENTS']['mailPaymentsTo']);
+    if ($mailTo) $PAGEDATA['MAILPAYMENTSTO'] = documentOurDetails($mailTo);
+}
+
 //The business's own text for the cover page and the start of the document, with its formatting and placeholders
 $PAGEDATA['documentPlaceholders'] = [
     "{project}" => $PAGEDATA['project']['projects_name'], "{client}" => (string) ($PAGEDATA['project']['clients_name'] ?? ""),
