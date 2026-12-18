@@ -211,6 +211,28 @@ test.describe("Match my device", () => {
       reset(a.users.full.id);
     }
   });
+
+  test("the file uploader starts in the look the page shows, not the one dark mode last said", async ({ page, tenants: { a, password } }) => {
+    await cacheCdn(page.context());
+    // The uploader is given its light or dark look as it's made. The account page has one, for the profile picture.
+    const uploaderLook = () => page.locator(".uppy-Dashboard").first().getAttribute("data-uppy-theme");
+    dbQuery("UPDATE users SET users_theme = 'device', users_dark_mode = 1 WHERE users_userid = ?", [a.users.full.id]);
+    try {
+      await login(page, a.users.full.email, password);
+      await page.emulateMedia({ colorScheme: "light" });
+      await page.goto("/user.php");
+      await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+      expect(await uploaderLook()).toBe("light");
+
+      dbQuery("UPDATE users SET users_dark_mode = 0 WHERE users_userid = ?", [a.users.full.id]);
+      await page.emulateMedia({ colorScheme: "dark" });
+      await page.goto("/user.php");
+      await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+      expect(await uploaderLook()).toBe("dark");
+    } finally {
+      reset(a.users.full.id);
+    }
+  });
 });
 
 test("the moon button switches a colour theme to Light or Dark, whichever it isn't", async ({ page, tenants: { a, password } }) => {
