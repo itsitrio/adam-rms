@@ -27,6 +27,16 @@ class dashboardLayout
      * at least one of (for widgets made of sections that each need their own).
      */
     const WIDGETS = [
+        "notice" => ["name" => "Pinned notice", "description" => "A short message from your business", "width" => "full", "permissions" => []],
+        "quickActions" => ["name" => "Quick actions", "description" => "Buttons for the things you do most", "width" => "third", "permissions" => [],
+            "any" => ["PROJECTS:CREATE", "ASSETS:CREATE", "ASSETS:ASSET_BARCODES:VIEW", "CLIENTS:CREATE", "MAINTENANCE_JOBS:VIEW", "PROJECTS:PROJECT_CREW:VIEW:VIEW_AND_APPLY_FOR_CREW_ROLES"]],
+        "todayAgenda" => ["name" => "Today", "description" => "What starts, ends, goes out or comes back today, and maintenance due today", "width" => "third", "permissions" => [],
+            "any" => ["PROJECTS:VIEW", "MAINTENANCE_JOBS:VIEW"]],
+        "myProjects" => ["name" => "My projects", "description" => "Current and upcoming projects you manage or are crew on", "width" => "third", "permissions" => ["PROJECTS:VIEW"]],
+        "goingOut" => ["name" => "Going out and coming back", "description" => "Projects whose kit leaves or returns in the next 7 days", "width" => "third", "permissions" => ["PROJECTS:VIEW"]],
+        "needsAttention" => ["name" => "Needs attention", "description" => "Overdue returns, quotes awaiting a reply and booked kit with open maintenance", "width" => "third", "permissions" => ["PROJECTS:VIEW"]],
+        "moneyOwed" => ["name" => "Money owed", "description" => "What clients owe and what is overdue", "width" => "third", "permissions" => ["FINANCE:PAYMENTS_LEDGER:VIEW"]],
+        "myShifts" => ["name" => "My shifts and crew vacancies", "description" => "Your upcoming crew roles, and vacancies you could apply for", "width" => "third", "permissions" => []],
         "inventoryTotal" => ["name" => "Assets", "description" => "The total value and mass of your assets", "width" => "third", "permissions" => []],
         "storageUsage" => ["name" => "Storage usage", "description" => "How much file storage your business has used", "width" => "third", "permissions" => []],
         "userCount" => ["name" => "Users", "description" => "How many users your business has", "width" => "third", "permissions" => []],

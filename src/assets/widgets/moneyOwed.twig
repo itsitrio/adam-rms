@@ -1,0 +1,36 @@
+{% set THISWIDGET = WIDGETS.widget('moneyOwed') %}
+{% set currency = USERDATA.instance['instances_config_currency'] %}
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title"><i class="fas fa-coins mr-1" aria-hidden="true"></i> Money owed</h3>
+        <div class="card-tools">
+            <a class="btn btn-tool" href="{{ CONFIG.ROOTURL }}/receivables.php">Receivables</a>
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="d-flex justify-content-between mb-2">
+            <div>
+                <span class="text-muted">Outstanding</span><br/>
+                <span class="font-weight-bold" id="moneyOwedOutstanding">{{ THISWIDGET.OUTSTANDING|money(currency) }}</span>
+            </div>
+            <div class="text-right">
+                <span class="text-muted">Overdue</span><br/>
+                <span class="font-weight-bold {{ THISWIDGET.OVERDUECOUNT > 0 ? 'text-danger' }}" id="moneyOwedOverdue">{{ THISWIDGET.OVERDUE|money(currency) }}</span>
+            </div>
+        </div>
+        {% if THISWIDGET.PROJECTS|length > 0 %}
+            <h6 class="text-muted mb-1">Largest overdue</h6>
+            <ul class="list-unstyled mb-0">
+                {% for project in THISWIDGET.PROJECTS %}
+                    <li class="d-flex justify-content-between">
+                        <span><a href="{{ CONFIG.ROOTURL }}/project/?id={{ project.projects_id }}">{{ project.projects_name }}</a>{% if project.clients_name %} <small class="text-muted">{{ project.clients_name }}</small>{% endif %}{% if project.state == "COLLECTIONS" %} <span class="badge badge-secondary">{{ project.stateName }}</span>{% endif %}</span>
+                        <span class="text-nowrap ml-2">{{ project.outstanding|money(currency) }}</span>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="text-muted mb-0">Nothing is overdue.</p>
+        {% endif %}
+        <small class="form-text text-muted">Won projects that have ended or fallen due, as on the Receivables page.</small>
+    </div>
+</div>

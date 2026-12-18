@@ -1,0 +1,39 @@
+{% set THISWIDGET = WIDGETS.widget('myShifts') %}
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title"><i class="fas fa-user-clock mr-1" aria-hidden="true"></i> My shifts and crew vacancies</h3>
+    </div>
+    <div class="card-body p-0">
+        <h6 class="px-3 pt-3 mb-1 text-muted">My upcoming crew roles</h6>
+        {% if THISWIDGET.SHIFTS|length > 0 %}
+            <ul class="list-group list-group-flush" data-section="SHIFTS">
+                {% for project in THISWIDGET.SHIFTS %}
+                    <li class="list-group-item">
+                        <a href="{{ CONFIG.ROOTURL }}/project/?id={{ project.projects_id }}">{{ project.projects_name }}</a>
+                        {% if project.crewAssignments_role %}<span class="text-muted">- {{ project.crewAssignments_role }}</span>{% endif %}
+                        <br/><small class="text-muted">{% if project.projects_dates_use_start %}{{ project.projects_dates_use_start|date("D j M, H:i") }}{% else %}No dates yet{% endif %}</small>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="text-muted px-3 mb-2">You have no upcoming crew roles.</p>
+        {% endif %}
+        {% if THISWIDGET.VACANCIES is iterable %}
+            <h6 class="px-3 pt-2 mb-1 text-muted">Vacancies you could apply for</h6>
+            {% if THISWIDGET.VACANCIES|length > 0 %}
+                <ul class="list-group list-group-flush" data-section="VACANCIES">
+                    {% for role in THISWIDGET.VACANCIES %}
+                        <li class="list-group-item">
+                            <a href="{{ CONFIG.ROOTURL }}/project/crew/vacancy.php?id={{ role.projectsVacantRoles_id }}">{{ role.projectsVacantRoles_name }}</a>
+                            <span class="text-muted">on {{ role.projects_name }}</span>
+                            {% if role.projectsVacantRoles_deadline %}<br/><small class="text-muted">Apply by {{ role.projectsVacantRoles_deadline|date("D j M, H:i") }}</small>{% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+                <p class="px-3 py-2 mb-0"><a href="{{ CONFIG.ROOTURL }}/project/crew/vacancies.php">All vacancies</a></p>
+            {% else %}
+                <p class="text-muted px-3 mb-3">No open vacancies right now.</p>
+            {% endif %}
+        {% endif %}
+    </div>
+</div>
