@@ -165,7 +165,7 @@ test("choosing in the browser", async ({ page, tenants: { b, sharedUser, passwor
   await cacheCdn(page.context());
   await login(page, sharedUser.email, password);
   await page.goto("/user.php");
-  await page.getByRole("link", { name: "Account Settings" }).click();
+  await page.locator("#accountMenu").getByRole("link", { name: "Profile" }).click();
   await page.locator('label[for="instanceOnLoginPick"]').click();
   await page.locator("#instanceOnLoginSave").click();
   await expect(page.locator(".bootbox")).toContainText("Saved");

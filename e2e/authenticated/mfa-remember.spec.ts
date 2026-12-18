@@ -273,7 +273,7 @@ test("ticking the box in the browser skips the code next time", async ({ page, t
   expect(await loggedIn(session)).toBe(true);
 
   await page.goto("/user.php");
-  await page.getByRole("link", { name: "Password & Sign-in" }).click();
+  await page.getByRole("link", { name: "Sign-in & security" }).click();
   await expect(page.locator("#mfaDevicesTable")).toContainText("This device");
   await page.locator("#mfaDevicesTable").getByRole("button", { name: "Forget" }).click();
   await expect(page.locator("#mfaForm")).toBeVisible();

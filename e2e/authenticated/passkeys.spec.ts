@@ -181,7 +181,7 @@ test("adding a passkey and logging in with it in the browser", async ({ page, te
   await cacheCdn(page.context());
   await login(page, a.users.limited.email, password);
   await page.goto("/user.php");
-  await page.getByRole("link", { name: "Password & Sign-in" }).click();
+  await page.getByRole("link", { name: "Sign-in & security" }).click();
   await page.getByRole("button", { name: "Add a passkey" }).click();
   await page.locator(".bootbox-input-password").fill(password);
   await page.getByRole("button", { name: "OK" }).click();
@@ -189,7 +189,7 @@ test("adding a passkey and logging in with it in the browser", async ({ page, te
   await page.getByRole("button", { name: "OK" }).click();
   await expect(page.locator("#mfaRecoveryCodes")).toContainText(/^[a-z0-9]{5}-[a-z0-9]{5}/);
   await page.getByRole("button", { name: "I've saved them" }).click();
-  await page.getByRole("link", { name: "Password & Sign-in" }).click();
+  await page.getByRole("link", { name: "Sign-in & security" }).click();
   await expect(page.locator("#mfaPasskeysTable")).toContainText("My laptop");
 
   await page.goto("/login/?logout");

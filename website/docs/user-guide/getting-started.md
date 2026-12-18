@@ -50,14 +50,14 @@ One of the first things you should do once set up is check through your account.
 You can update:
 - Your personal details - including social media
 - Your notification settings
-- Your Profile Picture
+- Your profile picture
 - Your password
 - Setup sign in with Google
 
-You can also add your AdamRMS calendar to a variety of services through the export calendar tab.
+You can also add your AdamRMS calendar to a variety of services from the Calendar sync section.
 
-![User Information Page](/img/tutorial/base/gettingStarted-user.png "Account Settings")
-*Account Settings*
+![User Information Page](/img/tutorial/base/gettingStarted-user.png "Your account")
+*Your account*
 
 ## What's Next?
 ---
