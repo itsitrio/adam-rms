@@ -2118,6 +2118,51 @@ paths:
                   result: { description: 'Whether the request was successful', type: boolean }
                   error: { description: 'An Array containing an error code and a message', type: array }
                 type: object
+  /branding/image.php:
+    get:
+      tags:
+        - file_uploads
+      summary: 'Branding Image'
+      description: "Send an image uploaded for the server's white-label branding. No session is needed: branding is shown on the login page and in emails.\n"
+      operationId: brandingImage
+      parameters:
+        -
+          name: i
+          in: query
+          description: "The image's token, from the path /branding/upload.php returned"
+          required: 'true'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 'The image'
+        '404':
+          description: 'There is no such image, or it is no longer used'
+  /branding/upload.php:
+    post:
+      tags:
+        - file_uploads
+      summary: 'Upload Branding Image'
+      description: "Upload an image for the server's white-label branding (a logo, an icon, the login page's background): a PNG, JPEG, GIF, WebP, ICO or SVG of up to 4MB, sent as the multipart field `file`. The answer's `path` is what to save in a branding setting.  \nRequires Server Permission CONFIG:SET\n"
+      operationId: uploadBrandingImage
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
+                  response: { description: "The stored image's path on this site, its full address, its content type and its size in bytes", type: object }
+                type: object
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
+                type: object
   /categories/edit.php:
     post:
       tags:
