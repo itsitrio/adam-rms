@@ -241,7 +241,7 @@
                                     {% endif %}
                                 </span>
                                  <div class="tools">
-                                     <i class="fas fa-info-circle" style="color:#495057;" data-toggle="popover" title="{{ asset.manufacturers_name|replace({'"':"'"}) }}" data-content="{{ asset.assetTypes_name|replace({'"':"'"}) }}"></i>
+                                     <i class="fas fa-info-circle" style="color: var(--theme-input-text, #495057);" data-toggle="popover" title="{{ asset.manufacturers_name|replace({'"':"'"}) }}" data-content="{{ asset.assetTypes_name|replace({'"':"'"}) }}"></i>
                                      {% if asset.assets_unserialized and "MAINTENANCE_JOBS:EDIT:ASSET_BLOCKS"|instancePermissions and job.maintenanceJobsStatuses_id != 2 %}<i class="fas fa-edit setAssetUnits" data-assetid="{{ asset.assets_id }}" data-units="{{ asset.unitsOutOfOrder }}" data-held="{{ asset.assets_quantity }}" title="How many units are out of order"></i>{% endif %}
                                      {% if "MAINTENANCE_JOBS:EDIT"|instancePermissions %}<i class="fas fa-trash deleteAssetJobAssignment" data-assetid="{{ asset.assets_id }}" title="Remove Asset"></i>{% endif %}
                                 </div>
