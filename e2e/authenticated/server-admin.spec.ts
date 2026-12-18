@@ -1,5 +1,7 @@
-import { test, expect, dbQuery, formData, mentions, newSession, seedTenants, succeeded, type Session } from "../tenants";
+import { test, expect, dbQuery, formData, mentions, newSession, seedTenants, succeeded, type Result, type Session } from "../tenants";
 import { BASE_URL, TEST_USER } from "../env";
+import { cacheCdn } from "../cdn";
+import { loggedInState } from "../fixtures";
 
 /**
  * Server permissions: a business admin (A's full-access user, whose only server permission is USE-DEV) is refused
@@ -17,7 +19,7 @@ test.afterEach(() => {
 
 const NOT_FOUND = "Oops! Page not found.";
 const pages = [
-  "server/analytics/index.php", "server/analytics/pageViews.php", "server/analytics/tables.php", "server/auditLog.php",
+  "server/index.php", "server/analytics/index.php", "server/analytics/pageViews.php", "server/analytics/tables.php", "server/auditLog.php",
   "server/config.php", "server/instances.php", "server/permissions.php", "server/users.php",
 ];
 for (const file of pages) {
@@ -164,4 +166,158 @@ test("a business can only be made with a real currency", async () => {
   expect(currency).toBe("EUR");
   dbQuery("UPDATE userInstances SET userInstances_deleted = 1 WHERE instancePositions_id IN (SELECT instancePositions_id FROM instancePositions WHERE instances_id = ?)", [instances_id]);
   dbQuery("UPDATE instances SET instances_deleted = 1 WHERE instances_id = ?", [instances_id]);
+});
+
+/*
+ * The server admin pages are behind one sidebar link and share a menu down their left (serverMenu() in
+ * src/common/libs/bCMS/bCMS.php), which lists only the sections the user's server permissions let them open.
+ */
+// Every section of the server admin menu, as the super admin sees it: [name, page]
+const sections: [string, string][] = [
+  ["Configuration", "/server/config.php"],
+  ["Businesses", "/server/instances.php"],
+  ["Users", "/server/users.php"],
+  ["Permissions", "/server/permissions.php"],
+  ["Audit log", "/server/auditLog.php"],
+  ["Page views", "/server/analytics/pageViews.php"],
+  ["Database tables", "/server/analytics/tables.php"],
+];
+const decode = (html: string) => html.replace(/&amp;/g, "&").trim();
+const path = (url: string) => url.replace(/^https?:\/\/[^/]+/, "");
+/** The links under the sidebar's SERVER ADMIN heading: [text, href, lit] */
+function serverSidebar(page: Result) {
+  const start = page.body.indexOf('<li class="nav-header">SERVER ADMIN</li>');
+  if (start === -1) return null;
+  const menu = page.body.slice(start, page.body.indexOf("</ul>", start));
+  return [...menu.matchAll(/<a href="([^"]*)" class="nav-link( active)?"[^>]*>\s*<i[^>]*><\/i>\s*<p>([^<]+)<\/p>/g)].map((link) => [decode(link[3]), path(link[1]), !!link[2]]);
+}
+/** The server admin menu a page shows: the sections it lists, and the one it marks as being viewed */
+function serverMenu(page: Result) {
+  const start = page.body.indexOf('<nav class="card mr-xl-3" id="settingsMenu" aria-label="Server admin">');
+  if (start === -1) return null;
+  const menu = page.body.slice(start, page.body.indexOf("</nav>", start));
+  const links = [...menu.matchAll(/<a class="nav-link py-1( active)?" href="([^"]*)"><i[^>]*><\/i>([^<]+)<\/a>/g)];
+  return {
+    names: links.map((link) => decode(link[3])),
+    viewing: links.filter((link) => link[1]).map((link) => decode(link[3])),
+    groups: [...menu.matchAll(/settingsMenuGroupName[^>]*>([^<]+)</g)].map((group) => decode(group[1])),
+    options: [...menu.matchAll(/<option value="[^"]+"\s*(?:selected)?\s*>([^<]+)</g)].map((option) => decode(option[1])),
+    serverWide: menu.includes('id="serverWideNote"'),
+  };
+}
+const redirect = async (session: Session, url: string) => {
+  const response = await session.request.get(url, { maxRedirects: 0 });
+  expect(response.status(), url).toBe(302);
+  return path(response.headers()["location"]);
+};
+
+test("the server admin pages are behind one sidebar link, and each shows the server menu with itself marked", async ({ asA }) => {
+  // The first page after logging in may pick a business for the super admin and send them elsewhere
+  await admin.page("/");
+  expect(await redirect(admin, "/server/")).toBe("/server/config.php");
+  expect(await redirect(admin, "/server/analytics/"), "the old analytics page opens its first page").toBe("/server/analytics/pageViews.php");
+  for (const [name, url] of sections) {
+    const page = await admin.page(url);
+    expect(serverSidebar(page), url).toEqual([["Server admin", "/server/", true]]);
+    const menu = serverMenu(page);
+    expect(menu, `${url} has the server menu`).not.toBeNull();
+    expect(menu!.names, url).toEqual(sections.map(([section]) => section));
+    expect(menu!.options, `${url} drop-down`).toEqual(menu!.names);
+    expect(menu!.groups, url).toEqual(["Server", "People", "Activity"]);
+    expect(menu!.viewing, url).toEqual([name]);
+    expect(menu!.serverWide, `${url} says once, quietly, that it is server-wide`).toBe(true);
+    expect(page.body, `${url} has no banner of its own`).not.toContain("Server-Wide Configuration");
+  }
+  // A business admin with no server permission sees no SERVER ADMIN heading, and no server menu on a business page
+  const dashboard = await asA.page("/");
+  expect(serverSidebar(dashboard)).toBeNull();
+  expect(dashboard.body).not.toContain('id="serverAdminLink"');
+  expect(serverMenu(await asA.page("/instances/settings.php"))).toBeNull();
+});
+
+test("a user with one server permission is offered only that section", async ({ asA }) => {
+  // Every tenant user is in the E2E dev site access group (seedTenants() puts it back after the test)
+  dbQuery("UPDATE positionsGroups SET positionsGroups_actions = 'USE-DEV,INSTANCES:VIEW' WHERE positionsGroups_name = 'E2E dev site access'");
+  expect(await redirect(asA, "/server/")).toBe("/server/instances.php");
+  const page = await asA.page("/server/instances.php");
+  expect(serverSidebar(page)).toEqual([["Server admin", "/server/", true]]);
+  expect(serverMenu(page)).toMatchObject({ names: ["Businesses"], groups: ["Server"], viewing: ["Businesses"] });
+  expect(serverSidebar(await asA.page("/")), "the link isn't lit away from the server pages").toEqual([["Server admin", "/server/", false]]);
+  expect(mentions(await asA.page("/server/config.php"), NOT_FOUND)).toBe(true);
+});
+
+test.describe("the configuration page", () => {
+  let state: Awaited<ReturnType<typeof loggedInState>>;
+  test.beforeAll(async ({ browser }) => {
+    state = await loggedInState(browser, TEST_USER.email, TEST_USER.password);
+  });
+  test.beforeEach(async ({ page }) => {
+    await cacheCdn(page.context());
+    await page.context().addCookies(state.cookies);
+  });
+  const stored = (key: string) => dbQuery<{ config_value: string | null }>("SELECT config_value FROM config WHERE config_key = ?", [key])[0];
+
+  test("has a tab per group, saves every tab with one Save, and shows a problem on a hidden tab", async ({ page }) => {
+    const tabs = page.locator("#configTabs a[data-toggle='tab']");
+    const active = page.locator("#configTabs a.active");
+    // A link to a tab opens it
+    await page.goto("/server/config.php#telemetry");
+    await expect(active).toHaveText("Telemetry");
+    await expect(tabs).toHaveText(["General", "Email", "File Storage", "Authentication", "Security & Login", "Billing", "Customisation", "Telemetry", "Error Handling"]);
+    for (const [tab, field] of [["general", "ROOTURL"], ["email", "EMAILS_FROMEMAIL"], ["file-storage", "AWS_S3_BUCKET"], ["authentication", "AUTH_PROVIDERS_GOOGLE_KEYS_ID"],
+      ["security-login", "AUTH_SIGNUP_ENABLED"], ["billing", "STRIPE_KEY"], ["customisation", "LINKS_SUPPORTURL"], ["telemetry", "TELEMETRY_NOTES"], ["error-handling", "ERRORS_PROVIDERS_SENTRY"]]) {
+      await expect(page.locator(`#${tab} [name="${field}"]`), `${field} is on ${tab}`).toHaveCount(1);
+    }
+    await expect(page.locator("#configForm input[type='submit']")).toHaveCount(1);
+    await expect(page.locator("#configForm [name='changingConfigUsingConfigFormTwig']")).toHaveValue("true");
+
+    // An invalid field on a hidden tab: Save shows its tab, and the browser says what is wrong instead of doing nothing
+    await tabs.filter({ hasText: "General" }).click();
+    await expect(page).toHaveURL(/#general$/);
+    await page.locator("[name='LINKS_USERGUIDEURL']").evaluate((input: HTMLInputElement) => { input.value = "not a web address"; });
+    await page.locator("#configForm input[type='submit']").click();
+    await expect(active).toHaveText("Customisation");
+    await expect(page.locator("[name='LINKS_USERGUIDEURL']")).toBeFocused();
+    await expect(page).toHaveURL(/\/server\/config\.php#customisation$/);
+
+    // One Save sends every tab: a field on another tab than the one shown is stored, and the page comes back on its tab
+    const before = stored("TELEMETRY_NOTES");
+    const notes = `E2E notes ${Date.now()}`;
+    try {
+      await page.reload();
+      await tabs.filter({ hasText: "Telemetry" }).click();
+      await page.locator("[name='TELEMETRY_NOTES']").fill(notes);
+      await tabs.filter({ hasText: "Email" }).click();
+      await Promise.all([page.waitForNavigation(), page.locator("#configForm input[type='submit']").click()]);
+      await expect(page).toHaveURL(/\/server\/config\.php\?#email$/);
+      expect(stored("TELEMETRY_NOTES")?.config_value).toBe(notes);
+      expect(stored("ROOTURL")?.config_value, "the other tabs' settings are sent unchanged").toBe(BASE_URL);
+      await expect(active).toHaveText("Email");
+      await expect(page.locator("[name='TELEMETRY_NOTES']")).toHaveValue(notes);
+
+      // A setting the server refuses: the page opens on its tab, marks the tabs with a problem, and saves nothing
+      await page.locator("[name='TELEMETRY_NOTES']").evaluate((input: HTMLInputElement) => { input.value = "E2E not saved"; });
+      await page.locator("[name='CLOUDFLARE_IMAGE_TRANSFORM_DOMAIN']").evaluate((input: HTMLInputElement) => { input.value = "not a domain"; });
+      await Promise.all([page.waitForNavigation(), page.locator("#configForm input[type='submit']").click()]);
+      await expect(page.getByText("Could not save")).toBeVisible();
+      await expect(active).toHaveText("File Storage");
+      await expect(page.locator("#configTabs .configTabError")).toHaveCount(1);
+      await expect(page.locator("#file-storage .configFieldError")).toHaveText("Please enter a valid URL including http:// or https://");
+      expect(stored("TELEMETRY_NOTES")?.config_value).toBe(notes);
+    } finally {
+      if (before) dbQuery("UPDATE config SET config_value = ? WHERE config_key = 'TELEMETRY_NOTES'", [before.config_value]);
+      else dbQuery("DELETE FROM config WHERE config_key = 'TELEMETRY_NOTES'");
+    }
+  });
+
+  test("server/users.php says so when the list of users is refused, instead of failing in the browser", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    // As when the session ends while the page is open: the API answers with a refusal, not a page of users
+    await page.route("**/api/server/users.php", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify({ result: false, error: { message: "AUTH FAIL - No token found" } }) }));
+    await page.goto("/server/users.php");
+    await expect(page.locator(".bootbox")).toContainText("Could not load the users: AUTH FAIL - No token found");
+    await expect(page.locator("#emailCaution")).toBeVisible();
+    expect(errors).toEqual([]);
+  });
 });

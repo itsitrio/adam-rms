@@ -9,7 +9,7 @@ AdamRMS includes a system-wide configuration panel that controls how your instal
 
 Configuration values are stored in the database, but many can also fall back to environment variables if no database value has been set. This is particularly useful during initial setup or when deploying with Docker. The configuration page is accessible to server/platform administrators with the `CONFIG:SET` server permission via the server administration panel.
 
-You can find the configuration menu by clicking **Configuration** at the bottom of the menu on the left of the screen.
+You can find the configuration menu by clicking **Server admin** at the bottom of the menu on the left of the screen, then **Configuration** in the server admin menu. Its settings are grouped into tabs (General, Email, File Storage and so on), and one **Save** stores the settings on every tab.
 
 ![Commands](/img/hosting-docs/finding-the-config-menu.png)
 
