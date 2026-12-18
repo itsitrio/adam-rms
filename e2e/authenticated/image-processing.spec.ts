@@ -260,6 +260,46 @@ test("several images are previewed one after another, or all at once with \"do t
   expect(all.stored.every((stored) => stored!.equals(photo))).toBe(true);
 });
 
+test("a preview answered while it is still opening closes, and the answer is used", async ({ page, tenants: { a, password } }) => {
+  const uploader = await locationFiles(page, a.locationId, password, a.users.full.email);
+  await page.goto(uploader.url, { waitUntil: "domcontentloaded" });
+  /** Opens the preview for the given number of images and, in the same tick as it is created (so while it is still fading in), presses a button or Escape */
+  const answerAtOnce = (count: number, answer: "Use this" | "Keep the original" | "Escape", sameForRest = false) => page.evaluate(async ({ count, answer, sameForRest }) => {
+    const w = window as any;
+    const blob = new Blob(["x"], { type: "image/png" });
+    const original = w.bootbox.dialog;
+    let opening: boolean | null = null;
+    w.bootbox.dialog = function (...args: unknown[]) {
+      w.bootbox.dialog = original;
+      const dialog = original.apply(this, args);
+      opening = dialog.data("bs.modal")._isTransitioning;
+      if (sameForRest) dialog.find('input[type="checkbox"]').prop("checked", true);
+      if (answer === "Escape") dialog.trigger(w.jQuery.Event("keyup", { which: 27 }));
+      else dialog.find("button").filter((_: number, button: HTMLElement) => button.textContent!.trim() === answer).trigger("click");
+      return dialog;
+    };
+    const items = Array.from({ length: count }, (_, i) => ({ name: `e2e-opening${i}.png`, before: blob, after: blob }));
+    const choices = await Promise.race([w.imageTools.reviewBackgroundRemoval(items), new Promise((resolve) => setTimeout(() => resolve("never answered"), 5000))]);
+    return { opening, choices: Array.isArray(choices) ? [...choices] : choices };
+  }, { count, answer, sameForRest });
+
+  const used = await answerAtOnce(1, "Use this");
+  expect(used.opening, "the button is pressed while the preview is still opening").toBe(true);
+  expect(used.choices).toEqual([true]);
+  await expect(page.locator(".bootbox")).toHaveCount(0);
+
+  expect((await answerAtOnce(1, "Keep the original")).choices).toEqual([false]);
+  await expect(page.locator(".bootbox")).toHaveCount(0);
+
+  expect((await answerAtOnce(1, "Escape")).choices).toEqual([false]);
+  await expect(page.locator(".bootbox")).toHaveCount(0);
+
+  // "Do the same for the other image" still applies to the rest
+  expect((await answerAtOnce(2, "Use this", true)).choices).toEqual([true, true]);
+  await expect(page.locator(".bootbox")).toHaveCount(0);
+  await expect(page.locator("body")).not.toHaveClass(/modal-open/);
+});
+
 test.describe("with FILES_TRANSFER_MODE = Server", () => {
   const CONFIG: Record<string, string> = {
     FILES_ENABLED: "Enabled", FILES_TRANSFER_MODE: "Server", AWS_S3_KEY: "e2e-key", AWS_S3_SECRET: "e2e-secret", AWS_S3_BUCKET: "e2e-bucket",

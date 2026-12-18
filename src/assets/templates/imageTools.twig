@@ -198,7 +198,14 @@
                         var before = URL.createObjectURL(item.before), after = URL.createObjectURL(item.after), choice = false;
                         var rest = items.length - index - 1 + remaining, boxId = 'imageReview' + Date.now() + index;
                         var checkerboard = 'background-color: #fff; background-image: linear-gradient(45deg, #ccc 25%, transparent 25%, transparent 75%, #ccc 75%), linear-gradient(45deg, #ccc 25%, transparent 25%, transparent 75%, #ccc 75%); background-size: 16px 16px; background-position: 0 0, 8px 8px;';
-                        var bodyPadding = document.body.style.paddingRight;
+                        var bodyPadding = document.body.style.paddingRight, shown = false, answered = false;
+                        // Bootstrap ignores a request to close a modal while it is still fading in, so an answer given
+                        // then is kept, and the preview closed once it has finished opening
+                        var answer = function (value) {
+                            choice = value;
+                            answered = true;
+                            return shown;
+                        };
                         var dialog = bootbox.dialog({
                             title: 'Check the background removal' + (items.length > 1 ? ' (' + (index + 1) + ' of ' + items.length + ')' : ''),
                             size: 'large',
@@ -209,11 +216,15 @@
                                 '<div class="col-6 text-center"><div class="small text-muted mb-1">Background removed</div><img class="img-fluid border" style="max-height: 50vh; ' + checkerboard + '" src="' + after + '" alt="Background removed"></div>' +
                                 '</div>' +
                                 (rest > 0 ? '<div class="custom-control custom-checkbox mt-3"><input type="checkbox" class="custom-control-input" id="' + boxId + '"><label class="custom-control-label" for="' + boxId + '">Do the same for the other ' + (rest === 1 ? 'image' : rest + ' images') + '</label></div>' : ''),
-                            onEscape: function () { choice = false; },
+                            onEscape: function () { return answer(false); },
                             buttons: {
-                                keep: {label: 'Keep the original', className: 'btn-secondary', callback: function () { choice = false; }},
-                                use: {label: 'Use this', className: 'btn-primary', callback: function () { choice = true; }}
+                                keep: {label: 'Keep the original', className: 'btn-secondary', callback: function () { return answer(false); }},
+                                use: {label: 'Use this', className: 'btn-primary', callback: function () { return answer(true); }}
                             }
+                        });
+                        dialog.on('shown.bs.modal', function () {
+                            shown = true;
+                            if (answered) dialog.modal('hide');
                         });
                         dialog.on('hide.bs.modal', function () {
                             if (rest > 0 && document.getElementById(boxId).checked) sameForRest = choice;
