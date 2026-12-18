@@ -2,7 +2,7 @@ import type { BrowserContext, Page } from "@playwright/test";
 import { cacheCdn } from "../cdn";
 import { BASE_URL, TEST_USER } from "../env";
 import { businessPages, placeholders, serverPages } from "../pages";
-import { dbQuery, expect, test as base } from "../tenants";
+import { dbQuery, expect, formData, succeeded, test as base } from "../tenants";
 import { THEMES } from "../themes";
 
 /**
@@ -294,6 +294,71 @@ test.describe("as business A's full user", () => {
       } finally {
         dbQuery("UPDATE projects SET projects_archived = ? WHERE projects_id = ?", [archived, a.projectId]);
       }
+    });
+  }
+
+  if (wanted("/project/?id=")) {
+    test("a project's finance tab with suppliers on its sales and additional hires fits every theme", async ({ page, asA, tenants: { a } }) => {
+      // A supplier's heading row is only there when a sales or additional hire line names a supplier
+      const added: number[] = [];
+      try {
+        for (const type of [2, 3]) {
+          const response = await asA.api("/api/projects/newPayment.php", { formData: formData({
+            projects_id: a.projectId, payments_type: type, payments_amount: "5.00", payments_quantity: 1, payments_date: "2030-01-02",
+            payments_reference: "theme audit", payments_method: "", payments_supplier: "Theme audit supplier", payments_comment: "",
+          }) });
+          expect(succeeded(response), response.body.slice(0, 300)).toBe(true);
+          added.push(dbQuery<{ id: number }>("SELECT MAX(payments_id) id FROM payments WHERE projects_id = ?", [a.projectId])[0].id);
+        }
+        await open(page, `/project/?id=${a.projectId}`);
+        await expect(page.locator("#payments-view td", { hasText: "Theme audit supplier" })).toHaveCount(2);
+        expect(await auditEach(page, allThemes)).toEqual([]);
+      } finally {
+        for (const id of added) await asA.api("/api/projects/deletePayment.php", { payments_id: id });
+      }
+    });
+  }
+
+  if (wanted("icons")) {
+    test("icons with a colour of their own can be seen in every theme", async ({ page, tenants: { a } }) => {
+      // The scan above reads text, and these are icons alone: the print, edit and download icons on a project's
+      // notes and files, and the information icon by an asset on a maintenance job
+      const places = [
+        { url: `/project/?id=${a.projectId}`, tab: "#file-view", icons: "#file-view .tools a" },
+        { url: `/maintenance/job.php?id=${a.maintenanceJobId}`, tab: null, icons: ".tools i.fa-info-circle" },
+      ];
+      const problems: string[] = [];
+      for (const place of places) {
+        await open(page, place.url);
+        if (place.tab) await page.locator(`a.nav-link[href="${place.tab}"]`).click();
+        expect(await page.locator(place.icons).count(), place.icons).toBeGreaterThan(0);
+        problems.push(...await page.evaluate(async ({ icons, themes, min }) => {
+          const parse = (value: string) => (value.match(/[\d.]+/g) || []).map(Number);
+          const luminance = ([r, g, b]: number[]) => {
+            const f = (v: number) => ((v /= 255) <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
+            return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+          };
+          const found: string[] = [];
+          for (const theme of themes) {
+            (window as any).changeTheme(theme);
+            // The page takes the theme's light or dark look a moment after its colours
+            await new Promise((done) => setTimeout(done, 0));
+            for (const icon of document.querySelectorAll(icons)) {
+              // What's behind the icon: the nearest thing with a solid background
+              let behind = [255, 255, 255];
+              for (let e: Element | null = icon; e; e = e.parentElement) {
+                const colour = parse(getComputedStyle(e).backgroundColor);
+                if (colour.length === 3 || colour[3] === 1) { behind = colour; break; }
+              }
+              const [l1, l2] = [luminance(parse(getComputedStyle(icon).color)), luminance(behind)];
+              const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+              if (ratio < min) found.push(`${theme}: ${icons} has contrast ${ratio.toFixed(2)}`);
+            }
+          }
+          return [...new Set(found)];
+        }, { icons: place.icons, themes: allThemes, min: MIN_CONTRAST }));
+      }
+      expect(problems).toEqual([]);
     });
   }
 
