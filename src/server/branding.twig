@@ -8,15 +8,27 @@
     <div class="form-group brandingField" data-key="{{ key }}">
         <label for="config-{{ key }}">{{ field.form.name }}</label>
         <div class="d-flex flex-wrap align-items-start">
-            <div class="flex-grow-1 mr-3" style="min-width: 16rem;">
+            <div class="mr-3" style="flex: 1 1 0; min-width: 16rem;">
                 {% if field.form.type == 'select' %}
                     <select name="{{ key }}" id="config-{{ key }}" class="form-control{{ errors[key] is defined ? ' is-invalid' }}">
                         {% for option in field.form.options %}
                             <option value="{{ option|escape('html_attr') }}" {{ option == value ? 'selected' : '' }}>{{ option }}</option>
                         {% endfor %}
                     </select>
+                {% elseif previews|length > 0 %}
+                    {# An image: upload one (api/branding/upload.php gives back the path to save here), or type an address #}
+                    <div class="input-group">
+                        <input type="text" class="form-control{{ errors[key] is defined ? ' is-invalid' }}" id="config-{{ key }}" name="{{ key }}" value="{{ value }}" maxlength="{{ field.form.maxlength }}" autocomplete="off" placeholder="Empty: the built-in image" data-image="true"/>
+                        <div class="input-group-append">
+                            <label class="btn btn-default mb-0 brandingUpload" title="Upload an image from your computer">
+                                <i class="fas fa-upload mr-1"></i>Upload<input type="file" class="d-none" accept=".png,.jpg,.jpeg,.gif,.webp,.ico,.svg,image/png,image/jpeg,image/gif,image/webp,image/x-icon,image/svg+xml" aria-label="Upload an image for {{ field.form.name|lower }}"/>
+                            </label>
+                            <button type="button" class="btn btn-default brandingClear" title="Go back to the built-in image" aria-label="Clear {{ field.form.name|lower }}"><i class="fas fa-times"></i></button>
+                        </div>
+                    </div>
+                    <small class="form-text brandingUploadStatus" role="status" style="display: none;"></small>
                 {% else %}
-                    <input type="text" class="form-control{{ errors[key] is defined ? ' is-invalid' }}" id="config-{{ key }}" name="{{ key }}" value="{{ value }}" maxlength="{{ field.form.maxlength }}" autocomplete="off" {% if previews|length > 0 %}placeholder="Empty: the built-in image" data-image="true"{% endif %}/>
+                    <input type="text" class="form-control{{ errors[key] is defined ? ' is-invalid' }}" id="config-{{ key }}" name="{{ key }}" value="{{ value }}" maxlength="{{ field.form.maxlength }}" autocomplete="off"/>
                 {% endif %}
                 {% if errors[key] is defined %}
                     <small class="form-text text-danger configFieldError">{{ errors[key] }}</small>
@@ -55,8 +67,8 @@
             <p class="text-muted">
                 Replace the AdamRMS images and the login page's look with your own, for everyone on this server. The site's name is the
                 <a href="{{ CONFIG.ROOTURL }}/server/config.php#customisation">project name</a> on the configuration page.
-                Give each image as a web address (<code>https://</code>), or as a path starting with <code>/</code> for a file served alongside AdamRMS.
-                Leave a box empty to keep the built-in image.
+                Upload each image (PNG, JPEG, GIF, WebP, ICO or SVG, up to 4MB), or give it as a web address (<code>https://</code>).
+                An uploaded image is used once you save. Leave a box empty to keep the built-in image.
                 {% if CONFIG.CSP_ENABLED == "Enabled" %}The Content Security Policy is on: an image from another site is allowed once it is saved, so its preview here may only appear after saving.{% endif %}
             </p>
 
@@ -70,6 +82,15 @@
             <h5 class="mt-4">Login page</h5>
             {{ branding.field("BRANDING_LOGIN_BACKGROUND", form.BRANDING_LOGIN_BACKGROUND, errors, [{title: "", background: "#000000", width: "12rem", height: "6.75rem", cover: true, none: "Spotlight"}]) }}
             {{ branding.field("BRANDING_LOGIN_BACKGROUND_COLOUR", form.BRANDING_LOGIN_BACKGROUND_COLOUR, errors) }}
+            <div class="d-flex flex-wrap align-items-start">
+                <div class="mr-3" style="flex: 1 1 0; min-width: 16rem;">{{ branding.field("BRANDING_LOGIN_LAYOUT", form.BRANDING_LOGIN_LAYOUT, errors) }}</div>
+                {# A sketch of the chosen layout: the page, and where the box or panel sits on it #}
+                <div class="brandingPreview text-center mr-2" style="margin-top: 2rem;" aria-hidden="true">
+                    <div class="border rounded" id="brandingLayoutSketch" style="position: relative; background-color: #343a40; width: 12rem; height: 6.75rem; overflow: hidden;">
+                        <div style="position: absolute; background-color: #ffffff; border-radius: 3px; transition: all .2s;"></div>
+                    </div>
+                </div>
+            </div>
             {{ branding.field("BRANDING_LOGIN_HEADING", form.BRANDING_LOGIN_HEADING, errors) }}
             {{ branding.field("BRANDING_LOGIN_MESSAGE", form.BRANDING_LOGIN_MESSAGE, errors) }}
             <div class="form-row">
@@ -130,6 +151,58 @@
             });
             $("#brandingForm input[data-image]").on("input change", refresh);
             refresh();
+
+            // Uploading: the image is stored straight away, and its path goes in the box to be saved with the rest
+            var uploadMaxBytes = {{ uploadMaxBytes|json_encode|raw }};
+            function uploadStatus(field, message, failed) {
+                field.find(".brandingUploadStatus").text(message).toggleClass("text-danger", !!failed).toggleClass("text-success", !failed).toggle(!!message);
+            }
+            $("#brandingForm .brandingUpload input[type=file]").on("change", function () {
+                var input = this, field = $(this).closest(".brandingField"), file = input.files[0];
+                if (!file) return;
+                if (file.size > uploadMaxBytes) {
+                    uploadStatus(field, "Images can't be larger than 4MB", true);
+                    input.value = "";
+                    return;
+                }
+                var data = new FormData();
+                data.append("file", file);
+                uploadStatus(field, "Uploading...", false);
+                $.ajax({ url: rootUrl + "/api/branding/upload.php", type: "POST", data: data, processData: false, contentType: false, dataType: "json" })
+                    .done(function (result) {
+                        if (result && result.result) {
+                            field.find("input[data-image]").val(result.response.path).trigger("change");
+                            uploadStatus(field, "Uploaded. Save to start using it.", false);
+                        } else uploadStatus(field, (result && result.error && result.error.message) || "The image couldn't be uploaded - please try again", true);
+                    })
+                    .fail(function () {
+                        uploadStatus(field, "The image couldn't be uploaded - please try again", true);
+                    })
+                    .always(function () {
+                        input.value = "";
+                    });
+            });
+            $("#brandingForm .brandingClear").on("click", function () {
+                var field = $(this).closest(".brandingField");
+                field.find("input[data-image]").val("").trigger("change");
+                uploadStatus(field, "", false);
+            });
+
+            // The sketch of the login page's layout
+            var layouts = {{ layouts|json_encode|raw }};
+            var sketches = {
+                "centre": { left: "32%", top: "22%", width: "36%", height: "56%" },
+                "left": { left: "7%", top: "22%", width: "36%", height: "56%" },
+                "right": { left: "57%", top: "22%", width: "36%", height: "56%" },
+                "panel-left": { left: "0", top: "0", width: "38%", height: "100%", borderRadius: "0" },
+                "panel-right": { left: "62%", top: "0", width: "38%", height: "100%", borderRadius: "0" }
+            };
+            function sketchLayout() {
+                var sketch = sketches[layouts[$("#config-BRANDING_LOGIN_LAYOUT").val()]] || sketches["centre"];
+                $("#brandingLayoutSketch > div").css($.extend({ borderRadius: "3px" }, sketch));
+            }
+            $("#config-BRANDING_LOGIN_LAYOUT").on("change", sketchLayout);
+            sketchLayout();
         });
     </script>
 {% endblock %}

@@ -683,6 +683,27 @@ $configStructureArray = [
     "default" => null,
     "envFallback" => false,
   ],
+  "BRANDING_LOGIN_LAYOUT" => [
+    "form" => [
+      "type" => "select",
+      "default" => function () {
+        return array_key_first(BRANDING_LOGIN_LAYOUTS);
+      },
+      "name" => "Login page layout",
+      "group" => "Branding",
+      "description" => "Where the login box sits on a computer screen. A box floats over the background, in the middle or towards one side. A panel is a white column the full height of the page, with the background filling the rest. Phones always show the box in the centre.",
+      "required" => false,
+      "maxlength" => 30,
+      "minlength" => 0,
+      "options" => array_keys(BRANDING_LOGIN_LAYOUTS),
+      "verifyMatch" => function ($value, $options) {
+        return ["valid" => in_array($value, $options), "value" => $value, "error" => in_array($value, $options) ? '' : "Invalid option selected"];
+      }
+    ],
+    "specialRequest" => false,
+    "default" => "Box in the centre",
+    "envFallback" => false,
+  ],
   "BRANDING_LOGIN_HEADING" => [
     "form" => [
       "type" => "text",
