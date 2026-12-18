@@ -281,6 +281,10 @@ $TWIG->addFunction(new \Twig\TwigFunction('themeForUser', function ($user) {
 $TWIG->addFunction(new \Twig\TwigFunction('themeChoices', function () {
     return themeChoices();
 }));
-$TWIG->addFunction(new \Twig\TwigFunction('themeDevice', function () {
-    return ["light" => THEME_DEVICE_LIGHT, "dark" => THEME_DEVICE_DARK];
+$TWIG->addFunction(new \Twig\TwigFunction('themeColours', function () {
+    return themeColours();
+}));
+// The themes and the "Match my device" choices, for the page's own scripts
+$TWIG->addFunction(new \Twig\TwigFunction('themeList', function () {
+    return ["themes" => THEMES, "devices" => THEME_DEVICES];
 }));

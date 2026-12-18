@@ -627,23 +627,28 @@
                         <div class="tab-pane" style="padding: 1.25rem" id="theme">
                             <p>Choose how {{ CONFIG.PROJECT_NAME }} looks for you. It's saved to your account, so it follows you to every business and device, and nobody else sees it. Printed pages and documents are always white.</p>
                             <div class="row" id="theme-picker" role="group" aria-label="Theme">
-                                {% for key, choice in themeChoices() %}
-                                    <div class="col-6 col-md-4 col-xl-3 mb-3">
-                                        <button type="button" class="theme-swatch" data-theme-choice="{{ key }}" aria-pressed="{{ themeForUser(USERDATA).choice == key ? "true" : "false" }}">
-                                            <span class="theme-swatch-preview" aria-hidden="true">
-                                                {% for shown in (key == "device" ? [themeDevice().light, themeDevice().dark] : [key]) %}
-                                                    <span data-theme="{{ shown }}">
-                                                        {% if loop.first %}<span class="theme-swatch-sidebar"></span>{% endif %}
-                                                        <span class="theme-swatch-card">Aa <span class="theme-swatch-muted">Aa</span><br/><span class="theme-swatch-accent"></span></span>
+                                {% for colourKey, colour in themeColours() %}
+                                    <div class="col-12 col-md-6 col-xl-4 mb-3 theme-colour" data-theme-colour="{{ colourKey }}" role="group" aria-label="{{ colour.name }}">
+                                        <div class="theme-colour-name">{{ colour.name }}</div>
+                                        <div class="theme-colour-choices">
+                                            {% for key, choice in colour.choices %}
+                                                <button type="button" class="theme-swatch" data-theme-choice="{{ key }}" aria-pressed="{{ themeForUser(USERDATA).choice == key ? "true" : "false" }}" aria-label="{{ choice.name }}" title="{{ choice.name }}">
+                                                    <span class="theme-swatch-preview" aria-hidden="true">
+                                                        {% for shown in (choice.scheme is null ? [choice.light, choice.dark] : [key]) %}
+                                                            <span data-theme="{{ shown }}">
+                                                                {% if loop.first %}<span class="theme-swatch-sidebar"></span>{% endif %}
+                                                                <span class="theme-swatch-card">Aa <span class="theme-swatch-muted">Aa</span><br/><span class="theme-swatch-accent"></span></span>
+                                                            </span>
+                                                        {% endfor %}
                                                     </span>
-                                                {% endfor %}
-                                            </span>
-                                            <span class="theme-swatch-name">{{ choice.name }}</span>
-                                        </button>
+                                                    <span class="theme-swatch-name">{{ choice.label }}</span>
+                                                </button>
+                                            {% endfor %}
+                                        </div>
                                     </div>
                                 {% endfor %}
                             </div>
-                            <p class="text-muted mb-0">"Match my device" uses Light or Dark, following your device's setting. The <i class="fas fa-moon"></i> / <i class="fas fa-sun"></i> button at the top of every page switches between Light and Dark.</p>
+                            <p class="text-muted mb-0">Each colour has a light and a dark version, and "Match my device" uses whichever your device is set to. The <i class="fas fa-moon"></i> / <i class="fas fa-sun"></i> button at the top of every page switches between the light and dark versions of the colour you're using; Light, Dark and Black take turns. Point at it to see which comes next.</p>
                             <script>
                                 $(document).ready(function () {
                                     function markThemeChoice() {

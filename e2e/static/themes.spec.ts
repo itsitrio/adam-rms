@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { THEME_CHOICES, THEMES, contrast, over, parseColour, themeBlocks } from "../themes";
+import { THEME_CHOICES, THEME_COLOURS, THEMES, contrast, over, parseColour, themeBlocks } from "../themes";
 
 /**
  * Every theme users can choose (src/common/libs/Themes/themes.php) has a complete block of values in
@@ -54,6 +54,42 @@ test("the theme list has Light, Dark and Black, and Match my device first", () =
   expect(Object.keys(THEME_CHOICES)[0]).toBe("device");
   expect(Object.keys(THEMES)).toEqual(expect.arrayContaining(["light", "dark", "black"]));
   expect(VARIABLES.length).toBeGreaterThan(20);
+});
+
+test("every colour has a light and a dark version and a Match my device, and the corner button moves within the colour", () => {
+  const problems: string[] = [];
+  for (const [key, choice] of Object.entries(THEME_CHOICES)) {
+    // users_theme is a VARCHAR(32), and the key goes in a data-theme="..." attribute
+    if (!/^[a-z-]{1,32}$/.test(key)) problems.push(`${key}: not a key users_theme can hold`);
+    if (!THEME_COLOURS[choice.colour]) problems.push(`${key}: no colour ${choice.colour}`);
+  }
+  for (const colour of Object.keys(THEME_COLOURS)) {
+    const themes = Object.entries(THEMES).filter(([, theme]) => theme.colour === colour);
+    const devices = Object.entries(THEME_CHOICES).filter(([, choice]) => choice.colour === colour && choice.scheme === null);
+    const light = themes.filter(([, theme]) => theme.scheme === "light");
+    if (light.length !== 1 || themes.length - light.length < 1) problems.push(`${colour}: has ${light.length} light and ${themes.length - light.length} dark versions`);
+    if (devices.length !== 1) { problems.push(`${colour}: has ${devices.length} Match my device choices`); continue; }
+    const [deviceKey, device] = devices[0];
+    for (const scheme of ["light", "dark"] as const) {
+      const shown = THEMES[device[scheme]!];
+      if (!shown || shown.colour !== colour || shown.scheme !== scheme) problems.push(`${deviceKey}: its ${scheme} version ${device[scheme]} isn't ${colour}'s ${scheme} version`);
+    }
+    // The button goes from a colour's light version to its dark one and back; Light, Dark and Black take turns
+    for (const [key, theme] of themes) {
+      const next = THEMES[theme.next!];
+      if (!next || next.colour !== colour) problems.push(`${key}: the button goes to ${theme.next}, not a version of ${colour}`);
+    }
+    if (colour !== "standard") {
+      for (const [key, theme] of themes) if (THEMES[theme.next!]?.scheme === theme.scheme) problems.push(`${key}: the button doesn't change light to dark or back`);
+    }
+  }
+  expect(problems).toEqual([]);
+  expect(["light", "dark", "black", "light"].map((key, i, keys) => i === 0 || THEMES[keys[i - 1]].next === key)).toEqual([true, true, true, true]);
+  expect(THEME_CHOICES.device).toMatchObject({ light: "light", dark: "dark" });
+  // Keys saved before colours had two versions keep their meaning
+  for (const [key, scheme] of Object.entries({ light: "light", ash: "dark", dark: "dark", black: "dark", midnight: "dark", forest: "dark", dusk: "dark", crimson: "dark", sepia: "light", mint: "light", rose: "light" })) {
+    expect(THEMES[key]?.scheme, key).toBe(scheme);
+  }
 });
 
 for (const [key, theme] of Object.entries(THEMES)) {

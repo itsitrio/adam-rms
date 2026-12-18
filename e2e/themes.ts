@@ -9,14 +9,23 @@ import { PHP_BINARY } from "./env";
  */
 const repoRoot = path.join(__dirname, "..");
 
-export type ThemeChoice = { name: string; scheme: "light" | "dark" | null };
+/**
+ * A choice on the account page. A theme has a scheme and the theme the top bar's button moves to (next); a "Match
+ * my device" choice has no scheme, but the light and dark themes it shows. Each belongs to a colour.
+ */
+export type ThemeChoice = { name: string; label: string; colour: string; scheme: "light" | "dark" | null; next?: string; light?: string; dark?: string };
 
-/** Every choice on the account page, keyed by the value saved: "device" first, then each theme */
-export const THEME_CHOICES: Record<string, ThemeChoice> = JSON.parse(
-  execFileSync(PHP_BINARY, ["-r", 'require "src/common/libs/Themes/themes.php"; echo json_encode(themeChoices());'], { cwd: repoRoot, encoding: "utf8" }),
+const list: { choices: Record<string, ThemeChoice>; colours: Record<string, string> } = JSON.parse(
+  execFileSync(PHP_BINARY, ["-r", 'require "src/common/libs/Themes/themes.php"; echo json_encode(["choices" => themeChoices(), "colours" => THEME_COLOURS]);'], { cwd: repoRoot, encoding: "utf8" }),
 );
 
-/** The themes themselves (every choice but "Match my device") */
+/** Every choice on the account page, keyed by the value saved, in the order offered: "device" first */
+export const THEME_CHOICES = list.choices;
+
+/** The colours, in the order offered: key => name */
+export const THEME_COLOURS = list.colours;
+
+/** The themes themselves (every choice but the "Match my device" ones) */
 export const THEMES = Object.fromEntries(Object.entries(THEME_CHOICES).filter(([, choice]) => choice.scheme !== null)) as Record<
   string,
   ThemeChoice & { scheme: "light" | "dark" }

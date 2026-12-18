@@ -5,21 +5,32 @@
 		<script>
 			/*
 			 * Themes. The root element's data-theme picks the theme's colours (static-assets/css/themes.css), and the
-			 * server sets it to the user's choice. "Match my device" (data-theme-choice="device") is worked out here,
-			 * before anything is drawn, and followed when the device switches between light and dark.
+			 * server sets it to the user's choice. A "Match my device" choice (data-theme-choice="device", or a
+			 * colour's, such as "forest-device") is worked out here, before anything is drawn, and followed when the
+			 * device switches between light and dark. themeList is libs/Themes/themes.php's list.
 			 */
+			var themeList = {{ themeList()|json_encode|raw }};
 			function themeToShow(choice) {
-				if (choice !== "device") return choice;
-				return window.matchMedia("(prefers-color-scheme: dark)").matches ? {{ themeDevice().dark|jsString }} : {{ themeDevice().light|jsString }};
+				var device = themeList.devices[choice];
+				if (!device) return choice;
+				return window.matchMedia("(prefers-color-scheme: dark)").matches ? device.dark : device.light;
 			}
-			/** Shows a theme (a name from the account page's picker, or "device"), without saving it */
+			/** Shows a theme (a name from the account page's picker, or a "Match my device" choice), without saving it */
 			function changeTheme(choice) {
 				document.documentElement.setAttribute("data-theme-choice", choice);
 				document.documentElement.setAttribute("data-theme", themeToShow(choice));
 			}
+			/** The theme the top bar's light/dark button moves to: the colour's other version (Light, Dark and Black take turns) */
+			function themeNext() {
+				var shown = document.documentElement.getAttribute("data-theme");
+				var device = themeList.devices[document.documentElement.getAttribute("data-theme-choice")];
+				if (device) return shown === device.dark ? device.light : device.dark;
+				return themeList.themes[shown] ? themeList.themes[shown].next : "light";
+			}
 			changeTheme(document.documentElement.getAttribute("data-theme-choice"));
 			window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () {
-				if (document.documentElement.getAttribute("data-theme-choice") === "device") changeTheme("device");
+				var choice = document.documentElement.getAttribute("data-theme-choice");
+				if (themeList.devices[choice]) changeTheme(choice);
 			});
 		</script>
 		<meta charset="utf-8">
@@ -105,23 +116,29 @@ ignoreURLs: ['searchUser.php'] // Ignore user searches
 				$('body').toggleClass("themed", document.documentElement.getAttribute("data-theme") !== "light");
 				if (isDark) {
 					$('body').addClass("dark-mode");
-					$('#theme-icon').removeClass("fa-moon").addClass("fa-sun");
 					$('.main-header').removeClass("navbar-white").removeClass("navbar-light").addClass("navbar-dark");
 					$(".brand-link img").attr("src","{{ CONFIG.ROOTURL }}/static-assets/img/logoicon-white.png");
 					$('.brand-link').removeClass("navbar-white").addClass("navbar-dark");
 					$('.brand-link').css("color", "rgba(255,255,255,.8)");
 				} else {
 					$('body').removeClass("dark-mode");
-					$('#theme-icon').removeClass("fa-sun").addClass("fa-moon");
 					$('.main-header').addClass("navbar-white").addClass("navbar-light").removeClass("navbar-dark");
 					$(".brand-link img").attr("src","{{ CONFIG.ROOTURL }}/static-assets/img/logoicon.png");
 					$('.brand-link').removeClass("navbar-dark").addClass("navbar-white");
 					$('.brand-link').css("color", "rgba(0,0,0,.8)");
 				}
+				updateThemeButton();
 				// Trigger the theme change in js so that other plugins can change their theme: 'dark' or 'light', then the theme's name
 				$(document).trigger("themeChange", [isDark ? 'dark' : 'light', document.documentElement.getAttribute("data-theme")]);
 			}
+			/** The top bar's light/dark button says what pressing it gives: a sun for a light theme, a moon for a dark one, a filled circle for Black */
+			function updateThemeButton() {
+				var next = themeList.themes[themeNext()];
+				$('#theme-icon').removeClass("fa-sun fa-moon fa-circle").addClass(next.scheme === "light" ? "fa-sun" : (themeNext() === "black" ? "fa-circle" : "fa-moon"));
+				$('#toggle-theme').attr("title", "Switch to " + next.name + " (choose others on your account page)");
+			}
 			new MutationObserver(applyThemeScheme).observe(document.documentElement, {attributes: true, attributeFilter: ["data-theme"]});
+			new MutationObserver(updateThemeButton).observe(document.documentElement, {attributes: true, attributeFilter: ["data-theme-choice"]});
 			// Paper is white: a page is printed in Light, whatever the theme, and goes back to it afterwards
 			window.addEventListener("beforeprint", function () {
 				document.documentElement.setAttribute("data-theme", "light");
@@ -425,8 +442,9 @@ ignoreURLs: ['searchUser.php'] // Ignore user searches
 
 						{% endif %}
 						<li class="nav-item">
-							<a href="#" class="nav-link" id="toggle-theme" title="Switch between the Light and Dark themes (choose others on your account page)">
-								<i class="fas {% if theme.scheme == "dark" %}fa-sun{%else%}fa-moon{% endif %}" id="theme-icon"></i>
+							{% set nextTheme = themeList().themes[theme.next] %}
+							<a href="#" class="nav-link" id="toggle-theme" title="Switch to {{ nextTheme.name }} (choose others on your account page)">
+								<i class="fas {% if nextTheme.scheme == "light" %}fa-sun{% elseif theme.next == "black" %}fa-circle{% else %}fa-moon{% endif %}" id="theme-icon"></i>
 							</a>
 						</li>
 					</ul>
@@ -919,10 +937,10 @@ ignoreURLs: ['searchUser.php'] // Ignore user searches
 				$(document).ready(function () {
 $('[data-toggle="popover"]').popover({html: true});
 
-// The moon (or sun) is a quick switch to the Light or Dark theme, from whatever is shown (a colour theme, or
-// "Match my device", too); the account page has the rest
+// The moon (or sun) switches to the light or dark version of the colour shown (Light, Dark and Black take turns;
+// from a "Match my device" choice, to the colour's version the device isn't showing); the account page has the rest
 $(document).on("click", "#toggle-theme", function () {
-const theme = $('body').hasClass('dark-mode') ? "light" : "dark";
+const theme = themeNext();
 ajaxcall("account/theme.php", {
 'theme': theme
 }, function (data) { // Change Theme

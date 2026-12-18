@@ -254,7 +254,7 @@ const test = base.extend<{ who: Who }, { sessions: Record<Who, StorageState> }>(
         const request = await playwright.request.newContext({ baseURL: BASE_URL });
         const login = await request.post("/api/login/login.php", { form: { formInput: user.email, password: user.password } });
         expect(await login.json(), `logging in as ${user.email}`).toMatchObject({ result: true });
-        const light = await request.post("/api/account/theme.php", { form: {} });
+        const light = await request.post("/api/account/theme.php", { form: { theme: "light" } });
         expect(await light.json()).toMatchObject({ result: true });
         sessions[who] = await request.storageState();
         await request.dispose();
@@ -381,7 +381,7 @@ test.describe("a saved theme", () => {
     expect(await login.json()).toMatchObject({ result: true });
   }
   async function save(page: Page, theme: Theme) {
-    const saved = await page.request.post("/api/account/theme.php", { form: theme === "light" ? {} : { theme } });
+    const saved = await page.request.post("/api/account/theme.php", { form: { theme } });
     expect(await saved.json()).toMatchObject({ result: true });
   }
 
@@ -407,7 +407,9 @@ test.describe("a saved theme", () => {
         await page.goto("/");
         const dark = isDark(theme);
         expect(await page.evaluate(() => (window as any).__first), theme).toEqual({ theme, darkMode: dark, themed: theme !== "light", navbarDark: dark });
-        expect(await page.locator("#theme-icon").getAttribute("class"), theme).toContain(dark ? "fa-sun" : "fa-moon");
+        // The corner button shows what pressing it gives: a sun for a light theme, a filled circle for Black, a moon for a dark one
+        const next = THEMES[theme].next!;
+        expect(await page.locator("#theme-icon").getAttribute("class"), theme).toContain(THEMES[next].scheme === "light" ? "fa-sun" : next === "black" ? "fa-circle" : "fa-moon");
         // A printed document has no theme
         if (theme !== "light") {
           await page.goto(`/project/projectInvoice.php?id=${a.projectId}`);
@@ -421,7 +423,7 @@ test.describe("a saved theme", () => {
     }
   });
 
-  test("the moon button switches between Light and Dark, saves it, and the next page opens in it", async ({ page, tenants: { a, password } }) => {
+  test("the moon button takes Light, Dark and Black in turn, saves it, and the next page opens in it", async ({ page, tenants: { a, password } }) => {
     await loginAs(page, a.users.limited.email, password);
     await save(page, "light");
     try {
@@ -432,11 +434,18 @@ test.describe("a saved theme", () => {
       await expect(root).toHaveAttribute("data-theme", "dark");
       await expect(page.locator("body")).toHaveClass(/\bdark-mode\b/);
       await expect(page.locator(".main-header")).toHaveClass(/\bnavbar-dark\b/);
-      await expect(page.locator("#theme-icon")).toHaveClass(/\bfa-sun\b/);
+      await expect(page.locator("#theme-icon")).toHaveClass(/\bfa-circle\b/);
 
       await open(page, "/");
       await expect(root).toHaveAttribute("data-theme", "dark");
       await expect(page.locator("body")).toHaveClass(/\bdark-mode\b/);
+      await page.locator("#toggle-theme").click();
+      await expect(root).toHaveAttribute("data-theme", "black");
+      await expect(page.locator("body")).toHaveClass(/\bdark-mode\b/);
+      await expect(page.locator("#theme-icon")).toHaveClass(/\bfa-sun\b/);
+
+      await open(page, "/");
+      await expect(root).toHaveAttribute("data-theme", "black");
       await page.locator("#toggle-theme").click();
       await expect(root).toHaveAttribute("data-theme", "light");
       await expect(page.locator("body")).not.toHaveClass(/\bdark-mode\b/);

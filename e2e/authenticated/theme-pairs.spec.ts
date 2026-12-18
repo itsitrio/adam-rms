@@ -198,7 +198,7 @@ test.describe("the theme API", () => {
       for (const [theme, darkMode, dark, after, darkAfter] of cases) {
         const name = `${theme} ${dark ? "with" : "without"} dark`;
         store(id, theme, darkMode);
-        expect((await session.api("/api/account/theme.php", dark ? { dark: 1 } : {})).json, name).toEqual({ result: true, response: [] });
+        expect((await session.api("/api/account/theme.php", dark ? { dark: 1 } : {})).json, name).toEqual({ result: true, error: { code: null, message: null } });
         expect(stored(id), name).toEqual({ users_theme: after, users_dark_mode: darkAfter });
         // With dark the page is dark, without it light
         const html = (await session.page("/")).body;
