@@ -320,9 +320,10 @@ test.describe("as business A's full user", () => {
   }
 
   if (wanted("icons")) {
-    test("icons with a colour of their own can be seen in every theme", async ({ page, tenants: { a } }) => {
+    test("icons with a colour of their own and list rows fit every theme", async ({ page, tenants: { a } }) => {
       // The scan above reads text, and these are icons alone: the print, edit and download icons on a project's
-      // notes and files, and the information icon by an asset on a maintenance job
+      // notes and files, and the information icon by an asset on a maintenance job. The rows they sit on are
+      // AdminLTE's "todo list", which has one grey for every dark theme: the scan doesn't mind a grey that isn't light
       const places = [
         { url: `/project/?id=${a.projectId}`, tab: "#file-view", icons: "#file-view .tools a" },
         { url: `/maintenance/job.php?id=${a.maintenanceJobId}`, tab: null, icons: ".tools i.fa-info-circle" },
@@ -353,6 +354,16 @@ test.describe("as business A's full user", () => {
               const [l1, l2] = [luminance(parse(getComputedStyle(icon).color)), luminance(behind)];
               const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
               if (ratio < min) found.push(`${theme}: ${icons} has contrast ${ratio.toFixed(2)}`);
+            }
+            // A row is the theme's raised surface, as a callout or a table's heading is
+            const raised = document.createElement("div");
+            raised.style.backgroundColor = "var(--theme-surface-raised)";
+            document.body.append(raised);
+            const wanted = getComputedStyle(raised).backgroundColor;
+            raised.remove();
+            for (const row of document.querySelectorAll(".todo-list > li")) {
+              const colour = getComputedStyle(row).backgroundColor;
+              if (colour !== wanted) found.push(`${theme}: a list row is ${colour}, and the theme's raised surface is ${wanted}`);
             }
           }
           return [...new Set(found)];
