@@ -55,6 +55,7 @@ export const businessPages: PageCase[] = [
   { url: () => "/newAsset.php" },
   { url: () => "/search.php?term=E2E_TENANT" },
   { url: (t) => `/user.php?id=${t.users.limited.id}` },
+  { url: () => "/user.php" },
   { url: () => "/cms/customDashboards.php" },
   { url: (t) => `/cms/?p=${t.cmsPageId}` },
   { url: (t) => `/cms/edit.php?p=${t.cmsPageId}` },

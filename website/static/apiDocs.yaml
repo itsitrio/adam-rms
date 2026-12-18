@@ -792,7 +792,7 @@ paths:
       tags:
         - account
       summary: Theme
-      description: 'Set the theme for the current user'
+      description: 'Set the theme for the current user. Without `theme`, sets light (no `dark`) or dark (`dark` given) and clears any theme chosen on the account page.'
       operationId: setTheme
       parameters:
         -
@@ -800,6 +800,13 @@ paths:
           in: query
           description: undefined
           required: 'true'
+          schema:
+            type: string
+        -
+          name: theme
+          in: query
+          description: "A theme: device (match the device's light or dark setting), light, ash, dark, black, midnight, forest, dusk, crimson, sepia, mint or rose. Used instead of dark when given."
+          required: 'false'
           schema:
             type: string
       responses:

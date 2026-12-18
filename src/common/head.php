@@ -831,6 +831,9 @@ $GLOBALS['MAINTENANCEJOBPRIORITIES'] = [
 $PAGEDATA['MAINTENANCEJOBPRIORITIES'] = $GLOBALS['MAINTENANCEJOBPRIORITIES'];
 
 
+// The themes a user can choose
+require_once __DIR__ . '/libs/Themes/themes.php';
+
 // Include Twig Extensions
 require_once __DIR__ . '/libs/twigExtensions.php';
 

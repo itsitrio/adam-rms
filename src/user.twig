@@ -95,6 +95,7 @@
                         {% endif %}
                         {% if user.users_userid == USERDATA.users_userid %}
                         <li class="nav-item"><a class="nav-link" href="#export" data-toggle="tab">Export Calendar</a></li>
+                        <li class="nav-item"><a class="nav-link" href="#theme" data-toggle="tab">Theme</a></li>
                         {% endif %}
                         <li class="nav-item"><a class="nav-link active" href="#calendar" data-toggle="tab"><i class="far fa-calendar-alt"></i></a></li>
                     </ul>
@@ -615,6 +616,50 @@
                                                 window.location.hash = "personas";
                                                 location.reload();
                                             });
+                                        });
+                                    });
+                                });
+                            </script>
+                        </div>
+                        {% endif %}
+                        <!-- /.tab-pane -->
+                        {% if user.users_userid == USERDATA.users_userid %}
+                        <div class="tab-pane" style="padding: 1.25rem" id="theme">
+                            <p>Choose how {{ CONFIG.PROJECT_NAME }} looks for you. It's saved to your account, so it follows you to every business and device, and nobody else sees it. Printed pages and documents are always white.</p>
+                            <div class="row" id="theme-picker" role="group" aria-label="Theme">
+                                {% for key, choice in themeChoices() %}
+                                    <div class="col-6 col-md-4 col-xl-3 mb-3">
+                                        <button type="button" class="theme-swatch" data-theme-choice="{{ key }}" aria-pressed="{{ themeForUser(USERDATA).choice == key ? "true" : "false" }}">
+                                            <span class="theme-swatch-preview" aria-hidden="true">
+                                                {% for shown in (key == "device" ? [themeDevice().light, themeDevice().dark] : [key]) %}
+                                                    <span data-theme="{{ shown }}">
+                                                        {% if loop.first %}<span class="theme-swatch-sidebar"></span>{% endif %}
+                                                        <span class="theme-swatch-card">Aa <span class="theme-swatch-muted">Aa</span><br/><span class="theme-swatch-accent"></span></span>
+                                                    </span>
+                                                {% endfor %}
+                                            </span>
+                                            <span class="theme-swatch-name">{{ choice.name }}</span>
+                                        </button>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                            <p class="text-muted mb-0">"Match my device" uses Light or Dark, following your device's setting. The <i class="fas fa-moon"></i> / <i class="fas fa-sun"></i> button at the top of every page switches between Light and Dark.</p>
+                            <script>
+                                $(document).ready(function () {
+                                    function markThemeChoice() {
+                                        const choice = document.documentElement.getAttribute("data-theme-choice");
+                                        $("#theme-picker .theme-swatch").each(function () {
+                                            $(this).attr("aria-pressed", $(this).data("theme-choice") === choice ? "true" : "false");
+                                        });
+                                    }
+                                    new MutationObserver(markThemeChoice).observe(document.documentElement, {attributes: true, attributeFilter: ["data-theme-choice"]});
+                                    $("#theme-picker").on("click", ".theme-swatch", function () {
+                                        const choice = $(this).data("theme-choice");
+                                        changeTheme(choice);
+                                        ajaxcall("account/theme.php", {"theme": choice}, function () {
+                                            // Other open tabs follow
+                                            localStorage.setItem('theme', choice);
+                                            localStorage.removeItem('theme');
                                         });
                                     });
                                 });
