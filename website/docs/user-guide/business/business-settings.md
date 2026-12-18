@@ -5,6 +5,12 @@ title: Business Settings
 
 # Business Settings
 
+## Finding a setting
+---
+Open **Settings**, under **BUSINESS** in the side menu. Every settings page has the settings menu down its left, grouped into Business, People & access, Projects, Money & documents, Assets and Pages, so you can move from one to another without going back. Type in **Find a setting** at the top of the menu to narrow it down, and press Enter to open the first match. On a phone or a small tablet the menu is a drop-down at the top of the page.
+
+You only see the sections your role lets you open. If you can't open any, **Settings** isn't shown in the side menu.
+
 ## Basic Settings
 ---
 Basic settings cover a number of useful settings about your business, including business information and invoice settings.

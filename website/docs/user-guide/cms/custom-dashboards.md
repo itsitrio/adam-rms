@@ -23,7 +23,7 @@ Users who do not have a custom dashboard assigned to their role group will see t
 ## Setting Up a Custom Dashboard
 
 1. **Create a CMS page** with the content you want to display on the dashboard. See [CMS Pages](cms-pages#creating-pages) for instructions on creating and editing pages.
-2. Navigate to the CMS section and click **Custom Dashboards** to view the custom dashboard list.
+2. Navigate to **Settings > Dashboards by role** to view the custom dashboard list.
 3. Select the CMS page you want to assign as the dashboard for each role group.
 
 :::tip

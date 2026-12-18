@@ -29,6 +29,7 @@
   "authenticated/mfa-remember.spec.ts": 15,
   "authenticated/mfa.spec.ts": 20,
   "authenticated/misc.spec.ts": 1,
+  "authenticated/navigation.spec.ts": 8,
   "authenticated/new-business-address.spec.ts": 2,
   "authenticated/pages-render.spec.ts": 85,
   "authenticated/passkeys.spec.ts": 9,
