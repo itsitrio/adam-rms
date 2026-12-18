@@ -187,14 +187,16 @@
         }
         // Shows each image's original and its background removed side by side, and asks which to use. items is a list of
         // {name, before, after} (before and after are Blobs). Resolves to a list of booleans: true to use the result.
-        function reviewBackgroundRemoval(items) {
-            var choices = [], sameForRest = null;
+        // options.remaining counts images still to come after these (reviewed one at a time by the caller), for "do the
+        // same for the other images"; the list's sameForRest is then the answer chosen for them, or null.
+        function reviewBackgroundRemoval(items, options) {
+            var choices = [], sameForRest = null, remaining = (options && options.remaining) || 0;
             return items.reduce(function (previous, item, index) {
                 return previous.then(function () {
                     if (sameForRest !== null) return choices.push(sameForRest);
                     return new Promise(function (resolve) {
                         var before = URL.createObjectURL(item.before), after = URL.createObjectURL(item.after), choice = false;
-                        var rest = items.length - index - 1, boxId = 'imageReview' + Date.now() + index;
+                        var rest = items.length - index - 1 + remaining, boxId = 'imageReview' + Date.now() + index;
                         var checkerboard = 'background-color: #fff; background-image: linear-gradient(45deg, #ccc 25%, transparent 25%, transparent 75%, #ccc 75%), linear-gradient(45deg, #ccc 25%, transparent 25%, transparent 75%, #ccc 75%); background-size: 16px 16px; background-position: 0 0, 8px 8px;';
                         var bodyPadding = document.body.style.paddingRight;
                         var dialog = bootbox.dialog({
@@ -230,7 +232,10 @@
                         });
                     });
                 });
-            }, Promise.resolve()).then(function () { return choices; });
+            }, Promise.resolve()).then(function () {
+                choices.sameForRest = sameForRest;
+                return choices;
+            });
         }
         return {extensions: extensions, loadImage: loadImage, removeBackground: removeBackground, processImage: processImage, reviewBackgroundRemoval: reviewBackgroundRemoval};
     })();

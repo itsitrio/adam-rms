@@ -138,7 +138,7 @@ test("a stored picture can be reprocessed from its actions, and a smaller copy t
 
   await dialog.locator('select[id$="Resize"]').selectOption("400");
   await dialog.getByRole("button", { name: "Reprocess" }).click();
-  await expect(dialog.locator(".bootbox-body")).toContainText("replaced", { timeout: 20000 });
+  await expect(dialog.locator(".bootbox-body")).toContainText("The picture has been replaced", { timeout: 20000 });
 
   const rows = files(2, a.assetTypeId);
   const replacement = rows.find((row) => row.s3files_id !== first && row.s3files_id !== second)!;
@@ -184,7 +184,7 @@ test("removing a background is previewed first, and keeping the original changes
   await dialog.locator('label[for$="RemoveBackground"]').click();
   await dialog.getByRole("button", { name: "Reprocess" }).click();
   await answerPreview(page, "Use this");
-  await expect(dialog.locator(".bootbox-body")).toContainText("replaced", { timeout: 20000 });
+  await expect(dialog.locator(".bootbox-body")).toContainText("The picture has been replaced", { timeout: 20000 });
   const replacement = files(2, a.assetTypeId).find((row) => row.s3files_id !== id)!;
   expect(replacement.s3files_extension).toBe("png");
   const image = await measure(page, s3.objects.get(key(replacement))!);
@@ -241,6 +241,17 @@ test("the reprocess button is only on pictures, and only for someone who can rep
   await page.goto(`/asset.php?id=${a.assetTypeId}`, { waitUntil: "domcontentloaded" });
   await expect(page.locator(`#typeFiles .fileBox[data-s3fileid="${picture}"] .reprocessImage`)).toHaveCount(1);
   await expect(page.locator(`#typeFiles .fileBox[data-s3fileid="${pdf}"] .reprocessImage`)).toHaveCount(0);
+
+  // A replacement is a new file, so someone replacing a shared picture is told its links will stop working
+  dbQuery("UPDATE s3files SET s3files_shareKey = 'e2e-reprocess-share' WHERE s3files_id = ?", [picture]);
+  await page.goto(`/asset.php?id=${a.assetTypeId}`, { waitUntil: "domcontentloaded" });
+  await page.locator('a[href="#typeFiles"]').click();
+  await page.locator(`#typeFiles .fileBox[data-s3fileid="${picture}"] .reprocessImage`).click();
+  const dialog = page.locator(".bootbox.modal.show[data-opened]", { has: page.locator(".modal-title", { hasText: "Reprocess picture" }) });
+  await expect(dialog).toContainText("links to this one will stop working");
+  await page.goto("/instances/reprocessImages.php", { waitUntil: "domcontentloaded" });
+  await expect(page.locator(`tr[data-s3fileid="${picture}"]`)).toContainText("Shared");
+  await expect(page.locator("body")).toContainText("links to the original will stop working");
 });
 
 test.describe("with FILES_TRANSFER_MODE = Server", () => {
@@ -260,7 +271,7 @@ test.describe("with FILES_TRANSFER_MODE = Server", () => {
     const dialog = await openReprocess(page, a, id);
     await dialog.locator('select[id$="Resize"]').selectOption("200");
     await dialog.getByRole("button", { name: "Reprocess" }).click();
-    await expect(dialog.locator(".bootbox-body")).toContainText("replaced", { timeout: 20000 });
+    await expect(dialog.locator(".bootbox-body")).toContainText("The picture has been replaced", { timeout: 20000 });
     const replacement = files(2, a.assetTypeId).find((row) => row.s3files_id !== id)!;
     const image = await measure(page, await getFromServerBucket(key(replacement)));
     expect([image.width, image.height]).toEqual([200, 120]);

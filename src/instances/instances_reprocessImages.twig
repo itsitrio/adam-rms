@@ -58,6 +58,9 @@
                     <div class="progress-bar" role="progressbar" style="width: 0%;" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
                 </div>
                 <div id="reprocessSummary" aria-live="polite"></div>
+                {% if files|filter(file => file.shared)|length > 0 %}
+                <div class="alert alert-warning mt-2 mb-0">Pictures marked "Shared" are shared by a link, or public. A replacement is a new file, so links to the original will stop working.</div>
+                {% endif %}
             </div>
             <div class="card-body p-0 table-responsive">
                 <table class="table table-sm table-striped mb-0" id="reprocessTable">
@@ -76,7 +79,7 @@
                     {% for file in files %}
                         <tr data-s3fileid="{{ file.s3files_id }}" data-typeid="{{ file.s3files_meta_type }}" data-subtype="{{ file.s3files_meta_subType }}" data-s3filename="{{ file.s3files_name }}" data-size="{{ file.s3files_meta_size }}">
                             <td><input type="checkbox" class="reprocessSelect" aria-label="Select {{ file.s3files_name }}"></td>
-                            <td><img src="{{ file.s3files_id|s3URL("tiny") }}" alt="" loading="lazy" class="mr-1" style="max-height: 40px; max-width: 60px;"> {{ file.s3files_name }}.{{ file.s3files_extension }}</td>
+                            <td><img src="{{ file.s3files_id|s3URL("tiny") }}" alt="" loading="lazy" class="mr-1" style="max-height: 40px; max-width: 60px;"> {{ file.s3files_name }}.{{ file.s3files_extension }}{% if file.shared %} <span class="badge badge-warning">Shared</span>{% endif %}</td>
                             <td><a href="{{ CONFIG.ROOTURL }}{{ file.recordUrl }}">{{ file.recordName }}</a></td>
                             <td>{{ file.kind }}</td>
                             <td class="imageDimensions text-nowrap"><span class="text-muted">Measuring&hellip;</span></td>
@@ -210,7 +213,7 @@
                         controls.each(function (index) { this.disabled = disabled[index]; });
                         $('#reprocessStop').addClass('d-none');
                         report(true);
-                        filter();
+                        update(); // Pictures stay listed with their results, even if no longer matching the filters
                     });
                 });
             });

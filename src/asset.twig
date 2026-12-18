@@ -665,7 +665,7 @@
                                     {% endembed %}
                                     <br/>
                                 {% endif %}
-{% embed 'assets/templates/fileBox.twig' with {'files': assets[0]['files'] } %}
+{% embed 'assets/templates/fileBox.twig' with {'files': assets[0]['files'], 'reprocess': "ASSETS:ASSET_FILE_ATTACHMENTS:CREATE"|instancePermissions ? {'typeId': 4, 'subTypeId': assets[0]['assets_id']} : false } %}
 
 
                                 {% endembed %}
@@ -1388,7 +1388,7 @@
                                                 {% endembed %}
                                                 <br/>
                                             {% endif %}
-{% embed 'assets/templates/fileBox.twig' with {'files': asset.thumbnail, 'galleryOnly': true } %}
+{% embed 'assets/templates/fileBox.twig' with {'files': asset.thumbnail, 'galleryOnly': true, 'reprocess': "ASSETS:ASSET_TYPE_FILE_ATTACHMENTS:CREATE"|instancePermissions ? {'typeId': 2, 'subTypeId': asset.assetTypes_id} : false } %}
 
 
                                             {% endembed %}
@@ -1424,7 +1424,7 @@
                             {% endembed %}
                             <br/>
                             {% endif %}
-{% embed 'assets/templates/fileBox.twig' with {'files': asset.files } %}
+{% embed 'assets/templates/fileBox.twig' with {'files': asset.files, 'reprocess': "ASSETS:ASSET_TYPE_FILE_ATTACHMENTS:CREATE"|instancePermissions ? {'typeId': 3, 'subTypeId': asset.assetTypes_id} : false } %}
 
 
                             {% endembed %}
@@ -2494,4 +2494,7 @@
 {% embed 'assets/templates/fileBoxJS.twig' %}
 
         {% endembed %}
+{% if CONFIG.FILES_ENABLED == "Enabled" and "ASSETS:FILE_ATTACHMENTS:DELETE"|instancePermissions %}
+{% include 'assets/templates/imageReprocess.twig' %}
+{% endif %}
 {% endblock %}

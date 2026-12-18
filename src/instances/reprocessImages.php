@@ -16,7 +16,7 @@ if ($PAGEDATA['filesEnabled']) {
     $DBLIB->where("s3files_meta_deleteOn IS NULL");
     $DBLIB->where("s3files_meta_physicallyStored", 1);
     $DBLIB->orderBy("s3files_meta_size", "DESC");
-    $files = $DBLIB->get("s3files", null, ["s3files_id", "s3files_name", "s3files_extension", "s3files_meta_size", "s3files_meta_type", "s3files_meta_subType", "s3files_meta_uploaded"]);
+    $files = $DBLIB->get("s3files", null, ["s3files_id", "s3files_name", "s3files_extension", "s3files_meta_size", "s3files_meta_type", "s3files_meta_subType", "s3files_meta_uploaded", "s3files_shareKey", "s3files_meta_public"]);
 
     // The records the files are attached to, as bCMS::s3SubTypeIsInInstance allows them: the business's own asset types
     // and shared ones (any, for those who can edit any asset type), and the business's assets that haven't been deleted
@@ -53,6 +53,9 @@ if ($PAGEDATA['filesEnabled']) {
             $file['recordUrl'] = "/asset.php?id=" . $file['s3files_meta_subType'];
         }
         $file['kind'] = $kinds[$file['s3files_meta_type']];
+        // A replacement is a new file, so links to a shared or public one stop working
+        $file['shared'] = (!empty($file['s3files_shareKey']) or $file['s3files_meta_public'] == 1);
+        unset($file['s3files_shareKey']);
         $PAGEDATA['files'][] = $file;
     }
 }
