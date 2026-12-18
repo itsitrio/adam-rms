@@ -160,6 +160,87 @@ test.describe("maintenance", () => {
     const project = await newProject(asA, a, a.users.full.id, BOOKED);
     expect(await assign(asA, a, project, asset)).toMatchObject({ json: { result: true } });
   });
+
+  test.describe("taking some units of an unserialized asset out of order", () => {
+    async function unserialized(session: Session, t: Tenant, quantity: number) {
+      const created = await session.api("/api/assets/newAssetFromType.php", {
+        instances_id: t.instanceId, formData: formData({ assetTypes_id: t.assetTypeId, assets_unserialized: 1, assets_quantity: quantity }),
+      });
+      expect(created.json, "creating the asset").toMatchObject({ result: true });
+      return created.json.response.assets_id as number;
+    }
+    const units = (session: Session, t: Tenant, project: number, asset: number, quantity: number) =>
+      session.api("/api/projects/assets/assign.php", { instances_id: t.instanceId, projects_id: project, assets_id: asset, assetsAssignments_quantity: quantity });
+    const outOfOrder = (session: Session, t: Tenant, job: number, asset: number, quantity: number | "") =>
+      session.api("/api/maintenance/job/setAssetUnits.php", { instances_id: t.instanceId, maintenanceJobs_id: job, assets_id: asset, maintenanceJobsAssets_quantity: quantity });
+    const unitsBooked = (asset: number) =>
+      Number(dbQuery<{ n: number }>("SELECT COALESCE(SUM(assetsAssignments_quantity), 0) n FROM assetsAssignments WHERE assets_id = ? AND assetsAssignments_deleted = 0", [asset])[0].n);
+
+    test("a blocking job taking 3 of 10 leaves 7 to book, and gives all 10 back when its block is switched off", async ({ asA, tenants: { a } }) => {
+      const asset = await unserialized(asA, a, 10);
+      const job = await newJob(asA, a, asset, "changeBlock");
+      expect((await outOfOrder(asA, a, job, asset, 3)).json).toMatchObject({ result: true });
+
+      const first = await newProject(asA, a, a.users.full.id, BOOKED);
+      expect((await units(asA, a, first, asset, 8)).json).toMatchObject({ result: false, error: { message: "Only 7 of the 10 units held are available" } });
+      expect((await units(asA, a, first, asset, 7)).json).toMatchObject({ result: true });
+      const second = await newProject(asA, a, a.users.full.id, BOOKED);
+      expect((await units(asA, a, second, asset, 1)).json, "an 8th unit").toMatchObject({ result: false });
+      expect(unitsBooked(asset)).toBe(7);
+
+      await expect(asA.api("/api/maintenance/job/changeBlock.php", { instances_id: a.instanceId, maintenanceJobs_id: job, maintenanceJobs_blockAssets: 0 }))
+        .resolves.toMatchObject({ json: { result: true } });
+      expect((await units(asA, a, second, asset, 3)).json).toMatchObject({ result: true });
+      expect(unitsBooked(asset)).toBe(10);
+    });
+
+    test("closing the job gives the units back", async ({ asA, tenants: { a } }) => {
+      const asset = await unserialized(asA, a, 10);
+      const job = await newJob(asA, a, asset, "changeBlock");
+      expect((await outOfOrder(asA, a, job, asset, 3)).json).toMatchObject({ result: true });
+      const project = await newProject(asA, a, a.users.full.id, BOOKED);
+      expect((await units(asA, a, project, asset, 10)).json).toMatchObject({ result: false });
+
+      await expect(asA.api("/api/maintenance/job/changeJobStatus.php", { instances_id: a.instanceId, maintenanceJobs_id: job, maintenanceJobsStatuses_id: 2 }))
+        .resolves.toMatchObject({ json: { result: true } });
+      expect((await units(asA, a, project, asset, 10)).json).toMatchObject({ result: true });
+    });
+
+    test("taking more units onto a project, or swapping to the asset, counts the units out of order", async ({ asA, tenants: { a } }) => {
+      const asset = await unserialized(asA, a, 10);
+      const project = await newProject(asA, a, a.users.full.id, BOOKED);
+      expect((await units(asA, a, project, asset, 6)).json).toMatchObject({ result: true });
+      const job = await newJob(asA, a, asset, "changeBlock");
+      expect((await outOfOrder(asA, a, job, asset, 3)).json).toMatchObject({ result: true });
+      const assignment = dbQuery<{ id: number }>("SELECT assetsAssignments_id id FROM assetsAssignments WHERE projects_id = ? AND assets_id = ?", [project, asset])[0].id;
+      const setQuantity = (quantity: number) => asA.api("/api/projects/assets/setQuantity.php", { instances_id: a.instanceId, assetsAssignments_id: assignment, assetsAssignments_quantity: quantity });
+      expect((await setQuantity(8)).json).toMatchObject({ result: false });
+      expect((await setQuantity(7)).json).toMatchObject({ result: true });
+
+      // Another asset on a project on the same dates can't be swapped for this one: none of its good units are free
+      const other = await newAsset(asA, a);
+      const elsewhere = await newProject(asA, a, a.users.full.id, BOOKED);
+      expect(await assign(asA, a, elsewhere, other)).toMatchObject({ json: { result: true } });
+      const otherAssignment = dbQuery<{ id: number }>("SELECT assetsAssignments_id id FROM assetsAssignments WHERE projects_id = ? AND assets_id = ?", [elsewhere, other])[0].id;
+      expect((await asA.api("/api/projects/assets/swap.php", { instances_id: a.instanceId, assetsAssignments_id: otherAssignment, assets_id: asset })).json).toMatchObject({ result: false });
+      expect(bookings(other)).toEqual([elsewhere]);
+    });
+
+    test("a blocking job with no count still blocks the whole asset", async ({ asA, tenants: { a } }) => {
+      const asset = await unserialized(asA, a, 10);
+      await newJob(asA, a, asset, "changeBlock");
+      const project = await newProject(asA, a, a.users.full.id, BOOKED);
+      expect((await units(asA, a, project, asset, 1)).json).toMatchObject({ result: false, error: { message: "Asset wanted not available" } });
+    });
+
+    test("a job that only flags the asset takes nothing out, whatever its count", async ({ asA, tenants: { a } }) => {
+      const asset = await unserialized(asA, a, 10);
+      const job = await newJob(asA, a, asset, "changeFlag");
+      expect((await outOfOrder(asA, a, job, asset, 3)).json).toMatchObject({ result: true });
+      const project = await newProject(asA, a, a.users.full.id, BOOKED);
+      expect((await units(asA, a, project, asset, 10)).json).toMatchObject({ result: true });
+    });
+  });
 });
 
 test.describe("across businesses", () => {

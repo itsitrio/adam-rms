@@ -55,6 +55,9 @@
                             {% if assets[0]['assets_unserialized'] %}
                                 <li class="list-group-item">
                                     <b>Quantity Held</b> <span class="float-right text-primary">{{ assets[0]['assets_quantity'] }}</span>
+                                    {% for job in assets[0].outOfOrder.jobs %}
+                                        <div class="small text-danger"><i class="fas fa-tools"></i> {{ job.units }} of {{ job.unitsHeld }} out of order - job <a href="{{ CONFIG.ROOTURL }}/maintenance/job.php?id={{ job.maintenanceJobs_id }}">{{ job.maintenanceJobs_title }}</a></div>
+                                    {% endfor %}
                                 </li>
                             {% endif %}
                             <li class="list-group-item">
@@ -183,6 +186,7 @@
                     <div class="alert alert-warning">
                         <a href="{{ flag.maintenanceJobs_id ? CONFIG.ROOTURL ~ '/maintenance/job.php?id=' ~ flag.maintenanceJobs_id : '#assetHolds' }}" type="button"  style="text-decoration: none;" class="close"><i class="fas fa-info-circle"></i></a>
                         <h5><i class="far fa-flag"></i> {{ flag.maintenanceJobs_title }}</h5>
+                        {% if flag.units is not null and flag.maintenanceJobs_blockAssets == 1 %}<p class="mb-1"><b>{{ flag.units }} of {{ flag.unitsHeld }} units out of order</b> - they can't be added to projects until the job is closed or stops blocking them. The rest are available.</p>{% endif %}
                         {{ flag.maintenanceJobs_faultDescription }}
                     </div>
                 {% endfor %}
@@ -581,7 +585,11 @@
                                                     <div class="callout">
                                                         What the business paid for this asset and when. The reports depreciate it evenly over its life - {{ USERDATA.instance.instances_config_depreciationMonths }} months unless you give it its own - to work out its book value and how far it has paid for itself.
                                                     </div>
+                                                    {% set hasPurchaseBatches = assets[0].assets_unserialized and assets[0].purchaseBatches|length > 0 %}
                                                     <form id="editAssetPurchaseForm">
+                                                        {% if hasPurchaseBatches %}
+                                                            <p class="text-muted">The purchases below are used instead of a single purchase cost and date.</p>
+                                                        {% else %}
                                                         <div class="input-group">
                                                             <div class="input-group-prepend"><span class="input-group-text">Purchase cost - {{ moneySymbol() }}</span></div>
                                                             <input type="text" inputmode="decimal" autocomplete="off" name="assets_purchaseCost" id="editAssetPurchaseCost" value="{{ assets[0].assets_purchaseCost is not null ? assets[0].assets_purchaseCost|moneyDecimal : '' }}" class="form-control" placeholder="Not recorded" />
@@ -590,6 +598,7 @@
                                                             <div class="input-group-prepend"><span class="input-group-text">Purchase date</span></div>
                                                             <input type="date" name="assets_purchaseDate" id="editAssetPurchaseDate" value="{{ assets[0].assets_purchaseDate }}" class="form-control" />
                                                         </div>
+                                                        {% endif %}
                                                         <div class="input-group">
                                                             <div class="input-group-prepend"><span class="input-group-text">Depreciate over</span></div>
                                                             <input type="number" step="1" min="1" max="600" name="assets_depreciationMonths" id="editAssetDepreciationMonths" value="{{ assets[0].assets_depreciationMonths }}" class="form-control" placeholder="{{ USERDATA.instance.instances_config_depreciationMonths }}" />
@@ -597,6 +606,52 @@
                                                         </div>
                                                     </form>
                                                     <button class="btn btn-default float-right" id="editAssetPurchaseButton" style="margin-top:10px;margin-bottom:10px;">Save</button>
+                                                    {% if assets[0].assets_unserialized %}
+                                                        {# Purchases of this asset's units - each a number bought on a date at a cost per unit #}
+                                                        <div id="assetPurchaseBatches" style="clear: both; padding-top: 10px;">
+                                                            <h5>Purchases</h5>
+                                                            <p class="text-muted">Record each time units of this asset were bought, with what each unit cost. The reports depreciate each purchase from its own date.{% if not hasPurchaseBatches %} Until there is one, the purchase cost and date above are used.{% endif %}</p>
+                                                            {% if hasPurchaseBatches %}
+                                                                <table class="table table-sm">
+                                                                    <thead><tr><th>Bought</th><th class="text-right">Units</th><th class="text-right">Cost per unit</th><th class="text-right">Total</th><th>Note</th><th></th></tr></thead>
+                                                                    <tbody>
+                                                                    {% for batch in assets[0].purchaseBatches %}
+                                                                        <tr data-batch="{{ batch.assetsPurchaseBatches_id }}" data-quantity="{{ batch.assetsPurchaseBatches_quantity }}" data-date="{{ batch.assetsPurchaseBatches_date }}" data-cost="{{ batch.assetsPurchaseBatches_unitCost|moneyDecimal }}" data-note="{{ batch.assetsPurchaseBatches_note }}">
+                                                                            <td>{{ batch.assetsPurchaseBatches_date|date("d M Y") }}</td>
+                                                                            <td class="text-right">{{ batch.assetsPurchaseBatches_quantity }}</td>
+                                                                            <td class="text-right">{{ batch.assetsPurchaseBatches_unitCost|money }}</td>
+                                                                            <td class="text-right">{{ batch.total|money }}</td>
+                                                                            <td>{{ batch.assetsPurchaseBatches_note }}</td>
+                                                                            <td class="text-right text-nowrap">
+                                                                                <button type="button" class="btn btn-xs btn-default assetPurchaseBatchEdit" title="Change this purchase"><i class="fas fa-edit"></i></button>
+                                                                                <button type="button" class="btn btn-xs btn-default assetPurchaseBatchDelete" title="Remove this purchase"><i class="fas fa-trash"></i></button>
+                                                                            </td>
+                                                                        </tr>
+                                                                    {% endfor %}
+                                                                    </tbody>
+                                                                </table>
+                                                                {% set unrecorded = assets[0].assets_quantity - assets[0].purchaseBatchUnits %}
+                                                                <p>
+                                                                    {% if unrecorded > 0 %}
+                                                                        Purchases are recorded for {{ assets[0].purchaseBatchUnits }} of the {{ assets[0].assets_quantity }} units held. The other {{ unrecorded }} have no purchase recorded, so they have no book value.
+                                                                    {% elseif unrecorded < 0 %}
+                                                                        <span class="text-warning"><i class="fas fa-exclamation-triangle"></i></span> These purchases add up to {{ assets[0].purchaseBatchUnits }} units, more than the {{ assets[0].assets_quantity }} units held. Change the quantity held on the Details tab if you have more than that, or the purchases if some units have gone.
+                                                                    {% else %}
+                                                                        Purchases are recorded for all {{ assets[0].assets_quantity }} units held.
+                                                                    {% endif %}
+                                                                </p>
+                                                            {% endif %}
+                                                            <form id="assetPurchaseBatchForm" class="form-row">
+                                                                <input type="hidden" name="assetsPurchaseBatches_id" value="" />
+                                                                <div class="col-sm-3 mb-2"><label class="small mb-0" for="assetPurchaseBatchDate">Bought</label><input type="date" class="form-control" name="assetsPurchaseBatches_date" id="assetPurchaseBatchDate" required /></div>
+                                                                <div class="col-sm-2 mb-2"><label class="small mb-0" for="assetPurchaseBatchQuantity">Units</label><input type="number" min="1" step="1" class="form-control" name="assetsPurchaseBatches_quantity" id="assetPurchaseBatchQuantity" required /></div>
+                                                                <div class="col-sm-3 mb-2"><label class="small mb-0" for="assetPurchaseBatchCost">Cost per unit - {{ moneySymbol() }}</label><input type="text" inputmode="decimal" autocomplete="off" class="form-control" name="assetsPurchaseBatches_unitCost" id="assetPurchaseBatchCost" required /></div>
+                                                                <div class="col-sm-4 mb-2"><label class="small mb-0" for="assetPurchaseBatchNote">Note</label><input type="text" maxlength="500" class="form-control" name="assetsPurchaseBatches_note" id="assetPurchaseBatchNote" placeholder="Supplier or order number" /></div>
+                                                            </form>
+                                                            <button type="button" class="btn btn-default float-right" id="assetPurchaseBatchSave">Add purchase</button>
+                                                            <button type="button" class="btn btn-link float-right" id="assetPurchaseBatchCancel" style="display:none;">Cancel</button>
+                                                        </div>
+                                                    {% endif %}
                                                     {% if "FINANCE:LIABILITIES:VIEW"|instancePermissions %}
                                                         <div style="clear: both; padding-top: 10px;">
                                                             <label for="editAssetLiability">Paid for with a loan or finance</label>
@@ -665,7 +720,7 @@
                                     {% endembed %}
                                     <br/>
                                 {% endif %}
-{% embed 'assets/templates/fileBox.twig' with {'files': assets[0]['files'] } %}
+{% embed 'assets/templates/fileBox.twig' with {'files': assets[0]['files'], 'reprocess': "ASSETS:ASSET_FILE_ATTACHMENTS:CREATE"|instancePermissions ? {'typeId': 4, 'subTypeId': assets[0]['assets_id']} : false } %}
 
 
                                 {% endembed %}
@@ -1388,7 +1443,7 @@
                                                 {% endembed %}
                                                 <br/>
                                             {% endif %}
-{% embed 'assets/templates/fileBox.twig' with {'files': asset.thumbnail, 'galleryOnly': true } %}
+{% embed 'assets/templates/fileBox.twig' with {'files': asset.thumbnail, 'galleryOnly': true, 'reprocess': "ASSETS:ASSET_TYPE_FILE_ATTACHMENTS:CREATE"|instancePermissions ? {'typeId': 2, 'subTypeId': asset.assetTypes_id} : false } %}
 
 
                                             {% endembed %}
@@ -1424,7 +1479,7 @@
                             {% endembed %}
                             <br/>
                             {% endif %}
-{% embed 'assets/templates/fileBox.twig' with {'files': asset.files } %}
+{% embed 'assets/templates/fileBox.twig' with {'files': asset.files, 'reprocess': "ASSETS:ASSET_TYPE_FILE_ATTACHMENTS:CREATE"|instancePermissions ? {'typeId': 3, 'subTypeId': asset.assetTypes_id} : false } %}
 
 
                             {% endembed %}
@@ -1910,6 +1965,43 @@
                         location.reload();
                     }, false);
                 });
+                {% if assets[0].assets_unserialized %}
+                //Purchases of the asset's units: the form below the list adds one, or changes the one being edited
+                $('#assetPurchaseBatchSave').on('click', function() {
+                    var data = {};
+                    $.each($("#assetPurchaseBatchForm").serializeArray(), function (i, field) { data[field.name] = field.value; });
+                    if (data.assetsPurchaseBatches_id === "") {
+                        delete data.assetsPurchaseBatches_id;
+                        data.assets_id = "{{assets[0]['assets_id']}}";
+                    }
+                    ajaxcall("assets/purchaseBatches/save.php", data, function () {
+                        location.reload();
+                    }, false);
+                });
+                $('.assetPurchaseBatchEdit').on('click', function() {
+                    var row = $(this).closest("tr");
+                    var form = $("#assetPurchaseBatchForm");
+                    form.find('[name="assetsPurchaseBatches_id"]').val(row.data("batch"));
+                    form.find('[name="assetsPurchaseBatches_date"]').val(row.data("date"));
+                    form.find('[name="assetsPurchaseBatches_quantity"]').val(row.data("quantity"));
+                    form.find('[name="assetsPurchaseBatches_unitCost"]').val(row.data("cost"));
+                    form.find('[name="assetsPurchaseBatches_note"]').val(row.data("note"));
+                    $('#assetPurchaseBatchSave').text("Save purchase");
+                    $('#assetPurchaseBatchCancel').show();
+                });
+                $('#assetPurchaseBatchCancel').on('click', function() {
+                    $("#assetPurchaseBatchForm")[0].reset();
+                    $("#assetPurchaseBatchForm").find('[name="assetsPurchaseBatches_id"]').val("");
+                    $('#assetPurchaseBatchSave').text("Add purchase");
+                    $(this).hide();
+                });
+                $('.assetPurchaseBatchDelete').on('click', function() {
+                    var batch = $(this).closest("tr").data("batch");
+                    bootbox.confirm("Remove this purchase?", function (result) {
+                        if (result) ajaxcall("assets/purchaseBatches/delete.php", {"assetsPurchaseBatches_id": batch}, function () { location.reload(); });
+                    });
+                });
+                {% endif %}
                 {% endif %}
                 {% if "ASSETS:EDIT:OVVERRIDES"|instancePermissions %}
                 $('#editAssetDetailsOverridesButton').on('click', function() {
@@ -2494,4 +2586,7 @@
 {% embed 'assets/templates/fileBoxJS.twig' %}
 
         {% endembed %}
+{% if CONFIG.FILES_ENABLED == "Enabled" and "ASSETS:FILE_ATTACHMENTS:DELETE"|instancePermissions %}
+{% include 'assets/templates/imageReprocess.twig' %}
+{% endif %}
 {% endblock %}
