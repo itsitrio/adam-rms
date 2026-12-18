@@ -775,6 +775,19 @@ body.themed,
     background-color: var(--theme-surface-raised);
 }
 
+/* A supplier's heading row in a project's sales and hire ledgers, which is pale grey in Light */
+.themed .ledger-supplier {
+    background-color: var(--theme-surface-raised) !important;
+}
+
+/* AdminLTE's "todo list" rows (a project's notes, files and crew, a maintenance job's assets) have one grey for
+   every dark theme and one near-white for every light one */
+.themed .todo-list > li {
+    background-color: var(--theme-surface-raised);
+    border-color: var(--theme-border);
+    color: var(--theme-text);
+}
+
 /* Cards, info boxes and plain buttons in the dark themes */
 .themed .card,
 .themed .info-box {

@@ -14,11 +14,11 @@
 								</span>
 								<span class="text">{{ note.projectsNotes_title }}</span>
 								<div class="tools">
-									<a href="{{ CONFIG.ROOTURL }}/project/noteExport.php?id={{ note.projectsNotes_id }}" style="color: #495057; padding-right: 10px;" target="_blank" title="Print Note">
+									<a href="{{ CONFIG.ROOTURL }}/project/noteExport.php?id={{ note.projectsNotes_id }}" style="color: var(--theme-input-text, #495057); padding-right: 10px;" target="_blank" title="Print Note">
 										<i class="fas fa-print"></i>
 									</a>
 									{% if "PROJECTS:PROJECT_NOTES:EDIT:NOTES"|instancePermissions %}
-										<a href="#" data-toggle="modal" data-target="#noteModal{{ note.projectsNotes_id }}" style="color: #495057;" title="Edit File">
+										<a href="#" data-toggle="modal" data-target="#noteModal{{ note.projectsNotes_id }}" style="color: var(--theme-input-text, #495057);" title="Edit File">
 											<i class="fas fa-pencil-alt"></i>
 										</a>
 									{% endif %}
@@ -59,7 +59,7 @@
 									</span>
 									<i class="fas fa-info-circle" data-toggle="popover" title="File Details" data-content="Generated {{ file.s3files_meta_uploaded|date("d M Y G:i") }}. file size {{ file.s3files_meta_size|formatsize }}. file type {{ file.s3files_extension }}"></i>
 									<div class="tools">
-										<a href="{{ file.s3files_id|s3URL }}" style="color: #495057;" target="_blank" title="Download File">
+										<a href="{{ file.s3files_id|s3URL }}" style="color: var(--theme-input-text, #495057);" target="_blank" title="Download File">
 											<i class="fas fa-cloud-download-alt"></i>
 										</a>
 									</div>
@@ -98,7 +98,7 @@
 							</span>
 							<i class="fas fa-info-circle" data-toggle="popover" title="File Details" data-content="Generated {{ file.s3files_meta_uploaded|date("d M Y G:i") }}. file size {{ file.s3files_meta_size|formatsize }}. file type {{ file.s3files_extension }}"></i>
 							<div class="tools">
-								<a href="{{ file.s3files_id|s3URL }}" style="color: #495057;" target="_blank" title="Download File">
+								<a href="{{ file.s3files_id|s3URL }}" style="color: var(--theme-input-text, #495057);" target="_blank" title="Download File">
 									<i class="fas fa-cloud-download-alt"></i>
 								</a>
 							</div>
@@ -139,7 +139,7 @@
 							</span>
 							<i class="fas fa-info-circle" data-toggle="popover" title="File Details" data-content="Generated {{ file.s3files_meta_uploaded|date("d M Y G:i") }}. file size {{ file.s3files_meta_size|formatsize }}. file type {{ file.s3files_extension }}"></i>
 							<div class="tools">
-								<a href="{{ file.s3files_id|s3URL }}" style="color: #495057;" target="_blank" title="Download File">
+								<a href="{{ file.s3files_id|s3URL }}" style="color: var(--theme-input-text, #495057);" target="_blank" title="Download File">
 									<i class="fas fa-cloud-download-alt"></i>
 								</a>
 							</div>
@@ -180,7 +180,7 @@
 							</span>
 							<i class="fas fa-info-circle" data-toggle="popover" title="File Details" data-content="Generated {{ file.s3files_meta_uploaded|date("d M Y G:i") }}. file size {{ file.s3files_meta_size|formatsize }}. file type {{ file.s3files_extension }}"></i>
 							<div class="tools">
-								<a href="{{ file.s3files_id|s3URL }}" style="color: #495057;" target="_blank" title="Download File">
+								<a href="{{ file.s3files_id|s3URL }}" style="color: var(--theme-input-text, #495057);" target="_blank" title="Download File">
 									<i class="fas fa-cloud-download-alt"></i>
 								</a>
 							</div>
