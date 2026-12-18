@@ -35,12 +35,12 @@
                 <span class="badge badge-primary" title="Units of this unserialized asset taken by this project">{{ assetAssignment.assetsAssignments_quantity }}x</span>
             {% endif %}
         {% endif %}
-        <a target="_blank" href="{{ CONFIG.ROOTURL }}/asset.php?id={{assetAssignment.assetTypes_id}}&asset={{assetAssignment.assets_id}}&instance={{ instanceid }}">{{ assetAssignment.assets_tag|aTag }}</a>
+        <a href="{{ CONFIG.ROOTURL }}/asset.php?id={{assetAssignment.assetTypes_id}}&asset={{assetAssignment.assets_id}}&instance={{ instanceid }}">{{ assetAssignment.assets_tag|aTag }}</a>
         {% for flag in assetAssignment.flagsblocks.FLAG %}
-            <a  target="_blank" href="{{ flag.maintenanceJobs_id ? CONFIG.ROOTURL ~ '/maintenance/job.php?id=' ~ flag.maintenanceJobs_id : '#assetHolds' }}" class="btn btn-sm btn-warning"><i class="far fa-flag" title="{{ flag.maintenanceJobs_title }}"></i></a>
+            <a  href="{{ flag.maintenanceJobs_id ? CONFIG.ROOTURL ~ '/maintenance/job.php?id=' ~ flag.maintenanceJobs_id : '#assetHolds' }}" class="btn btn-sm btn-warning"><i class="far fa-flag" title="{{ flag.maintenanceJobs_title }}"></i></a>
         {% endfor %}
         {% for flag in assetAssignment.flagsblocks.BLOCK %}
-            <a target="_blank" href="{{ flag.maintenanceJobs_id ? CONFIG.ROOTURL ~ '/maintenance/job.php?id=' ~ flag.maintenanceJobs_id : '#assetHolds' }}" class="btn btn-sm btn-danger" title="{{ flag.maintenanceJobs_title }}"><i class="fas fa-ban"></i></a>
+            <a href="{{ flag.maintenanceJobs_id ? CONFIG.ROOTURL ~ '/maintenance/job.php?id=' ~ flag.maintenanceJobs_id : '#assetHolds' }}" class="btn btn-sm btn-danger" title="{{ flag.maintenanceJobs_title }}"><i class="fas fa-ban"></i></a>
         {% endfor %}
         {% for allocation in assetAssignment.quoteAllocations %}
             {% if allocation.projectsQuoteAllocations_quantity > 0 %}
