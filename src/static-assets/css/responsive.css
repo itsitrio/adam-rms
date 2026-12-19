@@ -25,6 +25,147 @@
 
 
 /* ---- Top bar, account menu and the phone bottom bar ---- */
+/* The account button: the business's name (tablets and up) and the user's picture, which opens the account menu */
+.main-header .account-button {
+    display: flex;
+    align-items: center;
+    padding-top: 0;
+    padding-bottom: 0;
+}
+.main-header .account-business {
+    margin-right: .5rem;
+}
+.main-header .account-avatar {
+    width: 32px;
+    height: 32px;
+    object-fit: cover;
+    background-color: var(--theme-surface-raised);
+    border: 1px solid var(--theme-border);
+}
+.account-dropdown {
+    max-height: calc(100vh - 4.5rem);
+    overflow-y: auto;
+}
+.account-dropdown .dropdown-item-text,
+.account-dropdown .dropdown-header b {
+    color: var(--theme-text);
+}
+.account-dropdown .dropdown-header {
+    color: var(--theme-text-muted);
+}
+.account-dropdown .account-business-label {
+    padding-left: 1.75rem;
+    white-space: normal;
+}
+.account-dropdown .active-business {
+    font-weight: 600;
+}
+.navbar-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding: 0 .25rem;
+    font-weight: 600;
+    color: var(--theme-text);
+}
+/* The bottom bar is for phones only */
+.bottom-bar {
+    display: none;
+}
+/* Phones: search is a button that opens the box over the bar; the bar's buttons are 44px or more */
+@media (max-width: 767.98px) {
+    .main-header .navbar-search {
+        display: none;
+    }
+    .main-header.search-open .navbar-search {
+        display: flex;
+        position: absolute;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 2;
+        margin: 0 !important;
+        padding: 0 .5rem;
+        align-items: center;
+        background-color: var(--theme-surface);
+    }
+    .main-header.search-open .navbar-search .input-group {
+        width: 100%;
+    }
+    .main-header.search-open .navbar-search .form-control-navbar,
+    .main-header.search-open .navbar-search .btn-navbar {
+        height: 44px;
+        font-size: 1rem;
+    }
+    .main-header.search-open .navbar-search .btn-navbar {
+        min-width: 44px;
+    }
+    .account-dropdown .dropdown-item,
+    .account-dropdown .dropdown-item-text {
+        padding-top: .65rem;
+        padding-bottom: .65rem;
+    }
+    .bottom-bar {
+        display: flex;
+        position: fixed;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 1033; /* under the sidebar and its overlay, so they cover it when the menu is open */
+        padding-bottom: env(safe-area-inset-bottom);
+        background-color: var(--theme-surface);
+        border-top: 1px solid var(--theme-border);
+    }
+    .bottom-bar .bottom-bar-item {
+        flex: 1 1 0;
+        min-width: 0;
+        min-height: 56px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        font-size: .75rem;
+        line-height: 1.2;
+        color: var(--theme-text-muted);
+        text-decoration: none;
+    }
+    .bottom-bar .bottom-bar-item i {
+        font-size: 1.2rem;
+        margin-bottom: .2rem;
+    }
+    .bottom-bar .bottom-bar-item:hover,
+    .bottom-bar .bottom-bar-item:focus {
+        color: var(--theme-text);
+        text-decoration: none;
+    }
+    .bottom-bar .bottom-bar-item.active {
+        color: var(--theme-link);
+        font-weight: 600;
+        box-shadow: inset 0 3px 0 var(--theme-link);
+    }
+    /* Nothing at the end of the page hides behind the bar */
+    .bottom-bar ~ .main-footer {
+        padding-bottom: calc(57px + env(safe-area-inset-bottom) + 1rem);
+    }
+}
+@media (max-width: 767.98px), (pointer: coarse) {
+    .main-header .navbar-nav .nav-link {
+        height: auto;
+        min-width: 44px;
+        min-height: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+}
+@media print {
+    .bottom-bar {
+        display: none !important;
+    }
+}
 
 
 /* ---- Dashboard and calendars ---- */

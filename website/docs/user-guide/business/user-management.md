@@ -86,7 +86,7 @@ Each change is saved as soon as you make it.
 
 **Settings > Joining** has the two ways people can join your business by themselves: signup codes, and trusted domains below them. If you can set trusted domains but can't see signup codes, the page shows only trusted domains.
 
-People join from **Join business** in the business menu at the top right of the screen (or the page shown to someone who isn't in any business yet).
+People join from **Join business** in the account menu at the top right of the screen (or the page shown to someone who isn't in any business yet).
 
 ### Signup codes {#signup-codes}
 

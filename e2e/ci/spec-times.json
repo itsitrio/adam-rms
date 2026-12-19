@@ -62,6 +62,7 @@
   "authenticated/theme-audit.spec.ts": 141,
   "authenticated/theme-pairs.spec.ts": 10,
   "authenticated/theme-picker.spec.ts": 13,
+  "authenticated/top-bar.spec.ts": 8,
   "authenticated/touch-menu.spec.ts": 5,
   "authenticated/unserialized-assets.spec.ts": 1,
   "authenticated/unserialized-batches-and-units.spec.ts": 6,
