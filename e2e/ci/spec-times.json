@@ -47,6 +47,7 @@
   "authenticated/quotes.spec.ts": 16,
   "authenticated/rate-breakdown.spec.ts": 1,
   "authenticated/receivables.spec.ts": 8,
+  "authenticated/regional-formats.spec.ts": 8,
   "authenticated/reports.spec.ts": 3,
   "authenticated/roles-isolation.spec.ts": 12,
   "authenticated/roles-manage.spec.ts": 20,
