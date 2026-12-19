@@ -206,9 +206,6 @@ export const knownOverflow: string[] = [
   "/maintenance/",
   // The projects table (still too wide after the search pull request, #116): the tables pull request (claude/ux-tables)
   "/project/list.php",
-  // No pull request yet: the seeded category names are long unbroken words, which push the Asset Categories table wider
-  // than the card. It needs a .table-responsive wrapper
-  "/instances/importAssets.php",
   // Pages made to be printed, with no layout for a screen: a few pixels over
   "/location/barcode.php?location={locationId}",
   "/project/noteExport.php?id={projectId}",
