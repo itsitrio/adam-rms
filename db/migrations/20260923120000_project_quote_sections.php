@@ -29,7 +29,7 @@ final class ProjectQuoteSections extends AbstractMigration
             ->addColumn('projectsQuoteSections_id', 'integer', [
                 'null' => false,
                 'limit' => MysqlAdapter::INT_REGULAR,
-                'identity' => 'enable',
+                'identity' => true,
             ])
             ->addColumn('projects_id', 'integer', [
                 'null' => false,
@@ -67,7 +67,7 @@ final class ProjectQuoteSections extends AbstractMigration
             ->addColumn('projectsQuoteAllocations_id', 'integer', [
                 'null' => false,
                 'limit' => MysqlAdapter::INT_REGULAR,
-                'identity' => 'enable',
+                'identity' => true,
             ])
             ->addColumn('assetsAssignments_id', 'integer', [
                 'null' => false,
@@ -109,7 +109,7 @@ final class ProjectQuoteSections extends AbstractMigration
             ->addColumn('projectsQuoteLines_id', 'integer', [
                 'null' => false,
                 'limit' => MysqlAdapter::INT_REGULAR,
-                'identity' => 'enable',
+                'identity' => true,
             ])
             ->addColumn('projects_id', 'integer', [
                 'null' => false,

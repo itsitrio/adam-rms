@@ -25,7 +25,7 @@ final class UserMfa extends AbstractMigration
             ->addColumn('usersMfaTotp_id', 'integer', [
                 'null' => false,
                 'limit' => MysqlAdapter::INT_REGULAR,
-                'identity' => 'enable',
+                'identity' => true,
             ])
             ->addColumn('users_userid', 'integer', [
                 'null' => false,
@@ -67,7 +67,7 @@ final class UserMfa extends AbstractMigration
             ->addColumn('usersMfaRecoveryCodes_id', 'integer', [
                 'null' => false,
                 'limit' => MysqlAdapter::INT_REGULAR,
-                'identity' => 'enable',
+                'identity' => true,
             ])
             ->addColumn('users_userid', 'integer', [
                 'null' => false,
