@@ -10,7 +10,8 @@ import { expect, test } from "../tenants";
  * error. Most pages are driven by inline jQuery that no other test runs, so this is what notices a PR
  * that breaks a script or a template on a page nobody clicked through.
  *
- * Each page's modals are then opened, to check each opens at the top of the page and can be used (see modalProblems).
+ * Each page's modals are then opened, to check none is written inside an element that scrolls and each can be used
+ * (see modalProblems).
  *
  * The pages are listed in ../pages.ts. Opening a page changes nothing, so each describe logs in once and every
  * test starts from that session rather than logging in through the form again.

@@ -39,45 +39,6 @@
                                     </div>
                                 </td>
                             </tr>
-                            {% if group.instances_id is not null %}
-                                    <div class="modal fade" id="editModal{{ group.assetCategoriesGroups_id }}">
-                                        <div class="modal-dialog">
-                                            <div class="modal-content">
-                                                <div class="modal-header">
-                                                    <h4 class="modal-title">Edit {{group.assetCategoriesGroups_name}}</h4>
-                                                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                                                        <span aria-hidden="true">&times;</span>
-                                                    </button>
-                                                </div>
-                                                <div class="modal-body">
-                                                    <form class="editGroup-form" data-id="{{ group.assetCategoriesGroups_id }}">
-                                                        <input type="hidden" name="assetCategoriesGroups_id" value="{{ group.assetCategoriesGroups_id }}"/>
-                                                        <div class="input-group" style="margin-bottom: 5px;">
-                                                            <div class="input-group-prepend">
-                                                                <span class="input-group-text">Name</span>
-                                                            </div>
-                                                            <input type="text" class="form-control" name="assetCategoriesGroups_name" value="{{ group.assetCategoriesGroups_name }}">
-                                                        </div>
-                                                        <div class="input-group" style="margin-bottom: 5px;">
-                                                            <div class="input-group-prepend">
-                                                                <span class="input-group-text">Icon</span>
-                                                            </div>
-                                                            <select class="form-control rms-icon-picker" name="assetCategoriesGroups_fontAwesome">
-                                                                {% if group.assetCategoriesGroups_fontAwesome %}
-                                                                    <option value="{{ group.assetCategoriesGroups_fontAwesome }}"></option>
-                                                                {% endif %}
-                                                            </select>
-                                                        </div>
-                                                    </form>
-                                                </div>
-                                                <div class="modal-footer justify-content-between">
-                                                    <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
-                                                    <button type="button" class="btn btn-primary saveEditGroup-button" data-id="{{ group.assetCategoriesGroups_id }}">Save changes</button>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                {% endif %}
                         </thead>
                         <tbody>
                             {% for category in group.categories %}
@@ -102,61 +63,104 @@
                                     </div>
                                 </td>
                             </tr>
-                                {% if category.instances_id is not null %}
-                                    <div class="modal fade" id="editModal{{ category.assetCategories_id }}">
-                                        <div class="modal-dialog">
-                                            <div class="modal-content">
-                                                <div class="modal-header">
-                                                    <h4 class="modal-title">Edit {{category.assetCategories_name}}</h4>
-                                                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                                                        <span aria-hidden="true">&times;</span>
-                                                    </button>
-                                                </div>
-                                                <div class="modal-body">
-                                                    <form class="edit-form" data-id="{{ category.assetCategories_id }}">
-                                                        <input type="hidden" name="assetCategories_id" value="{{ category.assetCategories_id }}"/>
-                                                        <div class="input-group" style="margin-bottom: 5px;">
-                                                            <div class="input-group-prepend">
-                                                                <span class="input-group-text">Name</span>
-                                                            </div>
-                                                            <input type="text" class="form-control" name="assetCategories_name" value="{{ category.assetCategories_name }}">
-                                                        </div>
-                                                        <div class="input-group" style="margin-bottom: 5px;">
-                                                            <div class="input-group-prepend">
-                                                                <span class="input-group-text">Icon</span>
-                                                            </div>
-                                                            <select class="form-control rms-icon-picker" name="assetCategories_fontAwesome">
-                                                                {% if category.assetCategories_fontAwesome %}
-                                                                    <option value="{{ category.assetCategories_fontAwesome }}"></option>
-                                                                {% endif %}
-                                                            </select>
-                                                        </div>
-                                                        <div class="input-group">
-                                                            <div class="input-group-prepend">
-                                                                <span class="input-group-text">Category Group</span>
-                                                            </div>
-                                                            <select class="form-control" name="assetCategoriesGroups_id">
-                                                                {% for localgroup in categoryGroups %}
-                                                                        <option {% if category.assetCategoriesGroups_id == localgroup.assetCategoriesGroups_id %}selected{% endif %} value="{{ localgroup.assetCategoriesGroups_id }}">{{ localgroup.assetCategoriesGroups_name }}</option>
-                                                                {% endfor %}
-                                                            </select>
-                                                        </div>
-                                                    </form>
-                                                </div>
-                                                <div class="modal-footer justify-content-between">
-                                                    <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
-                                                    <button type="button" class="btn btn-primary saveEdit-button" data-id="{{ category.assetCategories_id }}">Save changes</button>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                {% endif %}
                             {% endfor %}
                         </tbody>
                         {% endif %}
                     {% endfor %}
                 </table>
             </div>
+            {% for group in categoryGroups %}{% if group.categories|length > 0 %}
+                {% if group.instances_id is not null %}
+                        <div class="modal fade" id="editModal{{ group.assetCategoriesGroups_id }}">
+                            <div class="modal-dialog">
+                                <div class="modal-content">
+                                    <div class="modal-header">
+                                        <h4 class="modal-title">Edit {{group.assetCategoriesGroups_name}}</h4>
+                                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                            <span aria-hidden="true">&times;</span>
+                                        </button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <form class="editGroup-form" data-id="{{ group.assetCategoriesGroups_id }}">
+                                            <input type="hidden" name="assetCategoriesGroups_id" value="{{ group.assetCategoriesGroups_id }}"/>
+                                            <div class="input-group" style="margin-bottom: 5px;">
+                                                <div class="input-group-prepend">
+                                                    <span class="input-group-text">Name</span>
+                                                </div>
+                                                <input type="text" class="form-control" name="assetCategoriesGroups_name" value="{{ group.assetCategoriesGroups_name }}">
+                                            </div>
+                                            <div class="input-group" style="margin-bottom: 5px;">
+                                                <div class="input-group-prepend">
+                                                    <span class="input-group-text">Icon</span>
+                                                </div>
+                                                <select class="form-control rms-icon-picker" name="assetCategoriesGroups_fontAwesome">
+                                                    {% if group.assetCategoriesGroups_fontAwesome %}
+                                                        <option value="{{ group.assetCategoriesGroups_fontAwesome }}"></option>
+                                                    {% endif %}
+                                                </select>
+                                            </div>
+                                        </form>
+                                    </div>
+                                    <div class="modal-footer justify-content-between">
+                                        <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+                                        <button type="button" class="btn btn-primary saveEditGroup-button" data-id="{{ group.assetCategoriesGroups_id }}">Save changes</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    {% endif %}
+                {% for category in group.categories %}
+                    {% if category.instances_id is not null %}
+                        <div class="modal fade" id="editModal{{ category.assetCategories_id }}">
+                            <div class="modal-dialog">
+                                <div class="modal-content">
+                                    <div class="modal-header">
+                                        <h4 class="modal-title">Edit {{category.assetCategories_name}}</h4>
+                                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                            <span aria-hidden="true">&times;</span>
+                                        </button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <form class="edit-form" data-id="{{ category.assetCategories_id }}">
+                                            <input type="hidden" name="assetCategories_id" value="{{ category.assetCategories_id }}"/>
+                                            <div class="input-group" style="margin-bottom: 5px;">
+                                                <div class="input-group-prepend">
+                                                    <span class="input-group-text">Name</span>
+                                                </div>
+                                                <input type="text" class="form-control" name="assetCategories_name" value="{{ category.assetCategories_name }}">
+                                            </div>
+                                            <div class="input-group" style="margin-bottom: 5px;">
+                                                <div class="input-group-prepend">
+                                                    <span class="input-group-text">Icon</span>
+                                                </div>
+                                                <select class="form-control rms-icon-picker" name="assetCategories_fontAwesome">
+                                                    {% if category.assetCategories_fontAwesome %}
+                                                        <option value="{{ category.assetCategories_fontAwesome }}"></option>
+                                                    {% endif %}
+                                                </select>
+                                            </div>
+                                            <div class="input-group">
+                                                <div class="input-group-prepend">
+                                                    <span class="input-group-text">Category Group</span>
+                                                </div>
+                                                <select class="form-control" name="assetCategoriesGroups_id">
+                                                    {% for localgroup in categoryGroups %}
+                                                            <option {% if category.assetCategoriesGroups_id == localgroup.assetCategoriesGroups_id %}selected{% endif %} value="{{ localgroup.assetCategoriesGroups_id }}">{{ localgroup.assetCategoriesGroups_name }}</option>
+                                                    {% endfor %}
+                                                </select>
+                                            </div>
+                                        </form>
+                                    </div>
+                                    <div class="modal-footer justify-content-between">
+                                        <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+                                        <button type="button" class="btn btn-primary saveEdit-button" data-id="{{ category.assetCategories_id }}">Save changes</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    {% endif %}
+                {% endfor %}
+            {% endif %}{% endfor %}
         </div>
     </div>
     {% if "ASSETS:ASSET_CATEGORIES:CREATE"|instancePermissions %}

@@ -402,21 +402,14 @@ test.describe("the configuration page", () => {
   });
 
   test("server/instances.php edits a business in its modal on a phone", async ({ page, tenants: { a } }) => {
-    // The modal is written in the businesses table's row, inside .table-responsive: there iOS Safari drew it beneath
-    // its backdrop, so nothing in it could be tapped. It opens at the top of the page instead, and goes back on close.
+    // The modal was written in the businesses table's row, inside .table-responsive, where iOS Safari drew it beneath
+    // its backdrop, so nothing in it could be tapped. It's written after the table now.
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/server/instances.php");
     const modal = page.locator(`#editModal${a.instanceId}`);
-    const inRow = () => modal.evaluate((m) => !!m.closest(".table-responsive"));
-    expect(await inRow()).toBe(true);
+    expect(await modal.evaluate((m) => !!m.closest(".table-responsive"))).toBe(false);
     await page.locator(`[data-target="#editModal${a.instanceId}"]`).click();
     await expect(modal).toBeVisible();
-    expect(await modal.evaluate((m) => m.parentElement === document.body)).toBe(true);
-    await modal.getByRole("button", { name: "Close" }).click();
-    await expect(modal).toBeHidden();
-    expect(await inRow(), "it goes back in its row once closed").toBe(true);
-
-    await page.locator(`[data-target="#editModal${a.instanceId}"]`).click();
     const stored = () => dbQuery<{ instances_serverNotes: string | null }>("SELECT instances_serverNotes FROM instances WHERE instances_id = ?", [a.instanceId])[0].instances_serverNotes;
     const before = stored();
     const notes = `E2E notes from a phone ${Date.now()}`;
