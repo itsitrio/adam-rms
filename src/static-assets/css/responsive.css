@@ -1,0 +1,33 @@
+/*
+ * Phones, tablets and touch screens
+ *
+ * Layout rules for small screens and touch input that apply on every page. Colours come from the theme values in
+ * themes.css (var(--theme-...)), never fixed colours, so every theme keeps working. Touch-only sizes go inside
+ * @media (pointer: coarse), so mouse users see no change.
+ *
+ * Each section below belongs to one part of the app; keep a rule in the section it's for.
+ */
+
+
+/* ---- Tap targets: buttons, icons and links at least 44px on touch screens ---- */
+
+
+/* ---- Forms: wider cards, fields side by side on tablets ---- */
+
+
+/* ---- Search and filters: search box, filter chips and the filter sheet ---- */
+
+
+/* ---- Tab bars: main tabs and a "More" menu ---- */
+
+
+/* ---- Tables: rows become cards on phones ---- */
+
+
+/* ---- Top bar, account menu and the phone bottom bar ---- */
+
+
+/* ---- Dashboard and calendars ---- */
+
+
+/* ---- Small fixes ---- */
