@@ -53,6 +53,7 @@
   "authenticated/roles-isolation.spec.ts": 12,
   "authenticated/roles-manage.spec.ts": 20,
   "authenticated/same-tab-links.spec.ts": 11,
+  "authenticated/search-filters.spec.ts": 8,
   "authenticated/searches.spec.ts": 1,
   "authenticated/server-admin.spec.ts": 12,
   "authenticated/server-config-secrets.spec.ts": 3,
