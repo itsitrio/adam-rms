@@ -20,8 +20,8 @@ const pages = (t: Tenant) => [
   "/assets.php",
   "/",
 ];
-/** Pages a wide table still pushes sideways on a phone (the asset page's Holds table), so not checked for that */
-const scrollsSideways = ["/asset.php"];
+/** Pages a wide table still pushes sideways on a phone, so not checked for that (none since the Holds table stacks on phones) */
+const scrollsSideways: string[] = [];
 
 /** Targets in the page's content that a finger would tap, with their sizes */
 const targets = (page: Page) =>

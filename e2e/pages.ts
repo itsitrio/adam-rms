@@ -190,3 +190,48 @@ export async function modalProblems(page: Page) {
     return problems;
   });
 }
+
+/** A phone's screen, for the check that no page scrolls sideways on one */
+export const PHONE = { width: 390, height: 844 };
+
+/**
+ * Pages that are wider than a phone's screen today, so they scroll sideways (by their URL as its test is titled). The
+ * check in authenticated/pages-render.spec.ts fails on a page that does and isn't listed here, and on a listed page
+ * that no longer does: take it off the list once it's fixed.
+ */
+export const knownOverflow: string[] = [
+  // Pages made to be printed, with no layout for a screen: a few pixels over
+  "/location/barcode.php?location={locationId}",
+  "/project/noteExport.php?id={projectId}",
+];
+
+/** Opens each of `urls` at a phone's width with a touch screen, in one page, and returns the ones that scroll sideways */
+export async function overflowingPages(page: Page, urls: { title: string; url: string }[]) {
+  const overflowing: string[] = [];
+  for (const { title, url } of urls) {
+    await page.goto(url, { waitUntil: "load" });
+    // Lists and tables that load by AJAX can widen the page once they arrive. Waiting for jQuery's requests to finish
+    // is much quicker than waiting for the network to go quiet, which costs at least half a second a page
+    await page.waitForFunction(() => !(window as any).jQuery || (window as any).jQuery.active === 0, null, { timeout: 5_000 }).catch(() => {});
+    const widest = await page.evaluate(() => {
+      const width = window.innerWidth;
+      if (document.documentElement.scrollWidth <= width + 1) return null;
+      // Name the element that reaches furthest right, to say where to look
+      let found = "";
+      let right = width + 1;
+      for (const e of Array.from(document.body.querySelectorAll<HTMLElement>("*"))) {
+        const r = e.getBoundingClientRect().right;
+        if (r > right) {
+          right = r;
+          found = `${e.tagName.toLowerCase()}${e.id ? "#" + e.id : ""}${typeof e.className === "string" && e.className.trim() ? "." + e.className.trim().split(/\s+/).join(".") : ""}`;
+        }
+      }
+      return `${document.documentElement.scrollWidth}px wide (${found} reaches ${Math.round(right)}px)`;
+    });
+    if (widest) {
+      overflowing.push(title);
+      console.log(`${title} scrolls sideways at ${PHONE.width}px: ${widest}`);
+    }
+  }
+  return overflowing;
+}
