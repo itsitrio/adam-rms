@@ -4,6 +4,7 @@ import type { Page } from "@playwright/test";
 import { test as base, expect } from "@playwright/test";
 import { login } from "../fixtures";
 import { APP_ENV, PHP_BINARY, TEST_USER } from "../env";
+import { openTab } from "../tabs";
 
 type QuoteFixture = {
   email: string;
@@ -96,14 +97,14 @@ async function andReload(page: Page, action: () => Promise<void>) {
 
 test("assets can be grouped under custom quote headings, split between them, and note lines added", async ({ page, festival }) => {
   await page.goto(`/project/?id=${festival.projects.stageA}`, { waitUntil: "domcontentloaded" });
-  await page.getByRole("link", { name: "Quote Layout" }).click();
+  await openTab(page, "#quote-layout");
   await expect(page.getByText("No headings yet")).toBeVisible();
 
   for (const heading of ["Audio", "Video"]) {
     await page.locator("#newQuoteSection").click();
     await page.locator(".bootbox-input-text").fill(heading);
     await andReload(page, () => page.getByRole("button", { name: "OK" }).click());
-    await page.getByRole("link", { name: "Quote Layout" }).click();
+    await openTab(page, "#quote-layout");
   }
   const sections = page.locator("#quoteLayoutCard tr.quoteSection");
   await expect(sections).toHaveText([/Audio/, /Video/]);
@@ -130,14 +131,14 @@ test("assets can be grouped under custom quote headings, split between them, and
   await expect(micRow).toContainText("Video ×4");
 
   // A priced note line, e.g. a sub-rental
-  await page.getByRole("link", { name: "Quote Layout" }).click();
+  await openTab(page, "#quote-layout");
   await page.locator("#newQuoteLine").click();
   await page.locator("#quoteLineText").fill("Sub-rental: LED wall");
   await page.locator("#quoteLineSection").selectOption({ label: "Video" });
   await page.locator("#quoteLineQuantity").fill("2");
   await page.locator("#quoteLinePrice").fill("250");
   await andReload(page, () => page.getByRole("button", { name: "Save" }).click());
-  await page.getByRole("link", { name: "Quote Layout" }).click();
+  await openTab(page, "#quote-layout");
 
   await expect(sections.filter({ hasText: "Audio" })).toContainText("£60.00");
   // 4 mics, the screen and the LED wall
@@ -231,10 +232,11 @@ test("a parent project's Sub-Projects tab lists each sub-project with its totals
   expect((await api(page, "newLine.php", { projects_id: festival.projects.parent, projectsQuoteLines_text: "Transport", projectsQuoteLines_price: "300" })).result).toBe(true);
   await page.reload({ waitUntil: "domcontentloaded" });
 
-  // Next to the project's own tab, with how many there are
-  const tabs = page.locator("#nav-bar .nav-link");
-  await expect(tabs.nth(1)).toHaveText("Sub-Projects (2)");
-  await tabs.nth(1).click();
+  // First under More, with how many there are
+  await page.locator("#nav-bar .tab-bar-more > .dropdown-toggle").click();
+  const tab = page.locator("#nav-bar .tab-bar-more .dropdown-item").first();
+  await expect(tab).toHaveText("Sub-Projects (2)");
+  await tab.click();
 
   const rows = page.locator("#subProjectsCard tr.subProjectRow");
   await expect(rows).toHaveCount(3);

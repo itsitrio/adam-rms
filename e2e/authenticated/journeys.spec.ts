@@ -2,6 +2,7 @@ import { cacheCdn } from "../cdn";
 import { login } from "../fixtures";
 import { assign, bookings, newAsset, newProject } from "../projects";
 import { dbQuery, expect, formData, test } from "../tenants";
+import { openTab } from "../tabs";
 
 /**
  * The everyday jobs, done through the pages as a user would: clicking the buttons and filling in the forms.
@@ -23,7 +24,8 @@ test("creating a project from the New Project page", async ({ page, tenants: { a
 
   await page.waitForURL(/\/project\/\?id=\d+/);
   const id = Number(new URL(page.url()).searchParams.get("id"));
-  await expect(page.locator('a[href="#details-view"]')).toHaveText(name);
+  await expect(page.locator('a[href="#details-view"]')).toHaveAttribute("title", name);
+  await expect(page.locator("#details-view")).toContainText(name);
   expect(dbQuery("SELECT projects_name, projects_description, projects_manager, instances_id FROM projects WHERE projects_id = ?", [id])).toEqual([
     { projects_name: name, projects_description: "Made by clicking through", projects_manager: a.users.full.id, instances_id: a.instanceId },
   ]);
@@ -171,7 +173,7 @@ test("dispatching an asset on the Asset Dispatch board, with the arrows and by t
     const status = () => dbQuery<{ s: number }>("SELECT assetsAssignmentsStatus_id s FROM assetsAssignments WHERE assetsAssignments_id = ?", [assignment])[0].s;
 
     await page.goto(`/project/?id=${project}`);
-    await page.locator('a[href="#assets-board"]').click();
+    await openTab(page, "#assets-board");
     const card = page.locator(`.assetDispatchAssetList-card[data-asset="${asset}"]`);
     await expect(page.locator(`.assetDispatchAssetList[data-statusid="${statuses[0]}"]`)).toContainText(tag);
     await card.locator(".assetDispatchAssetList-statusNextButton").click();

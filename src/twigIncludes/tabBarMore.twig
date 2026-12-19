@@ -1,0 +1,25 @@
+{#
+    The "More" menu at the end of a tab bar (<ul class="nav nav-pills tab-bar" id="...">). The bar's main tabs are
+    always in the row, on every screen; the rest are given here as dropdown-item links and are always in this menu.
+    When the open tab is one from the menu, "More" is marked as open and shows that tab's name.
+
+    Usage, as the bar's last item: {% include 'twigIncludes/tabBarMore.twig' with {'barId': 'nav-bar', 'moreTabs': moreTabs} %}
+#}
+<li class="nav-item dropdown tab-bar-more">
+    <a class="nav-link dropdown-toggle" data-toggle="dropdown" href="#" role="button" aria-haspopup="true" aria-expanded="false"><span class="tab-bar-more-label">More</span></a>
+    <div class="dropdown-menu dropdown-menu-right">{{ moreTabs }}</div>
+    <script>
+        (function () {
+            var bar = document.getElementById("{{ barId|e('js') }}");
+            var toggle = bar.querySelector(".tab-bar-more > .dropdown-toggle");
+            var label = toggle.querySelector(".tab-bar-more-label");
+            var menu = bar.querySelector(".tab-bar-more > .dropdown-menu");
+            $(bar).on("shown.bs.tab", function () {
+                var open = menu.querySelector(".active");
+                toggle.classList.toggle("active", !!open);
+                label.textContent = open ? open.textContent.trim() : "More";
+                toggle.title = open ? label.textContent : "";
+            });
+        })();
+    </script>
+</li>
