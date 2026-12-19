@@ -88,8 +88,8 @@ if ($SEARCH['PROJECT_ID'] and $AUTH->instancePermissionCheck("PROJECTS:PROJECT_A
         $RETURN['PROJECT']['NAME'] = $thisProject['projects_name'];
     }
 } elseif ($dateStart and $dateEnd) {
-  $dateStart = strtotime($dateStart);
-  $dateEnd = strtotime($dateEnd);
+  $dateStart = regionParseDate($dateStart); //As the date picker writes them, in the viewer's region
+  $dateEnd = regionParseDate($dateEnd);
   if ($dateEnd <= $dateStart) {
       $dateStart = false;
       $dateEnd = false;

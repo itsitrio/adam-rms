@@ -19,9 +19,9 @@
                                 <li>
                                     <a href="{{ CONFIG.ROOTURL }}/project/?id={{ project.projects_id }}">{{ project.projects_name }}</a>
                                     <small class="text-muted">
-                                        {% if key == "OVERDUE" %}{{ project.assetCount }} {{ project.assetCount == 1 ? "asset" : "assets" }}, due back {{ project.projects_end|date("j M") }}
-                                        {% elseif key == "MAINTENANCE" %}{{ project.assetCount }} {{ project.assetCount == 1 ? "asset" : "assets" }}{% if project.projects_dates_use_start %}, from {{ project.projects_dates_use_start|date("j M") }}{% endif %}
-                                        {% else %}{% if project.clients_name %}{{ project.clients_name }}{% endif %}{% if project.projects_dates_use_start %} &middot; {{ project.projects_dates_use_start|date("j M") }}{% endif %}{% endif %}
+                                        {% if key == "OVERDUE" %}{{ project.assetCount }} {{ project.assetCount == 1 ? "asset" : "assets" }}, due back {{ project.projects_end|localDate("dayMonth") }}
+                                        {% elseif key == "MAINTENANCE" %}{{ project.assetCount }} {{ project.assetCount == 1 ? "asset" : "assets" }}{% if project.projects_dates_use_start %}, from {{ project.projects_dates_use_start|localDate("dayMonth") }}{% endif %}
+                                        {% else %}{% if project.clients_name %}{{ project.clients_name }}{% endif %}{% if project.projects_dates_use_start %} &middot; {{ project.projects_dates_use_start|localDate("dayMonth") }}{% endif %}{% endif %}
                                     </small>
                                 </li>
                             {% endfor %}

@@ -60,7 +60,7 @@ test("your own account page: its menu's groups and entries, and it opens on Prof
   // Crew roles and projects managed are only there when the user has some, which depends on earlier tests
   expect(menu.groups).toEqual(["My account", "Preferences", "Activity"]);
   expect(menu.entries["My account"]).toEqual(["Profile", "Sign-in & security", "Personas"]);
-  expect(menu.entries["Preferences"]).toEqual(["Notifications", "Appearance", "Calendar sync"]);
+  expect(menu.entries["Preferences"]).toEqual(["Notifications", "Appearance", "Region", "Calendar sync"]);
   expect(menu.entries["Activity"][0]).toBe("Calendar");
   expect(["Calendar", "Crew roles", "Projects managed"]).toEqual(expect.arrayContaining(menu.entries["Activity"]));
   expect(menu.marked).toEqual(["Profile"]);

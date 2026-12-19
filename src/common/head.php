@@ -842,6 +842,9 @@ $PAGEDATA['MAINTENANCEJOBPRIORITIES'] = $GLOBALS['MAINTENANCEJOBPRIORITIES'];
 // The themes a user can choose
 require_once __DIR__ . '/libs/Themes/themes.php';
 
+// The regions dates, times and numbers can be written in
+require_once __DIR__ . '/libs/Regions/regions.php';
+
 // The in-app help, for the "?" link on every page
 require_once __DIR__ . '/libs/Help/Help.php';
 
@@ -977,3 +980,6 @@ if ($CONFIG['CSP_ENABLED'] === "Enabled") {
 // Include the Auth class
 require_once __DIR__ . '/libs/Auth/main.php';
 $GLOBALS['AUTH'] = new bID;
+
+// Plain numbers in the viewer's region (Twig's number_format filter)
+regionApplyNumberFormat($TWIG);

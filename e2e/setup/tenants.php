@@ -76,7 +76,7 @@ function user(string $email, string $name1, string $name2, ?int $rememberedId = 
     $id = upsert("users", "users_userid", ["users_email" => $email], [
         "users_username" => strstr($email, "@", true), "users_name1" => $name1, "users_name2" => $name2,
         "users_created" => "2024-01-01 00:00:00", "users_selectedInstanceIDLast" => null, "users_assetGroupsWatching" => null,
-        "users_thumbnail" => null, "users_notificationSettings" => null, "users_oauth_googleid" => null, "users_oauth_microsoftid" => null, "users_dark_mode" => 0, "users_instanceOnLogin" => "last", "users_homeInstanceID" => null, "users_widgets" => null, "users_calendarHash" => null, "users_termsAccepted" => null,
+        "users_thumbnail" => null, "users_notificationSettings" => null, "users_oauth_googleid" => null, "users_oauth_microsoftid" => null, "users_dark_mode" => 0, "users_region" => null, "users_instanceOnLogin" => "last", "users_homeInstanceID" => null, "users_widgets" => null, "users_calendarHash" => null, "users_termsAccepted" => null,
     ] + $credentials, $rememberedId);
     // Too many recent failed logins (e.g. from a manual attempt) would block the tests from logging in
     $db->prepare("DELETE FROM loginAttempts WHERE loginAttempts_textEntered = ?")->execute([$email]);
@@ -106,7 +106,7 @@ function tenant(string $letter): array {
     $t['instanceId'] = $instance = upsert("instances", "instances_id", ["instances_name" => "$marker Ltd"], [
         "instances_deleted" => 0, "instances_suspended" => 0, "instances_suspendedReason" => null,
         "instances_address" => "$marker address", "instances_email" => "e2e-tenant-$lower@example.com",
-        "instances_config_currency" => "GBP", "instances_config_massUnit" => "kg", "instances_mfaRequired" => 0, "instances_mfaRememberDays" => 30, "instances_config_paymentDueDays" => 30, "instances_config_documents" => null, "instances_storageLimit" => 0, "instances_storageEnabled" => 1,
+        "instances_config_currency" => "GBP", "instances_config_massUnit" => "kg", "instances_config_region" => "GB", "instances_mfaRequired" => 0, "instances_mfaRememberDays" => 30, "instances_config_paymentDueDays" => 30, "instances_config_documents" => null, "instances_storageLimit" => 0, "instances_storageEnabled" => 1,
         "instances_assetLimit" => 0, "instances_userLimit" => 0, "instances_projectLimit" => 0,
         "instances_calendarConfig" => '{"showProjectStatus":true,"showSubProjects":true,"useCustomWeekNumbers":true,"defaultView":"dayGridMonth"}',
         "instances_calendarHash" => "e2e-calendar-hash-$lower", "instances_publicConfig" => null, "instances_trustedDomains" => null,

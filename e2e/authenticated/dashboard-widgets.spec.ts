@@ -198,8 +198,9 @@ test("today lists what starts, ends, goes out or comes back today, and maintenan
     dbQuery("UPDATE maintenanceJobs SET maintenanceJobs_timestamp_due = ?, maintenanceJobsStatuses_id = NULL WHERE maintenanceJobs_id = ?", [day(0, "13:00:00"), t.maintenanceJobId]);
   }
   const html = (await show(asLimitedA, "todayAgenda"))!;
-  expect(html).toMatch(/08:00<\/span>\s*<span class="font-weight-bold">Goes out:<\/span>\s*<a[^>]*>E2E_TENANT_A_SECRET project/);
-  expect(html).toMatch(/10:00<\/span>\s*<span class="font-weight-bold">Starts:<\/span>/);
+  // Times are written as the business's region does: GB, the formats the app always used, has a 12-hour clock
+  expect(html).toMatch(/08:00am<\/span>\s*<span class="font-weight-bold">Goes out:<\/span>\s*<a[^>]*>E2E_TENANT_A_SECRET project/);
+  expect(html).toMatch(/10:00am<\/span>\s*<span class="font-weight-bold">Starts:<\/span>/);
   expect(html).toContain(`${a.marker} maintenance job`);
   expect(html).not.toContain(b.marker);
   expect(await show(asA, "todayAgenda")).not.toContain(b.marker);

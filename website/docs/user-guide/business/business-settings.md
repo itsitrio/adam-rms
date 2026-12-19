@@ -32,6 +32,7 @@ The settings include:
   - Website
 - Business Logo
 - Email Header
+- Region - how dates, times and numbers are written (for example "Jan 31, 2030 3:30 PM" in the United States, "31 Jan 2030 03:30pm" in the United Kingdom), and which day weeks start on in calendars and date pickers. Quotes, invoices, emails and other documents always use the business's region; each person can choose their own region for their own screens on their [account page](../account.md#region). Choosing a region also picks its usual mass unit, which you can change before saving. A new business starts in the region its currency suggests, and businesses from before regions existed start in the United Kingdom, which writes dates as the app always did.
 - Mass unit - whether masses are shown and entered in kilograms or pounds
 - Quotation and Invoice Footers - notes on the bottom of all generated quotes and invoices (**Settings > Documents**)
 - Generated Documents - see [below](#generated-documents) (**Settings > Documents**)
@@ -67,7 +68,7 @@ Users who log in with Google or Microsoft, and the mobile app, aren't affected. 
 On **Look & layout**:
 
 - **Page size** - A4 or US Letter.
-- **Dates and times** - how they are written, such as "31 Jan 2030" or "Jan 31, 2030", and 12 or 24 hour times.
+- **Dates and times** - how they are written, such as "31 Jan 2030" or "Jan 31, 2030", and 12 or 24 hour times. "As the business's region writes them" follows the business's [region](#basic-settings); changing the region also moves documents still using the old region's formats onto the new one's.
 - **Logo** - left, centre or right, and small, medium or large.
 - **Accent colour** - used for the heading bands and a rule under the title.
 - **Running header and footer** - the text at the top left (your business's name by default) and bottom right of each page, and whether they are shown on the first page too.
