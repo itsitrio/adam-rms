@@ -6,42 +6,38 @@ help_for: [search.php]
 
 # Search
 
-AnthroRMS has a powerful global search engine that lets you quickly find items across your entire business from a single search box.
+The **Search** box at the top of every page looks through your business's projects, clients, locations, people and CMS pages at once.
 
-## Using Search
+![Search results for "Christmas": three projects, two clients and a location, each with a colored tag saying what it is and a line or two about it.](/img/screenshots/search.png)
 
-1. Click the **search icon** in the top navigation bar, or navigate to the search page directly.
-2. Type your keywords into the search box.
-3. Press **Enter** or click the **Search** button.
+## Search for something
 
-Results are displayed in a list, with each result showing its title, an excerpt of matching content, and a coloured tag indicating the type of result.
+1. Type a word or name into **Search** at the top of the page and press Enter. Or, on the search page, type into the big box and choose **Search**.
+2. Choose a result to open it.
 
-## What You Can Search
+The search is forgiving: it finds close matches, so a typo or part of a name usually still finds what you're after. The best matches come first.
 
-The global search covers the following types of content:
+Above the results it says how many were found. They're shown 25 to a page; use the page numbers at the top right to see more.
 
-| Type | Tag Colour | What's Searched |
-|------|-----------|----------------|
-| **Projects** | Pink | Project names and details |
-| **Locations** | Indigo | Location names and addresses |
-| **Clients** | Light Blue | Client names and details |
-| **CMS Pages** | Primary (Blue) | Page content and titles |
-| **Users** | Secondary (Grey) | User names |
+## What it looks through
 
-Clicking on a search result takes you directly to that item's page.
+Each result has a tag saying what it is. You only get results you're allowed to see.
 
-:::tip
-For searching **assets** specifically, use the dedicated [Asset Search](../assets/finding-assets) page, which provides advanced filtering by category, manufacturer, group, availability dates, and more. A link to the asset search is provided directly on the search results page.
-:::
+| Tag | What it matches | Choosing it opens |
+|-----|-----------------|-------------------|
+| **Project** | Name, description, client, project manager and dates. Archived projects are included | The project |
+| **Client** | Name, website, email, phone, address and notes | The client list, filtered to that client |
+| **Location** | Name, address, notes and client | The locations list, filtered to that location |
+| **CMS Page** | Name and content of pages your role can see | The page |
+| **User** | Username, first and last name of people in your business | Their account page |
 
-## Pagination
+Projects need permission to view projects, clients to view clients, locations to view locations, and people to view individual users.
 
-Search results are returned in pages of 25 results by default. If your search returns more than 25 results, use the pagination controls at the top of the results list to navigate between pages.
+## Finding equipment
 
-The search page also shows how many total results were found and how long the search took.
+Search doesn't look through assets. Choose **Search Assets** next to the search box, or **Assets** in the menu, to use the [asset search](../assets/finding-assets), which can filter by category, manufacturer, group, availability and more.
 
-## Tips for Effective Searching
+## Related pages
 
-- **Be specific**: Use distinctive keywords to narrow down results. For example, search for a client's name rather than a generic term.
-- **Use asset search for equipment**: The global search does not include assets -- use the [dedicated asset search](../assets/finding-assets) for finding equipment.
-- **Check different categories**: Results are mixed together from all types. Look at the coloured tags to identify what type each result is.
+- [Finding assets](../assets/finding-assets)
+- [Dashboard and navigation](../dashboard)

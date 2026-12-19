@@ -1,185 +1,168 @@
 ---
-sidebar_position: 4
+sidebar_position: 5
 title: Your Account
 help_for: [user.php]
 ---
 
-# Your Account
+# Your account
 
-The account page is where you manage your personal details, notification preferences, profile picture, password, two-step verification, authentication providers, and calendar sync. You can access it by clicking on your name or profile picture in the side menu.
+Your account page holds your profile, how you sign in, and your preferences. To open it, choose your name at the top of the menu.
 
-The page has a menu down its left, under your name and picture, that shows one section at a time. On a phone it's a drop-down at the top of the page instead. The sections are grouped:
+![The account page for Rachel Thornbury on Profile: on the left her picture, email address, her counts of crew roles and projects managed, and a menu grouped under My account, Preferences, Activity and Server admin; on the right the boxes for her username, first and last names, email address and social media links.](/img/screenshots/account.png)
+
+The menu down the left (a drop-down at the top on a phone) shows one section at a time:
 
 - **My account**: Profile, Sign-in & security and Personas
-- **Preferences**: Notifications, Appearance and Calendar sync
-- **Activity**: your Calendar, Crew roles and Projects managed
+- **Preferences**: Notifications, Appearance, Region and Calendar sync
+- **Activity**: Calendar, Crew roles and Projects managed
 - **Server admin**: Positions, if you have the server permission to see them
 
-Your own account page opens on **Profile**. The address in your browser names the section you're looking at (for example `user.php#notifications`), so reloading the page or sharing a bookmark keeps you on that section.
-
-![User Information Page](/img/tutorial/base/gettingStarted-user.png "Your account")
-*Your account*
+The page opens on **Profile**. The address in your browser names the section you're on (for example `user.php#notifications`), so a bookmark or a reload keeps you there.
 
 ## Profile
 
-The Profile section lets you change your profile picture and update your personal information:
+Change your **Username**, **First Name**, **Last Name** and **Email address**, and choose **Save**. If you change your email address, AnthroRMS sends a link to the new address, and you need to open it to verify the address again.
 
-- **Username** -- your unique username on the platform
-- **First Name** and **Last Name**
-- **Email address** -- changing this may require re-verification if email verification is enabled
+You can also add your Facebook, Twitter, Instagram, LinkedIn and Snapchat names. They're shown under your picture to people in your business who can view your profile.
 
-### Profile Picture
+### Profile picture
 
-Upload a profile picture that will be displayed throughout AnthroRMS next to your name. If you don't upload a picture, a generated avatar will be used.
+If your installation stores files, upload a picture under **Profile picture**, at the bottom of the section. It's shown next to your name around AnthroRMS. Without one, you get a picture made from your initials.
 
-To update your profile picture:
-1. Go to **Profile**. Your picture is at the bottom of the section, under your details.
-2. Upload an image using the file uploader.
-3. Your profile picture will be updated immediately.
+### Business when you log in
 
-### Business When You Log In
-
-If you're a member of more than one business, you can choose which one AnthroRMS opens when you log in:
+If you belong to more than one business, choose which one AnthroRMS opens when you log in, then choose **Save**:
 
 - **The one I used last** (the default)
-- **Always** a business you pick, your home business. If you leave it, AnthroRMS falls back to the one you used last.
+- **Always** one business you pick. If you leave that business, AnthroRMS goes back to the one you used last.
 - **Ask me each time**: you choose from a list of your businesses before anything else loads.
 
-You can still switch business at any time from the menu. If you skipped two-step verification with a [remembered device](#two-step-verification) and the business you move into asks more often, you're asked for a code when you move into it.
+You can still switch business at any time from the business menu at the top right.
 
-### Social Media Links
+## Sign-in & security
 
-You can optionally share links to your social media profiles, which are displayed on your user profile page visible to other members of your business:
+![The Sign-in & security section, with boxes to change the password, then Two-step verification with "Set up an authenticator app" and "Add a passkey" buttons, and Authentication Providers below.](/img/screenshots/account-security.png)
 
-- Facebook
-- Twitter
-- Instagram
-- LinkedIn
-- Snapchat
+### Change your password
 
-## Notifications
+1. Enter your **Current Password**.
+2. Enter your new password (at least 12 characters) twice.
+3. Choose **Change Password**.
 
-AnthroRMS sends email notifications for various events. The Notifications section lets you control which notifications you receive.
+A password manager such as [Bitwarden](https://bitwarden.com) can make and remember a strong password for you.
 
-Notifications are grouped by category:
+### Two-step verification {#two-step-verification}
 
-| Category | Notifications | Can Disable? |
-|----------|--------------|-------------|
-| **Account** | Password reset, Email verification, Magic link login, Added to business | No (required) |
-| **Crewing** | Added to project crew, Removed from crew, Crew role name changed | Yes |
-| **Maintenance** | Tagged in job, New message in job, Job status changed, Assigned to job | Yes |
-| **Asset Groups Watching** | Asset added/removed from group, Asset assigned/removed from project | Yes |
-| **Business - Users** | User added via signup code | Yes |
-| **Project** | Crew vacancy application received (project managers), Application status updates (applicants) | No (required) |
-
-Use the checkboxes to enable or disable each notification type. Click **Save** to apply your changes.
-
-:::tip
-Some notifications cannot be disabled because they are essential for account security or workflow (e.g. password reset emails, crew vacancy application notifications).
-:::
-
-## Sign-in & Security
-
-### Changing Your Password
-
-1. Go to **Sign-in & security**.
-2. Enter your **current password**.
-3. Enter your **new password** (minimum 12 characters) and confirm it.
-4. Click **Change Password**.
-
-:::tip
-We recommend using a password manager such as [Bitwarden](https://bitwarden.com) to generate and store secure passwords.
-:::
-
-### Two-Step Verification {#two-step-verification}
-
-Two-step verification protects your account if someone learns your password: when you log in with your password, AnthroRMS also asks for a passkey, or a 6-digit code from an authenticator app on your phone such as Google Authenticator, Microsoft Authenticator or 1Password. You can set up either or both. Logging in with Google or Microsoft, and the mobile app, aren't affected.
+Two-step verification protects your account if someone learns your password. When you log in with your password, AnthroRMS also asks for a passkey, or a 6-digit code from an authenticator app on your phone such as Google Authenticator, Microsoft Authenticator or 1Password. You can set up either or both. Logging in with Google or Microsoft isn't affected. You need a password on your account to use it.
 
 To set up an authenticator app:
-1. Go to **Sign-in & security** and click **Set up an authenticator app**.
-2. Enter your current password.
-3. Scan the QR code with your authenticator app, or type in the key shown under it.
-4. Enter the 6-digit code your app shows and click **Turn on**.
-5. Save the ten **recovery codes** somewhere safe, such as your password manager. They're only shown once.
 
-To add a passkey, which uses your device's fingerprint, face or screen lock, or a security key, instead of a code:
-1. Go to **Sign-in & security** and click **Add a passkey**.
+1. Under **Authenticator app**, choose **Set up an authenticator app**.
+2. Enter your current password.
+3. Scan the QR code with your authenticator app, or type in the key shown with it.
+4. Enter the 6-digit code your app shows and choose **Turn on**.
+5. Save the **recovery codes** somewhere safe, such as your password manager, and choose **I've saved them**. They're only shown once.
+
+To add a passkey, which uses your device's fingerprint, face or screen lock, or a security key:
+
+1. Under **Passkeys**, choose **Add a passkey**.
 2. Enter your current password, then follow your browser's prompts.
 3. Give the passkey a name, such as the device it's on.
 
-When you log in, click **Use a passkey** after entering your password. Your passkeys are listed in that section, where you can remove ones you no longer use. You get recovery codes with the first method you set up, whichever it is.
+You get recovery codes with the first method you set up, whichever it is. Your passkeys are listed with when they were added and last used; remove one you no longer use with its trash button.
 
-If you lose your phone, enter one of your recovery codes instead of a code from the app when you log in. Each recovery code works once. You can get a new set at any time with **Get new recovery codes**, which stops the old ones working. If you've lost both, a server administrator can turn two-step verification off for you from your user page.
+When you log in, enter the code from your app, or choose **Use a passkey**. If you've lost your phone, enter one of your recovery codes in place of a code. Each recovery code works once. **Get new recovery codes** gives you a new set and stops the old ones working. If you've lost both your device and your codes, a server administrator can turn two-step verification off for you.
 
-#### Remembering a device
+To stop using it, choose **Turn off two-step verification**.
+
+A business can require everyone in it who logs in with a password to use two-step verification. If one of yours does, AnthroRMS asks you to set it up before you can carry on.
+
+#### Remembered devices
 
 When you enter a code or use a passkey, you can tick **Don't ask again on this device for 30 days**. Logging in with your password on that browser then skips the code for 30 days. Only do this on a device you trust.
 
-Each business chooses whether it goes along with that, and for how long (30 days, 7 days, or always asking). If you move into a business that asks more often, or that always asks, you're asked for a code when you move into it.
+Each business chooses whether it accepts that, and for how long. If you move into a business that asks more often, or always asks, you're asked for a code when you move into it.
 
-Your remembered devices are listed under **Sign-in & security**, where you can forget one or all of them. They're all forgotten when you change or reset your password, or turn two-step verification off.
+Your remembered devices are listed under **Remembered devices**, where you can **Forget** one or **Forget all devices**. They're all forgotten when you change or reset your password, or turn two-step verification off.
 
-### Authentication Providers
+### Authentication providers
 
-If your AnthroRMS installation has Google or Microsoft OAuth configured, you can link or unlink these accounts under Sign-in & security:
+If your installation has Google or Microsoft sign-in set up, link your account here to log in with one click: **Link to Google Account** or **Link to Microsoft Account**. **Disconnect Google Account** or **Disconnect Microsoft Account** stops you logging in that way.
 
-- **Link** a Google or Microsoft account to enable one-click sign-in with that provider.
-- **Disconnect** a linked account if you no longer want to use it for sign-in.
+## Personas
 
-## Your Calendar
+A persona is another name you go by in your current business, such as a stage name. On a project you manage, you can choose a persona, and it's shown in place of your name (and, if you give one, your email address) on quotes, invoices and delivery notes, to crew and in calendars.
 
-The **Calendar** section shows a personal calendar view of all your crew assignments, giving you a quick overview of your schedule.
+To add one, type its name and, if you like, an email address on the empty row, and choose **Add**. Change one and choose **Save**, or delete it with its trash button. Deleting a persona stops it being offered for projects; projects already showing it keep it until you choose another.
+
+Personas belong to the business you're in. Switch business to manage your personas in another.
+
+## Notifications {#notifications}
+
+Choose which emails AnthroRMS sends you, then choose **Save** at the top of the list.
+
+| Group | Emails |
+|-------|--------|
+| **Account** | Password reset, email verification, magic email login link, added to a business |
+| **Crewing** | Added to project crew, removed from project crew, crew role name changed |
+| **Maintenance** | Tagged in a new maintenance job, a message in a maintenance job, a job's status changed, assigned a maintenance job |
+| **Asset Groups Watching** | An asset added to or removed from a group you watch, or assigned to or removed from a project |
+| **Business - Users** | Someone joined the business with a signup code |
+| **Project** | Applications for crew vacancies on projects you manage, and updates on vacancies you applied for |
+
+The **Account** and **Project** emails can't be turned off.
+
+## Appearance {#appearance}
+
+![The Appearance section: theme choices grouped by color (Light, Dark and Black; Ash; Midnight Blue; Forest; Dusk; Crimson; Sepia; Mint; Rose), each with Match my device, Light and Dark versions.](/img/screenshots/account-theme.png)
+
+Choose how AnthroRMS looks for you. It's saved to your account, so it follows you to every business and device, and nobody else sees it. Printed pages and documents are always white.
+
+Each color has a light and a dark version. **Match my device** uses whichever your device is set to. The first group also has **Black**.
+
+The moon or sun button at the top of every page switches between the light and dark versions of the color you're using; Light, Dark and Black take turns. Point at it to see which comes next.
+
+## Region {#region}
+
+**Region** sets how dates, times and numbers are written on your screens, and which day weeks start on, whichever business you're in. Each choice shows an example date. It starts on "Use the business's", which follows each business's own region. Quotes, invoices, emails and other documents always use the business's region, whatever you choose here.
+
+## Calendar sync {#calendar-export}
+
+Add the projects you're crew on to your own calendar app, so it stays up to date.
+
+1. Go to **Calendar sync** and copy the web address at the top.
+2. Add it to your calendar app:
+   - **Google Calendar**: choose the **+** above "My calendars", then **From URL**. Paste the address and choose **Add calendar**.
+   - **Apple Calendar**: choose **File** > **New Calendar Subscription…**, paste the address and choose **Subscribe**. Set **Auto-refresh** to **Every hour** and choose **OK**.
+   - **Outlook**: choose **Open Calendar** > **From Internet…**, paste the address and choose **OK**, then **Yes**.
+
+The calendar leaves out projects whose status releases their assets, by default Cancelled and Lead Lost.
+
+:::caution
+The address includes a private key. Anyone who has it can see your schedule, so don't share it.
+:::
+
+To add every project in the business instead, use the export on the [Calendar](./calendar#add-the-business-calendar-to-your-calendar-app) page.
+
+## Activity
+
+- **Calendar**: a calendar of the projects you're crew on in this business.
+- **Crew roles**: the projects you're crew on, with your role. Shown when you have some.
+- **Projects managed**: the projects you manage. Shown when you have some.
+
+Projects whose status releases their assets aren't listed. The counts under your picture link to the last two.
 
 ## Positions
 
-If you have the appropriate server permissions, the **Positions** tab shows your positions (roles) within the AnthroRMS platform, Server administrators can give other users positions from this tab, and remove them when they should no longer have them.
+**Positions** are your roles on the installation as a whole, such as server administrator, rather than in a business. You see the section if you have the server permission to view your own positions. Server administrators who can edit positions give other people positions, and take them away, from those people's account pages.
 
-## Crew Roles & Projects Managed
+## Other people's profiles
 
-Your profile displays:
+If your role lets you view individual users, choose someone's name (for example from the business's user list or [search](./search/search.md)) to see their account page. It opens on their calendar, with their crew roles and the projects they manage. Server administrators who can edit users also see their profile and notifications. Sections only they can change, such as Sign-in & security, Personas, Appearance, Region and Calendar sync, aren't shown.
 
-- **Crew roles** -- all active projects where you have a crew assignment, showing the project name, date, and your role.
-- **Projects managed** -- all active projects where you are the project manager.
+## Related pages
 
-Each appears in the menu when there's something in it, and is visible to other users who have permission to view your profile.
-
-## Calendar Sync {#calendar-export}
-
-You can export your AnthroRMS calendar to external calendar applications so your project schedule stays in sync with your personal calendar.
-
-### Setup Instructions
-
-1. Go to **Calendar sync** on your account page.
-2. Copy the calendar URL shown at the top of the section.
-3. Follow the instructions for your calendar application:
-
-#### Google Calendar
-1. Open [Google Calendar](https://calendar.google.com).
-2. Click the **+** above *My calendars* and choose *From URL*.
-3. Paste the URL and click *Add calendar*.
-4. The calendar should appear within a few seconds.
-
-#### Apple Calendar
-1. In Apple Calendar, click **File > New Calendar Subscription...**.
-2. Paste the URL and click **Subscribe**.
-3. Set *Auto-refresh* to *Every hour* to keep your calendar up to date, then click **OK**.
-
-#### Outlook
-1. In Outlook, click **Open Calendar** and choose **From Internet...**.
-2. Paste the URL and click **OK**.
-3. Click **Yes** when prompted to add the internet calendar.
-
-:::caution
-The calendar URL contains a private key unique to your account. Do not share this URL with others, as it would give them access to your schedule.
-:::
-
-## Viewing Other Users' Profiles
-
-If you have the `BUSINESS:USERS:VIEW:INDIVIDUAL_USER` permission, you can view other users' profiles by navigating to their user page. Their page opens on their calendar, and you'll see their crew roles, projects managed, and (depending on permissions) their profile and notification settings. Sections only they can change, such as Sign-in & security, Personas, Appearance and Calendar sync, aren't shown.
-
-## Related Features
-
-- [Getting Started](./getting-started) -- initial account setup
-- [Dashboard & Navigation](./dashboard) -- the main dashboard and navigation
-- [Project Crew](./projects/crew) -- how crew assignments work
-- [User Management](./business/user-management) -- managing users within your business (admin)
+- [Getting started](./getting-started)
+- [Dashboard and navigation](./dashboard)
+- [Project crew](./projects/crew)
+- [User management](./business/user-management)

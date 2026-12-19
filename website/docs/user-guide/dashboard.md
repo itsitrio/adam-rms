@@ -4,102 +4,100 @@ title: Dashboard & Navigation
 help_for: [index.php]
 ---
 
-# Dashboard & Navigation
+# Dashboard and navigation
 
-The dashboard is the first page you see after logging in to AnthroRMS. It provides an overview of your business activity and quick access to all areas of the system.
+The dashboard is the first page you see after logging in. It's made of widgets, small cards that each show one thing, and you can arrange them however suits you.
 
-## The Dashboard
+![The dashboard of Wrenfold Stage Rentals, Inc.: a pinned notice about holiday hours across the top, then three widgets side by side: "Today" with what goes out, starts and ends today, "Going out and coming back" in the next 7 days, and "Needs attention" with quotes awaiting a reply and booked kit with open maintenance.](/img/screenshots/dashboard.png)
 
-The default dashboard consists of two main sections:
+## Widgets
 
-### Widgets
+These are the widgets you can put on your dashboard. You only see the ones your role allows.
 
-The top section of the dashboard displays **widgets** -- small cards showing key statistics and information about your business. Available widgets include:
+| Widget | What it shows |
+|--------|---------------|
+| **Pinned notice** | A short message from your business, the same for everyone in it |
+| **Quick actions** | Buttons for New project, New asset, Scan a barcode, New client, New maintenance job and Crew vacancies |
+| **Today** | Projects that start, end, go out or come back today, and maintenance due today |
+| **My projects** | Current and upcoming projects you manage or are crew on |
+| **Going out and coming back** | Projects whose kit leaves or returns in the next 7 days |
+| **Needs attention** | Overdue returns, quotes awaiting a reply, and booked kit with open maintenance |
+| **Money owed** | What clients owe and what's overdue, as on the Receivables page |
+| **My shifts and crew vacancies** | Your upcoming crew roles, and vacancies you could apply for |
+| **Assets** | The total value and mass of your assets |
+| **Storage usage** | How much file storage your business has used |
+| **Users** | How many users your business has |
+| **Maintenance jobs outstanding** | How many maintenance jobs are open |
+| **My maintenance jobs** | Maintenance jobs assigned to you |
+| **My calendar** | The projects you're crew on |
+| **Project calendar** | Every project in your business (see [Calendar](./calendar)) |
 
-- Inventory value graph
-- Inventory totals (total value and mass)
-- Storage usage
-- User count
-- Outstanding maintenance jobs
-- Your maintenance jobs
-- Your personal calendar
+The project widgets need permission to view projects, **Money owed** needs permission to view the payments ledger, and **Assets**, **Storage usage**, **Users** and **Maintenance jobs outstanding** need permission to view the business's statistics.
 
-You can customise which widgets appear on your dashboard from the **Statistics** page in Business Settings. If no widgets have been added, the dashboard will show a prompt to add some.
+Until you or your business arrange it, the dashboard shows Assets, Storage usage, Users, Maintenance jobs outstanding, My maintenance jobs, My calendar and Project calendar.
 
-:::note Permissions Required
-BUSINESS:BUSINESS_STATS:VIEW  
-:::
+## Arrange your dashboard
+
+![The dashboard being edited: a bar at the top with "Add a widget", "Save as default for the business", "Cancel" and "Save", and above each widget a drag handle, its name, up and down arrows, a width menu and a remove button.](/img/screenshots/dashboard-edit.png)
+
+1. Choose **Edit dashboard** at the top right of the dashboard.
+2. Change what you like:
+   - **Move** a widget by dragging its handle (the dots to the left of its name), or with its up and down arrows.
+   - **Resize** it with its width menu: A third, Half, Two thirds or Full width. On a phone every widget is full width.
+   - **Remove** it with its **×** button.
+   - **Add** one with **Add a widget**, then choose it from the list. It shows its contents once you save.
+3. Choose **Save**, or **Cancel** to put things back as they were.
+
+Your arrangement is yours alone, and it's kept separately for each business you belong to. To go back to your business's default, choose **Edit dashboard**, then **Reset to default**.
+
+A widget you removed with its **×** on the business **Stats** page stays off your dashboard, even if you add it here, until you add it back on the Stats page.
+
+### Set the default dashboard for your business
+
+If you can edit your business's settings, you can choose what people see before they arrange their own dashboard:
+
+1. Choose **Edit dashboard** and arrange the dashboard the way you want it.
+2. Choose **Save as default for the business**.
+3. Under **Who it's for**, choose **Everyone in the business**, or **Only the role** and a role. A role's default is used before the one for everyone.
+4. Choose **Save as default**.
+
+People who have arranged their own dashboard keep theirs. Each person only sees the widgets they're allowed to. To stop using a default, choose it under **Who it's for** and choose **Remove this default**.
+
+### Change the pinned notice
+
+If you can edit your business's settings, the **Pinned notice** widget has a **Change notice** button. Type a message of up to 1,000 characters and choose **OK**; everyone with the widget on their dashboard sees it. Clear the text to remove it.
 
 :::tip
-Administrators can set up [Custom Dashboards](./cms/custom-dashboards) to replace the default dashboard with a CMS page for specific role groups. This is useful for displaying tailored information to different teams.
+A business can show a [custom dashboard](./cms/custom-dashboards), a CMS page, in place of this one for some or all of its roles.
 :::
 
-### Calendar
+## The top bar
 
-Below the widgets, the dashboard features a **calendar view** showing all projects in your business that are not archived or deleted. The calendar displays project dates colour-coded by their status, giving you a visual overview of your schedule.
+From left to right:
 
-The calendar can be exported to external calendar applications (Google Calendar, Outlook, Apple Calendar, etc.) via the iCal export feature on your [account page](./account#calendar-export).
+- **☰** shows or hides the menu down the left.
+- **Logout** logs you out. While a server administrator is viewing AnthroRMS as another user, it reads **Back to Admin** instead.
+- **Search** looks through projects, clients, locations, people and pages. See [Search](./search/search.md). It's hidden on narrow phone screens.
+- **The business you're in** opens the business menu, where you switch business, join one, or create one. On a phone it's a building icon. See [Getting started](./getting-started#switch-between-businesses).
+- **?** opens the help for the page you're on.
+- **The moon or sun** switches between the light and dark versions of your theme. Choose other themes under [Appearance](./account#appearance) on your account page.
 
-## Navigation
+## The menu
 
-AnthroRMS uses a combination of a top navigation bar and a side menu to help you move around the system.
+The menu down the left takes you everywhere else. You only see the items your role allows.
 
-### Top Navigation Bar
+- **Your name** at the top opens [your account](./account).
+- **Dashboard** and **[Calendar](./calendar)**.
+- **ASSETS**: [Assets](./assets/assets.md), [New Asset](./assets/new-assets), [Import Assets](./assets/asset-import), [Groups](./assets/asset-groups), [Locations](./business/locations), [Maintenance](./assets/maintenance) and [Barcode Scanner](./assets/asset-barcodes).
+- **BUSINESS**: [Clients](./business/clients), [Payments](./business/ledger), Receivables, [Reports](./business/reports), Stats and [Settings](./business/business-settings).
+- **TEAM**: [Crew Vacancies](./projects/crew) and [Training](./training/training.md).
+- **PROJECTS**: [New Project](./projects/projects.md), All Projects, then each project that isn't archived. A project's icon is in its status's color: its status's own icon if it has one, a star if you manage the project, or a circle. A project with sub-projects opens to show them.
+- **PAGES**: your business's [CMS pages](./cms/cms-pages), if it has any in the menu.
+- **HELP**: this guide, and **Support** if your installation has a support link.
+- **SERVER ADMIN**: for people who look after the installation.
 
-![Top Menu](/img/tutorial/base/start-menu.png "Top Navigation Bar")
+## Related pages
 
-The top bar contains the following controls (left to right):
-
-- **Menu toggle** -- show or hide the side menu
-- **Logout** -- sign out of your account
-- **Project search** -- quickly find and jump to a project
-- **Business name** -- shows your current business; click to switch between businesses or join a new one
-- **Light/Dark mode** -- toggle between light and dark themes
-- **Asset search** -- open the [asset search](./assets/finding-assets) page
-
-### Side Menu
-
-The side menu provides access to all major sections of AnthroRMS, organised under headers:
-
-- **Dashboard** -- return to the home page
-- **Calendar** -- business-wide calendar view
-- **ASSETS** header:
-  - **Assets** -- browse and [search your equipment](./assets/finding-assets) catalogue
-  - **New Asset** -- [create a new asset type](./assets/new-assets)
-  - **Import Assets** -- [add assets in bulk](./assets/asset-import) from a CSV file
-  - **Groups** -- manage [asset groups](./assets/asset-groups)
-  - **Locations** -- manage [venues and storage locations](./business/locations)
-  - **Maintenance** -- manage [maintenance jobs](./assets/maintenance)
-  - **Barcode Scanner** -- scan [asset barcodes](./assets/asset-barcodes)
-- **BUSINESS** header:
-  - **Clients** -- manage your [client directory](./business/clients)
-  - **Payments** -- view [payment records](./business/ledger) (the ledger)
-  - **Receivables** -- what your clients owe you
-  - **Reports** -- printable [reports](./business/reports) on projects, money and equipment
-  - **Stats** -- business statistics and [dashboard widget](./business/business-utilities#statistics--widgets) configuration
-  - **Settings** -- [user management](./business/user-management), [business configuration](./business/business-settings), [manufacturers](./assets/manufacturers) and [CMS pages](./cms/cms-pages) (if you have permission) -- see [Finding a setting](./business/business-settings#finding-a-setting)
-- **TEAM** header:
-  - **Crew Vacancies** -- roles on projects that still need filling
-  - **Training** -- [training modules](./training/training.md) and progress
-- **PROJECTS** header:
-  - **New Project** and **All Projects**
-  - All non-archived projects are listed individually, with icons and colours indicating your role and the project status (see [Projects](./projects/projects.md) for the colour code reference)
-
-:::caution Please note
-AnthroRMS uses a granular permission management system, so the items visible in your side menu depend on the permissions assigned to your role group. You may not see all of the sections listed above.
-:::
-
-## Switching Businesses
-
-If your account belongs to multiple businesses, you can switch between them by clicking on the **business name** in the top navigation bar. This opens a dropdown where you can:
-
-- Select a different business to switch to
-- Join a new business using a signup code
-- See businesses available via your email domain (trusted domains)
-
-## Related Features
-
-- [Getting Started](./getting-started) -- setting up your account
-- [Custom Dashboards](./cms/custom-dashboards) -- replacing the default dashboard for specific role groups
-- [Search](./search/search.md) -- using the global search
-- [Business Settings](./business/business-settings) -- configuring your business
+- [Calendar](./calendar)
+- [Your account](./account)
+- [Custom dashboards](./cms/custom-dashboards)
