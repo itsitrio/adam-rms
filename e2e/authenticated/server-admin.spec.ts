@@ -31,12 +31,14 @@ for (const file of pages) {
   });
 }
 
-test("server/config.php suggests SMTP as the email provider and a new 21 character telemetry ID", async () => {
+test("server/config.php suggests SMTP as the email provider, and has no telemetry settings", async () => {
   dbQuery("DELETE FROM config WHERE config_key = 'EMAILS_PROVIDER'");
-  const { body } = await admin.page("/server/config.php");
+  // A setting left in the database by a version that had telemetry is ignored
+  dbQuery("REPLACE INTO config (config_key, config_value) VALUES ('TELEMETRY_NOTES', 'E2E leftover')");
+  const { body } = await admin.page("/server/config.php").finally(() => dbQuery("DELETE FROM config WHERE config_key = 'TELEMETRY_NOTES'"));
   const provider = body.slice(body.indexOf('<select name="EMAILS_PROVIDER"'));
   expect(provider.slice(0, provider.indexOf("</select>"))).toMatch(/<option value="SMTP" selected>/);
-  expect(body).toMatch(/name="TELEMETRY_NANOID"[^>]* placeholder="[A-Za-z0-9_\-]{21}"/);
+  expect(body).not.toMatch(/TELEMETRY|Telemetry/); // Case matters: the storage path may hold the word
 });
 
 test("server/auditLog.php filters by user", async ({ tenants: { a } }) => {
@@ -341,11 +343,11 @@ test.describe("the configuration page", () => {
     const tabs = page.locator("#configTabs a[data-toggle='tab']");
     const active = page.locator("#configTabs a.active");
     // A link to a tab opens it
-    await page.goto("/server/config.php#telemetry");
-    await expect(active).toHaveText("Telemetry");
-    await expect(tabs).toHaveText(["General", "Email", "File Storage", "Authentication", "Security & Login", "Businesses", "Customisation", "Telemetry", "Error Handling"]);
+    await page.goto("/server/config.php#businesses");
+    await expect(active).toHaveText("Businesses");
+    await expect(tabs).toHaveText(["General", "Email", "File Storage", "Authentication", "Security & Login", "Businesses", "Customisation", "Error Handling"]);
     for (const [tab, field] of [["general", "ROOTURL"], ["email", "EMAILS_FROMEMAIL"], ["file-storage", "AWS_S3_BUCKET"], ["authentication", "AUTH_PROVIDERS_GOOGLE_KEYS_ID"],
-      ["security-login", "AUTH_SIGNUP_ENABLED"], ["businesses", "NEW_INSTANCE_ENABLED"], ["customisation", "LINKS_SUPPORTURL"], ["telemetry", "TELEMETRY_NOTES"], ["error-handling", "ERRORS_PROVIDERS_SENTRY"]]) {
+      ["security-login", "AUTH_SIGNUP_ENABLED"], ["businesses", "NEW_INSTANCE_ENABLED"], ["customisation", "LINKS_SUPPORTURL"], ["error-handling", "ERRORS_PROVIDERS_SENTRY"]]) {
       await expect(page.locator(`#${tab} [name="${field}"]`), `${field} is on ${tab}`).toHaveCount(1);
     }
     await expect(page.locator("#configForm input[type='submit']")).toHaveCount(1);
@@ -361,32 +363,32 @@ test.describe("the configuration page", () => {
     await expect(page).toHaveURL(/\/server\/config\.php#customisation$/);
 
     // One Save sends every tab: a field on another tab than the one shown is stored, and the page comes back on its tab
-    const before = stored("TELEMETRY_NOTES");
-    const notes = `E2E notes ${Date.now()}`;
+    const before = stored("NEW_INSTANCE_SUSPENDED_REASON");
+    const notes = `E2E reason ${Date.now()}`;
     try {
       await page.reload();
-      await tabs.filter({ hasText: "Telemetry" }).click();
-      await page.locator("[name='TELEMETRY_NOTES']").fill(notes);
+      await tabs.filter({ hasText: "Businesses" }).click();
+      await page.locator("[name='NEW_INSTANCE_SUSPENDED_REASON']").fill(notes);
       await tabs.filter({ hasText: "Email" }).click();
       await Promise.all([page.waitForNavigation(), page.locator("#configForm input[type='submit']").click()]);
       await expect(page).toHaveURL(/\/server\/config\.php\?#email$/);
-      expect(stored("TELEMETRY_NOTES")?.config_value).toBe(notes);
+      expect(stored("NEW_INSTANCE_SUSPENDED_REASON")?.config_value).toBe(notes);
       expect(stored("ROOTURL")?.config_value, "the other tabs' settings are sent unchanged").toBe(BASE_URL);
       await expect(active).toHaveText("Email");
-      await expect(page.locator("[name='TELEMETRY_NOTES']")).toHaveValue(notes);
+      await expect(page.locator("[name='NEW_INSTANCE_SUSPENDED_REASON']")).toHaveValue(notes);
 
       // A setting the server refuses: the page opens on its tab, marks the tabs with a problem, and saves nothing
-      await page.locator("[name='TELEMETRY_NOTES']").evaluate((input: HTMLInputElement) => { input.value = "E2E not saved"; });
+      await page.locator("[name='NEW_INSTANCE_SUSPENDED_REASON']").evaluate((input: HTMLInputElement) => { input.value = "E2E not saved"; });
       await page.locator("[name='CLOUDFLARE_IMAGE_TRANSFORM_DOMAIN']").evaluate((input: HTMLInputElement) => { input.value = "not a domain"; });
       await Promise.all([page.waitForNavigation(), page.locator("#configForm input[type='submit']").click()]);
       await expect(page.getByText("Could not save")).toBeVisible();
       await expect(active).toHaveText("File Storage");
       await expect(page.locator("#configTabs .configTabError")).toHaveCount(1);
       await expect(page.locator("#file-storage .configFieldError")).toHaveText("Please enter a valid URL including http:// or https://");
-      expect(stored("TELEMETRY_NOTES")?.config_value).toBe(notes);
+      expect(stored("NEW_INSTANCE_SUSPENDED_REASON")?.config_value).toBe(notes);
     } finally {
-      if (before) dbQuery("UPDATE config SET config_value = ? WHERE config_key = 'TELEMETRY_NOTES'", [before.config_value]);
-      else dbQuery("DELETE FROM config WHERE config_key = 'TELEMETRY_NOTES'");
+      if (before) dbQuery("UPDATE config SET config_value = ? WHERE config_key = 'NEW_INSTANCE_SUSPENDED_REASON'", [before.config_value]);
+      else dbQuery("DELETE FROM config WHERE config_key = 'NEW_INSTANCE_SUSPENDED_REASON'");
     }
   });
 

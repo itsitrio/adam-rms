@@ -311,23 +311,6 @@ If you enable **Suspend new instances by default**, make sure you also set the s
 
 ---
 
-## Telemetry
-
-Telemetry settings control what information is sent to the Bithell Studios telemetry server. Telemetry helps the development team understand how AdamRMS is being used. It is sent when someone logs in, at most once a day, and a telemetry server that can't be reached doesn't stop the login. For more details, see the [telemetry privacy policy](https://telemetry.bithell.studio/privacy-and-security).
-
-| Setting | Key | Type | Default | Required | Description |
-|---------|-----|------|---------|----------|-------------|
-| Reduce Telemetry collected | `TELEMETRY_MODE` | Select | `Standard` | No | The level of telemetry collected. When set to `Limited`, this reduces the information sent to the telemetry server (e.g. number of assets). Options: `Standard`, `Limited`. |
-| Show this installation URL in list of installations | `TELEMETRY_SHOW_URL` | Select | `Enabled` | No | Whether the URL of this installation is shown publicly in the list of installations on the telemetry server. The installation is still counted in statistics even if disabled. Options: `Enabled`, `Disabled`. |
-| Telemetry Installation Notes | `TELEMETRY_NOTES` | Text | -- | No | A note shown on the public telemetry dashboard to associate with this installation (e.g. the name of the main business). Only shown publicly if "Show URL" is enabled. Max 255 characters. |
-| Telemetry NanoID | `TELEMETRY_NANOID` | Text | Auto-generated (21 characters) | Yes | A unique identifier for this installation on the telemetry server. Changing this will create a new entry on the telemetry server. Must be exactly 21 characters. |
-
-:::note
-The **Telemetry NanoID** is automatically generated during setup. You should not normally need to change it. If you do change it, the telemetry server will treat this as a new installation.
-:::
-
----
-
 ## Environment Variable Fallbacks
 
 Many configuration values can be set via environment variables as a fallback when no value exists in the database. This is particularly useful for initial deployment and containerised setups. The table below provides a quick reference of all available environment variable fallbacks.

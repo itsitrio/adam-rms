@@ -30,7 +30,7 @@ If you use an installation run by someone else, the terms and privacy policy of 
 
 ## Analytics and telemetry
 
-Self-hosted installations can send telemetry, which is covered by the [Analytics & Telemetry Privacy Policy](https://telemetry.bithell.studio/privacy-and-security). The [configuration reference](/docs/v1/hosting/configuration-reference#telemetry) lists the telemetry settings.
+Installations send no telemetry or usage statistics to the project or to anyone else. Each installation records its own page views and API calls in its own database, for its server administrators' analytics pages, and deletes them after the period set by the [page view history setting](/docs/v1/hosting/configuration-reference#customisation).
 
 ## Contributions
 

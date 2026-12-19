@@ -11,7 +11,6 @@ $db = new PDO(
 $values = [
     "ROOTURL" => getenv('CONFIG_ROOTURL'),
     "AUTH_JWTKey" => str_repeat("e2eTestJwtKey000", 4),
-    "TELEMETRY_NANOID" => "e2eTestInstallation00",
 ];
 $statement = $db->prepare("REPLACE INTO config (config_key, config_value) VALUES (?, ?)");
 foreach ($values as $key => $value) $statement->execute([$key, $value]);

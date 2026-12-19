@@ -21,7 +21,7 @@ From 2019 to 2026 this codebase ran two things: the hosted AdamRMS service, and 
 
 The `main` branch is AnthroRMS. The [`dash.adam-rms.com`](https://github.com/adam-rms/adam-rms/tree/dash.adam-rms.com) branch is the version that ran the hosted service, kept while its customers move to the new version.
 
-🌐 **Website**: [open-source.adam-rms.com](https://open-source.adam-rms.com) · 📖 **Docs**: [User Guide](https://open-source.adam-rms.com/docs/v1) · 📊 **Usage Stats**: [Telemetry Dashboard](https://telemetry.bithell.studio/projects/adam-rms)
+🌐 **Website**: [open-source.adam-rms.com](https://open-source.adam-rms.com) · 📖 **Docs**: [User Guide](https://open-source.adam-rms.com/docs/v1)
 
 ## Key Features
 
@@ -59,7 +59,7 @@ The `main` branch is AnthroRMS. The [`dash.adam-rms.com`](https://github.com/ada
 │   ├── common/             #   Shared utilities & initialisation
 │   │   ├── head.php        #     Public page bootstrap (config, DB, Twig)
 │   │   ├── headSecure.php  #     Authenticated page bootstrap
-│   │   └── libs/           #     Auth, Config, Email, Search, Telemetry
+│   │   └── libs/           #     Auth, Config, Email, Search
 │   ├── assets/             #   Asset management module
 │   ├── project/            #   Project management module
 │   ├── clients/            #   Client management module

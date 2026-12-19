@@ -1,4 +1,5 @@
 import { execFileSync } from "child_process";
+import fs from "fs";
 import path from "path";
 import { expect, test } from "@playwright/test";
 import { PHP_BINARY } from "../env";
@@ -34,4 +35,16 @@ test("links to AdamRMS pages open in the same tab, apart from the allowed ones (
 
 test("every migration has its own version and class name", () => {
   expect(migrationClashes()).toEqual({ versions: [], classNames: [] });
+});
+
+test("nothing in the app, its migrations or its image sends telemetry to Bithell Studios' server", () => {
+  const root = path.join(__dirname, "..", "..");
+  const files = ["Dockerfile", "migrate.sh", "phinx.php"].map((file) => path.join(root, file));
+  for (const dir of ["src", "db", "docker", "bin"]) {
+    for (const entry of fs.readdirSync(path.join(root, dir), { recursive: true, withFileTypes: true })) {
+      if (entry.isFile()) files.push(path.join(entry.parentPath, entry.name));
+    }
+  }
+  const mentions = files.filter((file) => fs.existsSync(file) && fs.readFileSync(file, "utf8").includes("telemetry.bithell.studio"));
+  expect(mentions.map((file) => path.relative(root, file))).toEqual([]);
 });
