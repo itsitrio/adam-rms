@@ -296,7 +296,7 @@ $configStructureArray = [
       }
     ],
     "specialRequest" => true,
-    "default" => "<br/>AnthroRMS is a fully-featured asset, project and rental management platform for Theatre, AV & Broadcast. To find out more about what it could do for your business, visit <a href=\"https://open-source.adam-rms.com\">open-source.adam-rms.com</a>.",
+    "default" => "<br/>AnthroRMS is a fully-featured asset, project and rental management platform for Theatre, AV & Broadcast. To find out more about what it could do for your business, visit <a href=\"https://github.com/itsitrio/adam-rms\">github.com/itsitrio/adam-rms</a>.",
     "envFallback" => false,
   ],
   "ERRORS_PROVIDERS_SENTRY" => [
