@@ -17,6 +17,7 @@
         {"name": "Preferences", "sections": [
             {"pane": "notifications", "name": "Notifications", "icon": "fas fa-bell", "shown": ownAccount or "USERS:EDIT"|serverPermissions},
             {"pane": "theme", "name": "Appearance", "icon": "fas fa-palette", "shown": ownAccount},
+            {"pane": "region", "name": "Region", "icon": "fas fa-globe", "shown": ownAccount},
             {"pane": "export", "name": "Calendar sync", "icon": "far fa-calendar-plus", "shown": ownAccount},
         ]},
         {"name": "Activity", "sections": [
@@ -692,6 +693,32 @@
                                             // Other open tabs follow
                                             localStorage.setItem('theme', choice);
                                             localStorage.removeItem('theme');
+                                        });
+                                    });
+                                });
+                            </script>
+                        </div>
+                        {% endif %}
+                        <!-- /.tab-pane -->
+                        {% if user.users_userid == USERDATA.users_userid %}
+                        <div class="tab-pane" style="padding: 1.25rem" id="region">
+                            <p>Choose how dates, times and numbers are written on your screens, and which day weeks start on. It's saved to your account, so it follows you to every business. Quotes, invoices, emails and other documents always use the business's region.</p>
+                            <div class="form-group" style="max-width: 30rem;">
+                                <label for="userRegion">Region</label>
+                                <select class="form-control" id="userRegion">
+                                    {% set businessRegion = regionChoices()[regionForBusiness()] %}
+                                    <option value="" {{ USERDATA.users_region is empty ? 'selected' }}>Use the business's ({{ businessRegion.name }}, {{ businessRegion.example }})</option>
+                                    {% for key, region in regionChoices() %}
+                                        <option value="{{ key }}" {{ USERDATA.users_region == key ? 'selected' }}>{{ region.name }} ({{ region.example }})</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <script>
+                                $(document).ready(function () {
+                                    $("#userRegion").on("change", function () {
+                                        ajaxcall("account/region.php", {"region": $(this).val()}, function () {
+                                            window.location.hash = "region";
+                                            location.reload();
                                         });
                                     });
                                 });

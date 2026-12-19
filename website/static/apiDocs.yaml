@@ -727,6 +727,28 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SimpleResponse'
+  /account/region.php:
+    post:
+      tags:
+        - account
+      summary: Region
+      description: "Set the region the current user sees dates, times and numbers in on their own screens, instead of their business's. Documents and emails always use the business's region."
+      operationId: setRegion
+      parameters:
+        -
+          name: region
+          in: query
+          description: "A region: US, CA, GB, IE, AU, NZ, DE, FR, NL or ISO, or empty to follow the business's region"
+          required: 'true'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
   /account/softDelete.php:
     post:
       tags:
@@ -4182,6 +4204,9 @@ paths:
               instances_name:
                 description: 'The instance name'
                 type: string
+              instances_config_region:
+                description: 'The region the business writes dates, times and numbers in: US, CA, GB, IE, AU, NZ, DE, FR, NL or ISO'
+                type: string
               instances_address:
                 description: 'The instance address'
                 type: string
@@ -4297,7 +4322,7 @@ paths:
         -
           name: logoAlign
           in: query
-          description: 'left, center or right. Also logoSize (small, medium or large), accentColour (#RRGGBB, or empty), dateFormat and timeFormat (PHP date formats from the lists the settings page offers)'
+          description: "left, center or right. Also logoSize (small, medium or large), accentColour (#RRGGBB, or empty), dateFormat and timeFormat (PHP date formats from the lists the settings page offers, or empty to write them as the business's region does)"
           required: 'false'
           schema:
             type: string

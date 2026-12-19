@@ -93,7 +93,7 @@
                             {% if role.projectsVacantRoles_deadline %}
                                 <p>
                                     <strong>Deadline: </strong>
-                                    {{ role.projectsVacantRoles_deadline|date("d M Y h:ia") }}
+                                    {{ role.projectsVacantRoles_deadline|localDate("datetime") }}
                                 </p>
                             {% endif %}
                             <p>

@@ -12,6 +12,17 @@ foreach ($_POST['formData'] as $item) {
 if (isset($array['instances_termsAndPayment'])) $array['instances_termsAndPayment'] = $bCMS->cleanString($array['instances_termsAndPayment']);
 if (isset($array['instances_quoteTerms'])) $array['instances_quoteTerms'] = $bCMS->cleanString($array['instances_quoteTerms']);
 if (array_key_exists('instances_config_massUnit', $array) and !in_array($array['instances_config_massUnit'], ["kg", "lb"], true)) unset($array['instances_config_massUnit']);
+if (array_key_exists('instances_config_region', $array)) {
+    //How the business writes dates, times and numbers (src/common/libs/Regions/regions.php)
+    if (regionKey($array['instances_config_region']) === null) finish(false, ["code" => "PARAM-ERROR", "message" => "There's no region with that name"]);
+    //A new region also moves documents that use one of the old region's formats onto the new region's
+    if ($array['instances_config_region'] !== regionForBusiness()) {
+        $documents = documentSettingsStored();
+        if ($documents['dateFormat'] === "" or $documents['dateFormat'] === REGIONS[regionForBusiness()]['documentDate']) $documents['dateFormat'] = "";
+        if ($documents['timeFormat'] === "" or $documents['timeFormat'] === REGIONS[regionForBusiness()]['documentTime']) $documents['timeFormat'] = "";
+        $documentsUpdate = json_encode($documents);
+    }
+}
 if (array_key_exists('instances_config_paymentDueDays', $array)) {
     //Days after a project ends that its payment is due
     if (!is_numeric($array['instances_config_paymentDueDays']) or intval($array['instances_config_paymentDueDays']) != $array['instances_config_paymentDueDays'] or $array['instances_config_paymentDueDays'] < 0 or $array['instances_config_paymentDueDays'] > 365) finish(false, ["code" => "PARAM-ERROR", "message" => "Payment terms must be a whole number of days between 0 and 365"]);
@@ -30,7 +41,7 @@ if (array_key_exists('instances_config_depreciationMonths', $array)) {
 }
 
 $DBLIB->where("instances_id",$AUTH->data['instance']["instances_id"]);
-$result = $DBLIB->update("instances", array_intersect_key( $array, array_flip( ["instances_config_massUnit","instances_config_paymentDueDays","instances_config_financialYearStart","instances_config_depreciationMonths","instances_name","instances_address","instances_phone","instances_email","instances_website","instances_weekStartDates","instances_logo","instances_emailHeader","instances_termsAndPayment", "instances_quoteTerms", "instances_cableColours"] ) ));
+$result = $DBLIB->update("instances", (isset($documentsUpdate) ? ["instances_config_documents" => $documentsUpdate] : []) + array_intersect_key( $array, array_flip( ["instances_config_massUnit","instances_config_region","instances_config_paymentDueDays","instances_config_financialYearStart","instances_config_depreciationMonths","instances_name","instances_address","instances_phone","instances_email","instances_website","instances_weekStartDates","instances_logo","instances_emailHeader","instances_termsAndPayment", "instances_quoteTerms", "instances_cableColours"] ) ));
 echo $DBLIB->getLastError();
 if (!$result) finish(false, ["code" => "UPDATE-FAIL", "message"=> "Could not update instance"]);
 else {
@@ -92,6 +103,11 @@ Requires Instance Permission BUSINESS:BUSINESS_SETTINGS:EDIT
  *                 property="instances_name", 
  *                 type="string", 
  *                 description="The instance name",
+ *             ),
+ *             @OA\Property(
+ *                 property="instances_config_region", 
+ *                 type="string", 
+ *                 description="The region the business writes dates, times and numbers in: US, CA, GB, IE, AU, NZ, DE, FR, NL or ISO",
  *             ),
  *             @OA\Property(
  *                 property="instances_address", 

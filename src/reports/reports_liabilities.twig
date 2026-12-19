@@ -25,11 +25,11 @@
                         <td><a href="{{ CONFIG.ROOTURL }}/reports/liability.php?id={{ liability.liabilities_id }}">{{ liability.liabilities_name }}</a></td>
                         <td>{{ liability.typeName }}</td>
                         <td>{{ liability.lenderName }}</td>
-                        <td>{{ liability.liabilities_startDate|date("d M Y") }}</td>
+                        <td>{{ liability.liabilities_startDate|localDate("date") }}</td>
                         <td class="text-right">{{ liability.position.borrowed|money }}</td>
                         <td class="text-right">{{ liability.position.repaid|money }}</td>
                         <td class="text-right"><b>{{ liability.position.balance|money }}</b></td>
-                        <td>{% if liability.schedule|length > 0 %}{{ liability.schedule[0].date|date("d M Y") }} &middot; {{ liability.schedule[0].amount|money }}{% endif %}</td>
+                        <td>{% if liability.schedule|length > 0 %}{{ liability.schedule[0].date|localDate("date") }} &middot; {{ liability.schedule[0].amount|money }}{% endif %}</td>
                         <td class="text-right">{{ liability.assets|length }}</td>
                     </tr>
                 {% else %}

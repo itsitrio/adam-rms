@@ -22,7 +22,7 @@
                         {% if assets[0].assets_endDate is not null and assets[0].assets_endDate|date("U") <= "now"|date("U")  %}
                             <div class="alert alert-danger">
                                 <h5> <i class="fas fa-archive"></i> Asset Archived</h5>
-                                Asset was {{ assets[0].assets_archived }} on {{ assets[0].assets_endDate|date("d/M/Y") }}
+                                Asset was {{ assets[0].assets_archived }} on {{ assets[0].assets_endDate|localDate("date") }}
                             </div>
                         {% endif %}
                         {% if assets[0]['link'] %}
@@ -375,7 +375,9 @@
                                         editable  : false,
                                         droppable : false, // this allows things to be dropped onto the calendar !!!
                                         height: 600,
-                                        firstDay: 1
+                                        firstDay: REGION.weekStart,
+                                        eventTimeFormat: {hour: 'numeric', minute: '2-digit', hour12: REGION.hour12},
+                                        slotLabelFormat: {hour: 'numeric', minute: '2-digit', hour12: REGION.hour12}
                                     });
 
                                     calendar.render();
@@ -404,7 +406,7 @@
                                             <tr{% if assignment.projectsStatuses_pipelineStage != "WON" %} class="text-muted"{% endif %}>
                                                 <td><a href="{{ CONFIG.ROOTURL }}/project/?id={{ assignment.projects_id }}">{{ assignment.projects_name }}</a></td>
                                                 <td><span class="badge" data-user-colour style="background-color: {{ assignment.projectsStatuses_backgroundColour }}; color: {{ assignment.projectsStatuses_foregroundColour }};">{{ assignment.projectsStatuses_name }}</span> <small>{{ assignment.pipelineStageName }}</small></td>
-                                                <td>{{ assignment.projects_dates_deliver_start|date("d M Y") }} - {{ assignment.projects_dates_deliver_end|date("d M Y") }}</td>
+                                                <td>{{ assignment.projects_dates_deliver_start|localDate("date") }} - {{ assignment.projects_dates_deliver_end|localDate("date") }}</td>
                                                 <td>{{ assignment.assetsAssignments_quantity > 1 ? assignment.assetsAssignments_quantity : 1 }}</td>
                                                 {% if showRevenue %}
                                                     <td class="text-right">
@@ -617,7 +619,7 @@
                                                                     <tbody>
                                                                     {% for batch in assets[0].purchaseBatches %}
                                                                         <tr data-batch="{{ batch.assetsPurchaseBatches_id }}" data-quantity="{{ batch.assetsPurchaseBatches_quantity }}" data-date="{{ batch.assetsPurchaseBatches_date }}" data-cost="{{ batch.assetsPurchaseBatches_unitCost|moneyDecimal }}" data-note="{{ batch.assetsPurchaseBatches_note }}">
-                                                                            <td>{{ batch.assetsPurchaseBatches_date|date("d M Y") }}</td>
+                                                                            <td>{{ batch.assetsPurchaseBatches_date|localDate("date") }}</td>
                                                                             <td class="text-right">{{ batch.assetsPurchaseBatches_quantity }}</td>
                                                                             <td class="text-right">{{ batch.assetsPurchaseBatches_unitCost|money }}</td>
                                                                             <td class="text-right">{{ batch.total|money }}</td>
@@ -740,7 +742,7 @@
                                 <tbody>
                                 {% for movement in assets[0].movements %}
                                     <tr>
-                                        <td>{{ movement.assetsMovements_timestamp|date("d/M/Y G:i:s") }}</td>
+                                        <td>{{ movement.assetsMovements_timestamp|localDate("datetimeSeconds") }}</td>
                                         <td>{% include 'twigIncludes/assetWhere.twig' with {'movement': movement, 'CONFIG': CONFIG} only %}</td>
                                         <td>
                                             {% if movement.assetsMovements_source == "STATUS" %}Status set to {{ movement.assetsAssignmentsStatus_name }}{% elseif movement.assetsMovements_source == "SCAN" %}Barcode scanned{% else %}Location set manually{% endif %}
@@ -776,7 +778,7 @@
                                 {% for scan in assets[0].locationScans %}
                                     <tr>
                                         <td>
-                                             {{ scan.assetsBarcodesScans_timestamp|date("d/M/Y G:i:s") }}
+                                             {{ scan.assetsBarcodesScans_timestamp|localDate("datetimeSeconds") }}
                                         </td>
                                         <td>
                                             {% if scan.locations_name %}
@@ -858,7 +860,7 @@
                                                 </a>
                                                 <br/>
                                                 <small>
-                                                    Created {{barcode.assetsBarcodes_added|date("d M Y h:i:sa")}}
+                                                    Created {{barcode.assetsBarcodes_added|localDate("datetimeSeconds")}}
                                                 </small>
                                             </td>
                                             <td>
@@ -876,7 +878,7 @@
                                                     {% endif %}
                                                     <br/>
                                                     <small>
-                                                        <a href="{{ CONFIG.ROOTURL }}/user.php?id={{ barcode.latestScan.users_userid }}">{{ barcode.latestScan.users_name1 ~ " " ~ barcode.latestScan.users_name2 }}</a> {{ barcode.latestScan.assetsBarcodesScans_timestamp|date("d/M/Y G:i:s") }}
+                                                        <a href="{{ CONFIG.ROOTURL }}/user.php?id={{ barcode.latestScan.users_userid }}">{{ barcode.latestScan.users_name1 ~ " " ~ barcode.latestScan.users_name2 }}</a> {{ barcode.latestScan.assetsBarcodesScans_timestamp|localDate("datetimeSeconds") }}
                                                     </small>
                                                 {% else %}
                                                     <i>Never scanned</i>
@@ -1008,7 +1010,7 @@
                                                                     </a>
                                                                     <br/>
                                                                     <small>
-                                                                        Created {{job.maintenanceJobs_timestamp_added|date("d M Y h:i:sa")}}
+                                                                        Created {{job.maintenanceJobs_timestamp_added|localDate("datetimeSeconds")}}
                                                                     </small>
                                                                 </td>
                                                                 <td>
@@ -1104,7 +1106,7 @@
                                                                     </a>
                                                                     <br/>
                                                                     <small>
-                                                                        Created {{job.maintenanceJobs_timestamp_added|date("d M Y h:i:sa")}}
+                                                                        Created {{job.maintenanceJobs_timestamp_added|localDate("datetimeSeconds")}}
                                                                     </small>
                                                                 </td>
                                                                 <td>
@@ -1315,7 +1317,9 @@
                                         editable  : false,
                                         droppable : false, // this allows things to be dropped onto the calendar !!!
                                         height: 600,
-                                        firstDay: 1
+                                        firstDay: REGION.weekStart,
+                                        eventTimeFormat: {hour: 'numeric', minute: '2-digit', hour12: REGION.hour12},
+                                        slotLabelFormat: {hour: 'numeric', minute: '2-digit', hour12: REGION.hour12}
                                     });
 
                                     calendar.render();
@@ -1597,7 +1601,7 @@
                                                                 </a>
                                                                 <br/>
                                                                 <small>
-                                                                    Created {{job.maintenanceJobs_timestamp_added|date("d M Y h:i:sa")}}
+                                                                    Created {{job.maintenanceJobs_timestamp_added|localDate("datetimeSeconds")}}
                                                                 </small>
                                                             </td>
                                                             <td>
@@ -1693,7 +1697,7 @@
                                                                     </a>
                                                                     <br/>
                                                                     <small>
-                                                                        Created {{job.maintenanceJobs_timestamp_added|date("d M Y h:i:sa")}}
+                                                                        Created {{job.maintenanceJobs_timestamp_added|localDate("datetimeSeconds")}}
                                                                     </small>
                                                                 </td>
                                                                 <td>

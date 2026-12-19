@@ -85,7 +85,7 @@ const writeCases: ApiCase[] = [
   { endpoint: "/api/file/delete.php", permission: "ASSETS:FILE_ATTACHMENTS:DELETE", params: (a) => ({ s3files_id: a.fileId }) },
   { endpoint: "/api/file/share.php", permission: "FILES:FILE_ATTACHMENTS:EDIT:SHARING_SETTINGS", params: (a) => ({ s3files_id: a.fileId }) },
   // Business settings
-  { endpoint: "/api/instances/editInstance.php", permission: "BUSINESS:BUSINESS_SETTINGS:EDIT", params: () => ({ formData: formData({ instances_phone: "01234 567890" }) }) },
+  { endpoint: "/api/instances/editInstance.php", permission: "BUSINESS:BUSINESS_SETTINGS:EDIT", params: () => ({ formData: formData({ instances_phone: "01234 567890", instances_config_region: "US" }) }) },
   { endpoint: "/api/instances/editCalendarSettings.php", permission: "BUSINESS:BUSINESS_SETTINGS:EDIT", params: () => ({ formData: formData({ defaultView: "timeGridWeek" }) }) },
   { endpoint: "/api/instances/editInstanceDocuments.php", permission: "BUSINESS:BUSINESS_SETTINGS:EDIT", params: () => ({ footerText: "Changed by e2e" }) },
   { endpoint: "/api/instances/editInstancePublicSite.php", permission: "BUSINESS:BUSINESS_SETTINGS:EDIT", params: () => ({ formData: formData({ enabled: "on" }) }) },

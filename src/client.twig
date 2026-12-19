@@ -67,8 +67,8 @@
                                     {% endif %}
                                 </td>
                                 <td class="text-right" data-column="projects">{{ group.projects|length }}</td>
-                                <td>{{ group.first ? group.first|date("d M Y") }}</td>
-                                <td>{{ group.last ? group.last|date("d M Y") }}</td>
+                                <td>{{ group.first ? group.first|localDate("date") }}</td>
+                                <td>{{ group.last ? group.last|localDate("date") }}</td>
                                 <td class="text-right" data-column="assets">{{ group.assets }}</td>
                                 <td class="text-right" data-column="total">{{ group.total|money }}</td>
                                 <td class="text-right text-nowrap">
@@ -102,7 +102,7 @@
                                                 {% if project.projects_archived == 1 %}<span class="badge badge-secondary">Archived</span>{% endif %}
                                             </td>
                                             <td>{{ project.projectsStatuses_name }}</td>
-                                            <td>{% if project.projects_dates_deliver_start %}{{ project.projects_dates_deliver_start|date("d M Y") }}{% if project.projects_dates_deliver_end %} - {{ project.projects_dates_deliver_end|date("d M Y") }}{% endif %}{% endif %}</td>
+                                            <td>{% if project.projects_dates_deliver_start %}{{ project.projects_dates_deliver_start|localDate("date") }}{% if project.projects_dates_deliver_end %} - {{ project.projects_dates_deliver_end|localDate("date") }}{% endif %}{% endif %}</td>
                                             <td class="text-right">{{ project.assets }}</td>
                                             <td class="text-right">{{ project.total|money }}</td>
                                         </tr>
