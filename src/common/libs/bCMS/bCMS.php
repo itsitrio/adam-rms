@@ -529,12 +529,37 @@ class bCMS
     return $return;
   }
   /**
-   * Where the version number in the footer links to: this fork's releases, unless the VERSION_RELEASES_URL environment variable says otherwise
+   * This copy's source code repository, for the links in the footer: the repository its Docker image was built from
+   * (src/version/REPOSITORY.txt, which the image build writes), or else this one
+   */
+  function getSourceUrl()
+  {
+    $file = __DIR__ . '/../../../version/REPOSITORY.txt';
+    if (file_exists($file)) {
+      $url = trim(file_get_contents($file));
+      if (preg_match('#^https://[A-Za-z0-9.-]+(:[0-9]+)?/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$#', $url)) return $url;
+    }
+    return "https://github.com/itsitrio/adam-rms";
+  }
+  /**
+   * Where the version number in the footer links to: the source of the version that is running, so that people using it can find its code (AGPLv3 section 13).
+   * That is the source repository's release for a tagged version, or its commit when only the commit is known, and otherwise its list of releases.
+   * The VERSION_RELEASES_URL environment variable replaces the link, for a server that runs code from somewhere else.
    */
   function getReleasesUrl()
   {
     $url = getenv('VERSION_RELEASES_URL');
-    return ($url !== false and preg_match('#^https?://#i', $url)) ? $url : "https://github.com/itsitrio/adam-rms/releases";
+    if ($url !== false and preg_match('#^https?://#i', $url)) return $url;
+    $repository = $this->getSourceUrl();
+    // The same sources getVersionNumber() reads, in the same order, but whole: VERSION_NUMBER is cut to 7 characters for display
+    if (getenv('VERSION_NUMBER')) $version = getenv('VERSION_NUMBER');
+    else if (file_exists(__DIR__ . '/../../../version/TAG.txt')) $version = file_get_contents(__DIR__ . '/../../../version/TAG.txt');
+    else if (file_exists(__DIR__ . '/../../../version/COMMIT.txt')) $version = file_get_contents(__DIR__ . '/../../../version/COMMIT.txt');
+    else return $repository . "/releases";
+    $version = trim($version);
+    if (preg_match('/^[0-9a-f]{7,40}$/i', $version)) return $repository . "/commit/" . $version;
+    if (preg_match('#^[A-Za-z0-9._/-]+$#', $version)) return $repository . "/releases/tag/" . $version;
+    return $repository . "/releases";
   }
 
   function getVersionNumber()

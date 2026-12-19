@@ -41,11 +41,16 @@ jobs:
 
       - name: Generate OpenAPI docs
         shell: php {0}
+        env:
+          REPOSITORY_URL: ${{ github.server_url }}/${{ github.repository }}
         run: |
           <?php
           require("vendor/autoload.php");
           $finder = \Symfony\Component\Finder\Finder::create()->files()->name('*.php')->in('src/api/')->sortByName();
           $openapi = \OpenApi\Generator::scan($finder, ['logger' => new \Psr\Log\NullLogger()]);
+          // Link to the repository these docs are built from, so a fork's docs point at the fork
+          $openapi->info->contact->url = getenv('REPOSITORY_URL');
+          $openapi->info->license->url = getenv('REPOSITORY_URL') . '/blob/main/LICENSE';
           $yaml = $openapi->toYaml();
           file_put_contents('website/static/apiDocs.yaml', $yaml);
 

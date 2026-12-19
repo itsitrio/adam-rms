@@ -92,64 +92,6 @@
                                                 <button type="button" class="btn btn-success btn-sm unarchiveButton" data-id="{{ client.clients_id }}"><i class="fas fa-archive"></i></button>
                                             {% endif %}
                                         </div>
-                                        <div class="modal fade" id="clientModal{{ client.clients_id }}">
-                                            <div class="modal-dialog">
-                                                <div class="modal-content">
-                                                    <div class="modal-header">
-                                                        <h4 class="modal-title">Edit {{ client.clients_name }}</h4>
-                                                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                                                            <span aria-hidden="true">&times;</span>
-                                                        </button>
-                                                    </div>
-                                                    <div class="modal-body">
-                                                        <form class="clientEdit-form" data-clientid="{{ client.clients_id }}">
-                                                            <input type="hidden" name="clients_id" value="{{ client.clients_id }}"/>
-                                                            <div class="input-group" style="margin-bottom: 5px;">
-                                                                <div class="input-group-prepend">
-                                                                    <span class="input-group-text">Name</span>
-                                                                </div>
-                                                                <input type="text" class="form-control" name="clients_name" value="{{ client.clients_name }}">
-                                                            </div>
-                                                            <div class="input-group" style="margin-bottom: 5px;">
-                                                                <div class="input-group-prepend"><span class="input-group-text">Address</span></div>
-                                                                <textarea class="form-control" rows="6" name="clients_address"  placeholder="">{{ client.clients_address }}</textarea>
-                                                            </div>
-                                                            <div class="input-group" style="margin-bottom: 5px;">
-                                                                <div class="input-group-prepend">
-                                                                    <span class="input-group-text">Website</span>
-                                                                </div>
-                                                                <input type="text" class="form-control" name="clients_website" value="{{ client.clients_website }}">
-                                                            </div>
-                                                            <div class="input-group" style="margin-bottom: 5px;">
-                                                                <div class="input-group-prepend">
-                                                                    <span class="input-group-text">Phone</span>
-                                                                </div>
-                                                                <input type="text" class="form-control" name="clients_phone" value="{{ client.clients_phone }}">
-                                                            </div>
-                                                            <div class="input-group" style="margin-bottom: 5px;">
-                                                                <div class="input-group-prepend">
-                                                                    <span class="input-group-text">Email</span>
-                                                                </div>
-                                                                <input type="text" class="form-control" name="clients_email" value="{{ client.clients_email }}">
-                                                            </div>
-                                                            <div class="form-check" style="margin-bottom: 5px;">
-                                                                <input type="hidden" name="clients_isCarrier" value="0"/>
-                                                                <input type="checkbox" class="form-check-input" id="clientIsCarrier{{ client.clients_id }}" name="clients_isCarrier" value="1" {{ client.clients_isCarrier ? 'checked' }}>
-                                                                <label class="form-check-label" for="clientIsCarrier{{ client.clients_id }}">A carrier (can be chosen to deliver a project)</label>
-                                                            </div>
-                                                            <div class="input-group" style="margin-bottom: 5px;">
-                                                                <div class="input-group-prepend"><span class="input-group-text">Notes</span></div>
-                                                                <textarea class="form-control" rows="3" name="clients_notes"  placeholder="">{{ client.clients_notes }}</textarea>
-                                                            </div>
-                                                        </form>
-                                                    </div>
-                                                    <div class="modal-footer justify-content-between">
-                                                        <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
-                                                        <button type="button" class="btn btn-primary saveClientEdit-button" data-clientid="{{ client.clients_id }}">Save changes</button>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
                                     </td>
                                     {% endif %}
                                 </tr>
@@ -160,6 +102,66 @@
                         <center><p style="margin: 10px;"><i>No results</i><br/><a href="?">Remove any filters</a></p></center>
                     {% endif %}
                 </div>
+                {% if "CLIENTS:EDIT"|instancePermissions %}{% for client in clients %}
+                    <div class="modal fade" id="clientModal{{ client.clients_id }}">
+                        <div class="modal-dialog">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h4 class="modal-title">Edit {{ client.clients_name }}</h4>
+                                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                        <span aria-hidden="true">&times;</span>
+                                    </button>
+                                </div>
+                                <div class="modal-body">
+                                    <form class="clientEdit-form" data-clientid="{{ client.clients_id }}">
+                                        <input type="hidden" name="clients_id" value="{{ client.clients_id }}"/>
+                                        <div class="input-group" style="margin-bottom: 5px;">
+                                            <div class="input-group-prepend">
+                                                <span class="input-group-text">Name</span>
+                                            </div>
+                                            <input type="text" class="form-control" name="clients_name" value="{{ client.clients_name }}">
+                                        </div>
+                                        <div class="input-group" style="margin-bottom: 5px;">
+                                            <div class="input-group-prepend"><span class="input-group-text">Address</span></div>
+                                            <textarea class="form-control" rows="6" name="clients_address"  placeholder="">{{ client.clients_address }}</textarea>
+                                        </div>
+                                        <div class="input-group" style="margin-bottom: 5px;">
+                                            <div class="input-group-prepend">
+                                                <span class="input-group-text">Website</span>
+                                            </div>
+                                            <input type="text" class="form-control" name="clients_website" value="{{ client.clients_website }}">
+                                        </div>
+                                        <div class="input-group" style="margin-bottom: 5px;">
+                                            <div class="input-group-prepend">
+                                                <span class="input-group-text">Phone</span>
+                                            </div>
+                                            <input type="text" class="form-control" name="clients_phone" value="{{ client.clients_phone }}">
+                                        </div>
+                                        <div class="input-group" style="margin-bottom: 5px;">
+                                            <div class="input-group-prepend">
+                                                <span class="input-group-text">Email</span>
+                                            </div>
+                                            <input type="text" class="form-control" name="clients_email" value="{{ client.clients_email }}">
+                                        </div>
+                                        <div class="form-check" style="margin-bottom: 5px;">
+                                            <input type="hidden" name="clients_isCarrier" value="0"/>
+                                            <input type="checkbox" class="form-check-input" id="clientIsCarrier{{ client.clients_id }}" name="clients_isCarrier" value="1" {{ client.clients_isCarrier ? 'checked' }}>
+                                            <label class="form-check-label" for="clientIsCarrier{{ client.clients_id }}">A carrier (can be chosen to deliver a project)</label>
+                                        </div>
+                                        <div class="input-group" style="margin-bottom: 5px;">
+                                            <div class="input-group-prepend"><span class="input-group-text">Notes</span></div>
+                                            <textarea class="form-control" rows="3" name="clients_notes"  placeholder="">{{ client.clients_notes }}</textarea>
+                                        </div>
+                                    </form>
+                                </div>
+                                <div class="modal-footer justify-content-between">
+                                    <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+                                    <button type="button" class="btn btn-primary saveClientEdit-button" data-clientid="{{ client.clients_id }}">Save changes</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}{% endif %}
                 <div class="overlay" id="loadingoverlay">
                     <i class="fas fa-sync fa-spin fa-3x"></i>
                 </div>

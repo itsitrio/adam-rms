@@ -12,7 +12,7 @@ For hosted AdamRMS accounts, see [adam-rms.com](https://adam-rms.com).
 
 ## Licence
 
-AdamRMS is distributed under the [GNU Affero General Public License v3.0](https://github.com/adam-rms/adam-rms/blob/main/LICENSE) (AGPL-3.0). It is provided "as is", without warranty of any kind. If you change the source code and let others use your version over a network, the licence requires you to make your changes available to them under the same licence.
+AdamRMS is distributed under the [GNU Affero General Public License v3.0](https://github.com/itsitrio/adam-rms/blob/main/LICENSE) (AGPL-3.0). It is provided "as is", without warranty of any kind. If you change the source code and let others use your version over a network, the licence requires you to make your changes available to them under the same licence.
 
 The [licence details](/docs/v1/contributor/licence-details) page has more on how the licence applies.
 
@@ -34,8 +34,8 @@ Self-hosted installations can send telemetry, which is covered by the [Analytics
 
 ## Contributions
 
-If you contribute to the codebase, you will be asked to sign an Individual Contributor Assignment Agreement.
+Contributions are accepted under the project's licence, the AGPLv3. You keep the copyright in what you contribute, and there is no contributor agreement to sign.
 
 ## About
 
-AdamRMS was created by Bithell Studios Ltd, a company registered in England and Wales (№11918238).
+AdamRMS was created by Bithell Studios Ltd, a company registered in England and Wales (№11918238). This edition is maintained by Itrio and contributors at [itsitrio/adam-rms](https://github.com/itsitrio/adam-rms).

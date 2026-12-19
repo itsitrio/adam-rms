@@ -148,101 +148,6 @@
                                         </div>
                                     </td>
                                 </tr>
-                                <div class="modal fade" id="notesModal{{ instance.instances_id }}">
-                                    <div class="modal-dialog">
-                                        <div class="modal-content">
-                                            <div class="modal-body">
-                                                <p>{{ instance.instances_serverNotes|replace({ "\r\n":', ', "\n":', ', "\r":', '}) }}</p>
-                                            </div>
-                                            <div class="modal-footer justify-content-between">
-                                                <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                                {% if "INSTANCES:EDIT"|serverPermissions %}
-                                    <div class="modal fade" id="editModal{{ instance.instances_id }}">
-                                        <div class="modal-dialog modal-lg">
-                                            <form class="editForm" data-id="{{ instance.instances_id }}">
-                                                <div class="modal-content">
-                                                    <div class="modal-header">
-                                                        <h4 class="modal-title">Instance Configuration</h4>
-                                                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                                                            <span aria-hidden="true">&times;</span>
-                                                        </button>
-                                                    </div>
-                                                    <div class="modal-body">
-                                                        <input type="hidden" name="instances_id" value="{{ instance.instances_id }}"/>
-                                                        <div class="input-group" style="margin-bottom: 5px;">
-                                                            <div class="input-group-prepend">
-                                                                <span class="input-group-text">Name</span>
-                                                            </div>
-                                                            <input required type="text" class="form-control" name="instances_name" value="{{ instance.instances_name }}">
-                                                        </div>
-                                                        <div class="input-group" style="margin-bottom: 5px;">
-                                                            <div class="input-group-prepend">
-                                                                <span class="input-group-text">Notes</span>
-                                                            </div>
-                                                            <textarea type="text" class="form-control" placeholder="Private notes visible only to other server administrators" name="instances_serverNotes" rows="2">{{ instance.instances_serverNotes }}</textarea>
-                                                        </div>
-                                                        <div class="input-group" style="margin-bottom: 5px;">
-                                                            <div class="input-group-prepend">
-                                                                <span class="input-group-text">Suspended</span>
-                                                            </div>
-                                                            <select required class="form-control" name="instances_suspended">
-                                                                <option value="1" {% if instance.instances_suspended == 1 %}selected{% endif %}>Suspended</option>
-                                                                <option value="0" {% if instance.instances_suspended == 0 %}selected{% endif %}>Enabled</option>
-                                                            </select>
-                                                        </div>
-                                                        <div class="input-group" style="margin-bottom: 5px;">
-                                                            <div class="input-group-prepend">
-                                                                <span class="input-group-text">Reason for Suspension</span>
-                                                            </div>
-                                                            <input type="text" class="form-control" name="instances_suspendedReason" value="{{ instance.instances_suspendedReason }}">
-                                                        </div>
-                                                        <div class="input-group" style="margin-bottom: 5px;">
-                                                            <div class="input-group-prepend">
-                                                                <span class="input-group-text">Storage limit (bytes, 0 is unlimited)</span>
-                                                            </div>
-                                                            <input required type="number" min="0" class="form-control" name="instances_storageLimit" value="{{ instance.instances_storageLimit }}">
-                                                        </div>
-                                                        <div class="input-group" style="margin-bottom: 5px;">
-                                                            <div class="input-group-prepend">
-                                                                <span class="input-group-text">File storage functionality</span>
-                                                            </div>
-                                                            <select required class="form-control" name="instances_storageEnabled">
-                                                                <option value="1" {% if instance.instances_storageEnabled == 1 %}selected{% endif %}>Enabled</option>
-                                                                <option value="0" {% if instance.instances_storageEnabled == 0 %}selected{% endif %}>Disabled</option>
-                                                            </select>
-                                                        </div>
-                                                        <div class="input-group" style="margin-bottom: 5px;">
-                                                            <div class="input-group-prepend">
-                                                                <span class="input-group-text">User limit (0 is unlimited)</span>
-                                                            </div>
-                                                            <input required type="number" min="0" step="1" class="form-control" name="instances_userLimit" value="{{ instance.instances_userLimit }}">
-                                                        </div>
-                                                        <div class="input-group" style="margin-bottom: 5px;">
-                                                            <div class="input-group-prepend">
-                                                                <span class="input-group-text">Asset limit (0 is unlimited)</span>
-                                                            </div>
-                                                            <input required type="number" min="0" step="1" class="form-control" name="instances_assetLimit" value="{{ instance.instances_assetLimit }}">
-                                                        </div>
-                                                        <div class="input-group" style="margin-bottom: 5px;">
-                                                            <div class="input-group-prepend">
-                                                                <span class="input-group-text">Project limit (0 is unlimited)</span>
-                                                            </div>
-                                                            <input required type="number" min="0" step="1" class="form-control" name="instances_projectLimit" value="{{ instance.instances_projectLimit }}">
-                                                        </div>
-                                                    </div>
-                                                    <div class="modal-footer justify-content-between">
-                                                        <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
-                                                        <button type="submit" class="btn btn-primary saveEdit">Save</button>
-                                                    </div>
-                                                </div>
-                                            </form>
-                                        </div>
-                                    </div>
-                                {% endif %}
                             {% endfor %}
                             </tbody>
                         </table>
@@ -250,6 +155,103 @@
                         <center><p style="margin: 10px;"><i>No results</i><br/><a href="?">Remove any filters</a></p></center>
                     {% endif %}
                 </div>
+                {% for instance in instances %}
+                    <div class="modal fade" id="notesModal{{ instance.instances_id }}">
+                        <div class="modal-dialog">
+                            <div class="modal-content">
+                                <div class="modal-body">
+                                    <p>{{ instance.instances_serverNotes|replace({ "\r\n":', ', "\n":', ', "\r":', '}) }}</p>
+                                </div>
+                                <div class="modal-footer justify-content-between">
+                                    <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% if "INSTANCES:EDIT"|serverPermissions %}
+                        <div class="modal fade" id="editModal{{ instance.instances_id }}">
+                            <div class="modal-dialog modal-lg">
+                                <form class="editForm" data-id="{{ instance.instances_id }}">
+                                    <div class="modal-content">
+                                        <div class="modal-header">
+                                            <h4 class="modal-title">Instance Configuration</h4>
+                                            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                                <span aria-hidden="true">&times;</span>
+                                            </button>
+                                        </div>
+                                        <div class="modal-body">
+                                            <input type="hidden" name="instances_id" value="{{ instance.instances_id }}"/>
+                                            <div class="input-group" style="margin-bottom: 5px;">
+                                                <div class="input-group-prepend">
+                                                    <span class="input-group-text">Name</span>
+                                                </div>
+                                                <input required type="text" class="form-control" name="instances_name" value="{{ instance.instances_name }}">
+                                            </div>
+                                            <div class="input-group" style="margin-bottom: 5px;">
+                                                <div class="input-group-prepend">
+                                                    <span class="input-group-text">Notes</span>
+                                                </div>
+                                                <textarea type="text" class="form-control" placeholder="Private notes visible only to other server administrators" name="instances_serverNotes" rows="2">{{ instance.instances_serverNotes }}</textarea>
+                                            </div>
+                                            <div class="input-group" style="margin-bottom: 5px;">
+                                                <div class="input-group-prepend">
+                                                    <span class="input-group-text">Suspended</span>
+                                                </div>
+                                                <select required class="form-control" name="instances_suspended">
+                                                    <option value="1" {% if instance.instances_suspended == 1 %}selected{% endif %}>Suspended</option>
+                                                    <option value="0" {% if instance.instances_suspended == 0 %}selected{% endif %}>Enabled</option>
+                                                </select>
+                                            </div>
+                                            <div class="input-group" style="margin-bottom: 5px;">
+                                                <div class="input-group-prepend">
+                                                    <span class="input-group-text">Reason for Suspension</span>
+                                                </div>
+                                                <input type="text" class="form-control" name="instances_suspendedReason" value="{{ instance.instances_suspendedReason }}">
+                                            </div>
+                                            <div class="input-group" style="margin-bottom: 5px;">
+                                                <div class="input-group-prepend">
+                                                    <span class="input-group-text">Storage limit (bytes, 0 is unlimited)</span>
+                                                </div>
+                                                <input required type="number" min="0" class="form-control" name="instances_storageLimit" value="{{ instance.instances_storageLimit }}">
+                                            </div>
+                                            <div class="input-group" style="margin-bottom: 5px;">
+                                                <div class="input-group-prepend">
+                                                    <span class="input-group-text">File storage functionality</span>
+                                                </div>
+                                                <select required class="form-control" name="instances_storageEnabled">
+                                                    <option value="1" {% if instance.instances_storageEnabled == 1 %}selected{% endif %}>Enabled</option>
+                                                    <option value="0" {% if instance.instances_storageEnabled == 0 %}selected{% endif %}>Disabled</option>
+                                                </select>
+                                            </div>
+                                            <div class="input-group" style="margin-bottom: 5px;">
+                                                <div class="input-group-prepend">
+                                                    <span class="input-group-text">User limit (0 is unlimited)</span>
+                                                </div>
+                                                <input required type="number" min="0" step="1" class="form-control" name="instances_userLimit" value="{{ instance.instances_userLimit }}">
+                                            </div>
+                                            <div class="input-group" style="margin-bottom: 5px;">
+                                                <div class="input-group-prepend">
+                                                    <span class="input-group-text">Asset limit (0 is unlimited)</span>
+                                                </div>
+                                                <input required type="number" min="0" step="1" class="form-control" name="instances_assetLimit" value="{{ instance.instances_assetLimit }}">
+                                            </div>
+                                            <div class="input-group" style="margin-bottom: 5px;">
+                                                <div class="input-group-prepend">
+                                                    <span class="input-group-text">Project limit (0 is unlimited)</span>
+                                                </div>
+                                                <input required type="number" min="0" step="1" class="form-control" name="instances_projectLimit" value="{{ instance.instances_projectLimit }}">
+                                            </div>
+                                        </div>
+                                        <div class="modal-footer justify-content-between">
+                                            <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+                                            <button type="submit" class="btn btn-primary saveEdit">Save</button>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    {% endif %}
+                {% endfor %}
                 
                 <div class="overlay" id="loadingoverlay">
                     <i class="fas fa-sync fa-spin fa-3x"></i>

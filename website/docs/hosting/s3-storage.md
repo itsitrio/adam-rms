@@ -29,7 +29,7 @@ With Docker, mount a volume at `/var/www/html/storage` so that files are kept wh
 ```yaml
 services:
   adamrms:
-    image: ghcr.io/adam-rms/adam-rms:latest
+    image: ghcr.io/itsitrio/adam-rms:latest
     environment:
       - CONFIG_FILES_ENABLED=Enabled
       - CONFIG_FILES_STORAGE_DRIVER=Local

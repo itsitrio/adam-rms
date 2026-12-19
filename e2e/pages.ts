@@ -150,3 +150,39 @@ export async function problemsOpening(page: Page, url: string) {
   }
   return problems;
 }
+
+/**
+ * Opens every modal on the page and returns what's wrong with any of them: one written inside an element that scrolls
+ * (such as a table's .table-responsive), where iOS Safari can draw a modal beneath its backdrop and leave it unusable
+ * on an iPhone, or one whose content isn't the topmost thing where it's drawn once open. Write a modal after the table or list
+ * it belongs to instead. Modals open without their animation, to keep this quick.
+ */
+export async function modalProblems(page: Page) {
+  return page.evaluate(() => {
+    const $ = (window as any).jQuery;
+    const problems: string[] = [];
+    const modals = Array.from(document.querySelectorAll<HTMLElement>(".modal")).filter((m) => !m.parentElement?.closest(".modal"));
+    for (const [i, modal] of modals.entries()) {
+      const name = modal.id ? `#${modal.id}` : `modal ${i + 1}`;
+      for (let e = modal.parentElement; e && e !== document.body; e = e.parentElement) {
+        if (getComputedStyle(e).overflow !== "visible") {
+          problems.push(`${name} is inside ${e.tagName.toLowerCase()}.${e.className.trim().split(/\s+/).join(".")}, which scrolls`);
+          break;
+        }
+      }
+      // One in a part of the page that's hidden, such as a tab that isn't open, is opened from that part once it's shown
+      if (!modal.parentElement?.getClientRects().length) continue;
+      const fade = modal.classList.contains("fade");
+      modal.classList.remove("fade");
+      $(modal).modal("show");
+      const content = modal.querySelector(".modal-content")?.getBoundingClientRect();
+      if (content) {
+        const hit = document.elementFromPoint(content.left + Math.min(content.width / 2, 100), content.top + Math.min(content.height / 2, 30));
+        if (!hit || !modal.contains(hit)) problems.push(`${name} is covered by ${hit ? hit.tagName.toLowerCase() + "." + hit.className : "nothing"}`);
+      }
+      $(modal).modal("hide");
+      if (fade) modal.classList.add("fade");
+    }
+    return problems;
+  });
+}

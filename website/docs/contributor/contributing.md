@@ -5,9 +5,9 @@ title: Contributing
 
 Thanks for your interest in contributing to the AdamRMS project!
 
-We use [GitHub](https://github.com/adam-rms/adam-rms/) as our source control system.
+We use [GitHub](https://github.com/itsitrio/adam-rms/) as our source control system.
 
-All contributions are covered by the existing project licence - please have a look at this to ensure you're familiar with it before contributing. When you contribute you'll be asked to accept the CLA (Contributor Licence Agreement).
+All contributions are covered by the existing project licence (the GNU AGPLv3) - please have a look at this to ensure you're familiar with it before contributing. You keep the copyright in what you contribute, and there is no contributor agreement to sign.
 
 ## Versioning
 
@@ -17,7 +17,7 @@ AdamRMS uses semantic versioning.
 
 #### v1
 
-1. Create a new release in GitHub (`adam-rms/adam-rms`), with a tag of the semantic version number. **Tips:**
+1. Create a new release in GitHub (`itsitrio/adam-rms`), with a tag of the semantic version number. **Tips:**
     - Make sure you are targeting the default branch (`main`)
     - Make sure you use a lowercase `v` in the tag name
     - Make sure your release is in the format `vx.y.z` where `x`/`y`/`z` is a positive integer
@@ -25,7 +25,7 @@ AdamRMS uses semantic versioning.
 
 #### Website
 
-Any push to main will automatically update the website on Cloudflare
+The website is set up as a Cloudflare Worker (`website/wrangler.jsonc`), but nothing in this repository deploys it: a push to main does not update a live site
 
 ## Using GitHub
 

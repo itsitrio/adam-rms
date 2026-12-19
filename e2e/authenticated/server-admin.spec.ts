@@ -400,6 +400,27 @@ test.describe("the configuration page", () => {
     await expect(page.locator("#emailCaution")).toBeVisible();
     expect(errors).toEqual([]);
   });
+
+  test("server/instances.php edits a business in its modal on a phone", async ({ page, tenants: { a } }) => {
+    // The modal was written in the businesses table's row, inside .table-responsive, where iOS Safari drew it beneath
+    // its backdrop, so nothing in it could be tapped. It's written after the table now.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/server/instances.php");
+    const modal = page.locator(`#editModal${a.instanceId}`);
+    expect(await modal.evaluate((m) => !!m.closest(".table-responsive"))).toBe(false);
+    await page.locator(`[data-target="#editModal${a.instanceId}"]`).click();
+    await expect(modal).toBeVisible();
+    const stored = () => dbQuery<{ instances_serverNotes: string | null }>("SELECT instances_serverNotes FROM instances WHERE instances_id = ?", [a.instanceId])[0].instances_serverNotes;
+    const before = stored();
+    const notes = `E2E notes from a phone ${Date.now()}`;
+    try {
+      await modal.locator("[name='instances_serverNotes']").fill(notes);
+      await Promise.all([page.waitForNavigation(), modal.getByRole("button", { name: "Save" }).click()]);
+      expect(stored()).toBe(notes);
+    } finally {
+      dbQuery("UPDATE instances SET instances_serverNotes = ? WHERE instances_id = ?", [before, a.instanceId]);
+    }
+  });
 });
 
 test("USERS:EDIT can't change the details of a user with server permissions the editor lacks", async ({ asA, tenants: { a, b } }) => {

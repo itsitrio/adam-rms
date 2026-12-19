@@ -5,7 +5,7 @@ title: Emails
 
 AdamRMS sends a variety of notifications through email and can send them through any SMTP server, or through the API of Sendgrid, Mailgun, Postmark or Cloudflare. You can enable emails and select which provider to use in your site's [configuration menu](./configuration-reference).
 
-If there is a provider you'd like to use but isn't included here, please [create an issue](https://github.com/adam-rms/adam-rms/issues/new?assignees=&labels=enhancement&projects=&template=feature-request.yml&title=%5BFEATURE%5D+%3Ctitle%3E) in AdamRMS' GitHub!
+If there is a provider you'd like to use but isn't included here, please [create an issue](https://github.com/itsitrio/adam-rms/issues/new?assignees=&labels=enhancement&projects=&template=feature-request.yml&title=%5BFEATURE%5D+%3Ctitle%3E) in AdamRMS' GitHub!
 
 ## SMTP
 

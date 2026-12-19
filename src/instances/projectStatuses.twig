@@ -78,89 +78,91 @@
                                  {% endif %}
                               </td>
                         </tr>
-                        <div class="modal fade" id="editModal{{ status.projectsStatuses_id }}">
-                            <div class="modal-dialog">
-                                <div class="modal-content">
-                                    <div class="modal-header">
-                                        <h4 class="modal-title">Edit {{status.projectsStatuses_name}}</h4>
-                                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                                            <span aria-hidden="true">&times;</span>
-                                        </button>
-                                    </div>
-                                    <div class="modal-body">
-                                        <form class="edit-form" data-id="{{ status.projectsStatuses_id }}">
-                                            <input type="hidden" name="projectsStatuses_id" value="{{ status.projectsStatuses_id }}"/>
-                                            <div class="input-group" style="margin-bottom: 5px;">
-                                                <div class="input-group-prepend">
-                                                    <span class="input-group-text">Name</span>
-                                                </div>
-                                                <input type="text" class="form-control" name="projectsStatuses_name" value="{{ status.projectsStatuses_name }}">
-                                            </div>
-                                            <div class="input-group" style="margin-bottom: 5px;">
-                                                <div class="input-group-prepend">
-                                                    <span class="input-group-text">Description</span>
-                                                </div>
-                                                <input type="text" class="form-control" name="projectsStatuses_description" value="{{ status.projectsStatuses_description }}">
-                                            </div>
-                                            <div class="input-group" style="margin-bottom: 5px;">
-                                                <div class="input-group-prepend">
-                                                    <span class="input-group-text">Icon</span>
-                                                </div>
-                                                <select class="form-control rms-icon-picker" name="projectsStatuses_fontAwesome">
-                                                    {% if status.projectsStatuses_fontAwesome %}
-                                                        <option value="{{ status.projectsStatuses_fontAwesome }}"></option>
-                                                    {% endif %}
-                                                </select>
-                                            </div>
-                                            <div class="input-group" style="margin-bottom: 5px;">
-                                                <div class="input-group-prepend">
-                                                    <span class="input-group-text">Text Colour</span>
-                                                </div>
-                                                <input type="color" class="form-control" name="projectsStatuses_foregroundColour" value="{{ status.projectsStatuses_foregroundColour }}">
-                                            </div>
-                                            <div class="input-group" style="margin-bottom: 5px;">
-                                                <div class="input-group-prepend">
-                                                    <span class="input-group-text">Background Colour</span>
-                                                </div>
-                                                <input type="color" class="form-control" name="projectsStatuses_backgroundColour" value="{{ status.projectsStatuses_backgroundColour }}">
-                                            </div>
-                                            <div class="input-group" style="margin-bottom: 5px;">
-                                                <div class="input-group-prepend">
-                                                    <span class="input-group-text">Pipeline Stage</span>
-                                                </div>
-                                                <select class="form-control" name="projectsStatuses_pipelineStage">{% for stageKey, stageName in pipelineStages %}<option value="{{ stageKey }}" {{ stageKey == status.projectsStatuses_pipelineStage ? "selected" : "" }}>{{ stageName }}</option>{% endfor %}</select>
-                                                <small class="form-text text-muted">Where projects with this status are in the sales pipeline. Only Won projects count towards revenue; Lost and Cancelled ones never do.</small>
-                                            </div>
-                                            {% if status.projectsStatuses_assetsReleased != true and status.project_count < 1 %}
-                                                <div class="input-group" style="margin-bottom: 5px;">
-                                                    <div class="input-group-prepend">
-                                                        <span class="input-group-text">Release Assets?</span>
-                                                    </div>
-                                                    <input type="checkbox" class="form-control" name="projectsStatuses_assetsReleased"  aria-describedby="assetsReleased" {{status.projectsStatuses_assetsReleased ? "checked": ""}}>
-                                                    <small class="form-text text-muted">If a project's status is "release assets", then assets assigned to those projects can be used by other projects, the project doesn't show in calendars, and crew are released from the project. This is intended for projects that are cancelled.</small>
-                                                </div>
-                                            {% else %}
-                                                <div class="input-group" style="margin-bottom: 5px;">
-                                                    <div class="input-group-prepend">
-                                                        <span class="input-group-text">Release Assets?</span>
-                                                    </div>
-                                                    <input type="hidden" name="projectsStatuses_assetsReleased" value="{{status.projectsStatuses_assetsReleased ? "on": "off"}}">
-                                                    <input type="checkbox" class="form-control" aria-describedby="assetsReleased" {{status.projectsStatuses_assetsReleased ? "checked": ""}} disabled>
-                                                    <small class="form-text text-muted">Assets assigned to projects with this status can be used by other projects, the project doesn't show in calendars, and crew are released from the project. You can't modify this setting as the status has already been used by projects, or because assets have already been released.</small>
-                                                </div>
-                                            {% endif %}
-                                        </form>
-                                    </div>
-                                    <div class="modal-footer justify-content-between">
-                                        <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
-                                        <button type="button" class="btn btn-primary saveEdit-button" data-id="{{ status.projectsStatuses_id }}">Save changes</button>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
                     {% endfor %}
                 </table>
             </div>
+            {% for status in projectStatuses %}
+                <div class="modal fade" id="editModal{{ status.projectsStatuses_id }}">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h4 class="modal-title">Edit {{status.projectsStatuses_name}}</h4>
+                                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                    <span aria-hidden="true">&times;</span>
+                                </button>
+                            </div>
+                            <div class="modal-body">
+                                <form class="edit-form" data-id="{{ status.projectsStatuses_id }}">
+                                    <input type="hidden" name="projectsStatuses_id" value="{{ status.projectsStatuses_id }}"/>
+                                    <div class="input-group" style="margin-bottom: 5px;">
+                                        <div class="input-group-prepend">
+                                            <span class="input-group-text">Name</span>
+                                        </div>
+                                        <input type="text" class="form-control" name="projectsStatuses_name" value="{{ status.projectsStatuses_name }}">
+                                    </div>
+                                    <div class="input-group" style="margin-bottom: 5px;">
+                                        <div class="input-group-prepend">
+                                            <span class="input-group-text">Description</span>
+                                        </div>
+                                        <input type="text" class="form-control" name="projectsStatuses_description" value="{{ status.projectsStatuses_description }}">
+                                    </div>
+                                    <div class="input-group" style="margin-bottom: 5px;">
+                                        <div class="input-group-prepend">
+                                            <span class="input-group-text">Icon</span>
+                                        </div>
+                                        <select class="form-control rms-icon-picker" name="projectsStatuses_fontAwesome">
+                                            {% if status.projectsStatuses_fontAwesome %}
+                                                <option value="{{ status.projectsStatuses_fontAwesome }}"></option>
+                                            {% endif %}
+                                        </select>
+                                    </div>
+                                    <div class="input-group" style="margin-bottom: 5px;">
+                                        <div class="input-group-prepend">
+                                            <span class="input-group-text">Text Colour</span>
+                                        </div>
+                                        <input type="color" class="form-control" name="projectsStatuses_foregroundColour" value="{{ status.projectsStatuses_foregroundColour }}">
+                                    </div>
+                                    <div class="input-group" style="margin-bottom: 5px;">
+                                        <div class="input-group-prepend">
+                                            <span class="input-group-text">Background Colour</span>
+                                        </div>
+                                        <input type="color" class="form-control" name="projectsStatuses_backgroundColour" value="{{ status.projectsStatuses_backgroundColour }}">
+                                    </div>
+                                    <div class="input-group" style="margin-bottom: 5px;">
+                                        <div class="input-group-prepend">
+                                            <span class="input-group-text">Pipeline Stage</span>
+                                        </div>
+                                        <select class="form-control" name="projectsStatuses_pipelineStage">{% for stageKey, stageName in pipelineStages %}<option value="{{ stageKey }}" {{ stageKey == status.projectsStatuses_pipelineStage ? "selected" : "" }}>{{ stageName }}</option>{% endfor %}</select>
+                                        <small class="form-text text-muted">Where projects with this status are in the sales pipeline. Only Won projects count towards revenue; Lost and Cancelled ones never do.</small>
+                                    </div>
+                                    {% if status.projectsStatuses_assetsReleased != true and status.project_count < 1 %}
+                                        <div class="input-group" style="margin-bottom: 5px;">
+                                            <div class="input-group-prepend">
+                                                <span class="input-group-text">Release Assets?</span>
+                                            </div>
+                                            <input type="checkbox" class="form-control" name="projectsStatuses_assetsReleased"  aria-describedby="assetsReleased" {{status.projectsStatuses_assetsReleased ? "checked": ""}}>
+                                            <small class="form-text text-muted">If a project's status is "release assets", then assets assigned to those projects can be used by other projects, the project doesn't show in calendars, and crew are released from the project. This is intended for projects that are cancelled.</small>
+                                        </div>
+                                    {% else %}
+                                        <div class="input-group" style="margin-bottom: 5px;">
+                                            <div class="input-group-prepend">
+                                                <span class="input-group-text">Release Assets?</span>
+                                            </div>
+                                            <input type="hidden" name="projectsStatuses_assetsReleased" value="{{status.projectsStatuses_assetsReleased ? "on": "off"}}">
+                                            <input type="checkbox" class="form-control" aria-describedby="assetsReleased" {{status.projectsStatuses_assetsReleased ? "checked": ""}} disabled>
+                                            <small class="form-text text-muted">Assets assigned to projects with this status can be used by other projects, the project doesn't show in calendars, and crew are released from the project. You can't modify this setting as the status has already been used by projects, or because assets have already been released.</small>
+                                        </div>
+                                    {% endif %}
+                                </form>
+                            </div>
+                            <div class="modal-footer justify-content-between">
+                                <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+                                <button type="button" class="btn btn-primary saveEdit-button" data-id="{{ status.projectsStatuses_id }}">Save changes</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
         </div>
     </div>
     {% if "PROJECTS:PROJECT_STATUSES:CREATE"|instancePermissions %}

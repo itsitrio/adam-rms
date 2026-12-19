@@ -2,6 +2,7 @@ import { themes as prismThemes } from "prism-react-renderer";
 import type { Config } from "@docusaurus/types";
 import type * as Preset from "@docusaurus/preset-classic";
 import fs from "node:fs";
+import { remarkRepository, repository, repositoryUrl } from "./repository";
 
 const production = process.env.CONTEXT === "production"; // Cloudflare Workers set environment variable "CONTEXT" to "production"/"deploy-preview"
 const apiSpecExists = fs.existsSync("./static/apiDocs.yaml");
@@ -45,7 +46,7 @@ const config: Config = {
             name: "AdamRMS",
             url: "https://open-source.adam-rms.com",
             logo: "https://open-source.adam-rms.com/img/logosmall.png",
-            sameAs: ["https://github.com/adam-rms"],
+            sameAs: [repositoryUrl],
           },
           {
             "@type": "SoftwareApplication",
@@ -72,8 +73,9 @@ const config: Config = {
       onBrokenMarkdownLinks: "warn",
     },
   },
-  organizationName: "adam-rms",
-  projectName: "adam-rms",
+  organizationName: repository.split("/")[0],
+  projectName: repository.split("/")[1],
+  customFields: { repositoryUrl },
   plugins: [
     "@docusaurus/plugin-ideal-image",
     "docusaurus-plugin-sass",
@@ -163,7 +165,7 @@ const config: Config = {
           label: "API Documentation",
         },
         {
-          href: "https://github.com/adam-rms/adam-rms",
+          href: repositoryUrl,
           label: "GitHub",
           position: "right",
         },
@@ -171,7 +173,7 @@ const config: Config = {
     },
     footer: {
       style: "dark",
-      copyright: `Copyright © 2019-${new Date().getFullYear()} Bithell Studios Ltd. <a href="/legal">Legal</a>`,
+      copyright: `Copyright © 2018–2026 Bithell Studios Ltd; © 2026–${new Date().getFullYear()} Itrio and contributors. Licensed under the <a href="${repositoryUrl}/blob/main/LICENSE">GNU AGPLv3</a>. <a href="/legal">Legal</a>`,
     },
     metadata: [{ name: "theme-color", content: "#f77e9d" }],
     prism: {
@@ -213,7 +215,8 @@ const config: Config = {
       {
         docs: {
           sidebarPath: "./sidebars.ts",
-          editUrl: "https://github.com/adam-rms/adam-rms/edit/main/website/",
+          editUrl: `${repositoryUrl}/edit/main/website/`,
+          remarkPlugins: [remarkRepository],
           editCurrentVersion: true,
           showLastUpdateTime: true,
           showLastUpdateAuthor: true,
@@ -225,6 +228,9 @@ const config: Config = {
           },
         },
         blog: false,
+        pages: {
+          remarkPlugins: [remarkRepository],
+        },
         theme: {
           customCss: "./src/css/custom.css",
         },

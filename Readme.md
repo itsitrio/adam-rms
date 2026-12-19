@@ -1,10 +1,10 @@
 # AdamRMS Open Source
 
-[![GitHub release (latest by date)](https://img.shields.io/github/v/release/adam-rms/adam-rms)](https://github.com/adam-rms/adam-rms/releases)
-[![GitHub](https://img.shields.io/github/license/adam-rms/adam-rms)](LICENSE)
-[![GitHub issues](https://img.shields.io/github/issues/adam-rms/adam-rms)](https://github.com/adam-rms/adam-rms/issues)
-[![GitHub stars](https://img.shields.io/github/stars/adam-rms/adam-rms)](https://github.com/adam-rms/adam-rms/stargazers)
-[![GitHub contributors](https://img.shields.io/github/contributors/adam-rms/adam-rms)](https://github.com/adam-rms/adam-rms/graphs/contributors)
+[![GitHub release (latest by date)](https://img.shields.io/github/v/release/itsitrio/adam-rms)](https://github.com/itsitrio/adam-rms/releases)
+[![GitHub](https://img.shields.io/github/license/itsitrio/adam-rms)](LICENSE)
+[![GitHub issues](https://img.shields.io/github/issues/itsitrio/adam-rms)](https://github.com/itsitrio/adam-rms/issues)
+[![GitHub stars](https://img.shields.io/github/stars/itsitrio/adam-rms)](https://github.com/itsitrio/adam-rms/stargazers)
+[![GitHub contributors](https://img.shields.io/github/contributors/itsitrio/adam-rms)](https://github.com/itsitrio/adam-rms/graphs/contributors)
 
 AdamRMS Open Source is a free rental management system for theatre, AV and broadcast, which you run on your own server. It helps hire businesses track assets, manage projects, handle client relationships and bill for their work, all from one web-based platform.
 
@@ -16,7 +16,7 @@ From 2019 to 2026 this codebase ran two things: the hosted AdamRMS service, and 
 
 - **Self-hosted.** You install it on your own server from a pre-built Docker image. See the [self-hosting guide](https://open-source.adam-rms.com/self-hosting).
 - **Maintained by its community.** Fixes, features and documentation come from the people who use it. See [Contributing](#contributing).
-- **Supported by its community.** Ask questions in [GitHub Discussions](https://github.com/adam-rms/adam-rms/discussions) and report bugs in [issues](https://github.com/adam-rms/adam-rms/issues). There is no email support.
+- **Supported by its community.** Ask questions and report bugs in [issues](https://github.com/itsitrio/adam-rms/issues). There is no email support.
 - **Free and open source**, under the [AGPLv3](LICENSE).
 
 The `main` branch is AdamRMS Open Source. The [`dash.adam-rms.com`](https://github.com/adam-rms/adam-rms/tree/dash.adam-rms.com) branch is the version that ran the hosted service, kept while its customers move to the new version.
@@ -91,7 +91,7 @@ AdamRMS follows a server-rendered architecture with a JSON API layer:
 
 ## Self-Hosting with Docker
 
-A maintained Docker image is published to GitHub Packages as [`adam-rms/adam-rms`](https://github.com/orgs/adam-rms/packages?repo_name=adam-rms), supporting both `linux/amd64` and `linux/arm64` platforms.
+A maintained Docker image is published to GitHub Packages as [`ghcr.io/itsitrio/adam-rms`](https://github.com/itsitrio/adam-rms/pkgs/container/adam-rms), supporting both `linux/amd64` and `linux/arm64` platforms.
 
 The container runs PHP 8.3 with Apache, exposes the application on port 80, and automatically runs database migrations on startup.
 
@@ -101,7 +101,7 @@ For full self-hosting instructions, including required environment variables and
 
 ## Contributing
 
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://github.com/codespaces/new?ref=main&repo=217888995)
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://github.com/codespaces/new?ref=main&repo=1375146647)
 
 Contributions are very welcome! Please see the [contributing guide](https://open-source.adam-rms.com/contributing) for full details.
 
@@ -127,3 +127,5 @@ The devcontainer will automatically install dependencies, run database migration
 ## License
 
 AdamRMS is licensed under the [GNU Affero General Public License v3.0](LICENSE).
+
+Copyright © 2018–2026 Bithell Studios Ltd, who created AdamRMS and hold the copyright in the code they wrote. Copyright © 2026– Itrio and contributors, who maintain this edition: everyone who has contributed since holds the copyright in their own changes, all licensed under the AGPLv3.

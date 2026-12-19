@@ -10,11 +10,11 @@
  *  termsOfService="https://open-source.adam-rms.com/legal",
  *  @OA\Contact(
  *   name="AdamRMS on GitHub",
- *   url="https://github.com/adam-rms/adam-rms",
+ *   url="https://github.com/itsitrio/adam-rms",
  *  ),
  *  @OA\License(
  *   name="GNU Affero General Public License v3.0",
- *   url="https://github.com/adam-rms/adam-rms/blob/main/LICENSE",
+ *   url="https://github.com/itsitrio/adam-rms/blob/main/LICENSE",
  *  )
  * )
  */

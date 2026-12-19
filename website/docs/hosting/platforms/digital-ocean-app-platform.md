@@ -48,7 +48,7 @@ services:
     github:
       branch: main
       deploy_on_push: true
-      repo: adam-rms/adam-rms
+      repo: itsitrio/adam-rms
     health_check:
       http_path: /src/api/onlineCheck.php
       initial_delay_seconds: 10
