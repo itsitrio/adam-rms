@@ -1,68 +1,37 @@
 ---
-sidebar_position: 17
+sidebar_position: 9
 title: Manufacturers
 help_for: [manufacturers.php]
 ---
 
 # Manufacturers
 
-Manufacturers represent the companies that produce your equipment. Every asset type in AnthroRMS is linked to a manufacturer, making it easy to browse your catalogue by brand and find manufacturer information.
+Every asset type has a manufacturer, such as Robin or Shure. To see them, go to **Settings → Assets → Manufacturers**. The menu item is shown to people who can create or edit manufacturers.
 
-:::note Permissions Required
-ASSETS:MANUFACTURERS:CREATE  
-ASSETS:MANUFACTURERS:EDIT  
-:::
+![The Manufacturers settings page, listing each manufacturer with its website and buttons to view its assets and edit it](/img/screenshots/manufacturers.png)
 
-## Viewing Manufacturers
+The list shows the manufacturers of your business's assets, and any your business has added. Use the search box to find one by name or website.
 
-The manufacturers page shows all manufacturers that have assets in your business, plus any manufacturers you've created specifically for your business. Each manufacturer entry displays:
+Some manufacturers are shared by every business on the server. You can use them, but only your own business's manufacturers can be edited.
 
-- **Name** -- the manufacturer's name
-- **Website** -- a link to the manufacturer's website (opens in a new tab)
-- **Notes** -- any additional notes about the manufacturer
+## Adding a manufacturer
 
-You can click the **eye** icon next to a manufacturer to view all of their assets in the [asset search](./finding-assets), which automatically filters by that manufacturer and includes both linked and archived assets.
+You need permission to create manufacturers.
 
-### Searching
+1. Click the **+** button.
+2. Enter the manufacturer's name and click **OK**.
+3. The list refreshes with the new manufacturer.
 
-Use the search box to filter manufacturers by name or website URL. This is useful when you have a large number of manufacturers.
+You can also get here from the **Add new manufacturer** link on the [New Asset](./new-assets) page. [Asset Import](./asset-import) adds any manufacturer it doesn't find.
 
-## Creating a Manufacturer
+## Editing a manufacturer
 
-1. Click the **+** button in the top-right of the manufacturers page.
-2. Enter the manufacturer's name in the prompt.
-3. The manufacturer is created and the page refreshes.
+You need permission to edit manufacturers.
 
-You can then edit the manufacturer to add a website and notes.
-
-:::tip
-Manufacturers are also created automatically when you add a new asset type -- you can type a new manufacturer name during asset creation and it will be created for you. The manufacturers page is useful for managing and enriching these entries afterwards.
-:::
-
-## Editing a Manufacturer
-
-1. Click the **edit** icon next to a manufacturer.
-2. Update any of the following fields:
-   - **Name** (required)
-   - **Website**
-   - **Notes** (multi-line)
+1. Click the manufacturer's edit button.
+2. Change the **Name**, **Website** or **Notes**.
 3. Click **Save changes**.
 
-:::caution
-You can only edit manufacturers that belong to your business. Some manufacturers may be shared across all businesses on the platform (built-in manufacturers) and cannot be edited.
-:::
+## Seeing a manufacturer's assets
 
-## Shared vs Business-Specific Manufacturers
-
-AnthroRMS has two types of manufacturers:
-
-- **Shared manufacturers** are available to all businesses on the platform. These typically represent well-known equipment brands (e.g. ETC, Shure, Sennheiser). They cannot be edited by individual businesses.
-- **Business-specific manufacturers** are created by your business and are only visible to you. These can be freely edited.
-
-Both types appear in the manufacturer list and can be assigned to asset types.
-
-## Related Features
-
-- [Assets](./assets.md) -- asset types are linked to manufacturers
-- [New Assets](./new-assets) -- selecting a manufacturer when creating asset types
-- [Finding Assets](./finding-assets) -- filtering assets by manufacturer
+Click the eye button next to a manufacturer to open the [asset search](./finding-assets) showing just its assets, including archived and linked ones.

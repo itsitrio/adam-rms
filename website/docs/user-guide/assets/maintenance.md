@@ -1,59 +1,80 @@
 ---
-sidebar_position: 15
+sidebar_position: 8
 title: Maintenance
 help_for: [maintenance/index.php, maintenance/job.php]
 ---
+
 # Maintenance
 
-Asset Maintenance is a way to track issues with assets as well as managing compliance such as PAT and LOLER.
-
-All maintenance jobs are associated with an asset and can be assigned to a user.
-
-## New Jobs
----
-
-All Jobs need:
-- A job title
-- Description of the fault
-- Associated Asset(s)
-- Job Priority
-
-![New Maintenance Job](/img/tutorial/assets/maintenance-new.png "Reporting an asset as broken in Demo Hire Services")
-*Adding a new Maintenance Job*
-
-Once the job has been created, there is additional information that can be added:
-- Job Assignment - Give the job to a user to fix
-- Flag - Notify project managers that there is a fault with the assets in the job
-- Block - Stop the asset from being assigned to projects
-- Due Date
-- Watching Users - Users can watch a job to receive updates on progress
-
-Each of these fields has a dedicated permission.
-
-
-## Managing Jobs
----
-Progress on a job can be logged using the job thread. This can be in the form of a text entry or by uploading files to the job.
-It can also be tracked by updating the job status.
-
-![Maintenance Job details](/img/tutorial/assets/maintenance-details.png "Full details of maintenance job")
-*Job details page*
+Maintenance jobs track faults and servicing, from a broken leg on a staging deck to annual electrical safety tests. A job can stop its assets from being added to projects or sent out until they're fixed.
 
 :::note Permissions Required
-MAINTENANCE_JOBS:VIEW  
-MAINTENANCE_JOBS:EDIT:JOB_DUE_DATE  
-MAINTENANCE_JOBS:EDIT:USER_ASSIGNED_TO_JOB  
-MAINTENANCE_JOBS:EDIT:USERS_TAGGED_IN_JOB  
-MAINTENANCE_JOBS:EDIT:NAME  
-MAINTENANCE_JOBS:EDIT:STATUS  
-MAINTENANCE_JOBS:MAINTENANCE_JOBS_FILE_ATTACHMENTS:CREATE  
-MAINTENANCE_JOBS:EDIT:ASSET_FLAGS  
-MAINTENANCE_JOBS:EDIT:ASSET_BLOCKS  
+You need permission to view maintenance jobs. Each change to a job (its name, assignee, tagged users, due date, priority, cost, status, flag, block, assets, messages and files) needs its own permission to edit maintenance jobs. Deleting a job needs permission to delete them.
 :::
 
-## Related Features
+## The job list
 
-- [Assets](./assets.md) -- understanding flags and blocks on assets
-- [Asset Barcodes](./asset-barcodes) -- maintenance jobs support barcode-based job tracking
-- [Your Account](../account#notifications) -- configuring maintenance notification preferences
-- [Permissions Reference](../business/permissions-reference) -- full list of maintenance-related permissions
+Open **Maintenance** under **ASSETS** in the side menu.
+
+![The Maintenance Jobs list, with each job's number, title, creator, the person it's assigned to, priority, status, and flag and block icons](/img/screenshots/maintenance-list.png)
+
+The list shows outstanding jobs, with each one's title and creation date, creator, the person it's assigned to, priority and status, and icons for jobs that flag or block their assets. A job without a status shows "Awaiting Sorting". Click **Show Completed Jobs** to see finished jobs instead, and **Show Outstanding Jobs** to go back. A job counts as completed once its status is one that takes it off the main list, such as Closed.
+
+## Reporting a fault
+
+From an asset:
+
+1. Open the asset's **Maintenance** tab, then **New Job**.
+2. Enter a **Title**, such as "Drum revolve key missing", and a **Fault Description**.
+3. Choose a priority, and the users to tag in **Tag Users** so they're kept up to date.
+4. Click **Save**. The new job opens.
+
+From the job list, for one or more assets:
+
+1. Click **New Job**.
+2. Enter a **Title**, choose the **Assets** by tag, and choose a **Priority**.
+3. Click **Create**. The new job opens.
+
+The priorities, from most to least urgent, are Emergency, Business Critical, Urgent, Routine - High, Routine - Medium (the default), Routine - Low, Monthly-cycle Maintenance, Annual-cycle Maintenance, Long Term and Log only.
+
+## Working on a job
+
+![A maintenance job's page, with its details, the assets in it, a thread of messages and a timeline of changes](/img/screenshots/maintenance-job.png)
+
+The **Job Detail** card shows the fault report, who created it and when, and these settings:
+
+| Setting | What it does |
+| --- | --- |
+| **Assigned to** | The person fixing it |
+| **Flag** | **Flag on Assets** shows a warning on the assets, and when they're added to a project |
+| **Block** | **Block assets from being assigned to Projects** stops anyone adding the assets to a project |
+| **Sending out** | **Allow**, **Warn before sending out** or **Block from being sent out**, for when someone gives the assets a status that means they leave the warehouse. With a block, tick **Can be signed off by whoever is sending it** to let them override it. |
+| **Priority** | How urgent the job is |
+| **Cost of the repair** | What the repair cost; click **Save** after entering it. Shown to people who can edit it or see finance reports. |
+| **Due Date** | When it should be done by |
+| **Users Watching** | People who are told about changes to the job |
+
+Flags, blocks and sending-out holds show on each asset's page and in its **Holds** card (see [Putting an asset on hold](./assets.md#holds)).
+
+### Assets in the job
+
+The **Assets** card lists the job's assets. Click **Add Assets** to add more, or the remove button to take one off the job. You need permission to add assets to jobs.
+
+For an [unserialized asset](./unserialized-assets#units-out-of-order), the card shows how many units are out of order ("All 24 units" until you say otherwise). Click the edit icon and enter how many of the units are out of order, or leave it empty for all of them.
+
+### Thread and timeline
+
+Use the **Thread** to record progress: type a message and click **Send**, or upload files such as photos and test certificates. When you upload pictures you can resize them or remove a plain background. Adding messages and files each need permission.
+
+The **Timeline** lists every change made to the job.
+
+### Status
+
+Click **Change Status** to set the job's status, such as Received or Closed. Setting it to **Closed** removes its flag, block and sending-out hold from its assets, and those settings can't be changed while it's closed.
+
+To rename the job, choose **Edit Name** from the menu next to **Change Status**. To delete it, choose **Delete**. You need permission to delete maintenance jobs.
+
+## Related pages
+
+- [Assets](./assets.md): an asset's **Maintenance** tab and holds
+- [Your Account](../account#notifications): choosing how you're told about jobs
