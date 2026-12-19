@@ -83,7 +83,8 @@ test.describe("on a phone", () => {
 
     await page.goto(`/project/list.php?client=${a.clientId}`);
     const search = page.getByRole("searchbox", { name: "Search projects by name" });
-    expect((await search.boundingBox())!.width).toBeGreaterThan(250);
+    // The whole row bar its two 44px buttons (tap-targets.spec.ts)
+    expect((await search.boundingBox())!.width).toBeGreaterThan(220);
     await page.getByRole("link", { name: `Remove filter: Client: ${a.marker} client` }).tap();
     await page.waitForURL((url) => !url.searchParams.has("client"));
     await expect(page.locator(".filterChip")).toHaveCount(0);

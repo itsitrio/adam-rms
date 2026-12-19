@@ -56,7 +56,7 @@ The left side shows:
 - The **Holds** card (see [Putting an asset on hold](#holds)).
 - **Archive** and **Delete** buttons.
 
-The tabs on the right are:
+The tabs on the right are below. **Asset Files**, **Location** and **Barcodes** are under **More** at the end of the row.
 
 | Tab | What it shows |
 | --- | --- |
@@ -70,7 +70,7 @@ The tabs on the right are:
 
 ## Editing an asset
 
-You need permission to edit assets. Open the asset, then the **Edit** tab (it shows the asset's tag). Each of its tabs has its own **Save** button.
+You need permission to edit assets. Open the asset, then the **Edit** tab (on a wider screen it shows the asset's tag). Each of its tabs has its own **Save** button.
 
 ![The Edit tab of asset A-0088, open on the Details tab with the asset ID, notes, published line item name, unserialized option and storage location](/img/screenshots/asset-edit.png)
 

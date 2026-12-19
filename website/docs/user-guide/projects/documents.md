@@ -5,9 +5,9 @@ title: Quotes, Invoices and Files
 
 # Quotes, Invoices and Files
 
-The **Files, Notes, Invoices & Quotes** tab holds the documents you send the client (invoices, quotes and delivery notes) and your team's own notes and files. Which parts you see depends on the project's type and on whether your installation stores files.
+The **Documents** tab holds the documents you send the client (invoices, quotes and delivery notes) and your team's own notes and files. Which parts you see depends on the project's type and on whether your installation stores files.
 
-![The Files, Notes, Invoices & Quotes tab, with the Notes and File Attachments cards on the left and the Invoices, Quotes and Delivery Notes cards on the right, each with a Create button](/img/screenshots/project-files-notes.png)
+![The Documents tab, with the Notes and File Attachments cards on the left and the Invoices, Quotes and Delivery Notes cards on the right, each with a Create button](/img/screenshots/project-files-notes.png)
 
 Your business can rename the documents (for example "Quotation" or "Estimate" instead of "Quote") under [generated documents](../business/business-settings); the buttons use your names.
 

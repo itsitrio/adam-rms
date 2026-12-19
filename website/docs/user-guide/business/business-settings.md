@@ -116,7 +116,7 @@ Holds on an asset can stop it reaching a status that leaves the warehouse, or go
 - **Show Project Statuses with Project Name** puts each project's status before its name.
 - **Show SubProjects on calendars** shows sub-projects as their own entries.
 - **Use Custom Week Labels** uses your week labels (below) instead of week numbers.
-- **Default Calendar View**: Month, Week, Day or List view.
+- **Default Calendar View**: Month, Week, Day or List view. On phones calendars open in a list of the next four weeks instead, and anyone who picks another view on a calendar gets that one on their device.
 
 Click **Save**. The last two don't apply to asset calendars.
 

@@ -2,6 +2,7 @@
 {% block htmlIncludes %}
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/sweetalert2/8.19.1/sweetalert2.min.js" integrity="sha512-wKdazFGbrow0TxFpymoSlXoqpHt9SOXw94CYLZV+BTCbk6RH67FuaVTjMo2/rs0doYWEy8mdGbk0/mSSUOJG7A==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="{{ CONFIG.ROOTURL }}/static-assets/js/calendarView.js"></script>
     <link rel="stylesheet"  href="{{ CONFIG.ROOTURL }}/static-assets/libs/sweetalert2/sweetAlert2-bootstrap-4.min.css" />
 
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/fullcalendar/5.11.5/main.min.css" integrity="sha512-1P/SRFqI1do4eNtBsGIAqIZIlnmOQkaY7ESI2vkl+q+hl9HSXmdPqotN0McmeZVyR4AWV+NvkP6pKOiVdY/V5A==" crossorigin="anonymous" referrerpolicy="no-referrer" />
@@ -312,14 +313,18 @@
             {% if assets|length == 1 and ASSET_INSTANCE.instances_id == USERDATA.instance.instances_id %}
             <div class="card card-secondary card-outline">
                 <div class="card-header p-2">
-                    <ul class="nav nav-pills">
-                        <li class="nav-item"><a class="nav-link active" href="#calendarBoxAsset" data-toggle="tab"><i class="far fa-calendar-alt"></i></a></li>
+                    {# The main tabs are always in the row; the others are under "More" (twigIncludes/tabBarMore.twig) #}
+                    {% set moreTabs %}
+                        {% if CONFIG.FILES_ENABLED == "Enabled" and USERDATA.instance.instances_storageEnabled == 1 and "ASSETS:ASSET_FILE_ATTACHMENTS:VIEW"|instancePermissions %}<a class="dropdown-item" href="#files" data-toggle="tab">Asset Files</a>{% endif %}
+                        <a class="dropdown-item" href="#location" data-toggle="tab">Location</a>
+                        {% if "ASSETS:ASSET_BARCODES:VIEW"|instancePermissions %}<a class="dropdown-item" href="#barcodes" data-toggle="tab">Barcodes</a>{% endif %}
+                    {% endset %}
+                    <ul class="nav nav-pills tab-bar" id="asset-tab-bar">
+                        <li class="nav-item"><a class="nav-link active" href="#calendarBoxAsset" data-toggle="tab" title="Calendar" aria-label="Calendar"><i class="far fa-calendar-alt"></i></a></li>
                         <li class="nav-item"><a class="nav-link" href="#bookingsListAsset" data-toggle="tab" title="Bookings as a list"><i class="fas fa-list"></i> Bookings</a></li>
-                        {% if "ASSETS:EDIT"|instancePermissions %}<li class="nav-item"><a class="nav-link" href="#editAsset" data-toggle="tab">Edit {{ assets[0].assets_tag|aTag }}</a></li>{% endif %}
-                        {% if CONFIG.FILES_ENABLED == "Enabled" and USERDATA.instance.instances_storageEnabled == 1 and "ASSETS:ASSET_FILE_ATTACHMENTS:VIEW"|instancePermissions %}<li class="nav-item"><a class="nav-link" href="#files" data-toggle="tab">Asset Files</a></li>{% endif %}
-                        <li class="nav-item"><a class="nav-link" href="#location" data-toggle="tab">Location</a></li>
-                        {% if "ASSETS:ASSET_BARCODES:VIEW"|instancePermissions %}<li class="nav-item"><a class="nav-link" href="#barcodes" data-toggle="tab">Barcodes</a></li>{% endif %}
+                        {% if "ASSETS:EDIT"|instancePermissions %}<li class="nav-item"><a class="nav-link" href="#editAsset" data-toggle="tab">Edit<span class="d-none d-sm-inline"> {{ assets[0].assets_tag|aTag }}</span></a></li>{% endif %}
                         {% if  "MAINTENANCE_JOBS:VIEW"|instancePermissions %}<li class="nav-item"><a class="nav-link" href="#maintenance" data-toggle="tab">Maintenance</a></li>{% endif %}
+                        {% include 'twigIncludes/tabBarMore.twig' with {'barId': 'asset-tab-bar', 'moreTabs': moreTabs} %}
                     </ul>
                 </div><!-- /.card-header -->
                 <div class="card-body" style="padding: 0;">
@@ -337,8 +342,14 @@
                                     // initialize the external events
                                     // -----------------------------------------------------------------
 
+                                    //A list of the next few weeks on phones, and the view the person last chose on this device
+                                    var view = calendarView("asset", "dayGridMonth", ["dayGridMonth", "timeGridWeek"], 600);
+
                                     var calendar = new Calendar(calendarEl, {
                                         themeSystem: 'bootstrap',
+                                        initialView: view.initialView,
+                                        views: view.views,
+                                        datesSet: view.datesSet,
                                         buttonText:  {
                                             today:    'Today',
                                             month:    'Month',
@@ -349,7 +360,7 @@
                                         headerToolbar : {
                                             left  : 'prev,next today',
                                             center: 'title',
-                                            right : 'dayGridMonth,timeGridWeek'
+                                            right : view.buttons
                                         },
                                         //Random default events
                                         events    : [
@@ -380,7 +391,7 @@
                                         },
                                         editable  : false,
                                         droppable : false, // this allows things to be dropped onto the calendar !!!
-                                        height: 600,
+                                        height: view.height,
                                         firstDay: REGION.weekStart,
                                         eventTimeFormat: {hour: 'numeric', minute: '2-digit', hour12: REGION.hour12},
                                         slotLabelFormat: {hour: 'numeric', minute: '2-digit', hour12: REGION.hour12}
@@ -1279,8 +1290,14 @@
                                     // initialize the external events
                                     // -----------------------------------------------------------------
 
+                                    //A list of the next few weeks on phones, and the view the person last chose on this device
+                                    var view = calendarView("assetType", "dayGridMonth", ["dayGridMonth"], 600);
+
                                     var calendar = new Calendar(calendarEl, {
                                         themeSystem: 'bootstrap',
+                                        initialView: view.initialView,
+                                        views: view.views,
+                                        datesSet: view.datesSet,
                                         buttonText:  {
                                             today:    'Today',
                                             month:    'Month',
@@ -1291,7 +1308,7 @@
                                         headerToolbar : {
                                             left  : 'prev,next today',
                                             center: 'title',
-                                            right : 'dayGridMonth'
+                                            right : view.buttons
                                         },
                                         //Random default events
                                         events    : [
@@ -1322,7 +1339,7 @@
                                         },
                                         editable  : false,
                                         droppable : false, // this allows things to be dropped onto the calendar !!!
-                                        height: 600,
+                                        height: view.height,
                                         firstDay: REGION.weekStart,
                                         eventTimeFormat: {hour: 'numeric', minute: '2-digit', hour12: REGION.hour12},
                                         slotLabelFormat: {hour: 'numeric', minute: '2-digit', hour12: REGION.hour12}

@@ -2,6 +2,7 @@
 
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/fullcalendar/5.11.5/main.min.css" integrity="sha512-1P/SRFqI1do4eNtBsGIAqIZIlnmOQkaY7ESI2vkl+q+hl9HSXmdPqotN0McmeZVyR4AWV+NvkP6pKOiVdY/V5A==" crossorigin="anonymous" referrerpolicy="no-referrer" />
 <script src="https://cdnjs.cloudflare.com/ajax/libs/fullcalendar/5.11.5/main.min.js" integrity="sha512-VyGX7HXwa9yMgIfDPYcj7+XFjtSEzqY7LTf2Tvn2FAf4O6MkD5UzNkrlkMHyLQMbdYfor8SNYKyyeBhTazNgPw==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="{{ CONFIG.ROOTURL }}/static-assets/js/calendarView.js"></script>
 
 <div>
     {% set calendarId = random() %}
@@ -13,14 +14,18 @@
             /* initialize the calendar
              -----------------------------------------------------------------*/
             const Calendar = FullCalendar.Calendar;
-            
+            {# A list of the next few weeks on phones, and the view the person last chose on this device #}
+            const view{{ calendarId }} = calendarView({{ (calendarKey ?? 'calendar')|json_encode|raw }}, {{ (USERDATA['instance']['calendarSettings'].defaultView ?: "dayGridMonth")|json_encode|raw }}, ["dayGridMonth", "timeGridWeek", "timeGridDay", "listYear"], 800);
+
             const calendar{{ calendarId }} = new Calendar(document.getElementById('calendar{{ calendarId }}'), {
                 editable  : false,
                 droppable : false,
                 themeSystem: 'bootstrap',
-                initialView: '{{USERDATA['instance']['calendarSettings'].defaultView ?: "dayGridMonth"}}',
+                initialView: view{{ calendarId }}.initialView,
+                views: view{{ calendarId }}.views,
+                datesSet: view{{ calendarId }}.datesSet,
                 nextDayThreshold: '05:00:00',
-                height: 800,
+                height: view{{ calendarId }}.height,
                 firstDay: REGION.weekStart,
                 eventTimeFormat: {hour: 'numeric', minute: '2-digit', hour12: REGION.hour12},
                 slotLabelFormat: {hour: 'numeric', minute: '2-digit', hour12: REGION.hour12},
@@ -34,7 +39,7 @@
                 headerToolbar: {
                     left  : 'prev,next today',
                     center: 'title',
-                    right : 'dayGridMonth,timeGridWeek,timeGridDay,listYear'
+                    right : view{{ calendarId }}.buttons
                 },
                 titleFormat: function(date) {
                     const monthNames = ["January", "February", "March", "April", "May", "June",

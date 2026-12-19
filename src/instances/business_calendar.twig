@@ -3,7 +3,7 @@
     <div class="row">
         <div class="col-lg-12">
             <div class="card card-primary">
-                {% embed 'assets/widgets/calendar.twig' with {"projects": calendarProjects } %} {# Overwite the list of projects from the head funciton, to enable us to sort by location if needed #}
+                {% embed 'assets/widgets/calendar.twig' with {"projects": calendarProjects, "calendarKey": "businessCalendar" } %} {# Overwite the list of projects from the head funciton, to enable us to sort by location if needed #}
                 {% endembed %}
             </div>
         </div>

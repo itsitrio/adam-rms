@@ -1,43 +1,27 @@
 {% set THISWIDGET = WIDGETS.widget('inventoryTotal', {'instanceid': USERDATA.instance.instances_id}) %}
 
 
-<div class="card statsWidget" data-widgetname="inventoryTotal">
-    <div class="card-header">
-        <h3 class="card-title">Assets</h3>
-        <div class="card-tools">
-            {% if WIDGETS.checkUser('inventoryTotal') %}
-                <button type="button" class="btn btn-sm btn-tool removeWidgetButton" data-card-widget="collapse" data-widgetname="inventoryTotal" title="Remove from Dashboard">
-                    <i class="fas fa-times"></i>
-                </button>
-            {% else %}
-                <button type="button" class="btn btn-sm btn-tool addWidgetButton" data-widgetname="inventoryTotal" title="Add to Dashboard">
-                    <i class="fas fa-plus"></i>
-                </button>
-            {% endif %}
+<div class="card statsWidget statTile" data-widgetname="inventoryTotal">
+    {# On the dashboard the tile is the whole widget; elsewhere (the business stats page) it keeps its title and add/remove button #}
+    {% if DASHBOARD is not defined %}
+        <div class="card-header">
+            <h3 class="card-title">Assets</h3>
+            <div class="card-tools">
+                {% if WIDGETS.checkUser('inventoryTotal') %}
+                    <button type="button" class="btn btn-sm btn-tool removeWidgetButton" data-card-widget="collapse" data-widgetname="inventoryTotal" title="Remove from Dashboard">
+                        <i class="fas fa-times"></i>
+                    </button>
+                {% else %}
+                    <button type="button" class="btn btn-sm btn-tool addWidgetButton" data-widgetname="inventoryTotal" title="Add to Dashboard">
+                        <i class="fas fa-plus"></i>
+                    </button>
+                {% endif %}
+            </div>
         </div>
-    </div>
-    <div class="card-body">
-        <div class="d-flex justify-content-between align-items-center border-bottom mb-3">
-            <p class="text-warning text-xl">
-                <i class="ion ion-ios-cart-outline"></i>
-            </p>
-            <p class="d-flex flex-column text-right">
-                    <span class="font-weight-bold">
-                      <i class="ion ion-android-arrow-up text-warning"></i> {{ THISWIDGET.VALUE|money(USERDATA.instance['instances_config_currency']) }}
-                    </span>
-                <span class="text-muted">TOTAL VALUE</span>
-            </p>
-        </div>
-        <div class="d-flex justify-content-between align-items-center mb-3">
-            <p class="text-warning text-xl">
-                <i class="ion ion-ios-cart-outline"></i>
-            </p>
-            <p class="d-flex flex-column text-right">
-                    <span class="font-weight-bold">
-                      <i class="ion ion-android-arrow-up text-warning"></i> {{ THISWIDGET.MASS|massValue|round(2, 'ceil')|number_format(2) }}{{ massUnit() }}
-                    </span>
-                <span class="text-muted">TOTAL MASS</span>
-            </p>
-        </div>
+    {% endif %}
+    <div class="card-body statTileBody">
+        <div class="statTileValue">{{ THISWIDGET.VALUE|money(USERDATA.instance['instances_config_currency']) }}</div>
+        <a class="statTileLabel stretched-link" href="{{ CONFIG.ROOTURL }}/assets.php">Asset value</a>
+        <div class="statTileDetail">{{ THISWIDGET.MASS|massValue|round(2, 'ceil')|number_format(2) }}{{ massUnit() }} in total</div>
     </div>
 </div>

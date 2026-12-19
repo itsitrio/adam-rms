@@ -1,29 +1,33 @@
 {% set THISWIDGET = WIDGETS.widget('storageUsage', {'instanceid': USERDATA.instance.instances_id}) %}
 
 
-<div class="card statsWidget" data-widgetname="storageUsage">
-    <div class="card-header">
-        <h3 class="card-title">Storage Usage</h3>
+<div class="card statsWidget statTile" data-widgetname="storageUsage">
+    {# On the dashboard the tile is the whole widget; elsewhere (the business stats page) it keeps its title and add/remove button #}
+    {% if DASHBOARD is not defined %}
+        <div class="card-header">
+            <h3 class="card-title">Storage Usage</h3>
 
-        <div class="card-tools">
-            {% if WIDGETS.checkUser('storageUsage') %}
-                <button type="button" class="btn btn-tool removeWidgetButton" data-card-widget="collapse" data-widgetname="storageUsage" title="Remove from Dashboard">
-                    <i class="fas fa-times"></i>
-                </button>
-            {% else %}
-                <button type="button" class="btn btn-tool addWidgetButton" data-widgetname="storageUsage" title="Add to Dashboard">
-                    <i class="fas fa-plus"></i>
-                </button>
-            {% endif %}
+            <div class="card-tools">
+                {% if WIDGETS.checkUser('storageUsage') %}
+                    <button type="button" class="btn btn-tool removeWidgetButton" data-card-widget="collapse" data-widgetname="storageUsage" title="Remove from Dashboard">
+                        <i class="fas fa-times"></i>
+                    </button>
+                {% else %}
+                    <button type="button" class="btn btn-tool addWidgetButton" data-widgetname="storageUsage" title="Add to Dashboard">
+                        <i class="fas fa-plus"></i>
+                    </button>
+                {% endif %}
+            </div>
         </div>
-    </div>
-    <!-- /.card-header -->
-    <div class="card-body">
+    {% endif %}
+    <div class="card-body statTileBody">
+        <div class="statTileValue">{{ THISWIDGET.USED|formatsize }}</div>
+        <div class="statTileLabel">Storage used</div>
         {% if THISWIDGET.CAPACITY > 0 %}
-        <div class="progress">
+        <div class="progress progress-xs my-1">
             <div class="progress-bar" style="width: {{ ((THISWIDGET.USED/THISWIDGET.CAPACITY)*100)|round(1, 'ceil') }}%"></div>
         </div>
         {% endif %}
-        <span class="progress-description">{{ THISWIDGET.USED|formatsize }} of {{ (THISWIDGET.CAPACITY ? THISWIDGET.CAPACITY|formatsize : "unlimited storage") }} used</span>
+        <div class="statTileDetail progress-description">of {{ (THISWIDGET.CAPACITY ? THISWIDGET.CAPACITY|formatsize : "unlimited storage") }}</div>
     </div>
 </div>
