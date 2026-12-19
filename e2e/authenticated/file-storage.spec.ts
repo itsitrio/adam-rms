@@ -205,8 +205,8 @@ test.describe("Local file storage", () => {
     await cacheCdn(page.context());
     await login(page, a.users.full.email, tenants.password);
     try {
-      await page.goto("/user.php", { waitUntil: "domcontentloaded" });
-      await page.getByRole("link", { name: "Profile Picture" }).click();
+      // The profile picture is in the account page's Profile section, which this address opens
+      await page.goto("/user.php#profilepicture", { waitUntil: "domcontentloaded" });
       await page.locator("#profilepicture .uppy-Dashboard-input").first().setInputFiles({ name: "Me.png", mimeType: "image/png", buffer: PNG });
       const uploaded = page.waitForResponse((response) => response.url().includes("/api/s3files/appUploader.php"));
       await page.locator("#profilepicture .uppy-StatusBar-actionBtn--upload").click();
@@ -215,8 +215,8 @@ test.describe("Local file storage", () => {
       await expect.poll(() => dbQuery<{ users_thumbnail: number | null }>("SELECT users_thumbnail FROM users WHERE users_userid = ?", [a.users.full.id])[0].users_thumbnail).not.toBeNull();
       const [{ users_thumbnail: thumbnail }] = dbQuery<{ users_thumbnail: number }>("SELECT users_thumbnail FROM users WHERE users_userid = ?", [a.users.full.id]);
       expect(fileRow(thumbnail)).toMatchObject({ s3files_storage: "Local", s3files_meta_type: 9, s3files_original_name: "Me.png" });
-      await page.goto("/user.php", { waitUntil: "load" });
-      await page.getByRole("link", { name: "Profile Picture" }).click();
+      // A different address from the first visit, so this loads the page again rather than only moving to the section
+      await page.goto(`/user.php?id=${a.users.full.id}#profilepicture`, { waitUntil: "load" });
       const image = page.locator(`img[src*="f=${thumbnail}"]`).first();
       await expect.poll(() => image.evaluate((element: HTMLImageElement) => element.complete && element.naturalWidth)).toBe(1);
     } finally {
@@ -281,8 +281,8 @@ test.describe("Local file storage", () => {
   });
 
   test("a file too large for PHP to accept says so", async ({ asA, tenants: { a } }) => {
-    // Over post_max_size (8M by default, 64M in the Docker image) PHP drops the whole request body, fields and all
-    const uploaded = await upload(asA, { typeid: 3, subtype: a.assetTypeId, filename: "Big.bin", typename: "ASSET-TYPE-FILE" }, { name: "Big.bin", mimeType: "application/octet-stream", buffer: Buffer.alloc(9 * 1024 * 1024) });
+    // Over post_max_size (8M by default, 64M in the Docker image and the test server) PHP drops the whole request body, fields and all
+    const uploaded = await upload(asA, { typeid: 3, subtype: a.assetTypeId, filename: "Big.bin", typename: "ASSET-TYPE-FILE" }, { name: "Big.bin", mimeType: "application/octet-stream", buffer: Buffer.alloc(65 * 1024 * 1024) });
     expect(uploaded.json?.result, uploaded.body.slice(0, 500)).toBe(false);
     expect(uploaded.json.error.message).toBe("The file is too large to upload");
   });

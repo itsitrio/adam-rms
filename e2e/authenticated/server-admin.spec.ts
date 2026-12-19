@@ -343,9 +343,9 @@ test.describe("the configuration page", () => {
     // A link to a tab opens it
     await page.goto("/server/config.php#telemetry");
     await expect(active).toHaveText("Telemetry");
-    await expect(tabs).toHaveText(["General", "Email", "File Storage", "Authentication", "Security & Login", "Customisation", "Telemetry", "Error Handling"]);
+    await expect(tabs).toHaveText(["General", "Email", "File Storage", "Authentication", "Security & Login", "Businesses", "Customisation", "Telemetry", "Error Handling"]);
     for (const [tab, field] of [["general", "ROOTURL"], ["email", "EMAILS_FROMEMAIL"], ["file-storage", "AWS_S3_BUCKET"], ["authentication", "AUTH_PROVIDERS_GOOGLE_KEYS_ID"],
-      ["security-login", "AUTH_SIGNUP_ENABLED"], ["customisation", "LINKS_SUPPORTURL"], ["telemetry", "TELEMETRY_NOTES"], ["error-handling", "ERRORS_PROVIDERS_SENTRY"]]) {
+      ["security-login", "AUTH_SIGNUP_ENABLED"], ["businesses", "NEW_INSTANCE_ENABLED"], ["customisation", "LINKS_SUPPORTURL"], ["telemetry", "TELEMETRY_NOTES"], ["error-handling", "ERRORS_PROVIDERS_SENTRY"]]) {
       await expect(page.locator(`#${tab} [name="${field}"]`), `${field} is on ${tab}`).toHaveCount(1);
     }
     await expect(page.locator("#configForm input[type='submit']")).toHaveCount(1);
