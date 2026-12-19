@@ -200,12 +200,6 @@ export const PHONE = { width: 390, height: 844 };
  * that no longer does: take it off the list once it's fixed.
  */
 export const knownOverflow: string[] = [
-  // The Holds table: the tables pull request (claude/ux-tables) turns its rows into cards on phones
-  "/asset.php?id={assetTypeId}&asset={assetId}",
-  // The jobs table: the tables pull request (claude/ux-tables)
-  "/maintenance/",
-  // The projects table (still too wide after the search pull request, #116): the tables pull request (claude/ux-tables)
-  "/project/list.php",
   // Pages made to be printed, with no layout for a screen: a few pixels over
   "/location/barcode.php?location={locationId}",
   "/project/noteExport.php?id={projectId}",

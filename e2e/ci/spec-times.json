@@ -63,6 +63,7 @@
   "authenticated/small-fixes.spec.ts": 4,
   "authenticated/sql-injection.spec.ts": 75,
   "authenticated/tab-bars.spec.ts": 6,
+  "authenticated/table-stack.spec.ts": 8,
   "authenticated/tap-targets.spec.ts": 8,
   "authenticated/tenant-isolation.spec.ts": 57,
   "authenticated/theme-audit.spec.ts": 141,

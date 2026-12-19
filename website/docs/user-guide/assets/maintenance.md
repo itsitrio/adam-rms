@@ -18,7 +18,9 @@ Open **Maintenance** under **ASSETS** in the side menu.
 
 ![The Maintenance Jobs list, with each job's number, title, creator, the person it's assigned to, priority, status, and flag and block icons](/img/screenshots/maintenance-list.png)
 
-The list shows outstanding jobs, with each one's title and creation date, creator, the person it's assigned to, priority and status, and icons for jobs that flag or block their assets. A job without a status shows "Awaiting Sorting". Click **Show Completed Jobs** to see finished jobs instead, and **Show Outstanding Jobs** to go back. A job counts as completed once its status is one that takes it off the main list, such as Closed.
+The list shows outstanding jobs, with each one's title and creation date, creator, the person it's assigned to, when it's due, priority and status, and icons for jobs that flag or block their assets. A job without a status shows "Awaiting Sorting". Click **Show Completed Jobs** to see finished jobs instead, and **Show Outstanding Jobs** to go back. A job counts as completed once its status is one that takes it off the main list, such as Closed.
+
+On a phone, each job is one item: its number, title and priority on the first line, and who it's assigned to, when it's due and its status underneath. Tap anywhere on it to open the job. On a tablet, slide the list sideways to see the columns that don't fit.
 
 ## Reporting a fault
 

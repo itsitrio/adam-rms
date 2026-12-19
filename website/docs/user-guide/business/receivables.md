@@ -36,7 +36,7 @@ Across the top are four totals, each with how many projects it covers:
 - **In collections**: projects marked as in collections
 - **Written off**: projects marked as written off
 
-Under them is a table for each group that has projects in it, oldest first. Each row has the **Project** and **Client** (click either to open it), the project's **Status**, the date it **Ended**, when it's **Due** (and how many days overdue, in red), and what it **Billed**, what's been **Received** and what's **Outstanding**.
+Under them is a table for each group that has projects in it, oldest first. Each row has the **Project** and **Client** (click either to open it), the project's **Status**, the date it **Ended**, when it's **Due** (and how many days overdue, in red), and what it **Billed**, what's been **Received** and what's **Outstanding**. On a phone, each project is one item showing its name and what's outstanding, with the client and due date underneath; tap it to open the project.
 
 To mark a project as in collections or written off, use the payment collection options on the project's Finance tab. This needs permission to edit a project's payment collection.
 

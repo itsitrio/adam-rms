@@ -17,8 +17,8 @@
             {% endif %}
         </div>
     </div>
-    <div class="card-body p-0">
-        <table class="table table-striped projects">
+    <div class="card-body p-0 table-responsive">
+        <table class="table table-striped projects table-stack">
             <thead>
             <tr>
                 <th style="width: 1%">
@@ -55,19 +55,19 @@
             <tbody>
             {% for job in jobs %}
             <tr>
-                <td>
-                    <a href="{{ CONFIG.ROOTURL }}/maintenance/job.php?id={{ job.maintenanceJobs_id }}">#{{ job.maintenanceJobs_id }}</a>
+                <td class="stack-title">
+                    <a href="{{ CONFIG.ROOTURL }}/maintenance/job.php?id={{ job.maintenanceJobs_id }}" class="stack-link">#{{ job.maintenanceJobs_id }}</a>
                 </td>
-                <td>
+                <td class="stack-title">
                     <a>
                         {{ job.maintenanceJobs_title }}
                     </a>
-                    <br/>
-                    <small>
+                    <br class="stack-hide"/>
+                    <small class="stack-hide">
                         Created {{job.maintenanceJobs_timestamp_added|localDate("datetimeSeconds")}}
                     </small>
                 </td>
-                <td>
+                <td class="stack-hide">
                     <ul class="list-inline">
                         <li class="list-inline-item">
                             <a href="{{ CONFIG.ROOTURL }}/user.php?id={{ job.userCreatorUserID }}" title="{{job.userCreatorUserName1 ~ " " ~ job.userCreatorUserName2 ~ " (" ~ job.userCreatorUserEMail ~ ")" }}">
@@ -76,9 +76,10 @@
                         </li>
                     </ul>
                 </td>
-                <td>
+                <td class="stack-meta">
                     {% if job.userAssignedUserName1 != null %}
-                        <ul class="list-inline">
+                        <span class="stack-only">Assigned to {{ job.userAssignedUserName1 ~ " " ~ job.userAssignedUserName2 }}</span>
+                        <ul class="list-inline stack-hide">
                             <li class="list-inline-item">
                                 <a href="{{ CONFIG.ROOTURL }}/user.php?id={{ job.userAssignedUserID }}" title="{{job.userAssignedUserName1 ~ " " ~ job.userAssignedUserName2 ~ " (" ~ job.userAssignedUserEMail ~ ")" }}">
                                     <img loading="lazy" alt="{{job.userAssignedUserName1 ~ " " ~ job.userAssignedUserName2 }}" class="table-avatar" src="{{ job.userAssignedUserThumb ? job.userAssignedUserThumb|s3URL("small") : CONFIG.ROOTURL ~ '/api/file/avatarGen.php?users_userid=' ~ job.userAssignedUserID }}">
@@ -87,7 +88,8 @@
                         </ul>
                     {% endif %}
                 </td>
-                <td class="project_progress">
+                <td class="project_progress stack-meta"{% if job.maintenanceJobs_timestamp_due %} data-label="Due"{% endif %}>
+                    {{ job.maintenanceJobs_timestamp_due ? job.maintenanceJobs_timestamp_due|localDate("datetime") }}
                     <!--<div class="progress progress-sm">
                         <div class="progress-bar bg-green" role="progressbar" aria-volumenow="57" aria-volumemin="0" aria-volumemax="100" style="width: 57%">
                         </div>
@@ -96,31 +98,31 @@
                         57% Complete
                     </small>-->
                 </td>
-                <td class="project-state">
+                <td class="project-state stack-end">
                     {% if job.maintenanceJobs_priority %}
                         {% for type in MAINTENANCEJOBPRIORITIES %}
                             <span class="badge badge-{{ type.class }}" value="{{ type.id }}" {% if job.maintenanceJobs_priority != type.id %} style="display: none;" {% endif %}>{{ type.text }}</span>
                         {% endfor %}
                     {% endif %}
                 </td>
-                <td class="project-state">
+                <td class="project-state stack-meta">
                     {% if job.maintenanceJobsStatuses_name %}
                     <span class="badge badge-default">{{ job.maintenanceJobsStatuses_name }}</span>
                     {% else %}
                         <span class="badge badge-default">Awaiting Sorting</span>
                     {% endif %}
                 </td>
-                <td >
+                <td class="stack-meta">
                     {% if job.maintenanceJobs_flagAssets == 1 %}
                         <i class="fas fa-flag"></i>
                     {% endif %}
                 </td>
-                <td >
+                <td class="stack-meta">
                     {% if job.maintenanceJobs_blockAssets == 1 %}
                         <i class="fas fa-ban"></i>
                     {% endif %}
                 </td>
-                <td class="project-actions text-right">
+                <td class="project-actions text-right stack-hide">
 
                 </td>
             </tr>

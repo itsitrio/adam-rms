@@ -446,6 +446,150 @@
 
 
 /* ---- Tables: rows become cards on phones ---- */
+/*
+ * Put a wide table in a <div class="table-responsive"> (never with a modal inside it) so it scrolls sideways inside its
+ * card on a tablet rather than widening the page. Give a list table the class "table-stack" to show each row as a
+ * two-line item below 600px, and mark its cells:
+ *   stack-title  first line, in bold (several cells run on from each other, e.g. "#12" then the job's title)
+ *   stack-end    at the right of the first line: a badge, an amount or the row's buttons
+ *   stack-meta   the muted second line, cells one after another
+ *   stack-hide   not shown on phones (also on an element inside a cell); stack-only: shown only on phones
+ *   any other    a line of its own, with the cell's data-label (if it has one) on the left and its value on the right
+ * A link with the class "stack-link" (in any cell) makes the whole item open that link on phones; the row's other
+ * links, buttons and fields stay tappable on their own. An empty cell (no whitespace inside it) isn't shown.
+ */
+.table-stack .stack-only {
+    display: none;
+}
+@media (max-width: 599.98px) {
+    .table-stack,
+    .table-stack > tbody {
+        display: block;
+        width: 100%;
+    }
+    .table-stack > thead {
+        display: none;
+    }
+    .table-stack > tbody > tr {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        column-gap: .5rem;
+        position: relative;
+        padding: .6rem 1.25rem;
+        border-top: 1px solid var(--theme-border);
+    }
+    .table-stack > tbody > tr:first-child {
+        border-top: 0;
+    }
+    /* A stray row with no cells in it */
+    .table-stack > tbody > tr:not(:has(> td)) {
+        display: none;
+    }
+    /* The break between the first and second lines */
+    .table-stack > tbody > tr::after {
+        content: "";
+        order: 3;
+        flex-basis: 100%;
+    }
+    .table-stack > tbody > tr > td {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: .5rem;
+        flex-basis: 100%;
+        order: 5;
+        min-width: 0;
+        /* !important beats AdminLTE's wider padding on the first and last cells of a table in a .card-body.p-0 */
+        padding: .15rem 0 !important;
+        border: 0;
+        text-align: left;
+        overflow-wrap: break-word;
+    }
+    .table-stack > tbody > tr > td[data-label]::before {
+        content: attr(data-label);
+        color: var(--theme-text-muted);
+    }
+    .table-stack > tbody > tr > td[data-label] > .form-control {
+        flex: 0 1 12rem;
+        width: auto;
+    }
+    /* The title takes what the end of the line leaves; a short cell before it ("#12") keeps its width */
+    .table-stack > tbody > tr > td.stack-title {
+        display: block;
+        flex: 1 1 0;
+        order: 1;
+        font-weight: 600;
+    }
+    .table-stack > tbody > tr > td.stack-title:has(+ td.stack-title) {
+        flex: 0 0 auto;
+    }
+    .table-stack > tbody > tr > td.stack-title small:not(.stack-hide) {
+        display: block;
+        font-weight: 400;
+        color: var(--theme-text-muted);
+    }
+    .table-stack > tbody > tr > td.stack-meta br {
+        display: none;
+    }
+    .table-stack > tbody > tr > td.stack-end {
+        display: block;
+        flex: 0 1 auto;
+        max-width: 50%;
+        order: 2;
+        margin-left: auto;
+        text-align: right;
+    }
+    .table-stack > tbody > tr > td.stack-meta {
+        display: block;
+        flex: 0 1 auto;
+        order: 4;
+        color: var(--theme-text-muted);
+        font-size: .875rem;
+    }
+    .table-stack > tbody > tr > td.stack-meta[data-label]::before {
+        content: attr(data-label) " ";
+    }
+    .table-stack > tbody > tr > td.stack-hide,
+    .table-stack > tbody > tr > td:empty,
+    .table-stack .stack-hide {
+        display: none;
+    }
+    .table-stack .stack-only {
+        display: inline;
+    }
+    /* The whole item opens the row's page; everything else that can be tapped sits above that */
+    .table-stack .stack-link::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 1;
+    }
+    .table-stack > tbody > tr :is(a:not(.stack-link), button, input, select, textarea, label, .btn-group) {
+        position: relative;
+        z-index: 2;
+    }
+}
+/* Row buttons a finger can hit */
+@media (pointer: coarse) {
+    .table-stack .btn {
+        min-width: 44px;
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .table-stack select.form-control {
+        min-height: 44px;
+    }
+    .table-stack input[type="checkbox"] {
+        width: 24px;
+        height: 24px;
+    }
+}
 
 
 /* ---- Top bar, account menu and the phone bottom bar ---- */
