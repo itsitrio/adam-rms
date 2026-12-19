@@ -1,57 +1,72 @@
 ---
-sidebar_position: 14
+sidebar_position: 6
 title: Asset Import
+help_for: [instances/importAssets.php]
 ---
 
 # Asset Import
-AnthroRMS supports the bulk import of assets from a CSV file. This is an instance-level feature, accessible to instance admins with the `ASSETS:IMPORT` permission.
 
-A template is available with the correct CSV headings, which can be downloaded from within the Import Assets page in AnthroRMS.
+To add a lot of equipment at once, such as when you start using AnthroRMS, import it from a CSV file. Open **Import Assets** under **ASSETS** in the side menu. You need permission to import assets, which comes with permission to create assets, asset types and manufacturers.
 
-To import assets, navigate to **Assets → Import Assets** in the sidebar and upload your completed CSV file.
+![The Import Assets page, with the Download a template button, the CSV file picker and the list of asset categories](/img/screenshots/asset-import.png)
 
-The columns of the CSV file are as follows:
+## Importing assets
 
-| Column | Description | Required |
-| --- | --- | --- |
-| assetTypes_name                   | Asset Type Name | Yes |
-| assetTypes_description            | Asset Type Description | No |
-| assetTypes_productLink            | Link to product page | No |
-| assetTypes_mass                   | Asset Type Mass | No |
-| assetTypes_dayRate                | Hire cost per day | Yes |
-| assetTypes_weekRate               | Hire cost per week | Yes |
-| assetTypes_value                  | Asset Type Purchase Value | Yes |
-| assetCategories_name              | Asset Category Name (must match an existing category in this instance) | Yes |
-| manufacturers_name                | Manufacturer Name | Yes |
-| assets_tag                        | The Unique ID/Tag associated with the asset | Yes |
-| assets_notes                      |  | No | 
-| assets_storageLocation            | The ID of the default location for the asset | No |
-| assets_dayRate                    | Override the Asset Type Day Rate for this asset | No |
-| assets_WeekRate                   | Override the Asset Type Week Rate for this asset | No |
-| assets_value                      | Override the Asset Type Value for this asset | No |
-| assets_mass                       | Override the Asset Type Mass for this asset | No |
-| assetType_definableFieldsName_1   | Name of the first Asset Type definable field | No |
-| assetType_definableFieldsName_2   | As above | No |
-| assetType_definableFieldsName_3   | As above | No |
-| assetType_definableFieldsName_4   | As above | No |
-| assetType_definableFieldsName_5   | As above | No |
-| assetType_definableFieldsName_6   | As above | No |
-| assetType_definableFieldsName_7   | As above | No |
-| assetType_definableFieldsName_8   | As above | No |
-| assetType_definableFieldsName_9   | As above | No |
-| assetType_definableFieldsName_10  | As above | No |
-| asset_definableFields_1           | Value for the first Asset Type definable field | Yes, if field name given |
-| asset_definableFields_2           | As above | Yes, if field name given |
-| asset_definableFields_3           | As above | Yes, if field name given |
-| asset_definableFields_4           | As above | Yes, if field name given |
-| asset_definableFields_5           | As above | Yes, if field name given |
-| asset_definableFields_6           | As above | Yes, if field name given |
-| asset_definableFields_7           | As above | Yes, if field name given |
-| asset_definableFields_8           | As above | Yes, if field name given |
-| asset_definableFields_9           | As above | Yes, if field name given |
-| asset_definableFields_10          | As above | Yes, if field name given |
+1. Click **Download a template** to get a CSV file with the right headings.
+2. Fill in one row for each asset, in a spreadsheet program. Use the **Asset Categories** list on the page for the category names.
+3. Save the file as CSV (comma-delimited).
+4. Choose it under **CSV File** and click **Import**.
 
+The page then lists:
 
-:::note Instance Permissions Required
-ASSETS:IMPORT (requires ASSETS:CREATE, ASSETS:ASSET_TYPES:CREATE, ASSETS:MANUFACTURERS:CREATE)
+- **Created Asset Types**: the asset types the import added.
+- **Uploaded Assets**: each asset added, with its row, asset tag and asset type.
+- **Failed Assets**: each row that wasn't imported, with its asset tag and the reason.
+
+Fix the failed rows and import just those again. Rows that were imported fail the second time because their tags already exist, so nothing is added twice.
+
+## The columns
+
+The first row of the file must be the template's headings, exactly as they are, in the same order, or the file is refused. Every cell except **assetTypes_name** can be left blank.
+
+| Column | What to put in it |
+| --- | --- |
+| assetTypes_name | The asset type's name, such as "Robin T1 Profile". Required. |
+| assetTypes_description | The type's description |
+| assetTypes_productLink | A link to the product's web page |
+| assetTypes_mass | The type's mass, in kilograms |
+| assetTypes_dayRate | The type's day rate |
+| assetTypes_weekRate | The type's week rate |
+| assetTypes_value | The type's value |
+| assetCategories_name | The type's category. It must already exist (see below). |
+| manufacturers_name | The type's manufacturer |
+| assets_tag | The asset's tag. Leave it blank to have one made for you. |
+| assets_notes | Notes about the asset |
+| assets_storageLocation | Not used at the moment. Set the home location on each asset afterwards. |
+| assets_dayRate | A day rate for this asset alone, instead of the type's |
+| assets_WeekRate | A week rate for this asset alone |
+| assets_value | A value for this asset alone |
+| assets_mass | A mass for this asset alone, in kilograms |
+| assetType_definableFieldsName_1 to assetType_definableFieldsName_10 | The names of the type's custom fields, such as "Serial number" |
+| asset_definableFields_1 to asset_definableFields_10 | This asset's value for each custom field |
+
+Money columns can include a currency sign, such as `$1,200.00`. Files saved by older Windows programs, which aren't in UTF-8, are converted.
+
+## How rows are matched
+
+- **Asset type**: if a type with the same name already exists in your business, or is shared by all businesses, the asset is added to it, and the row's type columns are ignored. Otherwise a new type is made from the row.
+- **Manufacturer**: when a new type is made, a manufacturer with that name is used, or added if there isn't one. A blank manufacturer becomes "Unknown/Generic".
+- **Category**: the category must already exist; the import won't add one. If two categories have the same name, write the group and the category, separated by a spaced hyphen, such as `Lighting - Moving Lights`. Manage categories under **Settings → Assets → Categories**.
+- **Asset tag**: a row whose tag is already used in your business fails, so existing assets are never changed.
+
+If your business has a limit on how many assets it can have, rows after the limit is reached fail.
+
+## After importing
+
+- Imported assets are always serialized. To make one [unserialized](./unserialized-assets), tick **Unserialized asset** on it afterwards.
+- Imported assets don't get a barcode. Printing labels in the [barcode generator](./asset-barcodes#printing-barcodes) gives them one.
+- Masses are read as kilograms, even if your business shows masses in pounds.
+
+:::caution
+At the moment the import reads the custom field names one column out: the first name is dropped and the value of the first custom field is used as the tenth name. After importing types with custom fields, check their names on the type's **Edit Type** → **Custom Fields** tab and correct them. The values on each asset are imported in the right order.
 :::

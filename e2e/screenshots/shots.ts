@@ -62,8 +62,18 @@ export const shots: Shot[] = [
     },
   },
   { name: "asset", url: (s) => `/asset.php?id=${s.assetTypes.t1}&asset=${s.assets.t1[2]}` },
+  {
+    name: "asset-edit",
+    url: (s) => `/asset.php?id=${s.assetTypes.t1}&asset=${s.assets.t1[2]}`,
+    before: async (page) => {
+      await page.locator('a[href="#editAsset"]').click();
+      await page.waitForTimeout(600);
+    },
+  },
   { name: "asset-unserialised", url: (s) => `/asset.php?id=${s.assetTypes.sm58}&asset=${s.assets.sm58[0]}` },
   { name: "asset-new", url: () => "/newAsset.php" },
+  { name: "assets-search", url: () => "/assets.php" },
+  { name: "asset-import", url: () => "/instances/importAssets.php" },
   { name: "asset-groups", url: () => "/instances/groups.php" },
   { name: "manufacturers", url: () => "/manufacturers.php" },
   { name: "locations", url: () => "/location/" },
@@ -107,6 +117,8 @@ export const shots: Shot[] = [
   // Maintenance
   { name: "maintenance-list", url: () => "/maintenance/" },
   { name: "maintenance-job", url: (s) => `/maintenance/job.php?id=${s.maintenanceJobs[0]}` },
+  { name: "barcode-scanner", url: () => "/maintenance/barcode.php" },
+  { name: "barcode-generator", url: () => "/maintenance/barcodeGenerator.php" },
 
   // Training
   { name: "training-list", url: () => "/training/" },

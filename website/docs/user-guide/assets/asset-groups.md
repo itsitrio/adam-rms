@@ -1,69 +1,51 @@
 ---
-sidebar_position: 14
+sidebar_position: 5
 title: Asset Groups
+help_for: [instances/groups.php]
 ---
 
 # Asset Groups
 
-Asset groups allow you to organise sets of assets under a named label. This is useful for tracking collections of equipment that are frequently used together, managing assets by purchase batch, or creating personal shortlists.
+A group is a named set of assets, such as a standard kit, the gear one person looks after, or a venue's cable run. An asset can be in any number of groups. Open **Groups** under **ASSETS** in the side menu to see them.
 
-![Assets Group Page](/img/tutorial/assets/assets-groups.png "XLR asset group in Demo Hire Services")
-*Group Listing*
+![The Asset Groups page, listing each group with its description, the assets in it and buttons to view, watch, edit and delete it](/img/screenshots/asset-groups.png)
 
-:::note Permissions Required
-ASSETS:ASSET_GROUPS:CREATE  
-ASSETS:ASSET_GROUPS:EDIT  
-ASSETS:ASSET_GROUPS:DELETE:ASSETS_WITHIN_GROUP  
-ASSETS:ASSET_GROUPS:EDIT:ASSETS_WITHIN_GROUP  
-:::
+Groups can be shared with everyone in the business, or **Visible only to me**.
 
-## Creating a Group
+## Making a group
 
-1. In the side menu, under **ASSETS**, click **Groups** to open the Asset Groups page.
-2. Click the **+** button.
-3. Enter a group name and description.
-4. Optionally tick **Visible to only me** to make the group personal (unticked groups are visible to all users in the business).
+You need permission to create asset groups.
 
-## Adding Assets to a Group
+1. Click the **+** button.
+2. Enter a **Name** and **Description**.
+3. Tick **Visible to only me** if the group is just for you.
+4. Click **Save changes**.
 
-Assets can be added to groups in two ways:
+To change a group's name, description or visibility, click its edit button. You need permission to edit asset groups.
 
-- **From the groups page** -- select assets to add to an existing group.
-- **From an individual asset's page** -- use the edit form on a specific asset to assign it to one or more groups.
+## Adding assets to a group
 
-An asset can belong to multiple groups simultaneously.
+You need permission to edit the assets in a group. Changes save straight away.
 
-## Watching Groups
+- On the Groups page, add assets to a group, or remove them, in the box on its row.
+- On an asset's page, go to **Edit** → **Groups** and choose its groups (see [Assets](./assets.md#editing-an-asset)).
+- When adding an asset on the [New Asset](./new-assets) page, choose its **Asset Groups**.
 
-You can **watch** a group to receive email notifications whenever:
+## Seeing a group's assets
 
-- An asset is added to or removed from the group
-- An asset in the group is assigned to or removed from a project
+Click a group's **View assets** button to open the asset search showing just that group, including archived and linked assets. You can also pick groups in the **Group** filter of the [asset search](./finding-assets).
 
-This is useful for keeping track of equipment that you're responsible for, without needing to manually check for changes.
+To print labels for every asset in a group, choose it in the **Groups** box of the [barcode generator](./asset-barcodes#printing-barcodes).
 
-:::tip
-Notification preferences for group watching can be customised from your [account page](../account#notifications). You can enable or disable individual notification types for watched groups.
-:::
+## Watching a group
 
-## Assigning a Group to a Project
+Click a group's eye button (**Watch this group**) to be told when:
 
-If you have permission to assign assets to projects (`PROJECTS:PROJECT_ASSETS:CREATE:ASSIGN_AND_UNASSIGN`), you can assign **all assets in a group** to a project in one step. This is much faster than adding assets individually when you have a standard kit list.
+- an asset is added to or removed from the group
+- an asset in the group is added to or removed from a project
 
-## Filtering by Group
+Click it again to stop watching. Choose how you're told with the **Notification Settings** button, which opens the notification settings on [your account](../account).
 
-Groups can be used as a filter in the [asset search](./finding-assets). Select one or more groups in the search filters to show only assets belonging to those groups.
+## Deleting a group
 
-## Use Cases
-
-- **Kit lists** -- create groups for standard event setups (e.g. "Festival PA Rig", "Conference AV Pack") so you can assign them to projects quickly.
-- **Purchase batches** -- group assets by purchase date to track warranty periods or depreciation.
-- **Personal tracking** -- create private groups to keep a shortlist of assets you're responsible for or working with.
-- **Cable runs** -- group cables and connectors for specific venue setups.
-
-## Related Features
-
-- [Assets](./assets.md) -- understanding asset types and individual assets
-- [Finding Assets](./finding-assets) -- filtering assets by group in search
-- [Asset Barcodes](./asset-barcodes) -- generating barcode sheets by group
-- [Project Assets](../projects/assets) -- assigning assets to projects
+Click a group's delete button and confirm. The assets in it aren't affected. You need permission to delete the assets within a group.

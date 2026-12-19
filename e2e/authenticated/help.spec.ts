@@ -27,7 +27,7 @@ test("a help page shows its text, with its menu, for a business user", async ({ 
   expect(response.body).toMatch(/<div class="callout callout-info help-admonition help-admonition-note"><p class="help-admonition-title"><strong>Permissions Required<\/strong>/);
   // Links to other pages open them in the help; pictures come from help/file.php
   expect(response.body).toContain('href="' + BASE_URL + '/help/?page=user-guide/assets/assets"');
-  expect(response.body).toContain('src="' + BASE_URL + "/help/file.php?path=static/img/tutorial/assets/maintenance-new.png");
+  expect(response.body).toContain('src="' + BASE_URL + "/help/file.php?path=static/img/screenshots/maintenance-list.png");
   // The menu, with this page marked
   expect(response.body).toMatch(/<a href="[^"]*\/help\/\?page=user-guide\/assets\/maintenance" class="active" aria-current="page">Maintenance<\/a>/);
 });
