@@ -1,32 +1,30 @@
 {% set THISWIDGET = WIDGETS.widget('userCount', {'instanceid': USERDATA.instance.instances_id}) %}
 
 
-<div class="card statsWidget" data-widgetname="userCount">
-    <div class="card-header">
-        <h3 class="card-title">Users</h3>
-        <div class="card-tools">
-            {% if WIDGETS.checkUser('userCount') %}
-                <button type="button" class="btn btn-sm btn-tool removeWidgetButton" data-card-widget="collapse" data-widgetname="userCount" title="Remove from Dashboard">
-                    <i class="fas fa-times"></i>
-                </button>
-            {% else %}
-                <button type="button" class="btn btn-sm btn-tool addWidgetButton" data-widgetname="userCount" title="Add to Dashboard">
-                    <i class="fas fa-plus"></i>
-                </button>
-            {% endif %}
+<div class="card statsWidget statTile" data-widgetname="userCount">
+    {# On the dashboard the tile is the whole widget; elsewhere (the business stats page) it keeps its title and add/remove button #}
+    {% if DASHBOARD is not defined %}
+        <div class="card-header">
+            <h3 class="card-title">Users</h3>
+            <div class="card-tools">
+                {% if WIDGETS.checkUser('userCount') %}
+                    <button type="button" class="btn btn-sm btn-tool removeWidgetButton" data-card-widget="collapse" data-widgetname="userCount" title="Remove from Dashboard">
+                        <i class="fas fa-times"></i>
+                    </button>
+                {% else %}
+                    <button type="button" class="btn btn-sm btn-tool addWidgetButton" data-widgetname="userCount" title="Add to Dashboard">
+                        <i class="fas fa-plus"></i>
+                    </button>
+                {% endif %}
+            </div>
         </div>
-    </div>
-    <div class="card-body">
-        <div class="d-flex justify-content-between align-items-center mb-3">
-            <p class="text-warning text-xl">
-                <i class="ion ion-ios-cart-outline"></i>
-            </p>
-            <p class="d-flex flex-column text-right">
-                    <span class="font-weight-bold">
-                      <i class="ion ion-android-arrow-up text-warning"></i> {{ THISWIDGET.COUNT }}
-                    </span>
-                <span class="text-muted">TOTAL</span>
-            </p>
-        </div>
+    {% endif %}
+    <div class="card-body statTileBody">
+        <div class="statTileValue">{{ THISWIDGET.COUNT }}</div>
+        {% if "BUSINESS:USERS:VIEW:LIST"|instancePermissions %}
+            <a class="statTileLabel stretched-link" href="{{ CONFIG.ROOTURL }}/instances/users.php">Users</a>
+        {% else %}
+            <div class="statTileLabel">Users</div>
+        {% endif %}
     </div>
 </div>

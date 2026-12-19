@@ -34,7 +34,9 @@ These are the widgets you can put on your dashboard. You only see the ones your 
 
 The project widgets need permission to view projects, **Money owed** needs permission to view the payments ledger, and **Assets**, **Storage usage**, **Users** and **Maintenance jobs outstanding** need permission to view the business's statistics.
 
-Until you or your business arrange it, the dashboard shows Assets, Storage usage, Users, Maintenance jobs outstanding, My maintenance jobs, My calendar and Project calendar.
+**Assets**, **Storage usage**, **Users** and **Maintenance jobs outstanding** are small tiles: a figure with a label under it. Choose a tile to open its page (the assets list, the users list or maintenance jobs), if your role lets you see it.
+
+Until you or your business arrange it, the dashboard shows Assets, Storage usage, Users and Maintenance jobs outstanding in a row, then My maintenance jobs and Project calendar. My calendar isn't on it to start with, but you can add it.
 
 ## Arrange your dashboard
 
@@ -43,7 +45,7 @@ Until you or your business arrange it, the dashboard shows Assets, Storage usage
 1. Choose **Edit dashboard** at the top right of the dashboard.
 2. Change what you like:
    - **Move** a widget by dragging its handle (the dots to the left of its name), or with its up and down arrows.
-   - **Resize** it with its width menu: A third, Half, Two thirds or Full width. On a phone every widget is full width.
+   - **Resize** it with its width menu: A quarter, A third, Half, Two thirds or Full width. On a phone a quarter is half the screen, so two tiles sit side by side, and every other widget is full width.
    - **Remove** it with its **×** button.
    - **Add** one with **Add a widget**, then choose it from the list. It shows its contents once you save.
 3. Choose **Save**, or **Cancel** to put things back as they were.

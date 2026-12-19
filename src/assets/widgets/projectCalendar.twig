@@ -1,5 +1,8 @@
 {# Every project in the business, as the dashboard has always shown at the bottom (projects come from headSecure.php) #}
 <div class="card card-primary">
-    {% embed 'assets/widgets/calendar.twig' %}
+    <div class="card-header">
+        <h3 class="card-title">Project calendar</h3>
+    </div>
+    {% embed 'assets/widgets/calendar.twig' with {'calendarKey': 'projectCalendar'} %}
     {% endembed %}
 </div>

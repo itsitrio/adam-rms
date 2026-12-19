@@ -20,6 +20,8 @@ The calendar shows every project in your business that isn't archived or deleted
 
 - **‹** and **›** move back and forward, and **Today** comes back to today.
 - **Month**, **Week**, **Day** and **List** change the view. List shows the whole year as a list. Your business chooses which view the calendar opens in.
+- On a phone, calendars open in List, showing the next four weeks, as a month is too small to read there.
+- If you choose another view, that calendar opens in it next time on the same device.
 - Weeks start on the day your [region](./account#region) uses: Sunday in the United States and Canada, Monday everywhere else. The numbers down the left are the week of the year, unless your business has given its weeks its own labels in its calendar settings. Your business's calendar settings also choose whether project statuses are shown.
 
 ## A location's calendar
