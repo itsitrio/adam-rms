@@ -25,7 +25,7 @@ A person who belongs to more than one business has a separate role group, and so
 
 ![The Users settings page, with a box for adding users by email above the list of the business's users](/img/screenshots/business-users.png)
 
-With permission to view individual users, click a username to open their profile, which shows their calendar, crew roles and projects managed. See [Viewing other users' profiles](../account#viewing-other-users-profiles).
+With permission to view individual users, click a username to open their profile, which shows their calendar, crew roles and projects managed. See [Other people's profiles](../account#other-peoples-profiles).
 
 ### Adding someone who already has an account
 
