@@ -35,6 +35,12 @@
     display: flex;
     align-items: center;
 }
+/* The open tab in the menu is marked like an open tab in the row */
+.tab-bar .tab-bar-more .dropdown-item.active,
+.tab-bar .tab-bar-more .dropdown-item:active {
+    background-color: var(--theme-accent);
+    color: var(--theme-accent-text);
+}
 .tab-bar .tab-bar-more-label {
     min-width: 0;
     max-width: 12rem;

@@ -6,23 +6,23 @@ help_for: [project/index.php]
 
 # The Project Page
 
-Open a project from the sidebar or the projects list. Its page has a row of tabs along the top, and opens on the first one, named after the project: the overview.
+Open a project from the sidebar or the projects list. Its page has a row of tabs along the top, and opens on the first one, **Overview**.
 
 ![The overview of a project, with its status, dates, equipment, crew and money owed at the top, the action buttons, and the Client and delivery, People and Dates and pricing cards](/img/screenshots/project-overview.png)
 
 ## The tabs
 
-Which tabs you see depends on the project's type (set by your business, see [project types](../business/business-settings)), what's on the project and your permissions:
+Which tabs you see depends on the project's type (set by your business, see [project types](../business/business-settings)), what's on the project and your permissions. On a tablet or phone, where they don't all fit on one line, **Overview**, **Assets List**, **Documents** and **Finance** stay in the row and the others are under **More** at its end. When you're on one of those, **More** shows its name.
 
 | Tab | What it's for |
 | --- | --- |
-| *the project's name* | The overview, described on this page |
+| **Overview** | The overview, described on this page |
 | **Sub-Projects** | The project's sub-projects and their totals. See [Sub-Projects](./sub-projects) |
 | **Add Assets** | Opens the assets page to add equipment. See [Assets on a Project](./assets) |
 | **Assets List** | The equipment on the project. See [Assets on a Project](./assets) |
 | **Asset Dispatch** | A board for picking and sending out equipment. See [Dispatching Assets](./dispatch) |
 | **Quote Layout** | Your own headings and note lines for quotes. See [Quotes, Invoices and Files](./documents#quote-layout) |
-| **Files, Notes, Invoices & Quotes** | Documents for the client and files for your team. See [Quotes, Invoices and Files](./documents) |
+| **Documents** | Documents for the client and files for your team. See [Quotes, Invoices and Files](./documents) |
 | **Finance** | Totals, payments and costs. See [Project Finance](./finance) |
 | **Crew** | Who's working on it, and vacancies. See [Project Crew](./crew) |
 | **Comments & History** | Comments, and a log of changes to the project |

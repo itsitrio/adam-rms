@@ -58,6 +58,7 @@
   "authenticated/server-config-secrets.spec.ts": 3,
   "authenticated/server-file-transfer.spec.ts": 14,
   "authenticated/sql-injection.spec.ts": 75,
+  "authenticated/tab-bars.spec.ts": 6,
   "authenticated/tenant-isolation.spec.ts": 57,
   "authenticated/theme-audit.spec.ts": 141,
   "authenticated/theme-pairs.spec.ts": 10,
