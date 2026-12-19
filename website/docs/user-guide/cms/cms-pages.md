@@ -5,7 +5,7 @@ title: CMS Pages
 
 # CMS Pages
 ---
-AdamRMS has a content management system that can be used to store various information.
+AnthroRMS has a content management system that can be used to store various information.
 
 :::note Permissions Required
 CMS:CMS_PAGES:CREATE  
@@ -25,7 +25,7 @@ From the business settings section, pages can be created. A CMS page has the fol
 - Name
 - Page description
 - A [Font Awesome](https://fontawesome.com/v5.15/icons?d=gallery&p=1&m=free) Icon
-- AdamRMS visibility
+- AnthroRMS visibility
   - Limit visibility to a specific Role Group
   - Show on RMS sidebar
 - Make the page a subpage of another page

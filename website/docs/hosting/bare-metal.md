@@ -3,7 +3,7 @@ sidebar_position: 4.5
 title: Installing without Docker
 ---
 
-AdamRMS is a PHP application with a MySQL database, so it can be installed directly on a server (or a virtual machine, or an LXC container) without Docker. The [Docker image](./intro) remains the route we test and recommend: this guide follows what the image's [Dockerfile](https://github.com/itsitrio/adam-rms/blob/main/Dockerfile) does, and you take on keeping PHP and the web server up to date yourself.
+AnthroRMS is a PHP application with a MySQL database, so it can be installed directly on a server (or a virtual machine, or an LXC container) without Docker. The [Docker image](./intro) remains the route we test and recommend: this guide follows what the image's [Dockerfile](https://github.com/itsitrio/adam-rms/blob/main/Dockerfile) does, and you take on keeping PHP and the web server up to date yourself.
 
 The commands below are for Debian and Ubuntu. Other systems need the same pieces under different package names.
 
@@ -34,7 +34,7 @@ CREATE USER 'adamrms'@'localhost' IDENTIFIED BY 'CHANGE-ME';
 GRANT ALL PRIVILEGES ON adamrms.* TO 'adamrms'@'localhost';
 ```
 
-## 2. Download AdamRMS
+## 2. Download AnthroRMS
 
 Check out a [release](https://github.com/itsitrio/adam-rms/releases) rather than the `main` branch, and install its PHP dependencies. Replace `v1.209.0` with the release you want.
 
@@ -54,7 +54,7 @@ Only the `src` folder is served to browsers. `vendor`, `db`, `bin` and `storage`
 
 ## 3. Settings
 
-AdamRMS reads its database details from environment variables. The web server needs them, and so do the commands you run yourself (database migrations, `bin/file-storage.php`), so keep them in one file. Create `/etc/adamrms.env`, readable only by root:
+AnthroRMS reads its database details from environment variables. The web server needs them, and so do the commands you run yourself (database migrations, `bin/file-storage.php`), so keep them in one file. Create `/etc/adamrms.env`, readable only by root:
 
 ```sh
 export DB_HOSTNAME=localhost
@@ -68,7 +68,7 @@ export CONFIG_FILES_STORAGE_DRIVER=Local
 export CONFIG_FILES_LOCAL_PATH=/var/www/adamrms/storage
 ```
 
-`CONFIG_ROOTURL` is the exact address people will use, without a trailing slash. Most other settings are changed from within AdamRMS once it is running; the [Configuration Reference](./configuration-reference) lists them all.
+`CONFIG_ROOTURL` is the exact address people will use, without a trailing slash. Most other settings are changed from within AnthroRMS once it is running; the [Configuration Reference](./configuration-reference) lists them all.
 
 ## 4. Create the database tables
 
@@ -215,4 +215,4 @@ sudo systemctl restart php8.3-fpm
 
 The default email provider is now SMTP. Upgrading keeps Sendgrid for an installation that has a Sendgrid API key, but the migration only sees the settings in `/etc/adamrms.env`: if you set `CONFIG_EMAILS_PROVIDER` or `bCMS__SendGridAPIKEY` only in the PHP-FPM pool or with `SetEnv`, add them to that file before migrating, or check **Email provider** in the configuration menu afterwards.
 
-Restarting PHP matters: it clears OPcache, and AdamRMS keeps compiled copies of its page templates in PHP's temporary folder (`/tmp`), which Debian and Ubuntu give PHP-FPM and Apache privately and empty on restart. If your system doesn't do that and pages look out of date after an upgrade, delete the two-character folders of `.php` files AdamRMS has made in `/tmp`.
+Restarting PHP matters: it clears OPcache, and AnthroRMS keeps compiled copies of its page templates in PHP's temporary folder (`/tmp`), which Debian and Ubuntu give PHP-FPM and Apache privately and empty on restart. If your system doesn't do that and pages look out of date after an upgrade, delete the two-character folders of `.php` files AnthroRMS has made in `/tmp`.

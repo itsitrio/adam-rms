@@ -5,12 +5,12 @@ title: "Permissions Reference"
 
 # Permissions Reference
 
-AdamRMS uses a **two-tier permission system** to control what users can do across the platform. Understanding this system is key to managing your team effectively and keeping your data secure.
+AnthroRMS uses a **two-tier permission system** to control what users can do across the platform. Understanding this system is key to managing your team effectively and keeping your data secure.
 
 - **Instance permissions** (also called "business permissions") control what a user can do _within a specific business_. These cover day-to-day actions such as managing assets, projects, locations, and users within your business.
 - **Server permissions** control what a user can do at the _platform level_. These are reserved for system administrators and cover actions like managing all users across the server, administering instances, and editing global configuration.
 
-Most users will only ever interact with instance permissions. Server permissions are typically only relevant if you are self-hosting AdamRMS or are a platform administrator.
+Most users will only ever interact with instance permissions. Server permissions are typically only relevant if you are self-hosting AnthroRMS or are a platform administrator.
 
 :::tip
 If you are looking for information on how to create Role Groups and assign permissions to users, see the [User Management](./user-management) page.
@@ -246,17 +246,17 @@ The `BUSINESS:ROLES_AND_PERMISSIONS:EDIT` permission is effectively a **super ad
 
 ## Server permissions
 
-Server permissions are platform-level permissions intended for system administrators. These are not tied to a specific business and instead govern actions across the entire AdamRMS server.
+Server permissions are platform-level permissions intended for system administrators. These are not tied to a specific business and instead govern actions across the entire AnthroRMS server.
 
 :::note
-Server permissions are only relevant if you are a platform administrator or are self-hosting AdamRMS. Most users will not need these.
+Server permissions are only relevant if you are a platform administrator or are self-hosting AnthroRMS. Most users will not need these.
 :::
 
 ### Assets
 
 | Permission Key | Type | Detail | Description | Dependencies | Caution |
 |---|---|---|---|---|---|
-| `ASSETS:EDIT:ANY_ASSET_TYPE` | Edit | Any asset type (including those with no instance ID) | Edit any asset type, including system-level asset types written by AdamRMS | -- | -- |
+| `ASSETS:EDIT:ANY_ASSET_TYPE` | Edit | Any asset type (including those with no instance ID) | Edit any asset type, including system-level asset types written by AnthroRMS | -- | -- |
 
 ### User Management
 
@@ -305,7 +305,7 @@ Server permissions are only relevant if you are a platform administrator or are 
 
 ## Understanding dependencies
 
-Many permissions have **dependencies** -- other permissions that must also be granted for the permission to function correctly. When you assign a permission that has dependencies, you should ensure that all of its dependencies are also assigned to the same Role Group. AdamRMS will not automatically grant dependencies for you.
+Many permissions have **dependencies** -- other permissions that must also be granted for the permission to function correctly. When you assign a permission that has dependencies, you should ensure that all of its dependencies are also assigned to the same Role Group. AnthroRMS will not automatically grant dependencies for you.
 
 On the **Roles & permissions** page (and the server's **Permissions** page), a permission whose dependencies the role doesn't have can't be switched on, and says what it needs. Switching off a permission that others depend on leaves those others switched on: switch them off too if they're no longer wanted.
 

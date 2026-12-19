@@ -3,13 +3,13 @@ sidebar_position: 1
 title: Introduction
 ---
 
-# Welcome to the AdamRMS User Guide
+# Welcome to the AnthroRMS User Guide
 
-AdamRMS is a free, open source advanced Rental Management System designed for Theatre, AV & Broadcast. It helps you manage equipment, projects, crew, finances, and locations -- all from one platform.
+AnthroRMS is a free, open source advanced Rental Management System designed for Theatre, AV & Broadcast. It helps you manage equipment, projects, crew, finances, and locations -- all from one platform.
 
-This guide covers everything you need to know to use AdamRMS effectively, from setting up your account to managing complex multi-project events.
+This guide covers everything you need to know to use AnthroRMS effectively, from setting up your account to managing complex multi-project events.
 
-It describes the open source edition of AdamRMS, which is run by your own organisation. Some features may be switched off or restricted by your administrator.
+It describes the open source edition of AnthroRMS, which is run by your own organisation. Some features may be switched off or restricted by your administrator.
 
 ## Guide Overview
 
@@ -57,7 +57,7 @@ It describes the open source edition of AdamRMS, which is run by your own organi
 ### Reference
 - [Permissions Reference](./business/permissions-reference) -- complete list of all permissions
 - [Configuration Reference](../hosting/configuration-reference) -- all configuration options for self-hosted installations
-- [Glossary](./glossary) -- definitions of key AdamRMS terms
+- [Glossary](./glossary) -- definitions of key AnthroRMS terms
 - [FAQ & Troubleshooting](./faq) -- common questions and solutions
 
 ## Contributing to This Guide

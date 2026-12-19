@@ -4,12 +4,12 @@
 
 /**
  * @OA\Info(
- *  title="AdamRMS API", 
+ *  title="AnthroRMS API", 
  *  version="v1",
- *  description="AdamRMS is a free, open source advanced Rental Management System for Theatre, AV & Broadcast. This is the API listing for the v1 API, which is currently in Production and active development. You can find out more about AdamRMS at [https://open-source.adam-rms.com](https://open-source.adam-rms.com).",
+ *  description="AnthroRMS is a free, open source advanced Rental Management System for Theatre, AV & Broadcast. This is the API listing for the v1 API, which is currently in Production and active development. You can find out more about AnthroRMS at [https://open-source.adam-rms.com](https://open-source.adam-rms.com).",
  *  termsOfService="https://open-source.adam-rms.com/legal",
  *  @OA\Contact(
- *   name="AdamRMS on GitHub",
+ *   name="AnthroRMS on GitHub",
  *   url="https://github.com/itsitrio/adam-rms",
  *  ),
  *  @OA\License(
@@ -21,19 +21,19 @@
 
 /**
  * @OA\Server(
- *  description="Your AdamRMS installation",
+ *  description="Your AnthroRMS installation",
  *  url="https://{host}/api/",
  *  @OA\ServerVariable(
  *   serverVariable="host",
  *   default="your-installation.example",
- *   description="The address of your AdamRMS installation (its root URL, without https://)",
+ *   description="The address of your AnthroRMS installation (its root URL, without https://)",
  *  )
  * )
  */
 
 /**
  * @OA\ExternalDocumentation(
- *  description="AdamRMS Documentation",
+ *  description="AnthroRMS Documentation",
  *  url="https://open-source.adam-rms.com",
  * )
  */

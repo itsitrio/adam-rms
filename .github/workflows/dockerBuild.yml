@@ -47,7 +47,7 @@ jobs:
             org.opencontainers.image.documentation=https://open-source.adam-rms.com/self-hosting
             org.opencontainers.image.url=https://open-source.adam-rms.com
             org.opencontainers.image.vendor="Itrio and contributors"
-            org.opencontainers.image.description="AdamRMS is a free, open source advanced Rental Management System for Theatre, AV & Broadcast. This image is a PHP Apache2 docker container, which exposes AdamRMS on port 80."
+            org.opencontainers.image.description="AnthroRMS is a free, open source advanced Rental Management System for Theatre, AV & Broadcast. This image is a PHP Apache2 docker container, which exposes AnthroRMS on port 80."
             org.opencontainers.image.licenses=AGPL-3.0
           tags: |
             type=semver,pattern=${{ github.event.release.tag_name }}
@@ -111,7 +111,7 @@ jobs:
             org.opencontainers.image.documentation=https://open-source.adam-rms.com/self-hosting
             org.opencontainers.image.url=https://open-source.adam-rms.com
             org.opencontainers.image.vendor="Itrio and contributors"
-            org.opencontainers.image.description="AdamRMS is a free, open source advanced Rental Management System for Theatre, AV & Broadcast. This image is a PHP Apache2 docker container, which exposes AdamRMS on port 80."
+            org.opencontainers.image.description="AnthroRMS is a free, open source advanced Rental Management System for Theatre, AV & Broadcast. This image is a PHP Apache2 docker container, which exposes AnthroRMS on port 80."
             org.opencontainers.image.licenses=AGPL-3.0
           tags: |
             type=semver,pattern=${{ github.event.release.tag_name }}

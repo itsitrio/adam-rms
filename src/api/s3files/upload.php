@@ -57,7 +57,7 @@ else finish(true, null, ["id" => $id, "resize" => false, "url" => $CONFIG['ROOTU
 /** @OA\Post(
  *     path="/s3files/upload.php",
  *     summary="Upload File",
- *     description="Upload a file through the AdamRMS server, for installations whose files go through it. Files can be up to 25MB.
+ *     description="Upload a file through the AnthroRMS server, for installations whose files go through it. Files can be up to 25MB.
 ",
  *     operationId="uploadFile",
  *     tags={"s3files"},

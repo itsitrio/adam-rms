@@ -5,12 +5,12 @@ title: Glossary
 
 # Glossary
 
-A reference of key terms used throughout AdamRMS.
+A reference of key terms used throughout AnthroRMS.
 
 ---
 
 ### Asset
-A piece of equipment managed in AdamRMS. See [Assets](./assets/assets.md) for more details.
+A piece of equipment managed in AnthroRMS. See [Assets](./assets/assets.md) for more details.
 
 ### Asset Tag
 A unique identifier assigned to each individual asset, either auto-generated (format `A-XXXX`) or manually entered. Used to distinguish between individual items of the same asset type.
@@ -22,7 +22,7 @@ A template describing a kind of equipment (e.g. "ETC Source Four Jr"). Asset typ
 A restriction on an asset that prevents it from being assigned to projects. Blocks are typically created by maintenance jobs. Compare with **Flag**.
 
 ### Business
-The organisational unit in AdamRMS. Each business has its own assets, projects, clients, users, and settings. A single AdamRMS account can belong to multiple businesses. Also referred to as an **Instance** in technical documentation.
+The organisational unit in AnthroRMS. Each business has its own assets, projects, clients, users, and settings. A single AnthroRMS account can belong to multiple businesses. Also referred to as an **Instance** in technical documentation.
 
 ### Category
 A classification for asset types, used to organise equipment into logical groups (e.g. "Lighting - Conventionals", "Sound - Microphones"). Categories belong to **Category Groups**.
@@ -34,7 +34,7 @@ A top-level grouping of categories (e.g. "Lighting", "Sound", "Video"). Category
 An organisation or individual that you hire equipment to. Clients can be linked to projects and locations. See [Clients](./business/clients).
 
 ### CMS Page
-A content management page within AdamRMS that can display custom content to users. CMS pages can be shown in the sidebar, used as custom dashboards, or organised into a page hierarchy. See [CMS Pages](./cms/cms-pages).
+A content management page within AnthroRMS that can display custom content to users. CMS pages can be shown in the sidebar, used as custom dashboards, or organised into a page hierarchy. See [CMS Pages](./cms/cms-pages).
 
 ### Crew
 The people assigned to work on a project. Crew members can be assigned roles and managed through the project's crew section. See [Crew](./projects/crew).
@@ -52,7 +52,7 @@ The process of sending assets out for a project. Assets move through various sta
 An informational warning on an asset (e.g. "requires PAT testing"). Flags appear as alerts but do not prevent the asset from being assigned to projects. Compare with **Block**.
 
 ### Instance
-The technical term for a **Business** in AdamRMS. Each instance is a separate tenant with its own data, users, and configuration. The terms "instance" and "business" are used interchangeably.
+The technical term for a **Business** in AnthroRMS. Each instance is a separate tenant with its own data, users, and configuration. The terms "instance" and "business" are used interchangeably.
 
 ### Ledger
 A centralised view of all payment records across your business. See [Ledger](./business/ledger).

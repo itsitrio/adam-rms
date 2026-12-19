@@ -1,6 +1,6 @@
 <?php
 /**
- * Manages the files AdamRMS has stored (see src/common/libs/FileStorage/FileStorage.php). Run it on the server, with the
+ * Manages the files AnthroRMS has stored (see src/common/libs/FileStorage/FileStorage.php). Run it on the server, with the
  * same environment variables (DB_HOSTNAME etc.) as the web server - in Docker, with `docker exec`:
  *
  *   docker exec -it adamrms php bin/file-storage.php status

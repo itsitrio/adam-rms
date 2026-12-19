@@ -42,7 +42,7 @@ foreach ($iCalProjects as $event) {
         ->setDtEnd($dtEnd)
         ->setNoTime($isMultiDay)
         ->setSummary($event['projects_name'] . ($event['clients_name'] ? " (" . $event['clients_name'] . ")" : ""))
-        ->setCategories(['events', 'AdamRMS'])
+        ->setCategories(['events', 'AnthroRMS'])
         ->setLocation($event['locations_name'] . "\n" . $event['locations_address'], $event['locations_name'] . "\n" . $event['locations_address'])
         ->setDescription("Event Status: " . $event['projectsStatuses_name'] . "\n" . "Description: ". $event['projects_description'] . "\n" . "Project Manager: " . $event['projects_manager_name'])
     ;

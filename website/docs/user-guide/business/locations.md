@@ -5,7 +5,7 @@ title: Locations
 
 # Locations
 
-Locations in AdamRMS represent venues, warehouses, storage areas, and other physical places relevant to your business. They are used for tracking where equipment is stored and where projects take place.
+Locations in AnthroRMS represent venues, warehouses, storage areas, and other physical places relevant to your business. They are used for tracking where equipment is stored and where projects take place.
 
 :::note Permissions Required
 LOCATIONS:VIEW  
@@ -64,7 +64,7 @@ Click the **edit** icon next to a location to update its details. You can change
 
 Each location automatically has a barcode assigned to it. These barcodes can be used with the [asset barcode scanning](../assets/asset-barcodes) system to track which assets are at which locations.
 
-When an asset's barcode is scanned at a location, AdamRMS records the asset's position, building up a history of where each asset has been.
+When an asset's barcode is scanned at a location, AnthroRMS records the asset's position, building up a history of where each asset has been.
 
 ## Archiving Locations
 

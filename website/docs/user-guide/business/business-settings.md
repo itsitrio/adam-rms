@@ -46,7 +46,7 @@ The settings include:
 BUSINESS:SETTINGS:EDIT:REQUIRE_MFA
 :::
 
-Turn on **Require two-step verification** in **Settings > Security** to make everyone in your business who logs in with a password set up [two-step verification](../account#two-step-verification) (an authenticator app or a passkey). Users who haven't are shown a page to set it up when they next open AdamRMS, and can't carry on until they have. This includes you. The page shows how many of your users still need to set it up.
+Turn on **Require two-step verification** in **Settings > Security** to make everyone in your business who logs in with a password set up [two-step verification](../account#two-step-verification) (an authenticator app or a passkey). Users who haven't are shown a page to set it up when they next open AnthroRMS, and can't carry on until they have. This includes you. The page shows how many of your users still need to set it up.
 
 Users who log in with Google or Microsoft, and the mobile app, aren't affected. If a user belongs to more than one business, they have to set it up if any of their businesses requires it.
 
@@ -92,7 +92,7 @@ When creating a document from a project, a preview beside the options shows it a
 
 ## Calendar Settings
 ---
-Calendar settings allow you to customize how calendars are displayed across the AdamRMS dashboard.
+Calendar settings allow you to customize how calendars are displayed across the AnthroRMS dashboard.
 
 :::note Permissions Required
 BUSINESS:BUSINESS_SETTINGS:VIEW
@@ -106,7 +106,7 @@ The Calendar Settings page includes:
 - **Custom Week Labels**: Enable or disable the use of custom labels for weeks.
 
 ### Week Labels
-Calendars across AdamRMS usually use the week number of the year as the week number, but this can be overwritten on a week-by-week basis.
+Calendars across AnthroRMS usually use the week number of the year as the week number, but this can be overwritten on a week-by-week basis.
 
 ![Week Labels](/img/tutorial/businesses/settings-weekLabels.png)
 
@@ -114,7 +114,7 @@ The date of each label can be any date in the required week. If two labels for t
 
 ## Public Site
 ---
-AdamRMS supports provides a number of widgets to business, to allow information about business assets to be shared publicly.  
+AnthroRMS supports provides a number of widgets to business, to allow information about business assets to be shared publicly.  
 For example, this can be used to show a list of vacancies for crew roles.
 
 :::note Permissions Required
@@ -123,7 +123,7 @@ BUSINESS:BUSINESS_SETTINGS:EDIT
 :::
 
 ![Public site settings](/img/tutorial/businesses/settings-publicSite.png)
-*AdamRMS public site settings*
+*AnthroRMS public site settings*
 
 Currently, there is one widget available:
 
@@ -133,7 +133,7 @@ You can enable different pieces of information to be shared from the Public site
 
 ## Project Types
 ---
-Project types are a way to change what elements of [Projects](./../projects/overview) are available to each project. AdamRMS provides a “Full Project” by default which has all elements enabled.
+Project types are a way to change what elements of [Projects](./../projects/overview) are available to each project. AnthroRMS provides a “Full Project” by default which has all elements enabled.
 
 :::note Permissions Required
 PROJECTS:PROJECT_TYPES:VIEW  
@@ -190,7 +190,7 @@ Each asset status includes:
 
 ## Custom Categories
 ---
-All Assets have an associated category that groups assets. AdamRMS comes with 29 sub-categories by default, but you can add new subcategories on a business basis.
+All Assets have an associated category that groups assets. AnthroRMS comes with 29 sub-categories by default, but you can add new subcategories on a business basis.
 
 :::note Permissions Required
 ASSETS:ASSET_CATEGORIES:VIEW  
@@ -204,7 +204,7 @@ ASSETS:ASSET_CATEGORIES:DELETE
 
 All subcategories have:
 - A Name
-- An Icon ([AdamRMS uses the Font Awesome Icon Set](https://fontawesome.com/v5.15/icons?d=gallery&p=2&m=free))
+- An Icon ([AnthroRMS uses the Font Awesome Icon Set](https://fontawesome.com/v5.15/icons?d=gallery&p=2&m=free))
 - A parent Category.
 
-If you want to add a new parent category, please contact AdamRMS support.
+If you want to add a new parent category, please contact AnthroRMS support.

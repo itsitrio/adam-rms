@@ -1,5 +1,5 @@
 {
-  "name": "AdamRMS",
+  "name": "AnthroRMS",
   "dockerComposeFile": "docker-compose.yml",
   "service": "app",
   "workspaceFolder": "/workspace",

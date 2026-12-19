@@ -5,11 +5,11 @@ title: Public Sites
 
 # Public Sites
 
-AdamRMS provides embeddable public widgets that allow you to share selected information from your business on external websites without requiring visitors to log in. This is useful for advertising crew vacancies on your organisation's website or social media.
+AnthroRMS provides embeddable public widgets that allow you to share selected information from your business on external websites without requiring visitors to log in. This is useful for advertising crew vacancies on your organisation's website or social media.
 
 ## Available Widgets
 
-Currently, AdamRMS offers one public widget:
+Currently, AnthroRMS offers one public widget:
 
 ### Crew Vacancies
 
@@ -21,7 +21,7 @@ The crew vacancies widget displays a table of open crew recruitment positions fr
 - **Role name**
 - **Application deadline**
 - **More Info** button (shows role description, person specification, and project manager)
-- **Login to Apply / Login to Sign Up** button (directs visitors to your AdamRMS login page)
+- **Login to Apply / Login to Sign Up** button (directs visitors to your AnthroRMS login page)
 
 The widget automatically filters to show only:
 - Open vacancies that haven't passed their deadline
@@ -39,7 +39,7 @@ The widget is responsive, displaying as a table on desktop and as stacked cards 
    - **Show client names** -- whether to display the client associated with each project
 
 ![Public site settings](/img/tutorial/businesses/settings-publicSite.png)
-*AdamRMS public site settings*
+*AnthroRMS public site settings*
 
 :::note Permissions Required
 BUSINESS:BUSINESS_SETTINGS:VIEW  

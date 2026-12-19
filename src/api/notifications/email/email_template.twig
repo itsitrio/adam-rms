@@ -221,7 +221,7 @@
                     {% if brandingIsCustom("BRANDING_EMAIL_LOGO") %}{# White-label logo (server/branding.php): any height #}
                     <img src="{{ brandingImage("BRANDING_EMAIL_LOGO") }}" width="200" alt="{{ CONFIG.PROJECT_NAME }}" border="0" style="height: auto; font-family: sans-serif; font-size: 15px; line-height: 15px; color: #ffffff;">
                     {% else %}
-                    <img src="{{ CONFIG.ROOTURL }}/static-assets/img/emailHeader/logo-emailHeaderWhite.png" width="200" height="50" alt="AdamRMS" border="0" style="height: auto; font-family: sans-serif; font-size: 15px; line-height: 15px; ">
+                    <img src="{{ CONFIG.ROOTURL }}/static-assets/img/emailHeader/logo-emailHeaderWhite.png" width="200" height="50" alt="AnthroRMS" border="0" style="height: auto; font-family: sans-serif; font-size: 15px; line-height: 15px; ">
                     {% endif %}
                 </td>
             </tr>
@@ -258,7 +258,7 @@
                     <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
                         <tr>
                             <td style="padding: 20px; font-family: sans-serif; font-size: 15px; line-height: 20px; color: #555555;">
-                                <h1 style="margin: 0 0 10px 0; font-family: sans-serif; font-size: 25px; line-height: 30px; color: #333333; font-weight: normal;">{{ INSTANCE.instances_name ?: "AdamRMS" }}</h1>
+                                <h1 style="margin: 0 0 10px 0; font-family: sans-serif; font-size: 25px; line-height: 30px; color: #333333; font-weight: normal;">{{ INSTANCE.instances_name ?: "AnthroRMS" }}</h1>
                                 <p style="margin: 0;">{{ SUBJECT }}</p>
                             </td>
                         </tr>
@@ -275,7 +275,7 @@
             <tr>
                 <td style="padding: 20px; font-family: sans-serif; font-size: 12px; line-height: 15px; text-align: center; color: #888888;">
                     <br/>
-                    {% if INSTANCE %}Delivered for {{ INSTANCE.instances_name }} by AdamRMS.<br/>{% endif %}
+                    {% if INSTANCE %}Delivered for {{ INSTANCE.instances_name }} by AnthroRMS.<br/>{% endif %}
                     If you don't want to receive emails like these you can disable them in your account settings.
                     <br/>
                     {{ FOOTER|raw }}

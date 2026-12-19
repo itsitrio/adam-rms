@@ -1,4 +1,4 @@
-# AdamRMS Open Source
+# AnthroRMS
 
 [![GitHub release (latest by date)](https://img.shields.io/github/v/release/itsitrio/adam-rms)](https://github.com/itsitrio/adam-rms/releases)
 [![GitHub](https://img.shields.io/github/license/itsitrio/adam-rms)](LICENSE)
@@ -6,20 +6,20 @@
 [![GitHub stars](https://img.shields.io/github/stars/itsitrio/adam-rms)](https://github.com/itsitrio/adam-rms/stargazers)
 [![GitHub contributors](https://img.shields.io/github/contributors/itsitrio/adam-rms)](https://github.com/itsitrio/adam-rms/graphs/contributors)
 
-AdamRMS Open Source is a free rental management system for theatre, AV and broadcast, which you run on your own server. It helps hire businesses track assets, manage projects, handle client relationships and bill for their work, all from one web-based platform.
+AnthroRMS is a free rental management system for theatre, AV and broadcast, which you run on your own server. It helps hire businesses track assets, manage projects, handle client relationships and bill for their work, all from one web-based platform.
 
-> **Looking for hosted AdamRMS?** Create an account at [adam-rms.com](https://adam-rms.com).
+AnthroRMS is based on [AdamRMS](https://github.com/adam-rms/adam-rms), which Bithell Studios Ltd created and developed from 2018 to 2026. It carries on their open source, self-hosted edition under its own name, and keeps their copyright notices and licence.
 
 ## About this project
 
-From 2019 to 2026 this codebase ran two things: the hosted AdamRMS service, and the installations people hosted themselves. The hosted service now runs on a new version of AdamRMS at [adam-rms.com](https://adam-rms.com), which is a separate product built on different code. This repository carries on as AdamRMS Open Source.
+From 2019 to 2026 this codebase ran two things: the hosted AdamRMS service, and the installations people hosted themselves. The hosted service now runs on a new version of AdamRMS at [adam-rms.com](https://adam-rms.com), which is a separate product built on different code. This repository carries on the open source edition as AnthroRMS. It isn't connected with the hosted service at adam-rms.com, or endorsed by Bithell Studios Ltd.
 
 - **Self-hosted.** You install it on your own server from a pre-built Docker image. See the [self-hosting guide](https://open-source.adam-rms.com/self-hosting).
 - **Maintained by its community.** Fixes, features and documentation come from the people who use it. See [Contributing](#contributing).
 - **Supported by its community.** Ask questions and report bugs in [issues](https://github.com/itsitrio/adam-rms/issues). There is no email support.
 - **Free and open source**, under the [AGPLv3](LICENSE).
 
-The `main` branch is AdamRMS Open Source. The [`dash.adam-rms.com`](https://github.com/adam-rms/adam-rms/tree/dash.adam-rms.com) branch is the version that ran the hosted service, kept while its customers move to the new version.
+The `main` branch is AnthroRMS. The [`dash.adam-rms.com`](https://github.com/adam-rms/adam-rms/tree/dash.adam-rms.com) branch is the version that ran the hosted service, kept while its customers move to the new version.
 
 🌐 **Website**: [open-source.adam-rms.com](https://open-source.adam-rms.com) · 📖 **Docs**: [User Guide](https://open-source.adam-rms.com/docs/v1) · 📊 **Usage Stats**: [Telemetry Dashboard](https://telemetry.bithell.studio/projects/adam-rms)
 
@@ -81,7 +81,7 @@ The `main` branch is AdamRMS Open Source. The [`dash.adam-rms.com`](https://gith
 
 ## Architecture Overview
 
-AdamRMS follows a server-rendered architecture with a JSON API layer:
+AnthroRMS follows a server-rendered architecture with a JSON API layer:
 
 1. **Web Pages**: PHP controller → `headSecure.php` (auth & setup) → Twig template rendering
 2. **API Endpoints**: PHP handler → `apiHeadSecure.php` (auth) → JSON response via `finish()`
@@ -97,7 +97,7 @@ The container runs PHP 8.3 with Apache, exposes the application on port 80, and 
 
 For full self-hosting instructions, including required environment variables and database setup, see the [self-hosting guide](https://open-source.adam-rms.com/self-hosting).
 
-> **License note**: AdamRMS is licensed under AGPLv3, which means any changes you make to the source code must be kept open source.
+> **License note**: AnthroRMS is licensed under AGPLv3, which means any changes you make to the source code must be kept open source.
 
 ## Contributing
 
@@ -126,6 +126,6 @@ The devcontainer will automatically install dependencies, run database migration
 
 ## License
 
-AdamRMS is licensed under the [GNU Affero General Public License v3.0](LICENSE).
+AnthroRMS is licensed under the [GNU Affero General Public License v3.0](LICENSE).
 
 Copyright © 2018–2026 Bithell Studios Ltd, who created AdamRMS and hold the copyright in the code they wrote. Copyright © 2026– Itrio and contributors, who maintain this edition: everyone who has contributed since holds the copyright in their own changes, all licensed under the AGPLv3.

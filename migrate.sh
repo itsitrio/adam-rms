@@ -8,14 +8,14 @@ set -euo pipefail
 cd /var/www/html
 
 # Validate expected environment variables
-echo "AdamRMS - Checking for Environment Variables"
+echo "AnthroRMS - Checking for Environment Variables"
 if [[ ! -v DB_HOSTNAME ]] || [[ ! -v DB_DATABASE ]] || [[ ! -v DB_USERNAME ]] || [[ ! -v DB_PASSWORD ]]; then
-    echo "AdamRMS - Expected Environment Variables not set"
+    echo "AnthroRMS - Expected Environment Variables not set"
     exit 1
 fi
 
 # Wait for the database to accept connections, for at most DB_WAIT_SECONDS (default 60)
-echo "AdamRMS - Waiting for the database"
+echo "AnthroRMS - Waiting for the database"
 DB_WAIT_SECONDS="${DB_WAIT_SECONDS:-60}"
 DB_WAIT_UNTIL=$((SECONDS + DB_WAIT_SECONDS))
 until DB_ERROR=$(php -r '
@@ -28,33 +28,33 @@ until DB_ERROR=$(php -r '
     }
 '); do
     if ((SECONDS >= DB_WAIT_UNTIL)); then
-        echo "AdamRMS - Could not connect to the database after ${DB_WAIT_SECONDS} seconds: ${DB_ERROR}"
+        echo "AnthroRMS - Could not connect to the database after ${DB_WAIT_SECONDS} seconds: ${DB_ERROR}"
         exit 1
     fi
     sleep 2
 done
 
 # Database migration & seed
-echo "AdamRMS - Starting Migration Script"
+echo "AnthroRMS - Starting Migration Script"
 
 # Stop rather than start the app on a database that isn't migrated: the pages would fail on missing tables
 if ! php vendor/bin/phinx migrate -e production; then
-    echo "AdamRMS - Database migration failed, not starting"
+    echo "AnthroRMS - Database migration failed, not starting"
     exit 1
 fi
 if ! php vendor/bin/phinx seed:run -e production; then
-    echo "AdamRMS - Database seeding failed, not starting"
+    echo "AnthroRMS - Database seeding failed, not starting"
     exit 1
 fi
 
 APACHE_ARGUMENTS=()
 if [[ "${DEV_MODE:-}" == 'true' ]]; then
-    echo "AdamRMS - Running in DEV MODE"
+    echo "AnthroRMS - Running in DEV MODE"
     # Lets docker/apache.conf turn on OPcache's check for changed files
     APACHE_ARGUMENTS+=(-DADAMRMS_DEV_MODE)
 fi
 
 # Start Server. exec replaces this script with Apache, so that Apache receives the container's stop signal and
 # shuts down cleanly, rather than being killed once docker's stop timeout runs out
-echo "AdamRMS - Starting Apache2"
+echo "AnthroRMS - Starting Apache2"
 exec apache2-foreground "${APACHE_ARGUMENTS[@]}"

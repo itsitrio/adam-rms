@@ -2,7 +2,7 @@
 {% block htmlIncludes %}
 {% endblock %}
 {# White-label branding: the config's "Branding" group (common/libs/Branding/branding.php), saved by server/branding.php.
-   Every setting left empty keeps AdamRMS's own image or look. #}
+   Every setting left empty keeps AnthroRMS's own image or look. #}
 {% macro field(key, field, errors, previews = []) %}
     {% set value = null is same as(field.value) ? field.form.default : field.value %}
     <div class="form-group brandingField" data-key="{{ key }}">
@@ -65,7 +65,7 @@
                 <p class="text-danger">Could not save - please check the settings marked below</p>
             {% endif %}
             <p class="text-muted">
-                Replace the AdamRMS images and the login page's look with your own, for everyone on this server. The site's name is the
+                Replace the AnthroRMS images and the login page's look with your own, for everyone on this server. The site's name is the
                 <a href="{{ CONFIG.ROOTURL }}/server/config.php#customisation">project name</a> on the configuration page.
                 Upload each image (PNG, JPEG, GIF, WebP, ICO or SVG, up to 4MB), or give it as a web address (<code>https://</code>).
                 An uploaded image is used once you save. Leave a box empty to keep the built-in image.

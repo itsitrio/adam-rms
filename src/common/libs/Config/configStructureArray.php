@@ -32,7 +32,7 @@ $configStructureArray = [
       },
       "name" => "Timezone",
       "group" => "General",
-      "description" => "The timezone to use for AdamRMS",
+      "description" => "The timezone to use for AnthroRMS",
       "required" => true,
       "maxlength" => 1000,
       "minlength" => 1,
@@ -53,7 +53,7 @@ $configStructureArray = [
       },
       "name" => "Email sending",
       "group" => "Email",
-      "description" => "Should AdamRMS send emails to users? If this is enabled then a provider must be setup below. Enabling this option will also require users to verify their email addresses on signup.",
+      "description" => "Should AnthroRMS send emails to users? If this is enabled then a provider must be setup below. Enabling this option will also require users to verify their email addresses on signup.",
       "required" => false,
       "maxlength" => 255,
       "minlength" => 5,
@@ -74,7 +74,7 @@ $configStructureArray = [
       },
       "name" => "Email provider",
       "group" => "Email",
-      "description" => "Which provider should AdamRMS use to send emails to users? This option is ignored if email sending is disabled.",
+      "description" => "Which provider should AnthroRMS use to send emails to users? This option is ignored if email sending is disabled.",
       "required" => false,
       "maxlength" => 255,
       "minlength" => 4,
@@ -296,7 +296,7 @@ $configStructureArray = [
       }
     ],
     "specialRequest" => true,
-    "default" => "<br/>AdamRMS is a fully-featured asset, project and rental management platform for Theatre, AV & Broadcast. To find out more about what it could do for your business, visit <a href=\"https://open-source.adam-rms.com\">open-source.adam-rms.com</a>.",
+    "default" => "<br/>AnthroRMS is a fully-featured asset, project and rental management platform for Theatre, AV & Broadcast. To find out more about what it could do for your business, visit <a href=\"https://open-source.adam-rms.com\">open-source.adam-rms.com</a>.",
     "envFallback" => false,
   ],
   "ERRORS_PROVIDERS_SENTRY" => [
@@ -307,7 +307,7 @@ $configStructureArray = [
       },
       "name" => "Sentry.io API key",
       "group" => "Error Handling",
-      "description" => "The Sentry.io API key to use to send log errors to Sentry.io - this is normally only used if you are developing AdamRMS",
+      "description" => "The Sentry.io API key to use to send log errors to Sentry.io - this is normally only used if you are developing AnthroRMS",
       "required" => false,
       "maxlength" => 255,
       "minlength" => 0,
@@ -355,7 +355,7 @@ $configStructureArray = [
       },
       "name" => "JWT Key",
       "group" => "Security & Login",
-      "description" => "The JWT key to use for signing JWTs. This should be a random value that you keep secret of 64 characters. If you are setting up AdamRMS for the first time, then the default generated value will be fine. Changing this later will invalidate all existing JWTs.",
+      "description" => "The JWT key to use for signing JWTs. This should be a random value that you keep secret of 64 characters. If you are setting up AnthroRMS for the first time, then the default generated value will be fine. Changing this later will invalidate all existing JWTs.",
       "required" => true,
       "maxlength" => 64,
       "minlength" => 64,
@@ -489,7 +489,7 @@ $configStructureArray = [
       },
       "name" => "Google Auth Scope",
       "group" => "Authentication",
-      "description" => "The scope for Google authentication. You would only usually change this if you are developing AdamRMS.",
+      "description" => "The scope for Google authentication. You would only usually change this if you are developing AnthroRMS.",
       "required" => false,
       "maxlength" => 255,
       "minlength" => 0,
@@ -549,10 +549,10 @@ $configStructureArray = [
     "form" => [
       "type" => "text",
       "default" => function () {
-        return "AdamRMS";
+        return "AnthroRMS";
       },
       "name" => "Whitelabel project name override",
-      "description" => "What do you call AdamRMS within your organisation?",
+      "description" => "What do you call AnthroRMS within your organisation?",
       "group" => "Customisation",
       "required" => false,
       "maxlength" => 20,
@@ -565,7 +565,7 @@ $configStructureArray = [
       }
     ],
     "specialRequest" => false,
-    "default" => "AdamRMS",
+    "default" => "AnthroRMS",
     "envFallback" => "CONFIG_PROJECT_NAME",
   ],
   "LINKS_USERGUIDEURL" => [
@@ -681,12 +681,12 @@ $configStructureArray = [
     "envFallback" => "CONFIG_ANALYTICS_RETENTION_DAYS",
   ],
   // White-label branding, set on server/branding.php - see libs/Branding/branding.php. Empty means the built-in look.
-  "BRANDING_LOGIN_LOGO" => brandingImageConfig("Login page logo", "Shown at the top of the login, sign-up and password pages, on a white box. Up to 5em high. Leave empty for the AdamRMS logo."),
-  "BRANDING_ICON" => brandingImageConfig("Icon", "The small square icon beside the site name at the top of the menu, on a light background. Leave empty for the AdamRMS icon."),
-  "BRANDING_ICON_DARK" => brandingImageConfig("Icon for dark themes", "The menu icon for people using a dark theme. Leave empty to use the icon above (or, if that is empty too, the white AdamRMS icon)."),
-  "BRANDING_FAVICON" => brandingImageConfig("Favicon", "The icon in the browser tab, 32x32 pixels or larger (PNG, ICO or SVG). Leave empty for the AdamRMS favicons."),
-  "BRANDING_APP_ICON" => brandingImageConfig("Home screen icon", "The icon a phone or tablet shows when the site is added to its home screen, 180x180 pixels. Leave empty to use the favicon above (or, if that is empty too, the AdamRMS icons)."),
-  "BRANDING_LOGIN_BACKGROUND" => brandingImageConfig("Login page background image", "Covers the whole login page behind the box. Leave empty for the AdamRMS spotlight."),
+  "BRANDING_LOGIN_LOGO" => brandingImageConfig("Login page logo", "Shown at the top of the login, sign-up and password pages, on a white box. Up to 5em high. Leave empty for the AnthroRMS logo."),
+  "BRANDING_ICON" => brandingImageConfig("Icon", "The small square icon beside the site name at the top of the menu, on a light background. Leave empty for the AnthroRMS icon."),
+  "BRANDING_ICON_DARK" => brandingImageConfig("Icon for dark themes", "The menu icon for people using a dark theme. Leave empty to use the icon above (or, if that is empty too, the AnthroRMS icon)."),
+  "BRANDING_FAVICON" => brandingImageConfig("Favicon", "The icon in the browser tab, 32x32 pixels or larger (PNG, ICO or SVG). Leave empty for the AnthroRMS favicons."),
+  "BRANDING_APP_ICON" => brandingImageConfig("Home screen icon", "The icon a phone or tablet shows when the site is added to its home screen, 180x180 pixels. Leave empty to use the favicon above (or, if that is empty too, the AnthroRMS icons)."),
+  "BRANDING_LOGIN_BACKGROUND" => brandingImageConfig("Login page background image", "Covers the whole login page behind the box. Leave empty for the AnthroRMS spotlight."),
   "BRANDING_LOGIN_BACKGROUND_COLOUR" => [
     "form" => [
       "type" => "text",
@@ -695,7 +695,7 @@ $configStructureArray = [
       },
       "name" => "Login page background colour",
       "group" => "Branding",
-      "description" => "A colour such as #1a2b3c for the login page, shown instead of the AdamRMS spotlight (and behind the background image while it loads). Leave empty for the spotlight.",
+      "description" => "A colour such as #1a2b3c for the login page, shown instead of the AnthroRMS spotlight (and behind the background image while it loads). Leave empty for the spotlight.",
       "required" => false,
       "maxlength" => 7,
       "minlength" => 0,
@@ -819,7 +819,7 @@ $configStructureArray = [
     "form" => [
       "type" => "text",
       "default" => function () {
-        return "https://adam-rms.com";
+        return "https://github.com/itsitrio/adam-rms";
       },
       "name" => "Login page About link",
       "group" => "Branding",
@@ -834,7 +834,7 @@ $configStructureArray = [
       }
     ],
     "specialRequest" => false,
-    "default" => "https://adam-rms.com",
+    "default" => "https://github.com/itsitrio/adam-rms",
     "envFallback" => false,
   ],
   "BRANDING_LOGIN_VERSION" => [
@@ -845,7 +845,7 @@ $configStructureArray = [
       },
       "name" => "Version number on the login page",
       "group" => "Branding",
-      "description" => "Whether the login page shows the AdamRMS version number in its bottom corner.",
+      "description" => "Whether the login page shows the AnthroRMS version number in its bottom corner.",
       "required" => false,
       "maxlength" => 4,
       "minlength" => 0,
@@ -858,8 +858,8 @@ $configStructureArray = [
     "default" => "Show",
     "envFallback" => false,
   ],
-  "BRANDING_EMAIL_LOGO" => brandingImageConfig("Email logo", "The logo at the top of every email, on a dark grey (#222222) background, shown 200 pixels wide. Must be reachable from the internet, not a private address. Leave empty for the white AdamRMS logo."),
-  "BRANDING_LABEL_LOGO" => brandingImageConfig("Barcode label logo", "The platform logo businesses can choose to print on asset barcode labels. Leave empty for the AdamRMS logo."),
+  "BRANDING_EMAIL_LOGO" => brandingImageConfig("Email logo", "The logo at the top of every email, on a dark grey (#222222) background, shown 200 pixels wide. Must be reachable from the internet, not a private address. Leave empty for the white AnthroRMS logo."),
+  "BRANDING_LABEL_LOGO" => brandingImageConfig("Barcode label logo", "The platform logo businesses can choose to print on asset barcode labels. Leave empty for the AnthroRMS logo."),
   "FILES_ENABLED" => [
     "form" => [
       "type" => "select",
@@ -868,7 +868,7 @@ $configStructureArray = [
       },
       "name" => "File storage enabled",
       "group" => "File Storage",
-      "description" => "Whether file storage is enabled or disabled. If disabled, AdamRMS will not allow users to upload files.",
+      "description" => "Whether file storage is enabled or disabled. If disabled, AnthroRMS will not allow users to upload files.",
       "required" => false,
       "maxlength" => 8,
       "minlength" => 7,
@@ -935,7 +935,7 @@ $configStructureArray = [
       },
       "name" => "File transfer mode",
       "group" => "File Storage",
-      "description" => "Direct: browsers upload to and download from the storage bucket themselves, using the browser endpoint. Server: every upload and download goes through AdamRMS, which talks to the bucket using the server endpoint, so the bucket never needs to be reachable from (or visible to) browsers. Server mode limits uploads to 25MB and uses more of this server's bandwidth.",
+      "description" => "Direct: browsers upload to and download from the storage bucket themselves, using the browser endpoint. Server: every upload and download goes through AnthroRMS, which talks to the bucket using the server endpoint, so the bucket never needs to be reachable from (or visible to) browsers. Server mode limits uploads to 25MB and uses more of this server's bandwidth.",
       "required" => false,
       "maxlength" => 6,
       "minlength" => 6,

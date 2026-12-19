@@ -47,7 +47,7 @@ test("a business's documents use its names, page size, header and footer", async
   const before = await document(asA, a, "deliveryNote");
   expect(before).toContain('text: "Delivery\\u0020Note"');
   expect(before).toContain("pageSize: 'A4'");
-  expect(before).toContain("Generated\\u0020by\\u0020AdamRMS");
+  expect(before).toContain("Generated\\u0020by\\u0020AnthroRMS");
   expect(before).toContain("if (currentPage === coverPages + 1 && !false) return null;");
 
   await ok(asA.api("/api/instances/editInstanceDocuments.php", {
@@ -61,7 +61,7 @@ test("a business's documents use its names, page size, header and footer", async
   expect(manifest).toContain("pageSize: 'LETTER'");
   expect(manifest).toContain(jsEscaped("Header by e2e"));
   expect(manifest).toContain(jsEscaped("Footer by e2e"));
-  expect(manifest).not.toContain("Generated\\u0020by\\u0020AdamRMS");
+  expect(manifest).not.toContain("Generated\\u0020by\\u0020AnthroRMS");
   expect(manifest).toContain("if (currentPage === coverPages + 1 && !true) return null;");
   expect(manifest).toContain('"text":"Received by: ____"');
   expect(await document(asA, a, "quote")).toContain('text: "Estimate"');

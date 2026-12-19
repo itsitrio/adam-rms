@@ -5,7 +5,7 @@ title: "Configuration Reference"
 
 # Configuration Reference
 
-AdamRMS includes a system-wide configuration panel that controls how your installation behaves. These settings are managed by server/platform administrators and affect all businesses and users on the installation.
+AnthroRMS includes a system-wide configuration panel that controls how your installation behaves. These settings are managed by server/platform administrators and affect all businesses and users on the installation.
 
 Configuration values are stored in the database, but many can also fall back to environment variables if no database value has been set. This is particularly useful during initial setup or when deploying with Docker. The configuration page is accessible to server/platform administrators with the `CONFIG:SET` server permission via the server administration panel.
 
@@ -15,7 +15,7 @@ You can find the configuration menu by clicking **Server admin** at the bottom o
 
 :::info
 Can't find the configuration menu? If the menu does not appear, your account does not have the correct permissions to access it -- you must set your account as a server administrator.
-Login to AdamRMS using the default super admin account (username `username` and the password `password!` -- make sure to change this) -- this account can access the configuration menu.
+Login to AnthroRMS using the default super admin account (username `username` and the password `password!` -- make sure to change this) -- this account can access the configuration menu.
 :::
 
 :::note Secrets
@@ -26,12 +26,12 @@ Settings of the **Secret** type (API keys, client secrets, passwords and private
 
 ## General
 
-General settings control the core behaviour of your AdamRMS installation.
+General settings control the core behaviour of your AnthroRMS installation.
 
 | Setting | Key | Type | Default | Required | Description |
 |---------|-----|------|---------|----------|-------------|
 | Root URL | `ROOTURL` | URL | Auto-detected from host | Yes | The URL of the site used as the point of reference for all links and emails. This is probably `https://yourdomain.com` or `https://yourdomain.com/adamrms`. Must not end in a trailing slash. |
-| Timezone | `TIMEZONE` | Select | `Europe/London` | Yes | The timezone to use for AdamRMS. All standard IANA timezones are available. |
+| Timezone | `TIMEZONE` | Select | `Europe/London` | Yes | The timezone to use for AnthroRMS. All standard IANA timezones are available. |
 
 :::note
 The **Root URL** is critically important. If it is misconfigured, it will prevent you from logging in. Double-check this value after any domain or proxy changes.
@@ -46,21 +46,21 @@ The **Root URL** is critically important. If it is misconfigured, it will preven
 
 ## Email
 
-Email settings control whether and how AdamRMS sends emails to users. When email is enabled, users will also be required to verify their email addresses on signup.
+Email settings control whether and how AnthroRMS sends emails to users. When email is enabled, users will also be required to verify their email addresses on signup.
 
 :::tip
-You will need to configure an email provider before enabling email sending. AdamRMS supports SMTP, Sendgrid, Mailgun, Postmark and Cloudflare. For more information on setting up email for a self-hosted installation, see the [email setup documentation](./email).
+You will need to configure an email provider before enabling email sending. AnthroRMS supports SMTP, Sendgrid, Mailgun, Postmark and Cloudflare. For more information on setting up email for a self-hosted installation, see the [email setup documentation](./email).
 :::
 
 ### Core Email Settings
 
 | Setting | Key | Type | Default | Required | Description |
 |---------|-----|------|---------|----------|-------------|
-| Email sending | `EMAILS_ENABLED` | Select | `Disabled` | No | Whether AdamRMS should send emails to users. If enabled, a provider must be configured below. |
-| Email provider | `EMAILS_PROVIDER` | Select | `SMTP` | No | Which provider AdamRMS should use to send emails. Options: `Sendgrid`, `Mailgun`, `Postmark`, `SMTP`, `Cloudflare`. Ignored if email sending is disabled. |
+| Email sending | `EMAILS_ENABLED` | Select | `Disabled` | No | Whether AnthroRMS should send emails to users. If enabled, a provider must be configured below. |
+| Email provider | `EMAILS_PROVIDER` | Select | `SMTP` | No | Which provider AnthroRMS should use to send emails. Options: `Sendgrid`, `Mailgun`, `Postmark`, `SMTP`, `Cloudflare`. Ignored if email sending is disabled. |
 | From email address | `EMAILS_FROMEMAIL` | Email | `adamrms@example.com` | No | The email address to send emails from. Must be a valid email address. |
 | Email Service API key | `EMAILS_PROVIDERS_APIKEY` | Secret | -- | No | The API key to use if Sendgrid, Mailgun, or Postmark is selected as the provider. |
-| Email Footer | `EMAILS_FOOTER` | Text | AdamRMS default footer | No | Footer text appended to all outgoing emails. |
+| Email Footer | `EMAILS_FOOTER` | Text | AnthroRMS default footer | No | Footer text appended to all outgoing emails. |
 
 | Setting | Env Fallback |
 |---------|--------------|
@@ -108,7 +108,7 @@ Settings for error tracking and reporting.
 
 | Setting | Key | Type | Default | Required | Description |
 |---------|-----|------|---------|----------|-------------|
-| Sentry.io API key | `ERRORS_PROVIDERS_SENTRY` | Secret | -- | No | The Sentry.io API key for sending error logs. This is normally only used if you are developing AdamRMS. |
+| Sentry.io API key | `ERRORS_PROVIDERS_SENTRY` | Secret | -- | No | The Sentry.io API key for sending error logs. This is normally only used if you are developing AnthroRMS. |
 
 | Setting | Env Fallback |
 |---------|--------------|
@@ -123,7 +123,7 @@ Settings that control user signup and authentication security.
 | Setting | Key | Type | Default | Required | Description |
 |---------|-----|------|---------|----------|-------------|
 | User Signup | `AUTH_SIGNUP_ENABLED` | Select | `Enabled` | Yes | Whether new users can create an account. Disabling this means new users cannot sign up themselves. Options: `Enabled`, `Disabled`. |
-| JWT Key | `AUTH_JWTKey` | Secret | Auto-generated (64 characters) | Yes | The key used for signing JWTs. Must be exactly 64 uppercase alphanumeric characters. If you are setting up AdamRMS for the first time, the generated default value will be fine. |
+| JWT Key | `AUTH_JWTKey` | Secret | Auto-generated (64 characters) | Yes | The key used for signing JWTs. Must be exactly 64 uppercase alphanumeric characters. If you are setting up AnthroRMS for the first time, the generated default value will be fine. |
 | Next password hashing algorithm | `AUTH_NEXTHASH` | Select | `sha256` | No | The hashing algorithm to use for new passwords. Options: `sha256`, `sha512`. Changing this will not require users to change their passwords; the new algorithm is applied the next time a user changes their password. |
 | Content Security Policy | `CSP_ENABLED` | Select | `Disabled` | No | Whether to send a `Content-Security-Policy` header with every page response. Enabling this improves security. Your file storage endpoints are allowed automatically; anything else your pages load from another site must be listed in the extra sources setting. Options: `Enabled`, `Disabled`. |
 | Content Security Policy extra sources | `CSP_EXTRA_SOURCES` | Text | -- | No | Extra sites that pages may load scripts, styles, fonts, images and frames from and connect to when the Content Security Policy is enabled, separated by spaces. For example: `https://analytics.example.com https://*.example.org`. Max 400 characters. |
@@ -133,7 +133,7 @@ Settings that control user signup and authentication security.
 :::
 
 :::tip
-When the Content Security Policy is enabled, browsers may only load from this installation, the CDNs AdamRMS itself uses (`cdnjs.cloudflare.com`, Google Fonts), YouTube (for training modules) and your file storage. The storage addresses are worked out from the **File Storage** settings (the browser endpoint, with and without the bucket name in front, the CDN endpoint if enabled and the Cloudflare image transform domain), so MinIO, Backblaze B2, Cloudflare R2 and other S3-compatible providers work without extra setup.
+When the Content Security Policy is enabled, browsers may only load from this installation, the CDNs AnthroRMS itself uses (`cdnjs.cloudflare.com`, Google Fonts), YouTube (for training modules) and your file storage. The storage addresses are worked out from the **File Storage** settings (the browser endpoint, with and without the bucket name in front, the CDN endpoint if enabled and the Cloudflare image transform domain), so MinIO, Backblaze B2, Cloudflare R2 and other S3-compatible providers work without extra setup.
 
 If you add something that loads from another site, such as a tracker in **Analytics Tracking Links**, list that site in **Content Security Policy extra sources**. Each entry is a host, optionally with a scheme, a leading `*.` and a port; paths aren't accepted.
 :::
@@ -158,7 +158,7 @@ Settings for configuring third-party OAuth authentication providers. These allow
 |---------|-----|------|---------|----------|-------------|
 | Google Auth Key | `AUTH_PROVIDERS_GOOGLE_KEYS_ID` | Text | -- | No | The ID key for Google authentication. |
 | Google Auth Secret | `AUTH_PROVIDERS_GOOGLE_KEYS_SECRET` | Secret | -- | No | The secret key for Google authentication. |
-| Google Auth Scope | `AUTH_PROVIDERS_GOOGLE_SCOPE` | Text | `https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email` | No | The OAuth scope for Google authentication. You would only usually change this if you are developing AdamRMS. |
+| Google Auth Scope | `AUTH_PROVIDERS_GOOGLE_SCOPE` | Text | `https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email` | No | The OAuth scope for Google authentication. You would only usually change this if you are developing AnthroRMS. |
 
 :::note
 When configuring Google authentication, set the redirect URIs in the Google Cloud Console to:
@@ -187,11 +187,11 @@ Replace `YOURROOTURL` with the value of your Root URL setting.
 
 ## Customisation
 
-Settings to customise the appearance and branding of your AdamRMS installation.
+Settings to customise the appearance and branding of your AnthroRMS installation.
 
 | Setting | Key | Type | Default | Required | Description |
 |---------|-----|------|---------|----------|-------------|
-| Whitelabel project name override | `PROJECT_NAME` | Text | `AdamRMS` | No | What you call AdamRMS within your organisation. Must contain only letters, numbers, spaces, and underscores (2--20 characters). |
+| Whitelabel project name override | `PROJECT_NAME` | Text | `AnthroRMS` | No | What you call AnthroRMS within your organisation. Must contain only letters, numbers, spaces, and underscores (2--20 characters). |
 | User guide URL | `LINKS_USERGUIDEURL` | URL | `https://open-source.adam-rms.com/docs/v1/user-guide/` | No | The URL of the user guide, linked to from the help buttons throughout the interface. |
 | Support URL | `LINKS_SUPPORTURL` | URL | `https://open-source.adam-rms.com/support/` | No | The URL for links to the support page. |
 | Terms of service URL | `LINKS_TERMSOFSERVICEURL` | URL | -- | No | The URL to the terms of service page, linked from the login page. If not set, the link will not be shown. |
@@ -208,7 +208,7 @@ Settings to customise the appearance and branding of your AdamRMS installation.
 | Days to keep page view history | `CONFIG_ANALYTICS_RETENTION_DAYS` |
 
 :::tip
-If you are running AdamRMS as a white-label product for your organisation, set the **Whitelabel project name override** to your preferred name. This name will appear throughout the interface in place of "AdamRMS".
+If you are running AnthroRMS as a white-label product for your organisation, set the **Whitelabel project name override** to your preferred name. This name will appear throughout the interface in place of "AnthroRMS".
 :::
 
 :::tip
@@ -219,7 +219,7 @@ Logos, icons, the favicon and the login page's background and text are on their 
 
 ## File Storage
 
-AdamRMS keeps uploaded files such as asset images and project documents either in a folder on the server (the Local driver) or in AWS S3 (or S3-compatible storage). These settings must be configured before users can upload files. See [File & Image Storage](./s3-storage) for how to set up each.
+AnthroRMS keeps uploaded files such as asset images and project documents either in a folder on the server (the Local driver) or in AWS S3 (or S3-compatible storage). These settings must be configured before users can upload files. See [File & Image Storage](./s3-storage) for how to set up each.
 
 ### Core Storage Settings
 
@@ -227,8 +227,8 @@ AdamRMS keeps uploaded files such as asset images and project documents either i
 |---------|-----|------|---------|----------|-------------|
 | File storage enabled | `FILES_ENABLED` | Select | `Disabled` | No | Whether file storage is enabled. If disabled, users will not be able to upload files. Options: `Enabled`, `Disabled`. |
 | File storage driver | `FILES_STORAGE_DRIVER` | Select | `S3` | No | Where new uploads are kept: in an S3-compatible bucket, or in a folder on the server. Changing it only affects new uploads; existing files can be moved with `bin/file-storage.php`. Options: `S3`, `Local`. |
-| File transfer mode | `FILES_TRANSFER_MODE` | Select | `Direct` | No | `Direct`: browsers upload to and download from the bucket themselves, using the browser endpoint. `Server`: every upload and download goes through AdamRMS, which uses the server endpoint, so browsers never see the bucket. Server mode limits uploads to 25MB, and applies only to the S3 driver. See [File & Image Storage](./s3-storage#file-transfer-mode). |
-| Local file storage folder | `FILES_LOCAL_PATH` | Text | `storage` in the AdamRMS folder | No | For the Local driver: the absolute path of the folder to keep files in. Must be writable by the web server, and should be outside the web root. In Docker (`/var/www/html/storage`), mount a volume here. |
+| File transfer mode | `FILES_TRANSFER_MODE` | Select | `Direct` | No | `Direct`: browsers upload to and download from the bucket themselves, using the browser endpoint. `Server`: every upload and download goes through AnthroRMS, which uses the server endpoint, so browsers never see the bucket. Server mode limits uploads to 25MB, and applies only to the S3 driver. See [File & Image Storage](./s3-storage#file-transfer-mode). |
+| Local file storage folder | `FILES_LOCAL_PATH` | Text | `storage` in the AnthroRMS folder | No | For the Local driver: the absolute path of the folder to keep files in. Must be writable by the web server, and should be outside the web root. In Docker (`/var/www/html/storage`), mount a volume here. |
 | AWS Server Key | `AWS_S3_KEY` | Text | -- | No | The AWS (or S3-compatible) access key. |
 | AWS Server Secret Key | `AWS_S3_SECRET` | Secret | -- | No | The AWS (or S3-compatible) secret key. |
 | AWS S3 Bucket Name | `AWS_S3_BUCKET` | Text | -- | No | The name of the S3 bucket to store files in. |

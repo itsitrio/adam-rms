@@ -5,7 +5,7 @@ title: Unserialized Assets
 
 # Unserialized Assets
 
-Most assets in AdamRMS are **serialized**: one asset record stands for one physical item, with its own tag, barcode and history. That is the right model for a moving light or a mixing desk, where it matters which one went out on which job.
+Most assets in AnthroRMS are **serialized**: one asset record stands for one physical item, with its own tag, barcode and history. That is the right model for a moving light or a mixing desk, where it matters which one went out on which job.
 
 Some stock isn't worth tracking that way. Gel frames, cable ties, safety bonds and sandbags are interchangeable, and nobody needs to know which particular one came back. For those, create an **unserialized** asset: a single asset record that holds a quantity of identical units.
 

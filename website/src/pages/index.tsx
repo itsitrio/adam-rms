@@ -6,11 +6,12 @@ import useDocusaurusContext from "@docusaurus/useDocusaurusContext";
 import styles from "./index.module.css";
 import HomepageFeatures from "../components/HomepageFeatures";
 
-function HostedNotice(): React.JSX.Element {
+function CreditNotice(): React.JSX.Element {
   return (
-    <div className={styles.hostedNotice} role="note">
-      <strong>Looking for hosted AdamRMS?</strong> Create an account at{" "}
-      <Link href="https://adam-rms.com">adam-rms.com</Link>.
+    <div className={styles.creditNotice} role="note">
+      AnthroRMS is based on{" "}
+      <Link href="https://github.com/adam-rms/adam-rms">AdamRMS</Link>, created
+      by Bithell Studios Ltd.
     </div>
   );
 }
@@ -21,10 +22,11 @@ function HomepageHeader(): React.JSX.Element {
   return (
     <header className={clsx("hero hero--primary", styles.heroBanner)}>
       <div className="container">
-        <h1 className="hero__title">{siteConfig.title} Open Source</h1>
+        <h1 className="hero__title">{siteConfig.title}</h1>
         <p className="hero__subtitle">
-          The open source, self-hosted edition of AdamRMS, a rental management
-          system for theatre, AV and broadcast. Maintained by its community.
+          A free, open source rental management system for theatre, AV and
+          broadcast, which you run on your own server. Maintained by its
+          community.
         </p>
         <div className={styles.buttons}>
           <Link
@@ -54,7 +56,7 @@ function PartsOfTheSite(): React.JSX.Element {
           <div className={clsx("col col--4")}>
             <div className="text--center padding-horiz--md">
               <h3>Self-hosting</h3>
-              <p>Install and configure AdamRMS on your own server</p>
+              <p>Install and configure AnthroRMS on your own server</p>
               <div className={styles.buttons}>
                 <Link
                   className="button button--secondary button--lg"
@@ -103,9 +105,9 @@ export default function Home(): React.JSX.Element {
   return (
     <Layout
       title="Open source, self-hosted rental management for theatre, AV and broadcast"
-      description="The open source, self-hosted edition of AdamRMS, a rental management system for theatre, AV and broadcast, maintained by its community."
+      description="AnthroRMS, a free, open source, self-hosted rental management system for theatre, AV and broadcast, maintained by its community. Based on AdamRMS by Bithell Studios Ltd."
     >
-      <HostedNotice />
+      <CreditNotice />
       <HomepageHeader />
       <main>
         <HomepageFeatures />

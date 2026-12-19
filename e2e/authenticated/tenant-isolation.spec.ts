@@ -654,7 +654,7 @@ test.describe("the public vacancies embed", () => {
 
     expect(own).toContain(`${a.marker} vacancy`);
     expect(own).not.toContain(b.marker);
-    expect(disabled).toContain("Disabled by AdamRMS administrator");
+    expect(disabled).toContain("Disabled by AnthroRMS administrator");
     expect(disabled).not.toContain(a.marker);
   });
 });

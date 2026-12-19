@@ -3,7 +3,7 @@ sidebar_position: 20
 title: Contributing
 ---
 
-Thanks for your interest in contributing to the AdamRMS project!
+Thanks for your interest in contributing to the AnthroRMS project!
 
 We use [GitHub](https://github.com/itsitrio/adam-rms/) as our source control system.
 
@@ -11,7 +11,7 @@ All contributions are covered by the existing project licence (the GNU AGPLv3) -
 
 ## Versioning
 
-AdamRMS uses semantic versioning.
+AnthroRMS uses semantic versioning.
 
 ### Creating a new Release
 

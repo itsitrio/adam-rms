@@ -54,7 +54,7 @@ For example, requesting a particular DMX address or gel colour.
 
 #### Discount & Custom Price
 
-By default, AdamRMS calculates hire costs based:
+By default, AnthroRMS calculates hire costs based:
 
 - The weekly & daily prices set in the asset, or in the asset type.
 - The hire period, which by default is based on the number of days in the project. You can alter how this is calculated in the project settings, by setting project duration for asset pricing purposes to be based on the number of days in the project, or a custom number of days & weeks set by you. This is useful for long term hires, where you may want to charge a weekly rate for each week, rather than a daily rate for each day, or to tailor pricing further.
@@ -112,7 +112,7 @@ Select the target status from the dropdown, then scan or enter barcodes. Each sc
 
 #### Supermarket Sweep
 
-If you scan a barcode for an asset that is not currently assigned to the project, AdamRMS will prompt you to add it. Confirming will assign the asset to the project and set its status in one step. This is useful when picking assets from a warehouse — you can scan items as you go without needing to pre-assign them to the project.
+If you scan a barcode for an asset that is not currently assigned to the project, AnthroRMS will prompt you to add it. Confirming will assign the asset to the project and set its status in one step. This is useful when picking assets from a warehouse — you can scan items as you go without needing to pre-assign them to the project.
 
 This feature requires the **PROJECTS:PROJECT_ASSETS:CREATE:ASSIGN_AND_UNASSIGN** permission in addition to the dispatch status permission. If you do not have this permission, you will see the standard error message instead.
 

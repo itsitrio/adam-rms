@@ -3,7 +3,7 @@ sidebar_position: 11
 title: Synology NAS Docker Compose
 ---
 
-This is a customized version of the [advanced Docker Compose configuration](./advanced-docker-compose) for running AdamRMS with a MySQL database inside of a Synology NAS. This configuration is suitable for production use, and includes hourly mysql backups.
+This is a customized version of the [advanced Docker Compose configuration](./advanced-docker-compose) for running AnthroRMS with a MySQL database inside of a Synology NAS. This configuration is suitable for production use, and includes hourly mysql backups.
 
 Uploaded files and database backups are kept in folders next to the `docker-compose.yml` file (`files` and `backups`), using [local file storage](./s3-storage#local-storage), so no S3 service is needed and both are included when you back up the folder with Hyper Backup. If you would rather keep files in an S3-compatible service, see [File & Image Storage](./s3-storage).
 
@@ -120,7 +120,7 @@ Go to your Synology Nas -> Container Manager -> Projects -> Create.
 Give it a Name and select the Folder where you stored your `docker-compose.yml`, then select use existing.
 
 
-Once the project has started, AdamRMS is available on port 8089 of your NAS, and files can be uploaded straight away.
+Once the project has started, AnthroRMS is available on port 8089 of your NAS, and files can be uploaded straight away.
 
 ## Moving from MinIO
 

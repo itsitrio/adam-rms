@@ -5,7 +5,7 @@ title: Manufacturers
 
 # Manufacturers
 
-Manufacturers represent the companies that produce your equipment. Every asset type in AdamRMS is linked to a manufacturer, making it easy to browse your catalogue by brand and find manufacturer information.
+Manufacturers represent the companies that produce your equipment. Every asset type in AnthroRMS is linked to a manufacturer, making it easy to browse your catalogue by brand and find manufacturer information.
 
 :::note Permissions Required
 ASSETS:MANUFACTURERS:CREATE  
@@ -53,7 +53,7 @@ You can only edit manufacturers that belong to your business. Some manufacturers
 
 ## Shared vs Business-Specific Manufacturers
 
-AdamRMS has two types of manufacturers:
+AnthroRMS has two types of manufacturers:
 
 - **Shared manufacturers** are available to all businesses on the platform. These typically represent well-known equipment brands (e.g. ETC, Shure, Sennheiser). They cannot be edited by individual businesses.
 - **Business-specific manufacturers** are created by your business and are only visible to you. These can be freely edited.

@@ -27,7 +27,7 @@ Each user has a role group within the business that is defined by what [permissi
 
 ## Permissions
 ---
-AdamRMS has a granular permission system which lets you define exactly what a user can do.
+AnthroRMS has a granular permission system which lets you define exactly what a user can do.
 
 :::note Permissions Required
 BUSINESS:ROLES_AND_PERMISSIONS:VIEW  
@@ -37,7 +37,7 @@ BUSINESS:ROLES_AND_PERMISSIONS:CREATE
 :::
 
 ![Permission List](/img/tutorial/businesses/user-permissions.png)
-*AdamRMS Permissions*
+*AnthroRMS Permissions*
 
 Throughout this guide permissions have been included in each section, but they are all listed in the [Permissions Reference](./permissions-reference).
 
@@ -71,11 +71,11 @@ BUSINESS:USER_SIGNUP_CODES:DELETE
 *Business signup codes*
 
 The code is the item users enter to get access to your business.  
-AdamRMS tracks how many uses a code has had, and you can receive an email every time a signup code is used. 
+AnthroRMS tracks how many uses a code has had, and you can receive an email every time a signup code is used. 
 
 ## Trusted Domains
 ---
-Trusted Domains allows users on AdamRMS with verified email addresses to join your businesses if their email matches a domain you enter below.
+Trusted Domains allows users on AnthroRMS with verified email addresses to join your businesses if their email matches a domain you enter below.
 
 They are similar to Signup Codes, in that they allow others to join your business, but they are automatic and are offered to any user in any domain you list.
 

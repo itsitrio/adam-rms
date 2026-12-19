@@ -1,6 +1,6 @@
 <?php
 /*
- * Sends a stored picture to AdamRMS's own pages, so the browser can resize it or remove its background and upload
+ * Sends a stored picture to AnthroRMS's own pages, so the browser can resize it or remove its background and upload
  * the result in its place (src/assets/templates/imageReprocess.twig). A page's script can't read a picture from the
  * bucket itself (the bucket needn't allow it, and the page's Content Security Policy only allows this site), so it is
  * read here. Only pictures the user may reprocess (see bCMS::s3ReprocessableFile) are sent.

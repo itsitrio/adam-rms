@@ -29,7 +29,7 @@ The Profile section lets you change your profile picture and update your persona
 
 ### Profile Picture
 
-Upload a profile picture that will be displayed throughout AdamRMS next to your name. If you don't upload a picture, a generated avatar will be used.
+Upload a profile picture that will be displayed throughout AnthroRMS next to your name. If you don't upload a picture, a generated avatar will be used.
 
 To update your profile picture:
 1. Go to **Profile**. Your picture is at the bottom of the section, under your details.
@@ -38,10 +38,10 @@ To update your profile picture:
 
 ### Business When You Log In
 
-If you're a member of more than one business, you can choose which one AdamRMS opens when you log in:
+If you're a member of more than one business, you can choose which one AnthroRMS opens when you log in:
 
 - **The one I used last** (the default)
-- **Always** a business you pick, your home business. If you leave it, AdamRMS falls back to the one you used last.
+- **Always** a business you pick, your home business. If you leave it, AnthroRMS falls back to the one you used last.
 - **Ask me each time**: you choose from a list of your businesses before anything else loads.
 
 You can still switch business at any time from the menu. If you skipped two-step verification with a [remembered device](#two-step-verification) and the business you move into asks more often, you're asked for a code when you move into it.
@@ -58,7 +58,7 @@ You can optionally share links to your social media profiles, which are displaye
 
 ## Notifications
 
-AdamRMS sends email notifications for various events. The Notifications section lets you control which notifications you receive.
+AnthroRMS sends email notifications for various events. The Notifications section lets you control which notifications you receive.
 
 Notifications are grouped by category:
 
@@ -92,7 +92,7 @@ We recommend using a password manager such as [Bitwarden](https://bitwarden.com)
 
 ### Two-Step Verification {#two-step-verification}
 
-Two-step verification protects your account if someone learns your password: when you log in with your password, AdamRMS also asks for a passkey, or a 6-digit code from an authenticator app on your phone such as Google Authenticator, Microsoft Authenticator or 1Password. You can set up either or both. Logging in with Google or Microsoft, and the mobile app, aren't affected.
+Two-step verification protects your account if someone learns your password: when you log in with your password, AnthroRMS also asks for a passkey, or a 6-digit code from an authenticator app on your phone such as Google Authenticator, Microsoft Authenticator or 1Password. You can set up either or both. Logging in with Google or Microsoft, and the mobile app, aren't affected.
 
 To set up an authenticator app:
 1. Go to **Sign-in & security** and click **Set up an authenticator app**.
@@ -120,7 +120,7 @@ Your remembered devices are listed under **Sign-in & security**, where you can f
 
 ### Authentication Providers
 
-If your AdamRMS installation has Google or Microsoft OAuth configured, you can link or unlink these accounts under Sign-in & security:
+If your AnthroRMS installation has Google or Microsoft OAuth configured, you can link or unlink these accounts under Sign-in & security:
 
 - **Link** a Google or Microsoft account to enable one-click sign-in with that provider.
 - **Disconnect** a linked account if you no longer want to use it for sign-in.
@@ -131,7 +131,7 @@ The **Calendar** section shows a personal calendar view of all your crew assignm
 
 ## Positions
 
-If you have the appropriate server permissions, the **Positions** tab shows your positions (roles) within the AdamRMS platform, Server administrators can give other users positions from this tab, and remove them when they should no longer have them.
+If you have the appropriate server permissions, the **Positions** tab shows your positions (roles) within the AnthroRMS platform, Server administrators can give other users positions from this tab, and remove them when they should no longer have them.
 
 ## Crew Roles & Projects Managed
 
@@ -144,7 +144,7 @@ Each appears in the menu when there's something in it, and is visible to other u
 
 ## Calendar Sync {#calendar-export}
 
-You can export your AdamRMS calendar to external calendar applications so your project schedule stays in sync with your personal calendar.
+You can export your AnthroRMS calendar to external calendar applications so your project schedule stays in sync with your personal calendar.
 
 ### Setup Instructions
 
