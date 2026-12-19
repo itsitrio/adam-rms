@@ -822,12 +822,14 @@ function massValue($kg)
   return $kg;
 }
 /**
- * A mass in kg as text in the business's unit, such as 12.50kg or 27.56lb
+ * A mass in kg as text in the business's unit, with the separators of the business's region (as documents show it),
+ * such as 12.50kg or 1,113.33lb
  */
 function formatMass($kg)
 {
   $unit = massUnit();
-  return number_format((float) $kg * ($unit === 'lb' ? KG_TO_LB : 1), 2, '.', '') . $unit;
+  $region = REGIONS[regionForBusiness()];
+  return number_format((float) $kg * ($unit === 'lb' ? KG_TO_LB : 1), 2, $region['decimal'], $region['thousands']) . $unit;
 }
 /**
  * Forms that show masses in the business's unit send massUnit with them - turn what was typed back into kg.

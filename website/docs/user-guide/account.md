@@ -10,7 +10,7 @@ The account page is where you manage your personal details, notification prefere
 The page has a menu down its left, under your name and picture, that shows one section at a time. On a phone it's a drop-down at the top of the page instead. The sections are grouped:
 
 - **My account**: Profile, Sign-in & security and Personas
-- **Preferences**: Notifications, Appearance and Calendar sync
+- **Preferences**: Notifications, Appearance, Region and Calendar sync
 - **Activity**: your Calendar, Crew roles and Projects managed
 - **Server admin**: Positions, if you have the server permission to see them
 
@@ -142,6 +142,10 @@ Your profile displays:
 
 Each appears in the menu when there's something in it, and is visible to other users who have permission to view your profile.
 
+## Region {#region}
+
+**Region** sets how dates, times and numbers are written on your screens, and which day weeks start on, whichever business you're in. It starts on "Use the business's", which follows each business's own region. Quotes, invoices, emails and other documents always use the business's region, whatever you choose here.
+
 ## Calendar Sync {#calendar-export}
 
 You can export your AnthroRMS calendar to external calendar applications so your project schedule stays in sync with your personal calendar.
@@ -174,7 +178,7 @@ The calendar URL contains a private key unique to your account. Do not share thi
 
 ## Viewing Other Users' Profiles
 
-If you have the `BUSINESS:USERS:VIEW:INDIVIDUAL_USER` permission, you can view other users' profiles by navigating to their user page. Their page opens on their calendar, and you'll see their crew roles, projects managed, and (depending on permissions) their profile and notification settings. Sections only they can change, such as Sign-in & security, Personas, Appearance and Calendar sync, aren't shown.
+If you have the `BUSINESS:USERS:VIEW:INDIVIDUAL_USER` permission, you can view other users' profiles by navigating to their user page. Their page opens on their calendar, and you'll see their crew roles, projects managed, and (depending on permissions) their profile and notification settings. Sections only they can change, such as Sign-in & security, Personas, Appearance, Region and Calendar sync, aren't shown.
 
 ## Related Features
 
