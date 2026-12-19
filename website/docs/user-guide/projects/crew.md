@@ -1,86 +1,43 @@
 ---
-sidebar_position: 25
+sidebar_position: 7
 title: Project Crew
 ---
 
 # Project Crew
----
 
-Project Crew can be used to track who's involved with a project and get business members to sign up.
+The **Crew** tab lists who's working on the project and in what role. It's only on project types that use crew, and you need the **Projects - Project Crew: View** permission to see it.
 
-![Crew List](/img/tutorial/projects/crew-list.png)
-*Project crew list*
+![The Crew tab, listing three crew members with their roles and edit, comment and delete buttons, and a Stage crew vacancy in the Crew Role Vacancies card beside it](/img/screenshots/project-crew.png)
 
-:::note Permissions Required
-PROJECTS:PROJECT_CREW:VIEW  
-PROJECTS:PROJECT_CREW:CREATE  
-PROJECTS:PROJECT_CREW:EDIT  
-PROJECTS:PROJECT_CREW:VIEW:EMAIL_CREW  
-PROJECTS:PROJECT_CREW:EDIT:CREW_RANKS  
-PROJECTS:PROJECT_CREW:EDIT:CREW_RECRUITMENT  
-PROJECTS:PROJECT_CREW:VIEW:VIEW_AND_APPLY_FOR_CREW_ROLES  
-:::  
+## Adding crew
 
-## Adding Crew
----
+You need the **Projects - Project Crew: Create** permission.
 
-Crew can be added manually to projects. When adding crew, the following information is needed:
-- Username or email
-- Role
-- Comment
+1. Click **Add Crew**.
+2. In the first box, search for people in your business and pick them. You can add several at once. If someone already works on a project on the same dates, they're marked **Clash with** that project; you can still add them, and they're told about the clash.
+3. To add someone who doesn't use AnthroRMS, such as a freelancer, type their name and choose **Add name:** *their name*.
+4. Enter the **Role**, such as "Lighting operator", and a **Comment** if you want one (shown when you hover over the info icon beside them), then click **Add**.
 
-![Adding Crew](/img/tutorial/projects/crew-add.png)
-*Add Crew to a project*
+People with an account are notified that they've been added. To recruit people instead, see [Crew Vacancies](./crew-vacancies).
 
-When a crew member is added to a project, they receive a notification.
+## The crew list
 
-Crew emails can be easily collated by clicking the **Email Crew** button.
+Each line shows the role and the person. A red line is a role with nobody in it (**Vacant**), and an orange one is a person without an email address, such as a name you typed in.
 
-## Crew Recruitment
----
+With the **Projects - Project Crew: Edit** permission, use the buttons on each line to:
 
-You can advertise roles available on a project by using crew recruitment.  
-This will advertise the position on the dashboard vacancies page and, optionally, the public site vacancies page.
+- **Edit** the role's name,
+- **Edit comment**,
+- **Delete crew**: take the person off the project. They're notified.
 
-![Available positions on the vacancies dashboard](/img/tutorial/projects/crew-recruitment.png)
-*Available positions on the vacancies dashboard*
+People with an account are also notified when their role's name changes.
 
-### New Positions
-Crew vacancies ask for the following information:
-- Position Name
-- Description
-- Person Specification (eg. no experience required)
-- Deadline for applications
-- Number of roles available
-- Application Visibility - only visible to the project manager?
-- First-Come-First-Served (Self assign roles or do you pick people?)
-- Visibility
-  - Vacancy list
-  - Public site
-  - User Groups - Limit role visibility to a given instance user group
-- Collect Phone numbers
-- Allow File uploads for application
-- Application Questions
-  - You can add questions to an application to collect more information
-  - Each question consists of:
-    - A question
-    - Placeholder text
-    - Internal note
-    - Question type
+With the **Projects - Project Crew: Edit - Crew Ranks** permission, drag a line by its handle to put the crew in order, such as by seniority.
 
-![New Question Form](/img/tutorial/projects/crew-recruitment-add.png)
-*Application creator*
+## Emailing the crew
 
-### Apply for a role
-Users can apply for the role any time the position is open. If the role is First-Come-First-Served,
-the first user to apply will get the position. Otherwise, the Project manager must accept or reject each application.
+Click **Email Crew** to see the crew's names and email addresses ready to copy, and **Launch Email Client** to start an email to all of them in your email app. You need the **Projects - Project Crew: View - Email Crew** permission.
 
-![Role Application](/img/tutorial/projects/crew-application.png)
-*Applying for a role*
+## Crew role vacancies {#crew-recruitment}
 
-The project manager receives a notification each time an application is made, and the candidate receives an email when 
-they are accepted/rejected.
-
-![An Application to a Project Manager](/img/tutorial/projects/crew-applied.png)
-*An application*
-
+The **Crew Role Vacancies** card beside the list shows the project's open vacancies you can apply for. Click **More Info and Apply** (or **More Info and Sign Up**) to see a role and apply. With the **Projects - Project Crew: Edit - Crew Recruitment** permission, click **Manage** to advertise roles. See [Crew Vacancies](./crew-vacancies).
