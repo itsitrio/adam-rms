@@ -112,6 +112,34 @@ export const shots: Shot[] = [
   { name: "training-list", url: () => "/training/" },
   { name: "training-module", url: (s) => `/training/module.php?id=${s.modules[0]}` },
   { name: "training-module-users", url: (s) => `/training/module.php?id=${s.modules[0]}&users` },
+  { name: "training-module-steps", url: (s) => `/training/module.php?id=${s.modules[0]}&steps` },
+  // The radio mics module is hybrid, so its user list has certifications
+  { name: "training-certifications", url: (s) => `/training/module.php?id=${s.modules[1]}&users` },
+  {
+    name: "training-module-edit",
+    url: () => "/training/",
+    before: async (page) => {
+      await page.locator('button[title="Edit"]').first().click();
+      await page.waitForTimeout(600);
+    },
+  },
+
+  // Pages and the public site
+  { name: "cms-pages", url: () => "/cms/list.php" },
+  {
+    name: "cms-page-settings",
+    url: () => "/cms/list.php",
+    before: async (page) => {
+      await page.locator('#pageListSortable [data-target^="#editModal"]').first().click();
+      await page.waitForTimeout(600);
+    },
+  },
+  { name: "cms-page", url: (s) => `/cms/?p=${s.cmsPage}` },
+  { name: "cms-page-edit", url: (s) => `/cms/edit.php?p=${s.cmsPage}` },
+  { name: "cms-page-stats", url: (s) => `/cms/stats.php?p=${s.cmsPage}` },
+  { name: "dashboards-by-role", url: () => "/cms/customDashboards.php" },
+  { name: "public-site-settings", url: () => "/instances/public.php" },
+  { name: "public-site-vacancies", url: (s) => `/public/embed/jobs.php?i=${s.instanceId}`, loggedOut: true },
 
   // Business settings
   { name: "business-settings", url: () => "/instances/settings.php" },
