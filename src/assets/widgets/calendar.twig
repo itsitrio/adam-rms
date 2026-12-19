@@ -21,7 +21,9 @@
                 initialView: '{{USERDATA['instance']['calendarSettings'].defaultView ?: "dayGridMonth"}}',
                 nextDayThreshold: '05:00:00',
                 height: 800,
-                firstDay: 1,
+                firstDay: REGION.weekStart,
+                eventTimeFormat: {hour: 'numeric', minute: '2-digit', hour12: REGION.hour12},
+                slotLabelFormat: {hour: 'numeric', minute: '2-digit', hour12: REGION.hour12},
                 buttonText:  {
                     today:    'Today',
                     month:    'Month',

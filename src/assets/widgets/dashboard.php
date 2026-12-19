@@ -44,7 +44,7 @@ class dashboardLayout
         "maintenanceOutstanding" => ["name" => "Maintenance jobs outstanding", "description" => "How many maintenance jobs are open", "width" => "third", "permissions" => ["BUSINESS:BUSINESS_STATS:VIEW"]],
         "myMaintenance" => ["name" => "My maintenance jobs", "description" => "Maintenance jobs assigned to you", "width" => "third", "permissions" => []],
         "myCalendar" => ["name" => "My calendar", "description" => "The projects you are crew on", "width" => "third", "permissions" => []],
-        "projectCalendar" => ["name" => "Project calendar", "description" => "Every project in your business", "width" => "full", "permissions" => []],
+        "projectCalendar" => ["name" => "Project calendar", "description" => "Every project in your business", "width" => "full", "permissions" => ["PROJECTS:VIEW"]],
     ];
 
     /** The dashboard as it was before it could be arranged, so nobody's changes until they or their business choose */
