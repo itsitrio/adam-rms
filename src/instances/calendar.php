@@ -1,14 +1,18 @@
 <?php
 require_once __DIR__ . '/../common/headSecure.php';
 
+// Every project in the business, and the address of its calendar feed (which shows them without logging in)
+if (!$AUTH->instancePermissionCheck("PROJECTS:VIEW")) die($TWIG->render('404.twig', $PAGEDATA));
+
 $PAGEDATA['pageConfig'] = ["TITLE" => "Business Calendar", "BREADCRUMB" => false];
 
 if ($AUTH->data['instance']['instances_calendarHash'] == null) {
+   // The feed's key: anyone who has it can read the business's projects, so it comes from a secure random source
    $characters = 'abcdefghijklmnopqrstuvwxyz';
    $charactersLength = strlen($characters);
    $randomString = '';
    for ($i = 0; $i < 50; $i++) {
-      $randomString .= $characters[rand(0, $charactersLength - 1)];
+      $randomString .= $characters[random_int(0, $charactersLength - 1)];
    }
    $DBLIB->where("instances.instances_id", $AUTH->data['instance']['instances_id']);
    $DBLIB->update("instances", ['instances_calendarHash' => $randomString]);

@@ -33,7 +33,7 @@
                 <tbody>
                 {% for expense in expenses %}
                     <tr id="expense_{{ expense.expenses_id }}">
-                        <td>{{ expense.expenses_date|date("d M Y") }}</td>
+                        <td>{{ expense.expenses_date|localDate("date") }}</td>
                         <td>{{ expense.expenses_category }}</td>
                         <td>{{ expense.expenses_supplier }}</td>
                         <td>{{ expense.expenses_description }}</td>

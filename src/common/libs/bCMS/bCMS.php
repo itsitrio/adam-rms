@@ -822,12 +822,14 @@ function massValue($kg)
   return $kg;
 }
 /**
- * A mass in kg as text in the business's unit, such as 12.50kg or 27.56lb
+ * A mass in kg as text in the business's unit, with the separators of the business's region (as documents show it),
+ * such as 12.50kg or 1,113.33lb
  */
 function formatMass($kg)
 {
   $unit = massUnit();
-  return number_format((float) $kg * ($unit === 'lb' ? KG_TO_LB : 1), 2, '.', '') . $unit;
+  $region = REGIONS[regionForBusiness()];
+  return number_format((float) $kg * ($unit === 'lb' ? KG_TO_LB : 1), 2, $region['decimal'], $region['thousands']) . $unit;
 }
 /**
  * Forms that show masses in the business's unit send massUnit with them - turn what was typed back into kg.
@@ -859,8 +861,9 @@ const DOCUMENT_OPTIONS = ["instancelogo", ...DOCUMENT_ADDRESS_OPTIONS, "pmdetail
 //The parties a document can print at the top left, and which a business prints on each type of document unless it chooses otherwise
 const DOCUMENT_PARTIES = ["billTo" => "Bill to", "shipTo" => "Ship to", "carrier" => "Carrier"];
 const DOCUMENT_PARTY_DEFAULTS = ["invoice" => ["billTo"], "quote" => ["billTo"], "deliveryNote" => ["shipTo", "carrier"]];
-const DOCUMENT_DATE_FORMATS = ["j M Y", "M j, Y", "d/m/Y", "m/d/Y", "Y-m-d"];
-const DOCUMENT_TIME_FORMATS = ["h:ia", "g:i A", "H:i"];
+//"" in either list follows the business's region (src/common/libs/Regions/regions.php)
+const DOCUMENT_DATE_FORMATS = ["", "j M Y", "M j, Y", "d/m/Y", "m/d/Y", "d.m.Y", "d-m-Y", "Y-m-d"];
+const DOCUMENT_TIME_FORMATS = ["", "h:ia", "g:i A", "H:i"];
 const DOCUMENT_LOGO_WIDTHS = ["small" => 120, "medium" => 200, "large" => 300];
 //Wording on the documents that a business can change, and what it is otherwise
 const DOCUMENT_LABELS = [
@@ -1079,6 +1082,12 @@ function documentSettingsForDisplay($settings)
   foreach (DOCUMENT_LABELS as $key => $default) {
     if ($settings['labels'][$key] === "") $settings['labels'][$key] = $default;
   }
+  //Dates and times that follow the business's region ("") are written as the region writes them on documents
+  $region = REGIONS[regionForBusiness()];
+  $settings['dateFormatChosen'] = $settings['dateFormat'];
+  $settings['timeFormatChosen'] = $settings['timeFormat'];
+  if ($settings['dateFormat'] === "") $settings['dateFormat'] = $region['documentDate'];
+  if ($settings['timeFormat'] === "") $settings['timeFormat'] = $region['documentTime'];
   $settings['dateTimeFormat'] = $settings['dateFormat'] . " " . $settings['timeFormat'];
   $settings['logoWidth'] = DOCUMENT_LOGO_WIDTHS[$settings['logoSize']];
   $settings['contentWidth'] = ($settings['pageSize'] == "LETTER" ? 612 : 595.28) - 80;

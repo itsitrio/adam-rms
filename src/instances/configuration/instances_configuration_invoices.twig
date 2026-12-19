@@ -67,7 +67,7 @@
                                     <label for="documentsDateFormat">Dates</label>
                                     <select class="form-control" name="dateFormat" id="documentsDateFormat">
                                         {% for format in documentDateFormats() %}
-                                            <option value="{{ format }}" {{ documents.dateFormat == format ? 'selected' }}>{{ "2030-01-31"|date(format) }}</option>
+                                            <option value="{{ format }}" {{ documents.dateFormatChosen == format ? 'selected' }}>{{ format == "" ? "As the business's region writes them (" ~ "2030-01-31"|date(regionDocumentFormats().date) ~ ")" : "2030-01-31"|date(format) }}</option>
                                         {% endfor %}
                                     </select>
                                 </div>
@@ -75,7 +75,7 @@
                                     <label for="documentsTimeFormat">Times</label>
                                     <select class="form-control" name="timeFormat" id="documentsTimeFormat">
                                         {% for format in documentTimeFormats() %}
-                                            <option value="{{ format }}" {{ documents.timeFormat == format ? 'selected' }}>{{ "2030-01-31 14:30"|date(format) }}</option>
+                                            <option value="{{ format }}" {{ documents.timeFormatChosen == format ? 'selected' }}>{{ format == "" ? "As the business's region writes them (" ~ "2030-01-31 14:30"|date(regionDocumentFormats().time) ~ ")" : "2030-01-31 14:30"|date(format) }}</option>
                                         {% endfor %}
                                     </select>
                                 </div>

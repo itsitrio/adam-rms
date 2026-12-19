@@ -421,13 +421,11 @@ $(document).ready(function () {
     $('#assetSearchForm input[name ="dates"]').daterangepicker({
         timePicker: true,
         timePickerIncrement: 15,
-        locale: {
-            format: 'DD MMM YYYY hh:mm A'
-        },
+        locale: regionPickerLocale(),
         autoUpdateInput: false,
     });
     $('#assetSearchForm input[name ="dates"]').on('apply.daterangepicker', function(ev, picker) {
-        $(this).val(picker.startDate.format('DD MMM YYYY hh:mm A') + ' - ' + picker.endDate.format('DD MMM YYYY hh:mm A'));
+        $(this).val(picker.startDate.format(REGION.datetime) + ' - ' + picker.endDate.format(REGION.datetime));
     });
     $('#assetSearchForm input[name ="dates"]').on('cancel.daterangepicker', function(ev, picker) {
         $(this).val('');

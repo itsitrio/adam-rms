@@ -155,11 +155,11 @@ $instance = insert("instances", [
     "instances_name" => "Wrenfold Stage Rentals, Inc.",
     "instances_address" => "2741 S Halvering Avenue\nChicago, IL 60608",
     "instances_phone" => "(312) 555-0118", "instances_email" => "rentals@" . DOMAIN, "instances_website" => "https://www." . DOMAIN,
-    "instances_config_currency" => "USD", "instances_config_massUnit" => "lb", "instances_storageLimit" => 0, "instances_storageEnabled" => 1, "instances_suspended" => 0,
+    "instances_config_currency" => "USD", "instances_config_massUnit" => "lb", "instances_config_region" => "US", "instances_storageLimit" => 0, "instances_storageEnabled" => 1, "instances_suspended" => 0,
     "instances_calendarConfig" => '{"showProjectStatus":true,"showSubProjects":true,"useCustomWeekNumbers":true,"defaultView":"dayGridMonth"}',
     "instances_config_paymentDueDays" => 30,
     // Invoices and quotes on US Letter paper, with US dates and times, telling clients where to mail a check
-    "instances_config_documents" => json_encode(["pageSize" => "LETTER", "dateFormat" => "M j, Y", "timeFormat" => "g:i A", "mailPaymentsTo" => "main"]),
+    "instances_config_documents" => json_encode(["pageSize" => "LETTER", "mailPaymentsTo" => "main"]),
     "instances_termsAndPayment" => "Payment is due within 30 days of the end of the rental. Please pay by ACH (bank details on request) or by check payable to Wrenfold Stage Rentals, Inc., quoting the invoice number.",
     "instances_quoteTerms" => "This quote is valid for 30 days. Equipment is rented subject to our standard rental terms, available on request. Delivery and pickup within 25 miles of our Chicago warehouse are included.",
     "instances_dashboardNotice" => "Holiday hours: the warehouse closes at 3pm on December 24 and reopens on January 2. Please book returns in good time.",
