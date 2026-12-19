@@ -47,10 +47,10 @@ test("on a phone: Archive and Delete at the foot of the asset's card, and 16px f
 test("on a tablet: the version number isn't in the middle of the footer's credit line", async ({ browser, seeded: { a, password } }) => {
   const state = await loggedInState(browser, a.users.full.email, password);
   const page = await open(browser, state, { width: 1180, height: 820 }, "/newAsset.php");
-  const credit = (await page.locator("#copyrightNotice").boundingBox())!;
+  // The version is on the credit's last line (after it) or below it, not on a line the credit carries on after
+  const lastLineTop = await page.locator("#copyrightNotice").evaluate((credit) => Math.max(...Array.from(credit.getClientRects()).map((r) => r.top)));
   const version = (await page.locator("#versionLink").boundingBox())!;
-  // Either on the same line after the credit, or on a line below it
-  expect(version.x >= credit.x + credit.width || version.y >= credit.y + credit.height - 1).toBe(true);
+  expect(version.y).toBeGreaterThanOrEqual(lastLineTop - 1);
   // Desktop fields keep their size
   expect(await page.locator("input.form-control").first().evaluate((field) => getComputedStyle(field).fontSize)).not.toBe("16px");
   await page.context().close();
