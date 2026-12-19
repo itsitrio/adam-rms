@@ -10,6 +10,8 @@ if (!$AUTH->instancePermissionCheck("CLIENTS:VIEW")) die($TWIG->render('404.twig
 if (isset($_GET['q'])) $PAGEDATA['search'] = $bCMS->sanitizeString($_GET['q']);
 else $PAGEDATA['search'] = null;
 
+$PAGEDATA['includeFuture'] = isset($_GET['future']); //Also set for each client below, but there may be none
+
 if (!isset($_GET['released'])) $PAGEDATA['includeReleased'] = false;
 else $PAGEDATA['includeReleased'] = true;
 

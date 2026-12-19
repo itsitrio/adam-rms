@@ -35,12 +35,6 @@ export type Shot = {
   before?: (page: Page) => Promise<void>;
 };
 
-/** Folds the first card on the page (its "-" button), as someone would to get it out of the way */
-async function collapseFirstCard(page: Page) {
-  await page.locator('[data-card-widget="collapse"]').first().click();
-  await page.waitForTimeout(600);
-}
-
 const project = (key: string, tab = "") => (s: Seed) => `/project/?id=${s.projects[key]}${tab}`;
 
 export const shots: Shot[] = [
@@ -52,8 +46,8 @@ export const shots: Shot[] = [
   { name: "search", url: () => "/search.php?term=Christmas" },
 
   // Assets
-  // The search form is folded away, so the assets themselves are in the picture
-  { name: "assets-list", url: () => "/assets.php", before: (page) => collapseFirstCard(page) },
+  // The filters are a column beside the results, so the assets themselves are in the picture
+  { name: "assets-list", url: () => "/assets.php" },
   { name: "assets-table", url: () => "/assets.php?view=table" },
   {
     name: "asset-type",
