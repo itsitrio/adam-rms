@@ -1,3 +1,5 @@
+import fs from "fs";
+import path from "path";
 import { expect, test } from "@playwright/test";
 import { THEME_CHOICES, THEME_COLOURS, THEMES, contrast, over, parseColour, themeBlocks } from "../themes";
 
@@ -15,8 +17,6 @@ const VARIABLES = Object.keys(blocks.light ?? {});
 const SIDEBAR_TEXT = "#c2c7d0";
 const WHITE = "#fff";
 
-// Light is Bootstrap's and AdminLTE's colours as they are: its pink sidebar highlight under white text is theirs
-const LIGHT_AS_IT_WAS = ["sidebar highlight"];
 
 type Pair = { what: string; text: string; on: string; under?: string; min: number; scheme?: "light" | "dark" };
 const PAIRS: Pair[] = [
@@ -39,6 +39,8 @@ const PAIRS: Pair[] = [
   { what: "text on a plain button", text: "--theme-text", on: "--theme-button", min: 4.5 },
   { what: "text on a hovered plain button", text: "--theme-text", on: "--theme-button-hover", min: 4.5 },
   { what: "the selected thing", text: "--theme-accent-text", on: "--theme-accent", min: 3 },
+  { what: "white on a primary button", text: WHITE, on: "--theme-primary", min: 3 },
+  { what: "white on a hovered primary button", text: WHITE, on: "--theme-primary-hover", min: 3 },
   { what: "white on green", text: WHITE, on: "--theme-success", min: 3 },
   { what: "red text on a card", text: "--theme-danger-text", on: "--theme-surface", min: 4.5 },
   { what: "red text on a raised panel", text: "--theme-danger-text", on: "--theme-surface-raised", min: 3 },
@@ -106,7 +108,6 @@ for (const [key, theme] of Object.entries(THEMES)) {
     const value = (name: string) => parseColour(name.startsWith("--") ? block[name] : name);
     const problems: string[] = [];
     for (const pair of PAIRS) {
-      if (key === "light" && LIGHT_AS_IT_WAS.includes(pair.what)) continue;
       if (pair.scheme && pair.scheme !== theme.scheme) continue;
       const under = pair.under ? value(pair.under) : undefined;
       const background = under ? over(value(pair.on), under) : value(pair.on);
@@ -124,3 +125,17 @@ for (const [key, theme] of Object.entries(THEMES)) {
     expect(problems).toEqual([]);
   });
 }
+
+test("Light, Dark and Black wear AnthroRMS's purple and orange, not upstream AdamRMS's pink", () => {
+  // Upstream's pinks: Bootstrap's pink (its code colour and the sidebar's highlight), its paler version, and the
+  // website's. The colour themes choose their own colours (Rose is meant to be pink)
+  const pinks = ["#e83e8c", "#f998b1", "#f39fc6", "#f77e9d"];
+  for (const key of ["light", "dark", "black"]) {
+    const block = blocks[key];
+    expect(Object.entries(block).filter(([, value]) => pinks.includes(value.toLowerCase())), key).toEqual([]);
+    expect(block["--theme-sidebar-highlight"], key).toBe("#ff9000");
+  }
+  expect(blocks.light["--theme-primary"]).toBe("#2b007c");
+  const template = fs.readFileSync(path.join(__dirname, "..", "..", "src", "assets", "template.twig"), "utf8");
+  expect(template).not.toMatch(/sidebar-(dark|light)-pink/);
+});

@@ -8,13 +8,14 @@
  * --theme-scheme says whether a theme is light or dark. template.twig reads it to switch AdminLTE's own dark
  * mode (body.dark-mode, the dark top bar and the white logo) on or off, so a dark theme starts from AdminLTE's
  * dark colours and the rules further down put the theme's own values on top. It also gives the body the class
- * "themed" in every theme but Light, which is what most of the rules below are written for, so Light stays
- * exactly as Bootstrap and AdminLTE draw it.
+ * "themed" in every theme but Light, which is what most of the rules below are written for, so Light keeps
+ * Bootstrap's and AdminLTE's greys and gets only its brand colours: links, buttons, the selected thing and the
+ * sidebar's highlight.
  *
  * Printed pages and generated documents don't use this file, so they stay white whatever the theme.
  */
 
-/* Light: the colours AdminLTE and Bootstrap use, unchanged */
+/* Light: Bootstrap's and AdminLTE's greys, with AnthroRMS's purple (#2B007C) and orange (#FF9000) */
 :root,
 [data-theme="light"] {
     --theme-scheme: light;
@@ -25,9 +26,9 @@
     --theme-border: #dee2e6;
     --theme-text: #212529;
     --theme-text-muted: #6c757d;
-    --theme-link: #007bff;
-    --theme-link-hover: #0056b3;
-    --theme-code: #e83e8c;
+    --theme-link: #5228c4;
+    --theme-link-hover: #2b007c;
+    --theme-code: #a65200;            /* orange, darkened to be readable as text */
     --theme-input-bg: #fff;
     --theme-input-text: #495057;
     --theme-input-border: #ced4da;
@@ -35,13 +36,15 @@
     --theme-placeholder: #6c757d;
     --theme-hover: rgba(0, 0, 0, .075); /* a row or menu item under the pointer */
     --theme-stripe: rgba(0, 0, 0, .05); /* every other row of a striped table */
-    --theme-accent: #007bff;            /* the selected thing: an active tab, a picked date, a highlighted option */
+    --theme-accent: #2b007c;            /* the selected thing: an active tab, a picked date, a highlighted option */
     --theme-accent-text: #fff;
+    --theme-primary: #2b007c;           /* primary buttons and badges, under white text */
+    --theme-primary-hover: #1c0052;
     --theme-success: #28a745;           /* green buttons and alerts, under white text */
     --theme-danger-text: #dc3545;       /* red text: "overdue", a failed check */
     --theme-sidebar-bg: #343a40;
-    --theme-sidebar-highlight: #f998b1; /* the page you're on, in the sidebar */
-    --theme-sidebar-highlight-text: #fff;
+    --theme-sidebar-highlight: #ff9000; /* the page you're on, in the sidebar */
+    --theme-sidebar-highlight-text: #2b007c;
     --theme-sidebar-child-active-bg: rgba(255, 255, 255, .9);
     --theme-sidebar-child-active-text: #343a40;
     /* the edge of a card; Black draws a fine line instead, as a shadow can't show on black */
@@ -50,7 +53,7 @@
     --theme-button-hover: #e9ecef;
 }
 
-/* Dark: AdminLTE's dark mode, with links, code and highlights made readable */
+/* Dark: AdminLTE's dark mode, with AnthroRMS's purple and orange made readable on it */
 [data-theme="dark"] {
     --theme-scheme: dark;
     color-scheme: dark;
@@ -60,9 +63,9 @@
     --theme-border: #6c757d;
     --theme-text: #fff;
     --theme-text-muted: #adb5bd;
-    --theme-link: #7cbcff;
-    --theme-link-hover: #a6d1ff;
-    --theme-code: #f39fc6;
+    --theme-link: #c4b0ff;
+    --theme-link-hover: #ddd2ff;
+    --theme-code: #ffb050;
     --theme-input-bg: #343a40;
     --theme-input-text: #fff;
     --theme-input-border: #6c757d;
@@ -70,13 +73,15 @@
     --theme-placeholder: #adb5bd;
     --theme-hover: #3a4047;
     --theme-stripe: rgba(255, 255, 255, .05);
-    --theme-accent: #007bff;
+    --theme-accent: #6a45d9;
     --theme-accent-text: #fff;
+    --theme-primary: #6a45d9;
+    --theme-primary-hover: #5b34d6;
     --theme-success: #00a07a;
     --theme-danger-text: #ff9aa2;
     --theme-sidebar-bg: #343a40;
-    --theme-sidebar-highlight: #e83e8c;
-    --theme-sidebar-highlight-text: #fff;
+    --theme-sidebar-highlight: #ff9000;
+    --theme-sidebar-highlight-text: #2b007c;
     --theme-sidebar-child-active-bg: rgba(255, 255, 255, .12);
     --theme-sidebar-child-active-text: #fff;
     --theme-card-shadow: 0 0 1px rgba(0, 0, 0, .125), 0 1px 3px rgba(0, 0, 0, .2);
@@ -94,9 +99,9 @@
     --theme-border: #3a3a3a;
     --theme-text: #e9ecef;
     --theme-text-muted: #a0a7ae;
-    --theme-link: #7cbcff;
-    --theme-link-hover: #a6d1ff;
-    --theme-code: #f39fc6;
+    --theme-link: #c4b0ff;
+    --theme-link-hover: #ddd2ff;
+    --theme-code: #ffb050;
     --theme-input-bg: #000;
     --theme-input-text: #e9ecef;
     --theme-input-border: #4a4a4a;
@@ -104,13 +109,15 @@
     --theme-placeholder: #a0a7ae;
     --theme-hover: #1c1c1c;
     --theme-stripe: rgba(255, 255, 255, .04);
-    --theme-accent: #0069d9;
+    --theme-accent: #6a45d9;
     --theme-accent-text: #fff;
+    --theme-primary: #6a45d9;
+    --theme-primary-hover: #5b34d6;
     --theme-success: #00a07a;
     --theme-danger-text: #ff8a94;
     --theme-sidebar-bg: #000;
-    --theme-sidebar-highlight: #e83e8c;
-    --theme-sidebar-highlight-text: #fff;
+    --theme-sidebar-highlight: #ff9000;
+    --theme-sidebar-highlight-text: #2b007c;
     --theme-sidebar-child-active-bg: rgba(255, 255, 255, .12);
     --theme-sidebar-child-active-text: #fff;
     --theme-card-shadow: 0 0 0 1px #262626;
@@ -140,6 +147,8 @@
     --theme-stripe: rgba(255, 255, 255, .04);
     --theme-accent: #5865f2;
     --theme-accent-text: #fff;
+    --theme-primary: #3f6791;
+    --theme-primary-hover: #335476;
     --theme-success: #1f8a4c;
     --theme-danger-text: #ff9aa2;
     --theme-sidebar-bg: #232428;
@@ -174,6 +183,8 @@
     --theme-stripe: rgba(255, 255, 255, .04);
     --theme-accent: #3d6fe0;
     --theme-accent-text: #fff;
+    --theme-primary: #3f6791;
+    --theme-primary-hover: #335476;
     --theme-success: #1d8a5e;
     --theme-danger-text: #ff9aa2;
     --theme-sidebar-bg: #0d1424;
@@ -208,6 +219,8 @@
     --theme-stripe: rgba(255, 255, 255, .04);
     --theme-accent: #2f7d55;
     --theme-accent-text: #fff;
+    --theme-primary: #3f6791;
+    --theme-primary-hover: #335476;
     --theme-success: #2a7f4f;
     --theme-danger-text: #ffa3a3;
     --theme-sidebar-bg: #0f1913;
@@ -242,6 +255,8 @@
     --theme-stripe: rgba(255, 255, 255, .04);
     --theme-accent: #6f4fe0;
     --theme-accent-text: #fff;
+    --theme-primary: #3f6791;
+    --theme-primary-hover: #335476;
     --theme-success: #1d8a68;
     --theme-danger-text: #ff9fb0;
     --theme-sidebar-bg: #17141f;
@@ -276,6 +291,8 @@
     --theme-stripe: rgba(255, 255, 255, .04);
     --theme-accent: #b3263a;
     --theme-accent-text: #fff;
+    --theme-primary: #3f6791;
+    --theme-primary-hover: #335476;
     --theme-success: #1d8a5e;
     --theme-danger-text: #ffb59e;
     --theme-sidebar-bg: #170d0f;
@@ -310,6 +327,8 @@
     --theme-stripe: rgba(90, 60, 20, .05);
     --theme-accent: #8a5a1f;
     --theme-accent-text: #fff;
+    --theme-primary: #007bff;
+    --theme-primary-hover: #0069d9;
     --theme-success: #2e7d32;
     --theme-danger-text: #a8261f;
     --theme-sidebar-bg: #3b2f22;
@@ -344,6 +363,8 @@
     --theme-stripe: rgba(20, 90, 60, .05);
     --theme-accent: #0f7a57;
     --theme-accent-text: #fff;
+    --theme-primary: #007bff;
+    --theme-primary-hover: #0069d9;
     --theme-success: #1e7e45;
     --theme-danger-text: #b8232c;
     --theme-sidebar-bg: #1f3b31;
@@ -378,6 +399,8 @@
     --theme-stripe: rgba(140, 40, 70, .045);
     --theme-accent: #b0285a;
     --theme-accent-text: #fff;
+    --theme-primary: #007bff;
+    --theme-primary-hover: #0069d9;
     --theme-success: #237a43;
     --theme-danger-text: #a51d24;
     --theme-sidebar-bg: #3a2229;
@@ -417,6 +440,8 @@
     --theme-stripe: rgba(46, 48, 53, .045);
     --theme-accent: #5865f2;
     --theme-accent-text: #fff;
+    --theme-primary: #007bff;
+    --theme-primary-hover: #0069d9;
     --theme-success: #1f8a4c;
     --theme-danger-text: #c62828;
     --theme-sidebar-bg: #2e2f34;
@@ -451,6 +476,8 @@
     --theme-stripe: rgba(19, 40, 90, .045);
     --theme-accent: #3d6fe0;
     --theme-accent-text: #fff;
+    --theme-primary: #007bff;
+    --theme-primary-hover: #0069d9;
     --theme-success: #1d8a5e;
     --theme-danger-text: #b8232c;
     --theme-sidebar-bg: #131c31;
@@ -485,6 +512,8 @@
     --theme-stripe: rgba(20, 70, 40, .045);
     --theme-accent: #2f7d55;
     --theme-accent-text: #fff;
+    --theme-primary: #007bff;
+    --theme-primary-hover: #0069d9;
     --theme-success: #2a7f4f;
     --theme-danger-text: #b3261e;
     --theme-sidebar-bg: #15211b;
@@ -519,6 +548,8 @@
     --theme-stripe: rgba(60, 40, 120, .045);
     --theme-accent: #6f4fe0;
     --theme-accent-text: #fff;
+    --theme-primary: #007bff;
+    --theme-primary-hover: #0069d9;
     --theme-success: #1d8a68;
     --theme-danger-text: #b3203a;
     --theme-sidebar-bg: #1e1a2c;
@@ -553,6 +584,8 @@
     --theme-stripe: rgba(120, 20, 30, .045);
     --theme-accent: #b3263a;
     --theme-accent-text: #fff;
+    --theme-primary: #007bff;
+    --theme-primary-hover: #0069d9;
     --theme-success: #237a43;
     --theme-danger-text: #a33a00;
     --theme-sidebar-bg: #211416;
@@ -587,6 +620,8 @@
     --theme-stripe: rgba(255, 255, 255, .04);
     --theme-accent: #a0632a;
     --theme-accent-text: #fff;
+    --theme-primary: #3f6791;
+    --theme-primary-hover: #335476;
     --theme-success: #2e7d32;
     --theme-danger-text: #ff9e8f;
     --theme-sidebar-bg: #1a1510;
@@ -621,6 +656,8 @@
     --theme-stripe: rgba(255, 255, 255, .04);
     --theme-accent: #0f7a57;
     --theme-accent-text: #fff;
+    --theme-primary: #3f6791;
+    --theme-primary-hover: #335476;
     --theme-success: #1e7e45;
     --theme-danger-text: #ffa3a3;
     --theme-sidebar-bg: #0c1714;
@@ -655,6 +692,8 @@
     --theme-stripe: rgba(255, 255, 255, .04);
     --theme-accent: #b0285a;
     --theme-accent-text: #fff;
+    --theme-primary: #3f6791;
+    --theme-primary-hover: #335476;
     --theme-success: #237a43;
     --theme-danger-text: #ffab91;
     --theme-sidebar-bg: #1a1014;
@@ -668,10 +707,9 @@
 }
 
 /*
- * The rules that read the values. Each selector list has a :where([data-theme]) form, which weighs the same as
- * Bootstrap's own rule and so replaces it in every theme (Light's values are Bootstrap's, so Light looks the
- * same), and a .themed form for every other theme, which weighs the same as AdminLTE's dark mode rules and comes
- * after them.
+ * The rules that read the values. A selector list with a :where([data-theme]) form weighs the same as
+ * Bootstrap's own rule and so replaces it in every theme, Light included (Light's brand colours come in this way),
+ * and its .themed form, for every other theme, weighs the same as AdminLTE's dark mode rules and comes after them.
  */
 
 /* The page, the top bar and the footer */
@@ -702,8 +740,8 @@ body.themed,
 }
 
 /* The sidebar's highlights */
-.sidebar-dark-pink .nav-sidebar > .nav-item > .nav-link.active,
-.themed .sidebar-dark-pink .nav-sidebar > .nav-item > .nav-link.active {
+.sidebar-dark-purple .nav-sidebar > .nav-item > .nav-link.active,
+.themed .sidebar-dark-purple .nav-sidebar > .nav-item > .nav-link.active {
     background-color: var(--theme-sidebar-highlight);
     color: var(--theme-sidebar-highlight-text);
 }
@@ -837,6 +875,7 @@ body.themed,
     background-color: var(--theme-surface);
     border-color: var(--theme-border);
 }
+:where([data-theme]) .page-item.active .page-link,
 .themed .page-item.active .page-link {
     color: var(--theme-accent-text);
     background-color: var(--theme-accent);
@@ -876,10 +915,66 @@ body.themed,
 }
 
 /* Tabs and pills */
+:where([data-theme]) .nav-pills .nav-link.active,
+:where([data-theme]) .nav-pills .show > .nav-link,
 .themed .nav-pills .nav-link.active,
 .themed .nav-pills .show > .nav-link {
     background-color: var(--theme-accent);
     color: var(--theme-accent-text);
+}
+
+/* Primary buttons, badges and panels: white text on the theme's primary colour (the colour themes keep
+   Bootstrap's blue, and AdminLTE's dark blue in their dark versions) */
+:where([data-theme]) .btn-primary,
+:where([data-theme]) .btn-primary.disabled,
+:where([data-theme]) .btn-primary:disabled,
+:where([data-theme]) .btn-outline-primary:hover,
+.themed .btn-primary,
+.themed .btn-primary.disabled,
+.themed .btn-primary:disabled,
+.themed .btn-outline-primary:hover {
+    background-color: var(--theme-primary);
+    border-color: var(--theme-primary);
+    color: #fff;
+}
+:where([data-theme]) .btn-primary:hover,
+:where([data-theme]) .btn-primary:focus,
+:where([data-theme]) .btn-primary.focus,
+:where([data-theme]) .btn-primary:not(:disabled):not(.disabled):active,
+:where([data-theme]) .btn-primary:not(:disabled):not(.disabled).active,
+:where([data-theme]) .show > .btn-primary.dropdown-toggle,
+.themed .btn-primary:hover,
+.themed .btn-primary:focus,
+.themed .btn-primary.focus,
+.themed .btn-primary:not(:disabled):not(.disabled):active,
+.themed .btn-primary:not(:disabled):not(.disabled).active,
+.themed .show > .btn-primary.dropdown-toggle {
+    background-color: var(--theme-primary-hover);
+    border-color: var(--theme-primary-hover);
+    color: #fff;
+}
+:where([data-theme]) .bg-primary,
+:where([data-theme]) .badge-primary,
+:where([data-theme]) .card-primary:not(.card-outline) > .card-header,
+.themed .bg-primary,
+.themed .badge-primary,
+.themed .card-primary:not(.card-outline) > .card-header {
+    background-color: var(--theme-primary) !important;
+    color: #fff;
+}
+:where([data-theme]) a.bg-primary:hover,
+:where([data-theme]) a.bg-primary:focus,
+:where([data-theme]) button.bg-primary:hover,
+:where([data-theme]) button.bg-primary:focus,
+.themed a.bg-primary:hover,
+.themed a.bg-primary:focus,
+.themed button.bg-primary:hover,
+.themed button.bg-primary:focus {
+    background-color: var(--theme-primary-hover) !important;
+}
+:where([data-theme]) .card-primary.card-outline,
+.themed .card-primary.card-outline {
+    border-top-color: var(--theme-primary);
 }
 
 /* Green buttons and alerts: AdminLTE's dark green is too pale for white text */
@@ -962,6 +1057,7 @@ body.themed,
 .themed .select2-container .select2-selection__choice__remove {
     color: var(--theme-text-muted);
 }
+:where([data-theme]) .select2-container .select2-results__option--highlighted[aria-selected],
 .themed .select2-container .select2-results__option--highlighted[aria-selected] {
     background-color: var(--theme-accent);
     color: var(--theme-accent-text);
@@ -1006,6 +1102,8 @@ body.themed,
     background-color: var(--theme-surface-raised);
     color: var(--theme-text);
 }
+:where([data-theme]) .daterangepicker td.active,
+:where([data-theme]) .daterangepicker td.active:hover,
 .themed .daterangepicker td.active,
 .themed .daterangepicker td.active:hover {
     background-color: var(--theme-accent);
