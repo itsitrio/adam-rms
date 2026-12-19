@@ -34,7 +34,7 @@ If your business has reached the number of assets it's allowed, the page says **
 
 1. Choose the manufacturer as above.
 2. Click **Add new type**.
-3. Fill in the **Details**: **Name**, **Description**, **Product Link**, mass, value, day rate, weekly rate and **Category**, and the names of up to 10 custom fields, such as "Serial number" or "Length".
+3. Fill in the **Details**: **Name**, **Product Link**, **Description**, mass, value, day rate, weekly rate and **Category**, and the names of up to 10 custom fields, such as "Serial number" or "Length".
 4. Click **Save**.
 
 The new type is selected, and you carry on adding the asset. You can change the type, and add pictures and files, later on its **Edit Type** tab (see [Assets](./assets.md#the-asset-type-page)).
