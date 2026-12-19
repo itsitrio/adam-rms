@@ -3,7 +3,7 @@
 {% endblock %}
 {% block settings %}
     {# Each group of settings is a tab, in this order (any group not listed goes on the end); all of them are one form with one Save #}
-    {% set order = ["General", "Email", "File Storage", "Authentication", "Security & Login", "Businesses", "Customisation", "Telemetry", "Error Handling"] %}
+    {% set order = ["General", "Email", "File Storage", "Authentication", "Security & Login", "Businesses", "Customisation", "Error Handling"] %}
     {% set groups = [] %}
     {% for key,field in form %}
         {% if field.form.group not in groups %}{% set groups = groups|merge([field.form.group]) %}{% endif %}
