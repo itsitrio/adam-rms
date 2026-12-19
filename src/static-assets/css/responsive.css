@@ -386,6 +386,63 @@
 
 
 /* ---- Tab bars: main tabs and a "More" menu ---- */
+/* Bars with class tab-bar keep to one line: the main tabs, then "More" (twigIncludes/tabBarMore.twig) with the rest */
+.tab-bar > .nav-item > .nav-link {
+    white-space: nowrap;
+}
+/* The row never wraps: the open tab's name on "More" is cut short with "..." instead */
+.tab-bar {
+    flex-wrap: nowrap;
+}
+.tab-bar .tab-bar-more {
+    margin-left: auto;
+    min-width: 0;
+}
+.tab-bar .tab-bar-more .dropdown-toggle {
+    display: flex;
+    align-items: center;
+}
+/* The open tab in the menu is marked like an open tab in the row */
+.tab-bar .tab-bar-more .dropdown-item.active,
+.tab-bar .tab-bar-more .dropdown-item:active {
+    background-color: var(--theme-accent);
+    color: var(--theme-accent-text);
+}
+.tab-bar .tab-bar-more-label {
+    min-width: 0;
+    max-width: 12rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+@media (max-width: 575.98px) {
+    /* Phones: tighter tabs, so the main ones and "More" fit across */
+    .card-header:has(> .tab-bar) {
+        padding-left: .5rem;
+        padding-right: .5rem;
+    }
+    .tab-bar > .nav-item > .nav-link {
+        padding-left: .45rem;
+        padding-right: .45rem;
+        font-size: .9375rem;
+    }
+    /* Icons only where a tab has no words */
+    .tab-bar .nav-link:not([aria-label]) > i {
+        display: none;
+    }
+}
+@media (pointer: coarse) {
+    .tab-bar > .nav-item > .nav-link,
+    .tab-bar .tab-bar-more .dropdown-item {
+        min-height: 44px;
+        padding-top: .625rem;
+        padding-bottom: .625rem;
+    }
+    /* A tab with only an icon (the asset page's Calendar) is as wide as it is tall */
+    .tab-bar > .nav-item > .nav-link[aria-label] {
+        min-width: 44px;
+        text-align: center;
+    }
+}
 
 
 /* ---- Tables: rows become cards on phones ---- */

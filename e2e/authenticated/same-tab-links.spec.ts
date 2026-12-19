@@ -4,6 +4,7 @@ import { login } from "../fixtures";
 import { assign, newProject } from "../projects";
 import { startFakeS3, uploadFile, type FakeS3 } from "../s3";
 import { dbQuery, expect, formData, succeeded, test, type Session, type Tenant } from "../tenants";
+import { openTab } from "../tabs";
 
 /**
  * Links to other AdamRMS pages open in the same tab (issue 55). They stay ordinary links, so a middle-click
@@ -90,6 +91,6 @@ test("a project's asset list and dispatch board link to the asset in the same ta
   await expectSameTabLink(page, link("#asset-list-tabs-thisinstance"), asset);
 
   await page.goto(`/project/?id=${project}`);
-  await page.locator('a[href="#assets-board"]').click();
+  await openTab(page, "#assets-board");
   await expectSameTabLink(page, link("#assets-board"), asset);
 });

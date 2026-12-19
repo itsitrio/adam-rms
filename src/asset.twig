@@ -307,14 +307,18 @@
             {% if assets|length == 1 and ASSET_INSTANCE.instances_id == USERDATA.instance.instances_id %}
             <div class="card card-secondary card-outline">
                 <div class="card-header p-2">
-                    <ul class="nav nav-pills">
-                        <li class="nav-item"><a class="nav-link active" href="#calendarBoxAsset" data-toggle="tab"><i class="far fa-calendar-alt"></i></a></li>
+                    {# The main tabs are always in the row; the others are under "More" (twigIncludes/tabBarMore.twig) #}
+                    {% set moreTabs %}
+                        {% if CONFIG.FILES_ENABLED == "Enabled" and USERDATA.instance.instances_storageEnabled == 1 and "ASSETS:ASSET_FILE_ATTACHMENTS:VIEW"|instancePermissions %}<a class="dropdown-item" href="#files" data-toggle="tab">Asset Files</a>{% endif %}
+                        <a class="dropdown-item" href="#location" data-toggle="tab">Location</a>
+                        {% if "ASSETS:ASSET_BARCODES:VIEW"|instancePermissions %}<a class="dropdown-item" href="#barcodes" data-toggle="tab">Barcodes</a>{% endif %}
+                    {% endset %}
+                    <ul class="nav nav-pills tab-bar" id="asset-tab-bar">
+                        <li class="nav-item"><a class="nav-link active" href="#calendarBoxAsset" data-toggle="tab" title="Calendar" aria-label="Calendar"><i class="far fa-calendar-alt"></i></a></li>
                         <li class="nav-item"><a class="nav-link" href="#bookingsListAsset" data-toggle="tab" title="Bookings as a list"><i class="fas fa-list"></i> Bookings</a></li>
-                        {% if "ASSETS:EDIT"|instancePermissions %}<li class="nav-item"><a class="nav-link" href="#editAsset" data-toggle="tab">Edit {{ assets[0].assets_tag|aTag }}</a></li>{% endif %}
-                        {% if CONFIG.FILES_ENABLED == "Enabled" and USERDATA.instance.instances_storageEnabled == 1 and "ASSETS:ASSET_FILE_ATTACHMENTS:VIEW"|instancePermissions %}<li class="nav-item"><a class="nav-link" href="#files" data-toggle="tab">Asset Files</a></li>{% endif %}
-                        <li class="nav-item"><a class="nav-link" href="#location" data-toggle="tab">Location</a></li>
-                        {% if "ASSETS:ASSET_BARCODES:VIEW"|instancePermissions %}<li class="nav-item"><a class="nav-link" href="#barcodes" data-toggle="tab">Barcodes</a></li>{% endif %}
+                        {% if "ASSETS:EDIT"|instancePermissions %}<li class="nav-item"><a class="nav-link" href="#editAsset" data-toggle="tab">Edit<span class="d-none d-sm-inline"> {{ assets[0].assets_tag|aTag }}</span></a></li>{% endif %}
                         {% if  "MAINTENANCE_JOBS:VIEW"|instancePermissions %}<li class="nav-item"><a class="nav-link" href="#maintenance" data-toggle="tab">Maintenance</a></li>{% endif %}
+                        {% include 'twigIncludes/tabBarMore.twig' with {'barId': 'asset-tab-bar', 'moreTabs': moreTabs} %}
                     </ul>
                 </div><!-- /.card-header -->
                 <div class="card-body" style="padding: 0;">
