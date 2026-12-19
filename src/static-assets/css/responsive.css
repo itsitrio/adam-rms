@@ -299,6 +299,11 @@
         padding-top: .625rem;
         padding-bottom: .625rem;
     }
+    /* A tab with only an icon (the asset page's Calendar) is as wide as it is tall */
+    .tab-bar > .nav-item > .nav-link[aria-label] {
+        min-width: 44px;
+        text-align: center;
+    }
 }
 
 
