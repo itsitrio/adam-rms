@@ -4,7 +4,7 @@ import { BASE_URL, TEST_USER } from "../env";
 /**
  * What every request does before the page's own work (common/headSecure.php, the Auth class) and the housekeeping
  * that rides along with it: the navigation's custom pages, the "available to join" hint, pruning of the page view
- * history, and telemetry on login.
+ * history. A login sends no telemetry.
  */
 
 let admin: Session;
@@ -115,30 +115,11 @@ test.describe("page view history", () => {
   });
 });
 
-test("telemetry is gathered on at most one login a day", async ({ playwright }) => {
-  const KEY = "TELEMETRY_LAST_SENT";
-  const lastSent = () => Number(dbQuery<{ config_value: string }>("SELECT config_value FROM config WHERE config_key = ?", [KEY])[0]?.config_value ?? 0);
-  const login = async () => {
-    const request = await playwright.request.newContext({ baseURL: BASE_URL });
-    await newSession(request, TEST_USER.email, TEST_USER.password);
-    await request.dispose();
-  };
-  const set = (time: number) => {
-    dbQuery("DELETE FROM config WHERE config_key = ?", [KEY]);
-    dbQuery("INSERT INTO config (config_key, config_value) VALUES (?, ?)", [KEY, String(time)]);
-  };
-  const now = Math.floor(Date.now() / 1000);
-
-  dbQuery("DELETE FROM config WHERE config_key = ?", [KEY]);
-  await login();
-  expect(lastSent(), "the first login records when it happened").toBeGreaterThanOrEqual(now - 5);
-
-  const anHourAgo = now - 3600;
-  set(anHourAgo);
-  await login();
-  expect(lastSent(), "a login within a day of the last doesn't").toBe(anHourAgo);
-
-  set(now - 2 * 86400);
-  await login();
-  expect(lastSent(), "a login more than a day later does").toBeGreaterThanOrEqual(now - 5);
+test("a login gathers no telemetry", async ({ playwright }) => {
+  // Versions that sent telemetry recorded when they last did in this row, at most once a day
+  dbQuery("DELETE FROM config WHERE config_key = 'TELEMETRY_LAST_SENT'");
+  const request = await playwright.request.newContext({ baseURL: BASE_URL });
+  await newSession(request, TEST_USER.email, TEST_USER.password);
+  await request.dispose();
+  expect(dbQuery("SELECT config_value FROM config WHERE config_key = 'TELEMETRY_LAST_SENT'")).toEqual([]);
 });
