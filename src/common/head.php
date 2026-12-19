@@ -28,10 +28,13 @@ if (getenv('DEV_MODE') == "true") {
     ));
     $TWIG->addExtension(new \Twig\Extension\DebugExtension());
 } else {
+    // Compiled templates are kept in a folder of their own for each copy of the app on the server, and are compiled
+    // again when their template changes, so an upgrade, or a second copy sharing the temp folder, never shows pages
+    // from compiled templates of another version.
     $TWIG = new \Twig\Environment($TWIGLOADER, array(
         'debug' => false,
-        'auto_reload' => false,
-        'cache' => '/tmp/',
+        'auto_reload' => true,
+        'cache' => rtrim(sys_get_temp_dir(), '/') . '/twig-' . substr(sha1(realpath(__DIR__ . '/../')), 0, 16),
         'charset' => 'utf-8'
     ));
 }
