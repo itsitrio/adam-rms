@@ -181,7 +181,7 @@ class bCMS
   function s3SubTypeIsInInstance($typeid, $subtype)
   { //Files are listed by type and subtype (the record they're attached to) whatever business uploaded them, so an uploaded file may only be attached to the current business's records
     global $DBLIB, $AUTH;
-    if (!is_numeric($typeid) or !in_array((int) $typeid, [2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22])) return false; //Only the file types AdamRMS uses (see the files docs)
+    if (!is_numeric($typeid) or !in_array((int) $typeid, [2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22])) return false; //Only the file types AnthroRMS uses (see the files docs)
     if ($subtype === null or $subtype === "") return true; //Not attached to anything
     if (!is_numeric($subtype)) return false;
     $instanceId = $AUTH->data['instance']['instances_id'];
@@ -344,7 +344,7 @@ class bCMS
   }
   /**
    * The Content-Type to serve a file with, worked out from its extension rather than what the uploader said, and
-   * whether it is safe to show in the browser. Files served through this server come from AdamRMS's own origin, so
+   * whether it is safe to show in the browser. Files served through this server come from AnthroRMS's own origin, so
    * anything that could run script there (HTML, SVG, XML...) is only ever downloaded.
    */
   function s3ContentType($extension)

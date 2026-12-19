@@ -95,7 +95,7 @@ if ($user) {
 	$DBLIB->where("users_email", strtolower($userProfile->emailVerified));
 	$user = $DBLIB->getOne("users", ["users.users_suspended", "users.users_userid", "users.users_hash", "users.users_emailVerified"]);
 	if ($user) {
-		$PAGEDATA['ERROR'] = "An AdamRMS account associated with the email address you selected has been found. Please login again using your AdamRMS username & password to link your account to a Google Account in AdamRMS account settings";
+		$PAGEDATA['ERROR'] = "An AnthroRMS account associated with the email address you selected has been found. Please login again using your AnthroRMS username & password to link your account to a Google Account in AnthroRMS account settings";
 		echo $TWIG->render('login/error.twig', $PAGEDATA);
 		exit;
 	}

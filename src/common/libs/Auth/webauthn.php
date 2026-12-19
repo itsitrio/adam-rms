@@ -42,7 +42,7 @@ class webauthn
         return rtrim(strtr(base64_encode($data), '+/', '-_'), '=');
     }
 
-    /** The relying party ID: the host AdamRMS is served from */
+    /** The relying party ID: the host AnthroRMS is served from */
     public static function rpId(): string
     {
         global $CONFIG;

@@ -1,22 +1,18 @@
 ---
 title: Support
-description: How to get help with the open source, self-hosted edition of AdamRMS
+description: How to get help with AnthroRMS
 hide_table_of_contents: true
 ---
 
 # Support
 
-This is the open source, self-hosted edition of AdamRMS. It is maintained by its community, and support is given by the community through GitHub. There is no email support.
+AnthroRMS is an open source, self-hosted rental management system based on [AdamRMS](https://github.com/adam-rms/adam-rms). It is maintained by its community, and support is given by the community through GitHub. There is no email support.
 
-:::info Looking for hosted AdamRMS?
-Create an account at [adam-rms.com](https://adam-rms.com).
-:::
-
-## If you use AdamRMS at work or with a society
+## If you use AnthroRMS at work or with a society
 
 Your installation is run by your own organisation, so contact its administrator first. They manage your account, your permissions and the settings of your installation.
 
-The [user guide](/docs/v1/user-guide/intro) on this site explains how to use each part of AdamRMS.
+The [user guide](/docs/v1/user-guide/intro) on this site explains how to use each part of AnthroRMS.
 
 ## If you run an installation
 

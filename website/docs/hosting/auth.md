@@ -3,7 +3,7 @@ sidebar_position: 10
 title: Authentication Providers
 ---
 
-AdamRMS offers authentication with Google and Microsoft as an alternative authentication provider, which requires a Google Developer account and a Microsoft Azure account to generate client secrets.
+AnthroRMS offers authentication with Google and Microsoft as an alternative authentication provider, which requires a Google Developer account and a Microsoft Azure account to generate client secrets.
 
 We use the HybridAuth library, and its [Google Provider](https://hybridauth.github.io/hybridauth/userguide/IDProvider_info_Google.html) has good documentation on how to set this up.
 
@@ -23,7 +23,7 @@ The secret key for Google authentication.
 
 ### Google Auth Scope
 
-The scope for Google authentication. You would only usually change this if you are developing AdamRMS.
+The scope for Google authentication. You would only usually change this if you are developing AnthroRMS.
 
 This is normally left as `https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email`
 

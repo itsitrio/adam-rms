@@ -3,14 +3,14 @@ sidebar_position: 10
 title: File & Image Storage
 ---
 
-AdamRMS can keep uploaded images and files in one of two places, chosen with the **File storage driver** setting in the [configuration menu](./configuration-reference):
+AnthroRMS can keep uploaded images and files in one of two places, chosen with the **File storage driver** setting in the [configuration menu](./configuration-reference):
 
-- **Local** - a folder on the AdamRMS server. Nothing else needs to be set up, which makes it the simplest choice for a self-hosted installation, but the folder needs to be kept (in Docker, on a volume) and backed up along with the database.
-- **S3** - an [AWS S3 Bucket](https://aws.amazon.com/s3/), or a bucket from an S3-compatible service such as [Backblaze](https://www.backblaze.com/), [DigitalOcean Spaces](https://www.digitalocean.com/products/spaces), [Cloudflare R2](https://developers.cloudflare.com/r2/) or MinIO. Files are uploaded straight from users' browsers to the bucket, and downloaded from it, so they don't pass through the AdamRMS server.
+- **Local** - a folder on the AnthroRMS server. Nothing else needs to be set up, which makes it the simplest choice for a self-hosted installation, but the folder needs to be kept (in Docker, on a volume) and backed up along with the database.
+- **S3** - an [AWS S3 Bucket](https://aws.amazon.com/s3/), or a bucket from an S3-compatible service such as [Backblaze](https://www.backblaze.com/), [DigitalOcean Spaces](https://www.digitalocean.com/products/spaces), [Cloudflare R2](https://developers.cloudflare.com/r2/) or MinIO. Files are uploaded straight from users' browsers to the bucket, and downloaded from it, so they don't pass through the AnthroRMS server.
 
 Whichever you choose, set **File storage enabled** to `Enabled` to let users upload files.
 
-AdamRMS remembers which driver holds each file, so changing the setting only affects files uploaded from then on - existing files keep working from where they are. To move them, see [moving files between drivers](#moving-files-between-drivers).
+AnthroRMS remembers which driver holds each file, so changing the setting only affects files uploaded from then on - existing files keep working from where they are. To move them, see [moving files between drivers](#moving-files-between-drivers).
 
 ## Local storage
 
@@ -20,9 +20,9 @@ Set the following in the [configuration menu](./configuration-reference), or wit
 |---------|----------------------|-------|
 | File storage enabled | `CONFIG_FILES_ENABLED` | `Enabled` |
 | File storage driver | `CONFIG_FILES_STORAGE_DRIVER` | `Local` |
-| Local file storage folder | `CONFIG_FILES_LOCAL_PATH` | The folder to keep files in. Defaults to `storage` in the AdamRMS folder, which is `/var/www/html/storage` in the Docker image |
+| Local file storage folder | `CONFIG_FILES_LOCAL_PATH` | The folder to keep files in. Defaults to `storage` in the AnthroRMS folder, which is `/var/www/html/storage` in the Docker image |
 
-The folder must be writable by the web server, and should not be inside the web root (`src`): AdamRMS serves files itself, checking that the user may see each one. The links it hands out are signed and expire, in the same way as S3's, so a link to a private file can't be guessed or kept for later.
+The folder must be writable by the web server, and should not be inside the web root (`src`): AnthroRMS serves files itself, checking that the user may see each one. The links it hands out are signed and expire, in the same way as S3's, so a link to a private file can't be guessed or kept for later.
 
 With Docker, mount a volume at `/var/www/html/storage` so that files are kept when the container is replaced:
 
@@ -41,11 +41,11 @@ volumes:
 
 A named volume like this one is created writable by the container's web server. If you use a folder on the host instead (a bind mount, e.g. `./files:/var/www/html/storage`), make sure it is writable by user id 33 (`www-data`).
 
-Uploads pass through the web server, so they are limited by PHP's `upload_max_filesize` and `post_max_size` settings (64MB in the Docker image), and by any limit on request sizes in a proxy in front of AdamRMS.
+Uploads pass through the web server, so they are limited by PHP's `upload_max_filesize` and `post_max_size` settings (64MB in the Docker image), and by any limit on request sizes in a proxy in front of AnthroRMS.
 
 ## Moving files between drivers
 
-`bin/file-storage.php` copies files from one driver to the other, and records the move so each file is then read from its new home. Run it on the AdamRMS server with the same environment variables as the web server - in Docker, with `docker exec`:
+`bin/file-storage.php` copies files from one driver to the other, and records the move so each file is then read from its new home. Run it on the AnthroRMS server with the same environment variables as the web server - in Docker, with `docker exec`:
 
 ```sh
 # How many files each driver holds
@@ -55,17 +55,17 @@ docker exec -it adamrms php bin/file-storage.php status
 docker exec -it adamrms php bin/file-storage.php migrate --to=Local --dry-run
 docker exec -it adamrms php bin/file-storage.php migrate --to=Local
 
-# Check every file is where AdamRMS expects it to be
+# Check every file is where AnthroRMS expects it to be
 docker exec -it adamrms php bin/file-storage.php verify
 ```
 
 `migrate` leaves the original files where they were, so you can check everything works before removing them - or add `--delete-source` to delete each one once it has been copied. It can be stopped and run again at any time, and `--limit=100` moves files in batches. Once files are moved, change the **File storage driver** setting so that new uploads go to the same place.
 
-When AdamRMS is configured for both S3 and local storage, files can be moved either way (`--to=S3` moves local files into the bucket).
+When AnthroRMS is configured for both S3 and local storage, files can be moved either way (`--to=S3` moves local files into the bucket).
 
 ## Removing deleted files
 
-When a file is deleted in AdamRMS it is hidden straight away, but kept so it could be restored. To permanently remove locally stored files that were deleted more than 30 days ago, run:
+When a file is deleted in AnthroRMS it is hidden straight away, but kept so it could be restored. To permanently remove locally stored files that were deleted more than 30 days ago, run:
 
 ```sh
 docker exec -it adamrms php bin/file-storage.php purge
@@ -80,7 +80,7 @@ To set up S3 file storage, set the following settings in the [configuration menu
 ### File Storage
 
 File storage enabled
-Whether file storage is enabled or disabled. If disabled, AdamRMS will not allow users to upload files.
+Whether file storage is enabled or disabled. If disabled, AnthroRMS will not allow users to upload files.
 
 ### File storage driver
 
@@ -91,11 +91,11 @@ Set to `S3`, the default.
 How files get between users' browsers and the bucket:
 
 - **Direct** (the default): browsers upload files straight to the bucket, and download them from it, using pre-signed links to the **browser endpoint**. The bucket's endpoint must be reachable from users' browsers, and needs a CORS policy that allows uploads (see below).
-- **Server**: every upload and download goes through AdamRMS. Browsers send files to AdamRMS, which stores them in the bucket using the **server endpoint**, and fetch them from AdamRMS with signed links that expire, as pre-signed links do. Browsers are never told the bucket's address, the bucket can stay private, and it needs no CORS policy. Files can be up to 25MB, and all file traffic passes through your AdamRMS server, so allow for the extra bandwidth. Browsers keep the files they're sent for up to an hour, so a file shown on many pages is only fetched from the bucket once an hour per browser. As a result, links are valid until the end of the hour after they're made rather than for exactly as long as requested.
+- **Server**: every upload and download goes through AnthroRMS. Browsers send files to AnthroRMS, which stores them in the bucket using the **server endpoint**, and fetch them from AnthroRMS with signed links that expire, as pre-signed links do. Browsers are never told the bucket's address, the bucket can stay private, and it needs no CORS policy. Files can be up to 25MB, and all file traffic passes through your AnthroRMS server, so allow for the extra bandwidth. Browsers keep the files they're sent for up to an hour, so a file shown on many pages is only fetched from the bucket once an hour per browser. As a result, links are valid until the end of the hour after they're made rather than for exactly as long as requested.
 
 Server mode is the simplest way to use [Cloudflare R2](#cloudflare-r2), whose uploads only work through its API endpoint.
 
-The transfer mode only applies to files kept in a bucket. With the Local driver, files always go through AdamRMS.
+The transfer mode only applies to files kept in a bucket. With the Local driver, files always go through AnthroRMS.
 
 ### AWS Server Key
 
@@ -246,7 +246,7 @@ You need to setup the CORS on the bucket to allow uploads
 aws s3api put-bucket-cors --bucket=<BUCKETNAME> --endpoint-url=https://s3.eu-central-003.backblazeb2.com --cors-configuration=file://backblaze-cors.json
 ```
 
-The region is usually `eu-central-003` for setting in [configuration menu](./configuration-reference) of AdamRMS
+The region is usually `eu-central-003` for setting in [configuration menu](./configuration-reference) of AnthroRMS
 
 CDN Url is `https://s3.eu-central-003.backblazeb2.com/<BUCKETNAME>`
 

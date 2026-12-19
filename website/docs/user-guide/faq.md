@@ -5,7 +5,7 @@ title: FAQ & Troubleshooting
 
 # FAQ & Troubleshooting
 
-Common questions and solutions for issues you might encounter when using AdamRMS.
+Common questions and solutions for issues you might encounter when using AnthroRMS.
 
 ---
 
@@ -15,10 +15,10 @@ Common questions and solutions for issues you might encounter when using AdamRMS
 - **Check your email and password** -- make sure you're using the correct credentials. Passwords are case-sensitive and must be at least 12 characters.
 - **Check for email verification** -- if email is enabled on your installation, you must verify your email address before logging in. Check your spam folder for the verification email.
 - **Try resetting your password** -- use the "Forgot Password" link on the login page to receive a password reset email.
-- **Contact your administrator** -- if your account has been suspended or if you're unable to resolve the issue, contact your AdamRMS administrator.
+- **Contact your administrator** -- if your account has been suspended or if you're unable to resolve the issue, contact your AnthroRMS administrator.
 
 ### I can't see certain features or pages
-AdamRMS uses a [granular permission system](./business/user-management#permissions). If a feature is missing from your view, it's likely that your role group doesn't include the required permission. Contact your business administrator to request access.
+AnthroRMS uses a [granular permission system](./business/user-management#permissions). If a feature is missing from your view, it's likely that your role group doesn't include the required permission. Contact your business administrator to request access.
 
 ### How do I switch between businesses?
 Click on the **business name** in the top navigation bar. A dropdown will appear where you can select a different business or join a new one using a signup code. See [Dashboard & Navigation](./dashboard#switching-businesses).
@@ -57,7 +57,7 @@ Use [Asset Barcodes](./assets/asset-barcodes) and [Locations](./business/locatio
 Each project has a status that reflects its stage in your workflow (e.g. Confirmed, Dispatched, Returned). Statuses are colour-coded in the menu and calendar. Your business administrator can customise available statuses in [Business Settings](./business/business-settings#project-statuses). See [Projects](./projects/projects.md) for the full colour code reference.
 
 ### How does asset pricing work?
-AdamRMS calculates hire costs based on:
+AnthroRMS calculates hire costs based on:
 - The **day rate** and **week rate** set on the asset type (or overridden on the individual asset)
 - The **hire period** (based on project delivery dates, or a custom duration)
 
@@ -118,6 +118,6 @@ See the [Configuration Reference](../hosting/configuration-reference) for a comp
 
 If your question isn't answered here:
 - Browse the rest of this [User Guide](./intro)
-- Check the [API Documentation](/api/adamrms-api) for technical details
+- Check the [API Documentation](/api/anthrorms-api) for technical details
 - [Submit a documentation request](https://github.com/itsitrio/adam-rms/issues/new?assignees=&labels=documentation&template=training-request.yml&title=%5BDOCS%5D) on GitHub
 - Visit the [Support page](/support) for further help

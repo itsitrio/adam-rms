@@ -5,7 +5,7 @@ import { loggedInState } from "../fixtures";
 
 /**
  * White-label branding (server/branding.php, common/libs/Branding/branding.php): server-wide settings that replace
- * the AdamRMS images and the login page's look. Empty settings must leave everything exactly as it was.
+ * the AnthroRMS images and the login page's look. Empty settings must leave everything exactly as it was.
  */
 const NOT_FOUND = "Oops! Page not found.";
 type Row = { config_key: string; config_value: string | null };
@@ -38,13 +38,18 @@ const save = (session: Session, values: Record<string, string>) =>
 test("with nothing set, the login page and the app look exactly as they always have", async () => {
   const login = await visitor.page("/login/");
   expect(login.body).toContain(`<a href="${BASE_URL}/login/?"><img src="${BASE_URL}/static-assets/img/login/logo.svg" style="height:5em; margin-bottom: 15px; margin-top: 10px;" id="bCMSLogoHeader"/></a>`);
-  expect(login.body).toContain(`<a style="margin-right: 15px;" href="https://adam-rms.com">About</a>`);
+  expect(login.body).toContain(`<a style="margin-right: 15px;" href="https://github.com/itsitrio/adam-rms">About</a>`);
+  expect(login.body, "the default project name").toContain("<title>AnthroRMS</title>");
+  const logo = await visitor.request.get("/static-assets/img/login/logo.svg");
+  expect(await logo.text(), "the default login logo is AnthroRMS's wordmark").toContain("<title>AnthroRMS</title>");
   expect(login.body, "the version number").toMatch(/<div class="col-4">\s*\S[^<]*<\/div>/);
   expect(login.body, "the box is in the centre, as it always was").toContain("\t<body>\n");
   for (const absent of ['id="loginHeading"', 'id="loginMessage"', 'id="loginExtraLink"', 'rel="icon"', "animation: none", "brandingPreviewBanner", "loginLayout"]) expect(login.body, absent).not.toContain(absent);
 
   const app = await admin.page("/server/config.php");
-  expect(app.body).toMatch(new RegExp(`<img src="${BASE_URL}/static-assets/img/logoicon(-white)?\\.png" alt="AdamRMS Logo" class="brand-image img-circle elevation-3" style="opacity: \\.8;">`));
+  expect(app.body).toMatch(new RegExp(`<img src="${BASE_URL}/static-assets/img/logoicon(-white)?\\.png" alt="AnthroRMS Logo" class="brand-image" style="object-fit: contain;">`));
+  expect(app.body).toContain('<span class="brand-text font-weight-light">AnthroRMS</span>');
+  expect(app.body, "the footer keeps Bithell Studios' copyright and credits AdamRMS").toMatch(/Bithell Studios Ltd<\/a>; &copy; 2026[\s\S]*AnthroRMS is based on <a href="https:\/\/github\.com\/adam-rms\/adam-rms">AdamRMS<\/a>\.<\/span>/);
   expect(app.body).toContain(`<link rel="apple-touch-icon" sizes="57x57" href="${BASE_URL}/static-assets/img/icons/apple-icon-57x57.png">`);
   expect(app.body).toContain(`<link rel="icon" type="image/png" sizes="16x16" href="${BASE_URL}/static-assets/img/icons/favicon-16x16.png">`);
 });
@@ -76,7 +81,7 @@ test("server/branding.php and its preview are only for server admins, who can sa
   expect(page.body).toContain(`value="${img("logo")}"`);
 
   const login = await visitor.page("/login/");
-  expect(login.body).toContain(`<img src="${img("logo")}" alt="AdamRMS" style="max-height:5em; max-width: 100%;`);
+  expect(login.body).toContain(`<img src="${img("logo")}" alt="AnthroRMS" style="max-height:5em; max-width: 100%;`);
   expect(login.body).toContain('<h4 id="loginHeading" class="mb-2">Welcome to E2E Rentals</h4>');
   expect(login.body).toContain('<p id="loginMessage" class="text-muted">Ask the office for an account</p>');
   expect(login.body).toContain('href="https://help.example.com/" target="_blank" rel="noopener" id="loginExtraLink">Help</a>');
@@ -89,7 +94,7 @@ test("server/branding.php and its preview are only for server admins, who can sa
   expect(login.body, "the sign-up button's icon").not.toContain("/static-assets/img/logoicon.png");
 
   const app = await admin.page("/server/config.php");
-  expect(app.body).toMatch(new RegExp(`<img src="(${img("icon").replace(/\./g, "\\.")}|${BASE_URL}/static-assets/img/logo\\.png)" alt="AdamRMS Logo" class="brand-image" style="object-fit: contain;">`));
+  expect(app.body).toMatch(new RegExp(`<img src="(${img("icon").replace(/\./g, "\\.")}|${BASE_URL}/static-assets/img/logo\\.png)" alt="AnthroRMS Logo" class="brand-image" style="object-fit: contain;">`));
   expect(app.body, "the dark icon is a path on this site, given the root URL").toContain(JSON.stringify(`${BASE_URL}/static-assets/img/logo.png`).replace(/\//g, "\\/"));
   expect(app.body).toContain(`<link rel="icon" href="${img("favicon")}">`);
   expect(app.body).not.toContain("apple-icon-57x57.png");
@@ -200,7 +205,7 @@ test("images are uploaded by server admins only, shown to everyone, and released
 
   // Saved in a setting, it is what the login page shows; the upload that wasn't saved is released
   expect((await save(admin, { BRANDING_LOGIN_LOGO: logo })).status()).toBe(302);
-  expect((await visitor.page("/login/")).body).toContain(`<img src="${BASE_URL}${logo}" alt="AdamRMS" style="max-height:5em;`);
+  expect((await visitor.page("/login/")).body).toContain(`<img src="${BASE_URL}${logo}" alt="AnthroRMS" style="max-height:5em;`);
   expect(images().map((image) => [image.deleted, image.kept])).toEqual([[0, 1], [1, 0]]);
   expect((await visitor.request.get(svg)).status(), "the unsaved upload is gone").toBe(404);
   const again = await save(admin, { BRANDING_ICON: svg });

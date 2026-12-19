@@ -108,7 +108,7 @@ x-amz-meta-size
             ]
         {% if localStorage %}
         }).use(Uppy.XHRUpload, {
-            // With the Local storage driver files are uploaded to AdamRMS itself, which stores and records them
+            // With the Local storage driver files are uploaded to AnthroRMS itself, which stores and records them
             endpoint: '{{ CONFIG.ROOTURL }}/api/s3files/appUploader.php',
             fieldName: 'file',
             formData: true,

@@ -24,7 +24,7 @@ PROJECTS:PROJECT_PAYMENTS:CREATE:FILE_ATTACHMENTS
 ## Adding Costs
 ---
 
-AdamRMS automatically calculates equipment hire costs, but you can add additional costs to a project in the following categories:
+AnthroRMS automatically calculates equipment hire costs, but you can add additional costs to a project in the following categories:
 - Sub-Hires
 - Staffing Costs
 - Sales  

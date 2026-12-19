@@ -5,7 +5,7 @@ title: Search
 
 # Search
 
-AdamRMS has a powerful global search engine that lets you quickly find items across your entire business from a single search box.
+AnthroRMS has a powerful global search engine that lets you quickly find items across your entire business from a single search box.
 
 ## Using Search
 

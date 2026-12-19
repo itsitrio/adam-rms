@@ -2,7 +2,7 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Launch AdamRMS with Debugger",
+      "name": "Launch AnthroRMS with Debugger",
       "type": "php",
       "request": "launch",
       "runtimeArgs": [
@@ -21,7 +21,7 @@
       }
     },
     {
-      "name": "Launch AdamRMS with Profiler",
+      "name": "Launch AnthroRMS with Profiler",
       "type": "php",
       "request": "launch",
       "runtimeArgs": [

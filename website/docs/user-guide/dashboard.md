@@ -5,7 +5,7 @@ title: Dashboard & Navigation
 
 # Dashboard & Navigation
 
-The dashboard is the first page you see after logging in to AdamRMS. It provides an overview of your business activity and quick access to all areas of the system.
+The dashboard is the first page you see after logging in to AnthroRMS. It provides an overview of your business activity and quick access to all areas of the system.
 
 ## The Dashboard
 
@@ -41,7 +41,7 @@ The calendar can be exported to external calendar applications (Google Calendar,
 
 ## Navigation
 
-AdamRMS uses a combination of a top navigation bar and a side menu to help you move around the system.
+AnthroRMS uses a combination of a top navigation bar and a side menu to help you move around the system.
 
 ### Top Navigation Bar
 
@@ -58,7 +58,7 @@ The top bar contains the following controls (left to right):
 
 ### Side Menu
 
-The side menu provides access to all major sections of AdamRMS, organised under headers:
+The side menu provides access to all major sections of AnthroRMS, organised under headers:
 
 - **Dashboard** -- return to the home page
 - **Calendar** -- business-wide calendar view
@@ -85,7 +85,7 @@ The side menu provides access to all major sections of AdamRMS, organised under 
   - All non-archived projects are listed individually, with icons and colours indicating your role and the project status (see [Projects](./projects/projects.md) for the colour code reference)
 
 :::caution Please note
-AdamRMS uses a granular permission management system, so the items visible in your side menu depend on the permissions assigned to your role group. You may not see all of the sections listed above.
+AnthroRMS uses a granular permission management system, so the items visible in your side menu depend on the permissions assigned to your role group. You may not see all of the sections listed above.
 :::
 
 ## Switching Businesses

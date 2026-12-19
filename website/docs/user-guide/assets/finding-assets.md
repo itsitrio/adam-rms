@@ -5,7 +5,7 @@ title: Finding Assets
 
 # Finding assets
 
-AdamRMS uses a comprehensive search system to help you find assets. You can open the search engine by clicking on the warehouse button on the left menu bar.
+AnthroRMS uses a comprehensive search system to help you find assets. You can open the search engine by clicking on the warehouse button on the left menu bar.
 
 You can search by:
 
@@ -52,7 +52,7 @@ ASSETS:ASSET_TYPE_FILE_ATTACHMENTS:CREATE
 :::
 
 For asset types it is suggested the files are for user manuals, info sheets and more general documentation.  
-More information about files on AdamRMS can be found [here](../../hosting/s3-storage.md)
+More information about files on AnthroRMS can be found [here](../../hosting/s3-storage.md)
 
 ### Editing asset types
 
@@ -72,7 +72,7 @@ Custom Fields are additional information about an asset that can be defined on a
 All asset types can have multiple thumbnails which can be uploaded in this section.
 
 :::caution
-If you are unable to edit an asset, it may be a built-in asset. Contact AdamRMS support to make changes to these assets.
+If you are unable to edit an asset, it may be a built-in asset. Contact AnthroRMS support to make changes to these assets.
 :::
 
 ### Individual Assets

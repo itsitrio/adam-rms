@@ -3,9 +3,9 @@ sidebar_position: 1
 title: DigitalOcean App Platform
 ---
 
-AdamRMS can be deployed on the [DigitalOcean App Platform](https://www.digitalocean.com/products/app-platform/), a Platform as a Service (PaaS) offering that allows you to deploy, manage, and scale applications without needing to manage the underlying infrastructure.
+AnthroRMS can be deployed on the [DigitalOcean App Platform](https://www.digitalocean.com/products/app-platform/), a Platform as a Service (PaaS) offering that allows you to deploy, manage, and scale applications without needing to manage the underlying infrastructure.
 
-The App Specification belwo is a simple example of how to deploy AdamRMS on the DigitalOcean App Platform. It includes a PHP service, a MySQL database, and a domain configuration.
+The App Specification belwo is a simple example of how to deploy AnthroRMS on the DigitalOcean App Platform. It includes a PHP service, a MySQL database, and a domain configuration.
 
 ```yaml
 alerts:

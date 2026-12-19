@@ -243,7 +243,7 @@ class LocalFileStorage extends FileStorage
 
   /**
    * Where the file with this key is (or would be) on disk, or false if the key could point outside the storage folder.
-   * Keys are made by AdamRMS, but older ones came from the browser, so they're checked rather than trusted.
+   * Keys are made by AnthroRMS, but older ones came from the browser, so they're checked rather than trusted.
    */
   public function path(string $key): string|false
   {

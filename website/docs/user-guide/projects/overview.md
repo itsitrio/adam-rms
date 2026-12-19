@@ -45,7 +45,7 @@ Many of the project settings can be updated by using functionality found in the 
 
 ---
 
-AdamRMS has a full Audit Log, which keeps track of changes to various elements of the platform. This includes projects, and the edit history of the project can be found on the history page.
+AnthroRMS has a full Audit Log, which keeps track of changes to various elements of the platform. This includes projects, and the edit history of the project can be found on the history page.
 
 ![Project audit log](/img/tutorial/projects/projects-audit.png)
 _Project History_

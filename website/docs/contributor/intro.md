@@ -9,7 +9,7 @@ This documentation is intended for developers only.
 
 :::
 
-Thank you for your interest in developing AdamRMS - we're excited to have you contribute to the project and we're looking forward to working with you. These pages will hopefully serve as a useful guide for how to get involved in the project, and how to develop it.
+Thank you for your interest in developing AnthroRMS - we're excited to have you contribute to the project and we're looking forward to working with you. These pages will hopefully serve as a useful guide for how to get involved in the project, and how to develop it.
 
 This section of the site contains a huge wealth of information, separated into sections.
 
@@ -17,6 +17,6 @@ This section of the site contains a huge wealth of information, separated into s
 
 - [Getting Started with Contributing to the Open Source Project](./contributing)
   - [Developing Locally](./repo/intro)
-- [Using the API](pathname:///api/adamrms-api)
+- [Using the API](pathname:///api/anthrorms-api)
 - [Style Guide](./style-guide)
 - [Licencing Details](./licence-details)

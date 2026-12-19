@@ -103,7 +103,7 @@ die();
 /** @OA\Get(
  *     path="/file/stream.php",
  *     summary="Stream File",
- *     description="Send a file from storage, for installations whose files go through the AdamRMS server. Links to it are returned by /file/index.php and carry their own expiry and signature, so no session is needed.
+ *     description="Send a file from storage, for installations whose files go through the AnthroRMS server. Links to it are returned by /file/index.php and carry their own expiry and signature, so no session is needed.
 ",
  *     operationId="streamFile",
  *     tags={"file_uploads"},

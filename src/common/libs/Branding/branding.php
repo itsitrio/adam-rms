@@ -1,12 +1,12 @@
 <?php
 /*
  * White-label branding: server-wide settings (configStructureArray.php, group "Branding", set on server/branding.php)
- * that replace the built-in AdamRMS images and the login page's look. Every setting is empty by default, and empty
+ * that replace the built-in AnthroRMS images and the login page's look. Every setting is empty by default, and empty
  * means the built-in image or look, so a server that changes nothing looks exactly as it always has.
  *
  * Images are uploaded on the Branding page (kept in the brandingImages table and served by api/branding/image.php,
  * so they are a path on this site), or given as web addresses (http or https) or as paths on this site starting
- * with "/" (for files served alongside AdamRMS). Only characters that are safe in an HTML attribute and inside a CSS url("...") are accepted, so
+ * with "/" (for files served alongside AnthroRMS). Only characters that are safe in an HTML attribute and inside a CSS url("...") are accepted, so
  * an address can't break out of where it is used - the check runs when a value is saved and again when it is shown.
  */
 

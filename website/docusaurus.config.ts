@@ -13,7 +13,7 @@ if (!fs.existsSync("./api-docs")) {
 }
 
 const config: Config = {
-  title: "AdamRMS",
+  title: "AnthroRMS",
   headTags: [
     {
       tagName: "link",
@@ -43,14 +43,14 @@ const config: Config = {
           {
             "@type": "Organization",
             "@id": "https://open-source.adam-rms.com/#organization",
-            name: "AdamRMS",
+            name: "AnthroRMS",
             url: "https://open-source.adam-rms.com",
             logo: "https://open-source.adam-rms.com/img/logosmall.png",
             sameAs: [repositoryUrl],
           },
           {
             "@type": "SoftwareApplication",
-            name: "AdamRMS",
+            name: "AnthroRMS",
             url: "https://open-source.adam-rms.com",
             applicationCategory: "BusinessApplication",
             operatingSystem: "Web",
@@ -62,7 +62,7 @@ const config: Config = {
     },
   ],
   tagline:
-    "AdamRMS is a free, open source advanced Rental Management System for Theatre, AV & Broadcast",
+    "AnthroRMS is a free, open source advanced Rental Management System for Theatre, AV & Broadcast",
   url: "https://open-source.adam-rms.com",
   baseUrl: "/",
   onBrokenLinks: "warn",
@@ -91,7 +91,7 @@ const config: Config = {
           "docs/contributor/**",
         ],
         rootContent:
-          "AdamRMS is a free, open source (AGPLv3) rental management system for theatre, AV and broadcast. This site documents the open source, self-hosted edition, which is maintained by its community. Hosted AdamRMS accounts are at https://adam-rms.com. The REST API is described by the OpenAPI spec at https://open-source.adam-rms.com/apiDocs.yaml. Every page below is available as Markdown, and https://open-source.adam-rms.com/llms-full.txt has them all in one file.",
+          "AnthroRMS is a free, open source (AGPLv3), self-hosted rental management system for theatre, AV and broadcast, maintained by its community. It is based on AdamRMS by Bithell Studios Ltd. The REST API is described by the OpenAPI spec at https://open-source.adam-rms.com/apiDocs.yaml. Every page below is available as Markdown, and https://open-source.adam-rms.com/llms-full.txt has them all in one file.",
         generateMarkdownFiles: true,
         excludeImports: true,
         removeDuplicateHeadings: true,
@@ -131,9 +131,9 @@ const config: Config = {
   themes: ["docusaurus-theme-openapi-docs"],
   themeConfig: {
     navbar: {
-      title: "AdamRMS",
+      title: "AnthroRMS",
       logo: {
-        alt: "The AdamRMS Logo",
+        alt: "The AnthroRMS logo",
         src: "img/logoicon.svg",
         srcDark: "img/logoicon-white.svg",
       },
@@ -161,7 +161,7 @@ const config: Config = {
           label: "Contributing",
         },
         {
-          href: "/api/adamrms-api",
+          href: "/api/anthrorms-api",
           label: "API Documentation",
         },
         {
@@ -173,7 +173,7 @@ const config: Config = {
     },
     footer: {
       style: "dark",
-      copyright: `Copyright © 2018–2026 Bithell Studios Ltd; © 2026–${new Date().getFullYear()} Itrio and contributors. Licensed under the <a href="${repositoryUrl}/blob/main/LICENSE">GNU AGPLv3</a>. <a href="/legal">Legal</a>`,
+      copyright: `Copyright © 2018–2026 Bithell Studios Ltd; © 2026${new Date().getFullYear() > 2026 ? `–${new Date().getFullYear()}` : ""} Itrio and contributors. Licensed under the <a href="${repositoryUrl}/blob/main/LICENSE">GNU AGPLv3</a>. AnthroRMS is based on <a href="https://github.com/adam-rms/adam-rms">AdamRMS</a>. <a href="/legal">Legal</a>`,
     },
     metadata: [{ name: "theme-color", content: "#f77e9d" }],
     prism: {

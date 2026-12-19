@@ -5,7 +5,7 @@ title: Training
 
 # Training
 
-AdamRMS provides a platform to create training modules for business members.  
+AnthroRMS provides a platform to create training modules for business members.  
 Modules can be entirely online, entirely in person, or a hybrid of both. You can select who has access to each training module based on their user group.
 
 :::note Permissions Required
@@ -35,7 +35,7 @@ A module contains the following basic information:
     - Hybrid: Users complete the module online, and are then certified by an administrator
     - Physical: Users cannot complete the module themselves - they are certified by an administrator
 - Module Thumbnail
-- AdamRMS visibility
+- AnthroRMS visibility
     - Draft Status
     - Limit visibility to a specific Role Group
 
@@ -45,7 +45,7 @@ A module contains the following basic information:
 ## Module Steps
 ---
 Each Online or Hybrid module can have as many steps as required to cover relevant content.  
-AdamRMS creates an Introduction step that covers the learning objectives for the module. You can then add more steps.
+AnthroRMS creates an Introduction step that covers the learning objectives for the module. You can then add more steps.
 
 Each step contains the following information:
 - Step Title

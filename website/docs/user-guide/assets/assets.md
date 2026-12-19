@@ -5,11 +5,11 @@ title: Assets
 
 # Assets
 
-Assets are the core of AdamRMS. They represent the equipment your business owns, hires out, or manages -- from lighting rigs and sound desks to cables and flight cases.
+Assets are the core of AnthroRMS. They represent the equipment your business owns, hires out, or manages -- from lighting rigs and sound desks to cables and flight cases.
 
 ## Key Concepts
 
-AdamRMS uses a two-level system for tracking equipment:
+AnthroRMS uses a two-level system for tracking equipment:
 
 - **Asset Types** describe a *kind* of equipment (e.g. "ETC Source Four Jr 25-50°"). An asset type holds shared information like the manufacturer, hire rates, value, category, description, and custom field definitions.
 - **Individual Assets** are the actual physical items you own. Each individual asset belongs to an asset type and has its own unique **asset tag** (e.g. `A-0042`), along with per-item data like notes, custom field values, storage location, and barcodes.
@@ -39,7 +39,7 @@ Each asset type includes:
 | **Thumbnails** | Images of the asset type |
 | **Files** | Attached documents such as user manuals or spec sheets |
 
-Asset types can optionally be shared across businesses (instances) in your AdamRMS deployment, or be specific to a single business.
+Asset types can optionally be shared across businesses (instances) in your AnthroRMS deployment, or be specific to a single business.
 
 ## Individual Assets
 

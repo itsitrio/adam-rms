@@ -16,9 +16,9 @@ This documentation assumes a strong grounding in both client side Javascript and
 
 Firstly, an apology. AdamRMS was, in its early life, a 2-year personal labour of love of over 600 commits pursued more as a potential commercial project than the community developed open-source project it has become today. As a result, there are no tests and documentation is limited but improving. Migrations and seeds were written in one go and as such there is no history available of the database structure before v1.47.6. Similarly, code quality and style varies as the project grew alongside its creators skill set. 
 
-For performance reasons, AdamRMS does not use a router, and instead leaves routing to the webserver (Caddy). The project is structured around two directories within `/html`:
+For performance reasons, AnthroRMS does not use a router, and instead leaves routing to the webserver (Caddy). The project is structured around two directories within `/html`:
  
- - `admin` - The AdamRMS dashboard
+ - `admin` - The AnthroRMS dashboard
  - `common` - *(not publicly accessible)* A handful of Classes, Functions & Templates
 
 Database migrations, written in Phinx, are provided in `db/migrations`
@@ -43,7 +43,7 @@ When creating the container, a database will be created but it will be empty.
 
 To setup some test data, press `Ctrl+Shift+P` then type `tasks: run task` - then select the `Seed Database` task which will be listed. If you already have a database container **it will be truncated first - meaning all data will be lost**. The database will be available on port 3306, and the webserver on port 8080. VSCode will automatically open the webserver in a browser window.
 
-You can then press the debug menu on the left and select `Launch AdamRMS with debugger` and the login screen will show. Default credentials are `username` & `password!`
+You can then press the debug menu on the left and select `Launch AnthroRMS with debugger` and the login screen will show. Default credentials are `username` & `password!`
 
 ### Harder: Installing Locally
 

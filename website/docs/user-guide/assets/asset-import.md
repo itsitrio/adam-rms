@@ -4,9 +4,9 @@ title: Asset Import
 ---
 
 # Asset Import
-AdamRMS supports the bulk import of assets from a CSV file. This is an instance-level feature, accessible to instance admins with the `ASSETS:IMPORT` permission.
+AnthroRMS supports the bulk import of assets from a CSV file. This is an instance-level feature, accessible to instance admins with the `ASSETS:IMPORT` permission.
 
-A template is available with the correct CSV headings, which can be downloaded from within the Import Assets page in AdamRMS.
+A template is available with the correct CSV headings, which can be downloaded from within the Import Assets page in AnthroRMS.
 
 To import assets, navigate to **Assets → Import Assets** in the sidebar and upload your completed CSV file.
 

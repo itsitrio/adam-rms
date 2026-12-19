@@ -3,7 +3,7 @@ sidebar_position: 3.5
 title: Docker Compose with HTTPS
 ---
 
-This is a Docker Compose configuration for running AdamRMS in production on a single server: AdamRMS, a MySQL database, and the [Caddy](https://caddyserver.com) web server in front of them, which obtains and renews a free HTTPS certificate from Let's Encrypt for you.
+This is a Docker Compose configuration for running AnthroRMS in production on a single server: AnthroRMS, a MySQL database, and the [Caddy](https://caddyserver.com) web server in front of them, which obtains and renews a free HTTPS certificate from Let's Encrypt for you.
 
 :::info Why HTTPS matters
 As well as keeping passwords private, some features only work over HTTPS: browsers refuse to give a page access to the camera over plain `http`, so **camera barcode scanning needs HTTPS** (USB and Bluetooth barcode scanners work either way), and Google and Microsoft only allow their sign-in to return to an `https` address.
@@ -77,7 +77,7 @@ volumes:
   caddy_config: {}
 ```
 
-Neither the database nor AdamRMS itself publishes a port: only Caddy is reachable from outside, and it passes requests on to AdamRMS over Docker's internal network.
+Neither the database nor AnthroRMS itself publishes a port: only Caddy is reachable from outside, and it passes requests on to AnthroRMS over Docker's internal network.
 
 ### `Caddyfile`
 
@@ -94,7 +94,7 @@ Neither the database nor AdamRMS itself publishes a port: only Caddy is reachabl
 ### `.env`
 
 ```bash
-# The domain name AdamRMS will be served at, without https://
+# The domain name AnthroRMS will be served at, without https://
 DOMAIN=rms.example.com
 
 # Passwords for the database - make up two long random ones
@@ -106,7 +106,7 @@ DB_ROOT_PASSWORD=CHANGE-ME-TOO
 
 Open `https://rms.example.com` (your own domain) and log in with the username `username` and the password `password!`, then change the password straight away.
 
-The **Root URL** setting comes from `CONFIG_ROOTURL` above, and every link, script and redirect AdamRMS produces starts with it. It must be the exact address people use, including `https://`. If the pages load without styling, or logging in sends you somewhere unexpected, this is the first thing to check - see the [Configuration Reference](./configuration-reference#general).
+The **Root URL** setting comes from `CONFIG_ROOTURL` above, and every link, script and redirect AnthroRMS produces starts with it. It must be the exact address people use, including `https://`. If the pages load without styling, or logging in sends you somewhere unexpected, this is the first thing to check - see the [Configuration Reference](./configuration-reference#general).
 
 ## Using your own reverse proxy
 
@@ -117,7 +117,7 @@ If you already run a reverse proxy (nginx, Traefik, a NAS's built-in one, Cloudf
       - 127.0.0.1:8080:80
 ```
 
-Then point the proxy at `http://127.0.0.1:8080`. It should serve the site over HTTPS, redirect `http` to `https`, and allow uploads of up to 64MB (the limit in the AdamRMS image). For nginx, that is:
+Then point the proxy at `http://127.0.0.1:8080`. It should serve the site over HTTPS, redirect `http` to `https`, and allow uploads of up to 64MB (the limit in the AnthroRMS image). For nginx, that is:
 
 ```nginx
 server {
@@ -145,7 +145,7 @@ server {
 }
 ```
 
-AdamRMS records the first address in `X-Forwarded-For` as the user's IP address, and ties each login to it, so the proxy should set that header itself (as above) rather than pass on whatever the visitor sent.
+AnthroRMS records the first address in `X-Forwarded-For` as the user's IP address, and ties each login to it, so the proxy should set that header itself (as above) rather than pass on whatever the visitor sent.
 
 ### Servers that aren't on the internet
 

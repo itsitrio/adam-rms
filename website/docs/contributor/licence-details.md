@@ -3,10 +3,10 @@ sidebar_position: 90
 title: Licence
 ---
 
-AdamRMS is licensed under [GNU AGPLv3](https://en.wikipedia.org/wiki/GNU_Affero_General_Public_License).
+AnthroRMS is licensed under [GNU AGPLv3](https://en.wikipedia.org/wiki/GNU_Affero_General_Public_License).
 
 ```
-AdamRMS is a web-based Rental Management System
+AnthroRMS is a web-based Rental Management System
 
 Copyright (C) 2018-2026 Bithell Studios Ltd.
 Copyright (C) 2026 Itrio and contributors
