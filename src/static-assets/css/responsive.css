@@ -175,10 +175,17 @@
 /* iPhones zoom the page in when a field with text smaller than 16px gets focus; make fields 16px on phones and small tablets */
 @media (max-width: 767.98px) {
     input:not([type="button"]):not([type="submit"]):not([type="reset"]),
-    select,
-    textarea,
+    html select,
+    html textarea,
+    html .form-control-sm,
+    html .custom-select-sm,
     .select2-container .select2-search__field,
     .select2-container .select2-selection__rendered {
         font-size: 16px;
+    }
+    /* Small fields have a fixed height for 14px text */
+    html .form-control-sm:not(textarea),
+    html .custom-select-sm {
+        height: auto;
     }
 }
