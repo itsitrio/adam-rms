@@ -63,9 +63,8 @@ const ALLOW: { selector: string; themes?: Theme[]; why: string }[] = [
     selector: ".daterangepicker td.off",
     why: "days outside the month shown, faded on purpose like a switched-off control",
   },
-  // Light is kept exactly as it was before themes. These fall short of 3:1 in it, and changing them would
+  // Light keeps Bootstrap's and AdminLTE's greys. These fall short of 3:1 in it, and changing them would
   // change how Light looks, which is a separate decision; the dark themes get readable colours for them.
-  { selector: ".nav-sidebar .nav-link.active", themes: ["light"], why: "the sidebar's pink highlight under white text" },
   { selector: ".btn-tool", themes: ["light"], why: "AdminLTE's pale grey card tool buttons" },
   { selector: ".select2-selection__choice__remove", themes: ["light"], why: "Select2's pale 'x' on a chosen item" },
   { selector: ".timeline-item > .time", themes: ["light"], why: "the pale grey time on a comment" },

@@ -175,7 +175,7 @@ const config: Config = {
       style: "dark",
       copyright: `Copyright © 2018–2026 Bithell Studios Ltd; © 2026${new Date().getFullYear() > 2026 ? `–${new Date().getFullYear()}` : ""} Itrio and contributors. Licensed under the <a href="${repositoryUrl}/blob/main/LICENSE">GNU AGPLv3</a>. AnthroRMS is based on <a href="https://github.com/adam-rms/adam-rms">AdamRMS</a>. <a href="/legal">Legal</a>`,
     },
-    metadata: [{ name: "theme-color", content: "#f77e9d" }],
+    metadata: [{ name: "theme-color", content: "#2b007c" }],
     prism: {
       theme: prismThemes.github,
       darkTheme: prismThemes.dracula,
