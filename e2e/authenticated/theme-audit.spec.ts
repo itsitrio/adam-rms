@@ -523,6 +523,7 @@ test.describe("a saved theme", () => {
       await open(page, "/");
       const root = page.locator("html");
       await expect(root).toHaveAttribute("data-theme", "light");
+      await page.locator("#account-menu-button").click(); // The light/dark button is in the account menu
       await page.locator("#toggle-theme").click();
       await expect(root).toHaveAttribute("data-theme", "dark");
       await expect(page.locator("body")).toHaveClass(/\bdark-mode\b/);
@@ -532,6 +533,7 @@ test.describe("a saved theme", () => {
       await open(page, "/");
       await expect(root).toHaveAttribute("data-theme", "dark");
       await expect(page.locator("body")).toHaveClass(/\bdark-mode\b/);
+      await page.locator("#account-menu-button").click(); // The light/dark button is in the account menu
       await page.locator("#toggle-theme").click();
       await expect(root).toHaveAttribute("data-theme", "black");
       await expect(page.locator("body")).toHaveClass(/\bdark-mode\b/);
@@ -539,6 +541,7 @@ test.describe("a saved theme", () => {
 
       await open(page, "/");
       await expect(root).toHaveAttribute("data-theme", "black");
+      await page.locator("#account-menu-button").click(); // The light/dark button is in the account menu
       await page.locator("#toggle-theme").click();
       await expect(root).toHaveAttribute("data-theme", "light");
       await expect(page.locator("body")).not.toHaveClass(/\bdark-mode\b/);

@@ -34,7 +34,9 @@ These are the widgets you can put on your dashboard. You only see the ones your 
 
 The project widgets need permission to view projects, **Money owed** needs permission to view the payments ledger, and **Assets**, **Storage usage**, **Users** and **Maintenance jobs outstanding** need permission to view the business's statistics.
 
-Until you or your business arrange it, the dashboard shows Assets, Storage usage, Users, Maintenance jobs outstanding, My maintenance jobs, My calendar and Project calendar.
+**Assets**, **Storage usage**, **Users** and **Maintenance jobs outstanding** are small tiles: a figure with a label under it. Choose a tile to open its page (the assets list, the users list or maintenance jobs), if your role lets you see it.
+
+Until you or your business arrange it, the dashboard shows Assets, Storage usage, Users and Maintenance jobs outstanding in a row, then My maintenance jobs and Project calendar. My calendar isn't on it to start with, but you can add it.
 
 ## Arrange your dashboard
 
@@ -43,7 +45,7 @@ Until you or your business arrange it, the dashboard shows Assets, Storage usage
 1. Choose **Edit dashboard** at the top right of the dashboard.
 2. Change what you like:
    - **Move** a widget by dragging its handle (the dots to the left of its name), or with its up and down arrows.
-   - **Resize** it with its width menu: A third, Half, Two thirds or Full width. On a phone every widget is full width.
+   - **Resize** it with its width menu: A quarter, A third, Half, Two thirds or Full width. On a phone a quarter is half the screen, so two tiles sit side by side, and every other widget is full width.
    - **Remove** it with its **×** button.
    - **Add** one with **Add a widget**, then choose it from the list. It shows its contents once you save.
 3. Choose **Save**, or **Cancel** to put things back as they were.
@@ -75,12 +77,21 @@ A business can show a [custom dashboard](./cms/custom-dashboards), a CMS page, i
 
 From left to right:
 
-- **☰** shows or hides the menu down the left.
-- **Logout** logs you out. While a server administrator is viewing AnthroRMS as another user, it reads **Back to Admin** instead.
-- **Search** looks through projects, clients, locations, people and pages. See [Search](./search/search.md). It's hidden on narrow phone screens.
-- **The business you're in** opens the business menu, where you switch business, join one, or create one. On a phone it's a building icon. See [Getting started](./getting-started#switch-between-businesses).
-- **?** opens the help for the page you're on.
-- **The moon or sun** switches between the light and dark versions of your theme. Choose other themes under [Appearance](./account#appearance) on your account page.
+- **☰** shows or hides the menu down the left. While a server administrator is viewing AnthroRMS as another user, **Back to Admin** sits next to it.
+- **Search** looks through projects, clients, locations, people and pages. See [Search](./search/search.md). On a phone, the bar shows the page's name, and the magnifying glass opens the search box over the bar; close it with **×** or Escape.
+- **?** opens the help for the page you're on. On a phone it's in the account menu.
+- **Your picture**, with the name of the business you're in beside it on a tablet or computer, opens the account menu.
+
+### The account menu
+
+- **Your account** opens [your account](./account).
+- **Switch business** lists your businesses, with a tick by the one you're in: choose another to move into it. It also lets you join a business or create one. See [Getting started](./getting-started#switch-between-businesses).
+- **Switch to …** moves between the light and dark versions of your theme. **All themes** opens [Appearance](./account#appearance) on your account page.
+- **Log out** is last. While a server administrator is viewing AnthroRMS as another user, it isn't shown: use **Back to Admin** instead.
+
+### The bar at the bottom on phones
+
+On a phone, a bar along the bottom of the screen takes you to the **Dashboard**, **Assets**, **Projects** and the barcode scanner (**Scan**), and **More** opens the menu down the left. The section you're in is highlighted. You only see the items your role allows.
 
 ## The menu
 
