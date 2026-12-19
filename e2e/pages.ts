@@ -112,6 +112,9 @@ export const businessPages: PageCase[] = [
   { url: (t) => `/training/module.php?id=${t.moduleId}` },
   { url: (t) => `/training/module.php?id=${t.moduleId}&steps` },
   { url: (t) => `/training/module.php?id=${t.moduleId}&users` },
+  { url: () => "/help/" },
+  { url: () => "/help/?page=user-guide/assets/maintenance" },
+  { url: () => "/help/?page=user-guide/assets/asset-import" },
 ];
 
 // server/index.php and server/analytics/ only redirect to one of these: authenticated/server-admin.spec.ts checks them
@@ -125,6 +128,7 @@ export const serverPages: string[] = [
   "/server/instances.php",
   "/server/permissions.php",
   "/server/users.php",
+  "/help/?page=hosting/intro",
 ];
 
 /** A Tenant whose IDs are their own names, to title each test with its URL: /project/?id={projectId} */

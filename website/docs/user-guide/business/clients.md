@@ -1,6 +1,7 @@
 ---
 sidebar_position: 37
 title: Clients
+help_for: [clients.php, client.php]
 ---
 
 # Clients

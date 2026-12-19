@@ -460,6 +460,11 @@ ignoreURLs: ['searchUser.php'] // Ignore user searches
 
 						{% endif %}
 						<li class="nav-item">
+							<a href="{{ helpForThisPage() }}" class="nav-link" id="help-link" title="Help with this page">
+								<i class="fas fa-question-circle"></i>
+							</a>
+						</li>
+						<li class="nav-item">
 							{% set nextTheme = themeList().themes[theme.next] %}
 							<a href="#" class="nav-link" id="toggle-theme" title="Switch to {{ nextTheme.name }} (choose others on your account page)">
 								<i class="fas {% if nextTheme.scheme == "light" %}fa-sun{% elseif theme.next == "black" %}fa-circle{% else %}fa-moon{% endif %}" id="theme-icon"></i>
@@ -758,8 +763,14 @@ ignoreURLs: ['searchUser.php'] // Ignore user searches
 										{% endfor %}
 									{% endif %}
 								{% endif %}
+								<li class="nav-header">HELP</li>
+								<li class="nav-item">
+									<a href="{{ CONFIG.ROOTURL }}/help/" class="nav-link{% if help.page is defined %} active{% endif %}" id="helpMenuLink">
+										<i class="nav-icon fas fa-book"></i>
+										<p>Help</p>
+									</a>
+								</li>
 								{% if CONFIG.LINKS_SUPPORTURL|length > 0 %}
-									<li class="nav-header">HELP</li>
 									<li class="nav-item">
 										<a href="{{ CONFIG.LINKS_SUPPORTURL }}" target="_blank" class="nav-link">
 											<i class="nav-icon fas fa-question-circle"></i>

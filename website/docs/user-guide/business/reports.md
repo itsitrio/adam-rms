@@ -1,6 +1,7 @@
 ---
 sidebar_position: 40
 title: Reports
+help_for: [reports/index.php, reports/report.php]
 ---
 
 # Reports

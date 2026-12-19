@@ -1,0 +1,129 @@
+{% extends "assets/template.twig" %}
+{% import "help/twigIncludes/menu.twig" as menu %}
+{% block htmlIncludes %}
+	<style>
+		.help-menu ul {
+			list-style: none;
+			padding-left: 0;
+			margin-bottom: 0;
+		}
+		.help-menu ul ul {
+			padding-left: 0.9rem;
+		}
+		.help-menu .help-section {
+			font-weight: 700;
+			text-transform: uppercase;
+			font-size: 0.8rem;
+			letter-spacing: 0.04em;
+			margin: 0.75rem 0 0.25rem;
+		}
+		.help-menu .help-section:first-child {
+			margin-top: 0;
+		}
+		.help-menu .help-category-label {
+			display: block;
+			font-weight: 600;
+			margin-top: 0.35rem;
+		}
+		.help-menu a {
+			display: block;
+			padding: 0.1rem 0;
+		}
+		.help-menu a.active {
+			font-weight: 700;
+		}
+		@media (min-width: 992px) {
+			.help-menu-card {
+				position: sticky;
+				top: 4.5rem;
+			}
+			.help-menu-card .help-menu {
+				max-height: calc(100vh - 9rem);
+				overflow-y: auto;
+			}
+		}
+		.help-content h1 {
+			font-size: 1.9rem;
+			margin-bottom: 1rem;
+		}
+		.help-content h2 {
+			font-size: 1.45rem;
+			margin-top: 1.75rem;
+		}
+		.help-content h3 {
+			font-size: 1.2rem;
+			margin-top: 1.4rem;
+		}
+		.help-content h4 {
+			font-size: 1.05rem;
+			margin-top: 1.2rem;
+		}
+		.help-content .help-image {
+			display: block;
+			max-height: 70vh;
+			margin: 0.5rem 0;
+			border: 1px solid var(--theme-border, #dee2e6);
+			border-radius: 0.25rem;
+		}
+		.help-content pre {
+			padding: 0.75rem;
+			border: 1px solid var(--theme-border, #dee2e6);
+			border-radius: 0.25rem;
+			background-color: var(--theme-surface-raised, #f8f9fa);
+			color: var(--theme-text, #212529);
+		}
+		.help-content pre code {
+			color: inherit;
+		}
+		.help-content .help-table {
+			width: auto;
+			max-width: 100%;
+			display: block;
+			overflow-x: auto;
+		}
+		.help-content .help-admonition-title {
+			margin-bottom: 0.35rem;
+		}
+		.help-content .help-admonition > :last-child {
+			margin-bottom: 0;
+		}
+		.help-content :target {
+			scroll-margin-top: 4.5rem;
+		}
+	</style>
+{% endblock %}
+{% block content %}
+	<div class="row pt-3">
+		<div class="col-lg-3">
+			<div class="card help-menu-card">
+				<div class="card-header">
+					<h3 class="card-title"><i class="fas fa-question-circle"></i> Help</h3>
+					<div class="card-tools d-lg-none">
+						<button type="button" class="btn btn-tool" data-toggle="collapse" data-target="#help-menu" aria-expanded="false" aria-controls="help-menu" title="Show the help pages">
+							<i class="fas fa-bars"></i>
+						</button>
+					</div>
+				</div>
+				<nav class="card-body help-menu collapse d-lg-block" id="help-menu" aria-label="Help pages">
+					{% for section in help.tree %}
+						<p class="help-section"><i class="{{ section.icon }}"></i> {{ section.name }}</p>
+						<ul>{{ menu.items(section.children, help.page.id) }}</ul>
+					{% endfor %}
+				</nav>
+			</div>
+		</div>
+		<div class="col-lg-9">
+			<div class="card">
+				<article class="card-body help-content" id="help-content" data-help-page="{{ help.page.id }}">
+					{% if not help.content.hasTitle %}
+						<h1>{{ help.page.title }}</h1>
+					{% endif %}
+					{{ help.content.html|raw }}
+				</article>
+				<div class="card-footer text-muted text-sm">
+					Something wrong or missing? <a href="{{ help.source }}" target="_blank" rel="noopener noreferrer">See this page's source</a> and suggest a change.
+				</div>
+			</div>
+		</div>
+	</div>
+{% endblock %}
