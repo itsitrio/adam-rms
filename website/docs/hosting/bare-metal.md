@@ -1,5 +1,5 @@
 ---
-sidebar_position: 4.5
+sidebar_position: 6
 title: Installing without Docker
 ---
 
@@ -36,15 +36,15 @@ GRANT ALL PRIVILEGES ON adamrms.* TO 'adamrms'@'localhost';
 
 ## 2. Download AnthroRMS
 
-Check out a [release](https://github.com/itsitrio/adam-rms/releases) rather than the `main` branch, and install its PHP dependencies. Replace `v1.209.0` with the release you want.
+Check out a [release](https://github.com/itsitrio/adam-rms/releases) rather than the `main` branch, and install its PHP dependencies. Replace `v1.209.2` with the release you want.
 
 ```sh
-sudo git clone --branch v1.209.0 https://github.com/itsitrio/adam-rms.git /var/www/adamrms
+sudo git clone --branch v1.209.2 https://github.com/itsitrio/adam-rms.git /var/www/adamrms
 cd /var/www/adamrms
 sudo composer install --no-dev --optimize-autoloader
 
 # The version number shown in the footer
-sudo mkdir -p src/version && echo "v1.209.0" | sudo tee src/version/TAG.txt
+sudo mkdir -p src/version && echo "v1.209.2" | sudo tee src/version/TAG.txt
 
 # Where uploaded files are kept. It must be writable by the web server, and is deliberately outside the web root
 sudo mkdir -p storage && sudo chown www-data:www-data storage
@@ -196,23 +196,23 @@ If you use `mod_php` (`libapache2-mod-php8.3`) instead of PHP-FPM, there is no p
 
 ## 7. Log in
 
-Open your site and log in with the username `username` and the password `password!`, then change the password straight away.
+Open your site and log in with the username `username` and the password `password!`, then change the password straight away. See [The first login](./intro#the-first-login) for what to do next.
 
 If you see "Could not connect to database", PHP isn't receiving the settings from step 3 or 5. PHP errors are written to the web server's error log (`/var/log/nginx/error.log` or `/var/log/apache2/error.log`), and are never shown in the browser.
 
 ## Upgrading
 
-Back up the database and the `storage` folder first - migrations change the database.
+Back up the database and the `storage` folder first: migrations change the database, and the only way back to an older version is restoring that backup (see [Backups & Upgrades](./upgrading)). Replace `v1.210.0` with the release you are moving to.
 
 ```sh
 cd /var/www/adamrms
-sudo git fetch --tags && sudo git checkout v1.96.9
+sudo git fetch --tags && sudo git checkout v1.210.0
 sudo composer install --no-dev --optimize-autoloader
-echo "v1.96.9" | sudo tee src/version/TAG.txt
+echo "v1.210.0" | sudo tee src/version/TAG.txt
 sudo sh -c '. /etc/adamrms.env && php8.3 vendor/bin/phinx migrate -e production'
 sudo systemctl restart php8.3-fpm
 ```
 
-The default email provider is now SMTP. Upgrading keeps Sendgrid for an installation that has a Sendgrid API key, but the migration only sees the settings in `/etc/adamrms.env`: if you set `CONFIG_EMAILS_PROVIDER` or `bCMS__SendGridAPIKEY` only in the PHP-FPM pool or with `SetEnv`, add them to that file before migrating, or check **Email provider** in the configuration menu afterwards.
+Migrations only see the environment variables in `/etc/adamrms.env`, not those set only in the PHP-FPM pool or with `SetEnv`. That matters for the upgrades that [keep an installation's old behavior](./upgrading#changes-that-upgrades-make-for-you) based on `CONFIG_EMAILS_PROVIDER`, `bCMS__SendGridAPIKEY` or `CONFIG_ANALYTICS_RETENTION_DAYS`: keep all your settings in that file.
 
 Restarting PHP matters: it clears OPcache. AnthroRMS also keeps compiled copies of its page templates in a `twig-` folder in PHP's temporary folder (`/tmp`), one for each copy of the app, and compiles a template again when it changes, so these need no clearing. Versions before this change kept them loose in `/tmp` and never checked them: if pages look out of date after upgrading from one of those, delete the two-character folders of `.php` files they made in `/tmp`.

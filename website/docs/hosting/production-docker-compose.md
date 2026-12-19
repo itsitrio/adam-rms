@@ -1,5 +1,5 @@
 ---
-sidebar_position: 3.5
+sidebar_position: 3
 title: Docker Compose with HTTPS
 ---
 
@@ -104,7 +104,7 @@ DB_ROOT_PASSWORD=CHANGE-ME-TOO
 
 ## Logging in
 
-Open `https://rms.example.com` (your own domain) and log in with the username `username` and the password `password!`, then change the password straight away.
+Open `https://rms.example.com` (your own domain) and log in with the username `username` and the password `password!`, then change the password straight away. See [The first login](./intro#the-first-login) for what to do next.
 
 The **Root URL** setting comes from `CONFIG_ROOTURL` above, and every link, script and redirect AnthroRMS produces starts with it. It must be the exact address people use, including `https://`. If the pages load without styling, or logging in sends you somewhere unexpected, this is the first thing to check - see the [Configuration Reference](./configuration-reference#general).
 
@@ -145,7 +145,7 @@ server {
 }
 ```
 
-AnthroRMS records the first address in `X-Forwarded-For` as the user's IP address, and ties each login to it, so the proxy should set that header itself (as above) rather than pass on whatever the visitor sent.
+AnthroRMS records the first address in `X-Forwarded-For` as the user's IP address, and ties each login to it, so the proxy should set that header itself (as above) rather than pass on whatever the visitor sent. If a `CF-Connecting-IP` header is present, AnthroRMS uses that instead, as Cloudflare sends it: unless your site is behind Cloudflare, have the proxy remove any `CF-Connecting-IP` header a visitor sends (in nginx, `proxy_set_header CF-Connecting-IP "";`).
 
 ### Servers that aren't on the internet
 
@@ -156,5 +156,4 @@ A server that is only reachable on your own network still needs HTTPS for camera
 - **Logs**: `docker compose logs -f adamrms` shows the start-up messages, each request, and any PHP errors. Errors are never shown to visitors.
 - **Health**: the image has a health check, so `docker compose ps` shows the `adamrms` container as `healthy` once it is answering requests and can reach the database.
 - **Start-up**: the container waits up to 60 seconds for the database (set `DB_WAIT_SECONDS` to change this), then applies any database migrations. If the database can't be reached or a migration fails, the container stops with the reason in its log, rather than serving a half-upgraded site.
-- **Backups**: back up the database (for example `docker compose exec db sh -c 'mysqldump -u root -p"$MYSQL_ROOT_PASSWORD" adamrms' > backup.sql`) and the `adamrms_files` volume. Take a backup before every upgrade, as migrations change the database.
-- **Upgrades**: `docker compose pull && docker compose up -d`. To choose when you move between versions, replace `latest` with a [release number](https://github.com/itsitrio/adam-rms/releases).
+- **Backups and upgrades**: see [Backups & Upgrades](./upgrading).
