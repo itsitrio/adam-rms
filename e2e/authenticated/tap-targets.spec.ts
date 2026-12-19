@@ -16,6 +16,8 @@ const pages = (t: Tenant) => [
   "/clients.php",
   `/maintenance/job.php?id=${t.maintenanceJobId}`,
   "/instances/projectStatuses.php",
+  "/newAsset.php",
+  "/assets.php",
   "/",
 ];
 /** Pages a wide table still pushes sideways on a phone (the asset page's Holds table), so not checked for that */
@@ -86,6 +88,16 @@ test.describe("tap targets", () => {
         }
         const sideways = await sidewaysScroll(page);
         if (sideways > 0 && !scrollsSideways.some((s) => url.startsWith(s))) problems.push(`${url} scrolls ${sideways}px sideways`);
+      }
+
+      // The assets list with its filter panel open, from the Filters chip
+      await page.goto("/assets.php", { waitUntil: "load" });
+      await page.locator(".filterChip-toggle").click();
+      await expect(page.locator(".filterSheet.is-open")).toBeVisible();
+      for (const t of await targets(page)) {
+        if (t.height < 44 || (t.iconOnly && t.width < 44)) {
+          problems.push(`filter panel: ${t.name} is ${t.width}x${t.height}`);
+        }
       }
 
       // A menu's items, and the choices in a Select2 list
