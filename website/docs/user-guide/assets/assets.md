@@ -1,6 +1,7 @@
 ---
 sidebar_position: 11
 title: Assets
+help_for: [assets.php, asset.php]
 ---
 
 # Assets

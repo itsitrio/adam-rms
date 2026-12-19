@@ -1,6 +1,7 @@
 ---
 sidebar_position: 21
 title: Projects
+help_for: [project/list.php, project/new.php]
 ---
 
 # Projects

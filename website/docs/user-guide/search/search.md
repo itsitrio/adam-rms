@@ -1,6 +1,7 @@
 ---
 sidebar_position: 1
 title: Search
+help_for: [search.php]
 ---
 
 # Search

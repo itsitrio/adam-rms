@@ -1,0 +1,16 @@
+{# The help menu's pages and categories, nested - see Help::tree() in common/libs/Help/Help.php #}
+{% macro items(items, current) %}
+	{% import _self as menu %}
+	{% for item in items %}
+		{% if item.type == "category" %}
+			<li>
+				<span class="help-category-label">{{ item.label }}</span>
+				<ul>{{ menu.items(item.children, current) }}</ul>
+			</li>
+		{% else %}
+			<li>
+				<a href="{{ helpUrl(item.page.id) }}"{% if item.page.id == current %} class="active" aria-current="page"{% endif %}>{{ item.page.label }}</a>
+			</li>
+		{% endif %}
+	{% endfor %}
+{% endmacro %}
