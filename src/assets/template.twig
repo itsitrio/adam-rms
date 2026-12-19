@@ -935,14 +935,14 @@ ignoreURLs: ['searchUser.php'] // Ignore user searches
 						})();
 					</script>
 				{% endif %}
-				<footer class="main-footer" id="main-footer">
-					<div class="float-right d-none d-sm-block">
-						<a href="{{ VERSIONURL }}" target="_blank" rel="noopener" id="versionLink">{{ VERSION }}</a>
-					</div>
-					<span id="copyrightNotice">&copy; 2018&ndash;2026
+				<footer class="main-footer d-flex flex-wrap align-items-baseline" id="main-footer">
+					<span id="copyrightNotice" class="mr-3">&copy; 2018&ndash;2026
 						<a href="https://bithell.studio">Bithell Studios Ltd</a>; &copy; 2026{% if "now"|date("Y") > 2026 %}&ndash;{{ "now"|date("Y") }}{% endif %}
 						<a href="{{ SOURCEURL }}">Itrio and contributors</a>. Licensed under the
 						<a href="{{ SOURCEURL }}/blob/main/LICENSE">GNU AGPLv3</a>. AnthroRMS is based on <a href="https://github.com/adam-rms/adam-rms">AdamRMS</a>.</span>
+					<div class="ml-auto d-none d-sm-block text-nowrap">
+						<a href="{{ VERSIONURL }}" target="_blank" rel="noopener" id="versionLink">{{ VERSION }}</a>
+					</div>
 				</footer>
 			</div>
 			<script>

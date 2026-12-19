@@ -87,11 +87,17 @@
                             </li>
                             {% endif %}
                         </ul>
-                        {% if "ASSETS:ARCHIVE"|instancePermissions and (assets[0].assets_endDate is null or assets[0].assets_endDate|date("U") > "now"|date("U"))  and ASSET_INSTANCE.instances_id == USERDATA.instance.instances_id  %}
-                        <button class="btn btn-warning btn-block archiveAssetButton" data-assetid="{{ assets[0]['assets_id'] }}" style="margin-bottom: 10px;">Archive</button>
-                        {% endif %}
-                        {% if "ASSETS:DELETE"|instancePermissions and ASSET_INSTANCE.instances_id == USERDATA.instance.instances_id  %}
-                        <button class="btn btn-danger btn-block deleteAssetButton" data-assetid="{{ assets[0]['assets_id'] }}" style="margin-bottom: 10px;">Delete</button>
+                        {% set canArchive = "ASSETS:ARCHIVE"|instancePermissions and (assets[0].assets_endDate is null or assets[0].assets_endDate|date("U") > "now"|date("U"))  and ASSET_INSTANCE.instances_id == USERDATA.instance.instances_id %}
+                        {% set canDelete = "ASSETS:DELETE"|instancePermissions and ASSET_INSTANCE.instances_id == USERDATA.instance.instances_id %}
+                        {% if canArchive or canDelete %}
+                        <div class="text-right" id="assetCardActions">
+                            {% if canArchive %}
+                            <button class="btn btn-sm btn-default archiveAssetButton" data-assetid="{{ assets[0]['assets_id'] }}"><i class="fas fa-archive"></i> Archive</button>
+                            {% endif %}
+                            {% if canDelete %}
+                            <button class="btn btn-sm btn-default deleteAssetButton ml-1" data-assetid="{{ assets[0]['assets_id'] }}"><i class="fas fa-trash text-danger"></i> Delete</button>
+                            {% endif %}
+                        </div>
                         {% endif %}
                     </div>
                 </div>
