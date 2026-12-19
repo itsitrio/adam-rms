@@ -33,7 +33,7 @@ If your account has [two-step verification](./account#two-step-verification) tur
 
 After too many wrong passwords in a row, the login page asks you to wait 5 minutes before trying again.
 
-To log out, choose **Logout** at the top of any page.
+To log out, choose your picture at the top right of any page, then **Log out**.
 
 ### Before you get in
 
@@ -56,16 +56,16 @@ Until you belong to a business, AnthroRMS shows a welcome page with a **Join Bus
 
 An administrator of the business can also add you to it from their side.
 
-To join another business later, open the business menu at the top right (the name of the business you're in) and choose **Join business**. Businesses that trust your email domain are listed in that menu as "Available to join".
+To join another business later, open the account menu at the top right (your picture) and choose **Join business**. Businesses that trust your email domain are listed in that menu as "Available to join".
 
 ## Create a business
 
-If your installation allows it, the welcome page and the business menu offer **Create new business**. Fill in:
+If your installation allows it, the welcome page and the account menu offer **Create new business**. Fill in:
 
 - **Business Name**
 - **Address**, website, email and phone (optional)
 - **Currency**: the currency your prices and invoices use
-- **Your Role in Business**: a label for your job, such as "Manager", shown next to the business in the business menu
+- **Your Role in Business**: a label for your job, such as "Manager", shown next to the business in the account menu
 
 Choose **Create**. You become a member of the new business with the **Administrator** role, which has every permission in it. From there, set the business up in [Business settings](./business/business-settings) and invite others through [User management](./business/user-management).
 
@@ -73,7 +73,7 @@ If the menu says "Contact support to add new businesses" instead, only an admini
 
 ## Switch between businesses
 
-If you belong to more than one business, open the business menu at the top right. Under "Your Businesses" it lists them, with your role in each: choose one to move into it. You stay in that business until you switch again, and by default AnthroRMS opens the one you used last when you log in.
+If you belong to more than one business, open the account menu at the top right (your picture). Under "Switch business" it lists them, with your role in each and a tick by the one you're in: choose one to move into it. You stay in that business until you switch again, and by default AnthroRMS opens the one you used last when you log in.
 
 ## Next steps
 

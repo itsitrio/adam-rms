@@ -53,7 +53,7 @@ If you set **Suspend new instances by default** on the [configuration page](./co
 
 ## Working in a business as its administrator
 
-**Login as Admin** opens the business as if you were one of its administrators, with every permission in it, so you can help its users or fix its settings. It needs the **Businesses: Full permissions in every business** server permission (`INSTANCES:FULL_PERMISSIONS_IN_INSTANCE`). To go back to your own business, choose it from the business menu in the top bar.
+**Login as Admin** opens the business as if you were one of its administrators, with every permission in it, so you can help its users or fix its settings. It needs the **Businesses: Full permissions in every business** server permission (`INSTANCES:FULL_PERMISSIONS_IN_INSTANCE`). To go back to your own business, choose it from the account menu in the top bar.
 
 ## Deleting a business
 
@@ -68,4 +68,4 @@ Both kinds of deletion are recorded in the [audit log](./server-activity#audit-l
 
 ## Creating businesses
 
-Businesses are created from the business menu in the top bar (**Create new business**), not from this page. Whether everyone may do that, or only users with the **Businesses: Create** server permission (`INSTANCES:CREATE`), is set by **Allow all users to create new instances** on the [configuration page](./configuration-reference#businesses). Whoever creates a business becomes its first administrator.
+Businesses are created from the account menu in the top bar (**Create new business**), not from this page. Whether everyone may do that, or only users with the **Businesses: Create** server permission (`INSTANCES:CREATE`), is set by **Allow all users to create new instances** on the [configuration page](./configuration-reference#businesses). Whoever creates a business becomes its first administrator.
