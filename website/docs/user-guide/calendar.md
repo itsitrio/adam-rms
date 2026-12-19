@@ -6,7 +6,7 @@ help_for: [instances/calendar.php]
 
 # Calendar
 
-**Calendar**, near the top of the menu, shows your business's projects on a calendar. The same calendar can go on your dashboard as the **Project calendar** widget.
+**Calendar**, near the top of the menu, shows your business's projects on a calendar. The same calendar can go on your dashboard as the **Project calendar** widget. You see both only if your role lets you view projects.
 
 ![The business calendar for December 2026 in month view, with week numbers down the left. Each project is a bar across the days it's in use, colored by its status and labeled with the status, client and project name, such as "[Dispatched] Harborside Arts Center - A Christmas Carol".](/img/screenshots/calendar.png)
 
@@ -20,7 +20,7 @@ The calendar shows every project in your business that isn't archived or deleted
 
 - **‹** and **›** move back and forward, and **Today** comes back to today.
 - **Month**, **Week**, **Day** and **List** change the view. List shows the whole year as a list. Your business chooses which view the calendar opens in.
-- Weeks start on Monday. The numbers down the left are the week of the year, unless your business has given its weeks its own labels in its calendar settings. Your business's calendar settings also choose whether project statuses are shown.
+- Weeks start on the day your [region](./account#region) uses: Sunday in the United States and Canada, Monday everywhere else. The numbers down the left are the week of the year, unless your business has given its weeks its own labels in its calendar settings. Your business's calendar settings also choose whether project statuses are shown.
 
 ## A location's calendar
 
