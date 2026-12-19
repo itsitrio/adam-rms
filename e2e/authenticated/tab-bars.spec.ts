@@ -4,14 +4,13 @@ import { login } from "../fixtures";
 import { expect, test } from "../tenants";
 
 /**
- * The project and asset pages' tab bars keep to one line on tablets and phones: the main tabs stay in the row and the
- * rest go into a "More" menu, which shows the open tab's name when it's one of those. On a wide screen every tab is
- * in the row, as before.
+ * The project and asset pages' tab bars keep to one line, on every screen: the main tabs are in the row and the rest
+ * are in a "More" menu, which shows the open tab's name when it's one of those.
  */
 
 test.use({ hasTouch: true });
 
-const sizes = { tablet: { width: 820, height: 1180 }, phone: { width: 390, height: 844 } };
+const sizes = { tablet: { width: 820, height: 1180 }, phone: { width: 390, height: 844 }, desktop: { width: 1600, height: 900 } };
 
 test.beforeEach(async ({ page, tenants: { a, password } }) => {
   await cacheCdn(page.context());
@@ -23,8 +22,9 @@ async function rows(bar: Locator) {
   return bar.evaluate((ul) => new Set(Array.from(ul.children).filter((li) => !(li as HTMLElement).hidden).map((li) => Math.round((li as HTMLElement).offsetTop))).size);
 }
 
-async function checkCollapsed(page: Page, bar: Locator, main: string[], label: string) {
+async function checkBar(page: Page, bar: Locator, main: string[], label: string) {
   expect(await rows(bar), `${label}: the tab bar is one line`).toBe(1);
+  await expect(bar.locator(":scope > li > .nav-link"), `${label}: only the main tabs and More are in the row`).toHaveCount(main.length + 1);
   for (const href of main) {
     const tab = bar.locator(`.nav-link[href="${href}"]`);
     await expect(tab, `${label}: ${href} is in the row`).toBeVisible();
@@ -33,14 +33,14 @@ async function checkCollapsed(page: Page, bar: Locator, main: string[], label: s
   await expect(bar.locator(".tab-bar-more > .dropdown-toggle"), `${label}: More is shown`).toBeVisible();
 }
 
-test("the project page's tabs fit on one line, with the rest under More", async ({ page, tenants: { a } }) => {
+test("the project page's main tabs are on one line, with the rest under More", async ({ page, tenants: { a } }) => {
   const main = ["#details-view", "#assets-view", "#file-view", "#payments-view"];
   const bar = page.locator("#nav-bar");
   const more = bar.locator(".tab-bar-more > .dropdown-toggle");
 
   await page.setViewportSize(sizes.tablet);
   await page.goto(`/project/?id=${a.projectId}`);
-  await checkCollapsed(page, bar, main, "tablet");
+  await checkBar(page, bar, main, "tablet");
   await expect(bar.locator('a[href="#details-view"]')).toHaveText("Overview");
   await expect(bar.locator('a[href="#file-view"]')).toHaveText("Documents");
   await expect(more).toHaveText("More");
@@ -60,7 +60,7 @@ test("the project page's tabs fit on one line, with the rest under More", async 
   await expect(more).not.toHaveClass(/active/);
 
   await page.setViewportSize(sizes.phone);
-  await checkCollapsed(page, bar, main, "phone");
+  await checkBar(page, bar, main, "phone");
   // A long name on More is cut short rather than pushing the row onto two lines
   await more.click();
   await bar.locator('.dropdown-menu a[href="#log-view"]').click();
@@ -68,21 +68,26 @@ test("the project page's tabs fit on one line, with the rest under More", async 
   await expect(more).toHaveText("Comments & History");
   expect(await rows(bar), "phone, with a long name on More: the tab bar is one line").toBe(1);
 
-  // Wide enough for every tab: all in the row and no More
-  await page.setViewportSize({ width: 1600, height: 900 });
-  await expect(more).toBeHidden();
-  await expect(bar.locator('.nav-link[href="#crew-view"]')).toBeVisible();
-  expect(await rows(bar), "desktop: the tab bar is one line").toBe(1);
+  // The same on a wide screen, where they'd all fit
+  await page.setViewportSize(sizes.desktop);
+  await checkBar(page, bar, main, "desktop");
+  await expect(bar.locator('.dropdown-menu a[href="#crew-view"]')).toBeAttached();
+
+  // A tab under More opens from the page's address, and More shows its name
+  await page.goto(`/project/?id=${a.projectId}#crew-view`);
+  await page.reload();
+  await expect(page.locator("#crew-view")).toBeVisible();
+  await expect(more).toHaveText("Crew");
 });
 
-test("the asset page's tabs fit on one line, with Location and Barcodes under More", async ({ page, tenants: { a } }) => {
+test("the asset page's main tabs are on one line, with Location and Barcodes under More", async ({ page, tenants: { a } }) => {
   const main = ["#calendarBoxAsset", "#bookingsListAsset", "#editAsset", "#maintenance"];
   const bar = page.locator("#asset-tab-bar");
   const more = bar.locator(".tab-bar-more > .dropdown-toggle");
 
   await page.setViewportSize(sizes.phone);
   await page.goto(`/asset.php?id=${a.assetTypeId}&asset=${a.assetId}`);
-  await checkCollapsed(page, bar, main, "phone");
+  await checkBar(page, bar, main, "phone");
   await more.click();
   await expect(bar.locator('.dropdown-menu a[href="#barcodes"]')).toBeVisible();
   await bar.locator('.dropdown-menu a[href="#location"]').click();
@@ -92,4 +97,6 @@ test("the asset page's tabs fit on one line, with Location and Barcodes under Mo
   await page.setViewportSize(sizes.tablet);
   expect(await rows(bar), "tablet: the tab bar is one line").toBe(1);
   for (const href of main) await expect(bar.locator(`.nav-link[href="${href}"]`), `tablet: ${href} is in the row`).toBeVisible();
+  await page.setViewportSize(sizes.desktop);
+  await checkBar(page, bar, main, "desktop");
 });

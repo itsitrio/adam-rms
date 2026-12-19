@@ -214,7 +214,9 @@ async function auditEach(page: Page, themes: Theme[]): Promise<string[]> {
     }
 
     await scanEveryTheme();
-    const visibleTabs = () => [...document.querySelectorAll('[data-toggle="tab"], [data-toggle="pill"]')].filter((t) => (t as HTMLElement).offsetParent);
+    // Tabs in a tab bar's "More" menu count too, though the menu is closed
+    const visibleTabs = () => [...document.querySelectorAll('[data-toggle="tab"], [data-toggle="pill"]')]
+      .filter((t) => (t as HTMLElement).offsetParent || t.closest(".tab-bar-more"));
     const tabs = visibleTabs().length;
     for (let i = 0; i < tabs; i++) {
       const tab = visibleTabs()[i];

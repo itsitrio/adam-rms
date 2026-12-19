@@ -19,12 +19,12 @@
 
 
 /* ---- Tab bars: main tabs and a "More" menu ---- */
-/* Bars with class tab-bar keep to one line: twigIncludes/tabBarMore.twig moves the tabs that don't fit into "More" */
+/* Bars with class tab-bar keep to one line: the main tabs, then "More" (twigIncludes/tabBarMore.twig) with the rest */
 .tab-bar > .nav-item > .nav-link {
     white-space: nowrap;
 }
-/* With tabs in "More", the row never wraps: the open tab's name on "More" is cut short with "..." instead */
-.tab-bar.tab-bar-collapsed {
+/* The row never wraps: the open tab's name on "More" is cut short with "..." instead */
+.tab-bar {
     flex-wrap: nowrap;
 }
 .tab-bar .tab-bar-more {

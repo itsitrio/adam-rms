@@ -2,6 +2,7 @@ import { cacheCdn } from "../cdn";
 import { login } from "../fixtures";
 import { assign, newAsset, newProject } from "../projects";
 import { dbQuery, expect, formData, test, type Session, type Tenant } from "../tenants";
+import { openTab } from "../tabs";
 
 /**
  * Holds on assets. A hold has a rule - allow, warn or block - for adding the asset to a project (assign) and for
@@ -212,7 +213,7 @@ test.describe("holds on assets", () => {
     const [{ tag }] = dbQuery<{ tag: string }>("SELECT assets_tag tag FROM assets WHERE assets_id = ?", [asset]);
     const dispatch = async () => {
       await page.goto(`/project/?id=${project}`);
-      await page.locator('a[href="#assets-board"]').click();
+      await openTab(page, "#assets-board");
       await page.locator("#navItemQuickDispatch button").click();
       await page.locator(".assetStatusSelectorQuickDispatch:visible").selectOption(String(out));
       await page.locator("#assetTagQuickDispatch").fill(tag);
@@ -318,7 +319,7 @@ test.describe("holds on assets", () => {
       const [{ tag }] = dbQuery<{ tag: string }>("SELECT assets_tag tag FROM assets WHERE assets_id = ?", [asset]);
       const go = async () => {
         await page.goto(`/project/?id=${project}`);
-        await page.locator('a[href="#assets-board"]').click();
+        await openTab(page, "#assets-board");
         await page.locator("#navItemQuickDispatch button").click();
         await page.locator(".assetStatusSelectorQuickDispatch:visible").selectOption(String(ids.returns));
         await page.locator("#assetTagQuickDispatch").fill(tag);
@@ -346,7 +347,7 @@ test.describe("holds on assets", () => {
     const clean = await newAsset(asA, a);
     for (const asset of [blocked.asset, warned, clean]) expect((await assign(asA, a, blocked.project, asset)).json).toMatchObject({ result: true });
     await page.goto(`/project/?id=${blocked.project}`);
-    await page.locator('a[href="#assets-board"]').click();
+    await openTab(page, "#assets-board");
     const card = (asset: number) => page.locator(`#asset-board-thisinstance .assetDispatchAssetList-card[data-asset="${asset}"]`);
     await expect(card(blocked.asset).locator('.assetDispatchAssetList-hold[data-holdmode="BLOCK"]')).toHaveCount(1);
     await expect(card(warned).locator('.assetDispatchAssetList-hold[data-holdmode="WARN"]')).toHaveAttribute("title", /Loose handle/);

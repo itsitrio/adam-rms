@@ -12,7 +12,7 @@ Open a project from the sidebar or the projects list. Its page has a row of tabs
 
 ## The tabs
 
-Which tabs you see depends on the project's type (set by your business, see [project types](../business/business-settings)), what's on the project and your permissions. On a tablet or phone, where they don't all fit on one line, **Overview**, **Assets List**, **Documents** and **Finance** stay in the row and the others are under **More** at its end. When you're on one of those, **More** shows its name.
+Which tabs you see depends on the project's type (set by your business, see [project types](../business/business-settings)), what's on the project and your permissions. **Overview**, **Assets List**, **Documents** and **Finance** are in the row, and the others are under **More** at its end. When you're on one of those, **More** shows its name.
 
 | Tab | What it's for |
 | --- | --- |

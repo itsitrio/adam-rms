@@ -2,6 +2,7 @@ import { cacheCdn } from "../cdn";
 import { login } from "../fixtures";
 import { assign, bookings, newAsset, newProject } from "../projects";
 import { dbQuery, expect, formData, test } from "../tenants";
+import { openTab } from "../tabs";
 
 /**
  * The everyday jobs, done through the pages as a user would: clicking the buttons and filling in the forms.
@@ -172,7 +173,7 @@ test("dispatching an asset on the Asset Dispatch board, with the arrows and by t
     const status = () => dbQuery<{ s: number }>("SELECT assetsAssignmentsStatus_id s FROM assetsAssignments WHERE assetsAssignments_id = ?", [assignment])[0].s;
 
     await page.goto(`/project/?id=${project}`);
-    await page.locator('a[href="#assets-board"]').click();
+    await openTab(page, "#assets-board");
     const card = page.locator(`.assetDispatchAssetList-card[data-asset="${asset}"]`);
     await expect(page.locator(`.assetDispatchAssetList[data-statusid="${statuses[0]}"]`)).toContainText(tag);
     await card.locator(".assetDispatchAssetList-statusNextButton").click();
