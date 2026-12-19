@@ -1,80 +1,58 @@
 ---
 sidebar_position: 43
-title: Public Sites
+title: Public Site
+help_for: [instances/public.php]
 ---
 
-# Public Sites
+# Public Site
 
-AnthroRMS provides embeddable public widgets that allow you to share selected information from your business on external websites without requiring visitors to log in. This is useful for advertising crew vacancies on your organisation's website or social media.
+The public site lets you show parts of AnthroRMS on your own website, to people who aren't logged in. At the moment it has one part: a list of your open **crew vacancies**, so freelancers can see what work is coming up and apply.
 
-## Available Widgets
+![The public crew vacancies list: three vacancies, each with its project, client, project dates, role, deadline, and More Info and Login to Apply buttons](/img/screenshots/public-site-vacancies.png)
 
-Currently, AnthroRMS offers one public widget:
+## Turning it on
 
-### Crew Vacancies
+1. Go to **Settings** and choose **Public site** under **Business**.
+2. Tick **Enabled**, which turns the public site on for your business.
+3. Tick **Enable Crew Vacancies** to publish the vacancies list.
+4. Tick **Show project client names for Crew Vacancies** if you want each vacancy to show the project's client. Leave it unticked to keep your clients private.
+5. Click **Save**.
 
-The crew vacancies widget displays a table of open crew recruitment positions from your projects. It shows:
+You need the **Business Settings: View** permission to see these settings, and **Business Settings: Edit** to save them.
 
-- **Project name** (including parent project, if applicable)
-- **Client name** (optional -- can be hidden)
-- **Project dates** (start and end)
-- **Role name**
-- **Application deadline**
-- **More Info** button (shows role description, person specification, and project manager)
-- **Login to Apply / Login to Sign Up** button (directs visitors to your AnthroRMS login page)
+![The Public site settings page, with Enabled, Enable Crew Vacancies and Show project client names ticked, and the embed code for the crew vacancies below](/img/screenshots/public-site-settings.png)
 
-The widget automatically filters to show only:
-- Open vacancies that haven't passed their deadline
-- Vacancies that still have unfilled slots
-- Vacancies marked as "Show on Public Site" in the [crew recruitment](../projects/crew#crew-recruitment) settings
-- Vacancies not restricted to specific role groups
+When the public site or the vacancies list is off, the embedded list shows only a short message saying it has been disabled.
 
-The widget is responsive, displaying as a table on desktop and as stacked cards on mobile devices.
+## Putting the vacancies on your website
 
-## Enabling Public Site Widgets
+The **Crew Vacancies** box on the same page has the code to paste into your website, an `iframe` that shows the list. Paste it where you want the list to appear, using your website builder's option for embedding HTML.
 
-1. Navigate to **Settings > Public site**.
-2. Enable the **Crew Vacancies** widget.
-3. Optionally configure:
-   - **Show client names** -- whether to display the client associated with each project
-
-![Public site settings](/img/tutorial/businesses/settings-publicSite.png)
-*AnthroRMS public site settings*
-
-:::note Permissions Required
-BUSINESS:BUSINESS_SETTINGS:VIEW  
-BUSINESS:BUSINESS_SETTINGS:EDIT  
-:::
-
-## Embedding on Your Website
-
-The public widgets are available at a URL specific to your business instance. You can embed them on your website using an HTML `<iframe>`:
-
-```html
-<iframe
-  src="https://your-adamrms-url/public/embed/jobs.php?i=YOUR_INSTANCE_ID"
-  width="100%"
-  height="600"
-  frameborder="0"
-  title="Crew Vacancies"
-></iframe>
-```
-
-Replace `YOUR_INSTANCE_ID` with your business's instance ID, which can be found in your business settings.
+The code includes your AnthroRMS server's address and your business's number, so copy it from your own settings rather than from somewhere else.
 
 :::tip
-The public embed pages use minimal styling so they can blend into your existing website. You may want to add CSS to match your site's design.
+The code sets the list's height to fill the space around it. If it shows up too short on your website, give it a fixed height instead, for example by changing `height: 100%` to `height: 600px`.
 :::
 
-## Making Vacancies Public
+## Which vacancies are shown
 
-For a crew vacancy to appear on the public site:
+A vacancy appears on the public list when all of these are true:
 
-1. Create a crew vacancy in a project (see [Crew Recruitment](../projects/crew#crew-recruitment)).
-2. When setting up the vacancy, enable **Show on Public Site** in the visibility options.
-3. Ensure the vacancy is not restricted to specific role groups (group-restricted vacancies are never shown publicly).
+- **Visible on Public Site** is ticked in the vacancy's settings. You can only tick it while the public site is enabled.
+- **Visible on Crew Vacancies List** is ticked, so the vacancy is open.
+- The vacancy isn't limited to certain roles (**Limit visibility to** is empty). A vacancy limited to roles is never shown publicly.
+- Its deadline, if it has one, hasn't passed, and it still has places to fill.
+- Its project isn't archived or deleted.
 
-## Related Features
+See [Project crew](../projects/crew) for creating vacancies.
 
-- [Crew Recruitment](../projects/crew#crew-recruitment) -- creating and managing crew vacancies
-- [Business Settings](../business/business-settings#public-site) -- enabling public site widgets
+The list is sorted by when the project starts. For each vacancy it shows the project (and its parent project, if it is a sub-project), the client if you chose to show it, the project dates, the role and the deadline. On a phone, it shows each project as a card, with the number of places remaining.
+
+**More Info** shows the project manager, the role's description and its person specification.
+
+**Login to Apply** (or **Login to Sign Up**, for vacancies that are first come, first served) opens the Crew Vacancies page in AnthroRMS in a new tab. Visitors need an account in your business to apply, so tell them how to join, for example with a sign-up code.
+
+## Related pages
+
+- [Project crew](../projects/crew): creating vacancies and handling applications
+- [CMS Pages](./cms-pages): pages for people who are logged in

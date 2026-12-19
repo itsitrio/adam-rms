@@ -1,48 +1,47 @@
 ---
 sidebar_position: 42
-title: Custom Dashboards
+title: Dashboards by Role
+help_for: [cms/customDashboards.php]
 ---
 
-# Custom Dashboards
+# Dashboards by Role
 
-Custom Dashboards allow administrators to replace the default dashboard with a tailored CMS page for specific role groups. This is useful for directing users to relevant information as soon as they log in, such as safety briefings, upcoming events, or quick links to commonly used features.
+Everyone in your business starts on the [dashboard](../dashboard). You can choose what each role sees there in two ways:
 
-:::note Permissions Required
-CMS:CMS_PAGES:EDIT:CUSTOM_DASHBOARDS
-:::
+- **Arrange the dashboard's widgets for a role**: people with that role get the widgets you chose, in your order, and can still change their own dashboard.
+- **Show a CMS page instead of the dashboard**: people with that role see one of your [CMS pages](./cms-pages), such as a crew handbook, in place of the dashboard.
 
-![CMS Custom Dashboard](/img/tutorial/cms/cms-customDash.png)
-*A custom dashboard assigned to a role group*
+## Arranging the dashboard for a role
 
-## How Custom Dashboards Work
+You set up a default dashboard on the dashboard itself. You need the **Business Settings: Edit** permission.
 
-When a user logs in, AnthroRMS checks whether their role group has a custom dashboard assigned. If so, that CMS page is displayed **instead of** the default widget-based dashboard and calendar. The entire dashboard is replaced with your custom CMS page content.
+1. On the dashboard, click **Edit dashboard** and arrange the widgets as you want them.
+2. Click **Save as default for the business**.
+3. Under **Who it's for**, choose **Everyone in the business** or **Only the role:** and a role. Roles that already have a default are marked "(has a default)".
+4. Click **Save as default**.
 
-Users who do not have a custom dashboard assigned to their role group will see the standard dashboard with widgets and the calendar as normal.
+The layout someone sees is the first of these that exists: the one they arranged for themselves, their role's default, the default for everyone in the business, then AnthroRMS's built-in dashboard. Each person only sees the widgets they're allowed to, whatever the layout includes.
 
-## Setting Up a Custom Dashboard
+To remove a default, open **Save as default for the business**, choose who it's for and click **Remove this default**. People without their own layout then see the next default.
 
-1. **Create a CMS page** with the content you want to display on the dashboard. See [CMS Pages](cms-pages#creating-pages) for instructions on creating and editing pages.
-2. Navigate to **Settings > Dashboards by role** to view the custom dashboard list.
-3. Select the CMS page you want to assign as the dashboard for each role group.
+Anyone can go back from their own layout to their role's default with **Edit dashboard** and **Reset to default**. See [Dashboard](../dashboard) for arranging widgets.
 
-:::tip
-You can create different dashboards for different role groups. For example, a "Technicians" group might see a safety briefing and equipment checklist, while a "Project Managers" group might see a summary of upcoming projects and financial information.
-:::
+## Showing a CMS page instead of the dashboard
 
-## Use Cases
+1. [Create a CMS page](./cms-pages#creating-a-page) with what the role should see. If the page is limited to some roles, make sure it includes this one.
+2. Go to **Settings** and choose **Dashboards by role** under **Pages**. You need the **CMS Pages: Edit - Custom Dashboards** permission.
+3. Next to the role, choose the page under **Custom Dashboard**. The change is saved straight away.
 
-- **Onboarding**: Create a welcome page with links to training materials and key procedures for new team members.
-- **Safety briefings**: Display important safety information that users see every time they log in.
-- **Quick links**: Provide shortcuts to frequently used pages, projects, or external resources.
-- **Announcements**: Share news, updates, or reminders with specific groups of users.
+![The Role Groups - Custom Dashboards settings page, with Freelance Crew set to the Crew handbook and every other role set to None](/img/screenshots/dashboards-by-role.png)
 
-## Removing a Custom Dashboard
+From then on, when someone with that role opens the dashboard they see the page, with a note at the bottom that it's a custom dashboard set up by an administrator. They can't arrange widgets while it's in place. Their views of the page are counted in its [stats](./cms-pages#viewing-stats).
 
-To revert a role group to the default dashboard, simply clear the CMS page selection for that role group on the Custom Dashboards page. Users in that group will then see the standard widget-based dashboard.
+To give the role the normal dashboard again, choose **None**.
 
-## Related Features
+If the page is archived, or the role isn't allowed to see it, people with that role get the normal dashboard.
 
-- [CMS Pages](cms-pages) -- creating and editing the pages used as dashboards
-- [User Management](../business/user-management) -- managing role groups
-- [Business Utilities](../business/business-utilities) -- configuring dashboard widgets
+## Related pages
+
+- [Dashboard](../dashboard): the dashboard and its widgets
+- [CMS Pages](./cms-pages): making the pages
+- [User management](../business/user-management): setting up roles

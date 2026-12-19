@@ -690,7 +690,7 @@ $modules = [
         [["Choosing access equipment", "<p>Use the Genie for anything above 12 ft. Ladders are for short-duration work only.</p>", 10]]],
 ];
 foreach ($modules as $i => [$name, $description, $objectives, $steps]) {
-    $module = insert("modules", ["instances_id" => $instance, "users_userid" => $users['priya'], "modules_name" => $name, "modules_description" => $description, "modules_learningObjectives" => $objectives, "modules_show" => 1, "modules_type" => 1]);
+    $module = insert("modules", ["instances_id" => $instance, "users_userid" => $users['priya'], "modules_name" => $name, "modules_description" => $description, "modules_learningObjectives" => $objectives, "modules_show" => 1, "modules_type" => $i === 1 ? 2 : 1]); // Radio mics is hybrid: online, then certified
     $moduleIds[] = $module;
     $stepIds = [];
     foreach ($steps as $order => [$stepName, $content, $minutes]) {
@@ -707,8 +707,20 @@ foreach ($modules as $i => [$name, $description, $objectives, $steps]) {
 
 // A page in the business's own menu
 $page = insert("cmsPages", ["instances_id" => $instance, "cmsPages_showNav" => 1, "cmsPages_navOrder" => 1, "cmsPages_fontAwesome" => "fas fa-book", "cmsPages_name" => "Crew handbook", "cmsPages_description" => "How we work: timesheets, travel and kit care", "cmsPages_added" => day(-200, "09:00")]);
-insert("cmsPagesDrafts", ["cmsPages_id" => $page, "users_userid" => $users['rachel'], "cmsPagesDrafts_timestamp" => day(-30, "09:00"), "cmsPagesDrafts_revisionID" => 1, "cmsPagesDrafts_changelog" => "Updated travel rates",
-    "cmsPagesDrafts_data" => json_encode([["type" => "html", "content" => "<h3>Timesheets</h3><p>Submit your hours by Monday each week.</p><h3>Travel</h3><p>Mileage is paid at 70 cents a mile from the Chicago warehouse.</p>"]])]);
+// Its content is a list of cards, as the page editor (cms/edit.php) saves it
+$handbook = fn(string $mileage) => json_encode(["cards" => [
+    ["width" => 6, "type" => "custom", "title" => "Timesheets", "color" => "primary", "outline" => true, "content" => "<p>Submit your hours in the crew app by <strong>Monday at noon</strong> each week. Overtime starts after 10 hours on site.</p>"],
+    ["width" => 6, "type" => "custom", "title" => "Travel", "color" => "info", "outline" => true, "content" => "<p>Mileage is paid at $mileage a mile from the Chicago warehouse. Parking and tolls are paid back with a receipt.</p>"],
+    ["width" => 12, "type" => "custom", "title" => "Kit care", "color" => "warning", "outline" => true, "content" => "<p>Anything damaged on a job gets a red tag and a maintenance job before it goes back on the shelf. Never coil cable around your elbow.</p>"],
+]]);
+insert("cmsPagesDrafts", ["cmsPages_id" => $page, "users_userid" => $users['rachel'], "cmsPagesDrafts_timestamp" => day(-90, "09:00"), "cmsPagesDrafts_revisionID" => 1, "cmsPagesDrafts_changelog" => "First version", "cmsPagesDrafts_data" => $handbook("65 cents")]);
+insert("cmsPagesDrafts", ["cmsPages_id" => $page, "users_userid" => $users['rachel'], "cmsPagesDrafts_timestamp" => day(-30, "09:00"), "cmsPagesDrafts_revisionID" => 2, "cmsPagesDrafts_changelog" => "Updated travel rates", "cmsPagesDrafts_data" => $handbook("70 cents")]);
+foreach (["tom" => -20, "megan" => -12, "callum" => -3, "sophie" => -1] as $person => $days) insert("cmsPagesViews", ["cmsPages_id" => $page, "users_userid" => $users[$person], "cmsPagesViews_timestamp" => day($days, "08:30"), "cmsPages_type" => 1]);
+// Freelance crew see the handbook in place of the dashboard (Settings > Dashboards by role)
+$db->prepare("UPDATE instancePositions SET cmsPages_id = ? WHERE instancePositions_id = ?")->execute([$page, $positions['freelance']]);
+// The public site is on, with the crew vacancies on it, so they can be embedded in the business's website
+$db->prepare("UPDATE instances SET instances_publicConfig = ? WHERE instances_id = ?")->execute([json_encode(["enabled" => true, "enableVacancies" => true, "showVacancyClients" => true]), $instance]);
+$db->prepare("UPDATE projectsVacantRoles SET projectsVacantRoles_showPublic = 1")->execute();
 
 // The business's dashboard for everyone, with the widgets the docs show
 insert("dashboardLayouts", ["instances_id" => $instance, "users_userid" => null, "instancePositions_id" => null, "dashboardLayouts_layout" => json_encode([
