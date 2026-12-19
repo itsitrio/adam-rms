@@ -1,316 +1,271 @@
 ---
-sidebar_position: 33
-title: "Permissions Reference"
+sidebar_position: 40
+title: Permissions reference
 ---
 
-# Permissions Reference
+# Permissions reference
 
-AnthroRMS uses a **two-tier permission system** to control what users can do across the platform. Understanding this system is key to managing your team effectively and keeping your data secure.
+Every permission AnthroRMS has, grouped as the **Roles & permissions** page groups them. To give permissions to people, see [People and access](./user-management#permissions).
 
-- **Instance permissions** (also called "business permissions") control what a user can do _within a specific business_. These cover day-to-day actions such as managing assets, projects, locations, and users within your business.
-- **Server permissions** control what a user can do at the _platform level_. These are reserved for system administrators and cover actions like managing all users across the server, administering instances, and editing global configuration.
+There are two kinds:
 
-Most users will only ever interact with instance permissions. Server permissions are typically only relevant if you are self-hosting AnthroRMS or are a platform administrator.
+- **Business permissions** say what someone can do in one business. They come from the role group they hold in that business, so someone in two businesses can have different permissions in each.
+- **Server permissions** say what someone can do across the whole AnthroRMS server, such as managing every user and business. They're for the people who run the server, and come from their server positions.
+
+In the tables:
+
+- **Permission** is the name shown on the Roles & permissions page: the block it's in, then what it allows.
+- **Code** is what's shown when you turn on **Show codes**, and what the API uses.
+- **Needs** lists the permissions that must be switched on first. The page won't switch a permission on until the role group has these.
+- **Notes** has the permission's description, its **Caution** warning if it has one, and whether it also works in the mobile app. The rest work only in the web browser.
 
 :::tip
-If you are looking for information on how to create Role Groups and assign permissions to users, see the [User Management](./user-management) page.
+When building a role group, start with the "View" permissions for each area it needs, then add the ones to create, edit and delete.
 :::
 
-## How permissions are assigned
-
-Permissions are assigned to users via **Role Groups**. Each business can create its own Role Groups, and each Role Group has a set of permissions associated with it. When you add a user to a business, you assign them a Role Group, which determines what they can do.
-
-By default, every business has an "Administrator" Role Group that grants access to all instance permissions. You can create additional Role Groups with more limited access to suit different roles in your organisation.
-
-:::note
-A user's Role Group is set per business. If a user belongs to multiple businesses, they may have different Role Groups (and therefore different permissions) in each one.
-:::
-
-## Token types
-
-Some permissions support different **token types**, which control how the permission can be exercised:
-
-| Token Type | Description |
-|---|---|
-| `web-session` | The standard web browser session. Almost all permissions support this. |
-| `app-v1` | The legacy mobile app (v1). Only some permissions are available through this token type. |
-| `app-v2-magic-email` | The newer app authentication flow using magic email links. A limited set of permissions support this. |
-
-Where a permission only supports `web-session`, it can only be used through the web interface. Permissions that also support `app-v1` or `app-v2-magic-email` can be exercised through the respective mobile apps as well.
-
----
-
-## Instance permissions
-
-Instance permissions control what a user can do within a specific business. They are grouped by category below.
-
-### Assets
-
-| Permission Key | Type | Detail | Description | Dependencies | Caution |
-|---|---|---|---|---|---|
-| `ASSETS:ASSET_BARCODES:DELETE` | Delete | -- | Delete asset barcodes | `ASSETS:ASSET_BARCODES:VIEW` | -- |
-| `ASSETS:ASSET_BARCODES:EDIT:ASSOCIATE_UNNASOCIATED_BARCODES_WITH_ASSETS` | Edit | Associate unassociated barcodes with assets | Associate any unassociated barcode with an asset | -- | -- |
-| `ASSETS:ASSET_BARCODES:VIEW` | View | -- | View asset barcodes | -- | -- |
-| `ASSETS:ASSET_BARCODES:VIEW:SCAN_IN_APP` | View | Scan in App | Scan barcodes in the mobile app | -- | -- |
-| `ASSETS:ASSET_CATEGORIES:CREATE` | Create | -- | Add a new custom category | `ASSETS:ASSET_CATEGORIES:VIEW`, `ASSETS:ASSET_CATEGORIES:EDIT` | -- |
-| `ASSETS:ASSET_CATEGORIES:DELETE` | Delete | -- | Delete a custom category | `ASSETS:ASSET_CATEGORIES:VIEW` | -- |
-| `ASSETS:ASSET_CATEGORIES:EDIT` | Edit | -- | Edit a custom category | `ASSETS:ASSET_CATEGORIES:VIEW` | -- |
-| `ASSETS:ASSET_CATEGORIES:VIEW` | View | -- | View a list of custom categories | -- | -- |
-| `ASSETS:ASSET_FILE_ATTACHMENTS:CREATE` | Create | -- | Upload asset file attachments | -- | -- |
-| `ASSETS:ASSET_FILE_ATTACHMENTS:VIEW` | View | -- | View asset file attachments | -- | -- |
-| `ASSETS:ASSET_GROUPS:CREATE` | Create | -- | Create a new asset group | -- | -- |
-| `ASSETS:ASSET_GROUPS:DELETE:ASSETS_WITHIN_GROUP` | Delete | Assets within Group | Delete assets within a group | -- | -- |
-| `ASSETS:ASSET_GROUPS:EDIT` | Edit | -- | Edit an existing asset group | -- | -- |
-| `ASSETS:ASSET_GROUPS:EDIT:ASSETS_WITHIN_GROUP` | Edit | Assets within Group | Add or remove group members | -- | -- |
-| `ASSETS:ASSET_TYPE_FILE_ATTACHMENTS:CREATE` | Create | -- | Upload asset type file attachments | `ASSETS:ASSET_TYPE_FILE_ATTACHMENTS:VIEW` | -- |
-| `ASSETS:ASSET_TYPE_FILE_ATTACHMENTS:VIEW` | View | -- | View asset type file attachments | -- | -- |
-| `ASSETS:ASSET_TYPES:CREATE` | Create | -- | Create a new asset type | `ASSETS:CREATE` | -- |
-| `ASSETS:ASSET_TYPES:EDIT` | Edit | -- | Edit an asset type | -- | -- |
-| `ASSETS:ARCHIVE` | Archive | -- | Archive assets | -- | -- |
-| `ASSETS:CREATE` | Create | -- | Create new assets | -- | -- |
-| `ASSETS:DELETE` | Delete | -- | Delete assets | -- | -- |
-| `ASSETS:EDIT` | Edit | -- | Edit assets | -- | -- |
-| `ASSETS:EDIT:OVVERRIDES` | Edit | Overrides | Edit asset overrides | `ASSETS:EDIT` | -- |
-| `ASSETS:FILE_ATTACHMENTS:DELETE` | Delete | -- | Delete a file attachment | -- | -- |
-| `ASSETS:FILE_ATTACHMENTS:EDIT` | Edit | -- | Rename a file attachment | -- | -- |
-| `ASSETS:MANUFACTURERS:CREATE` | Create | -- | Create a new manufacturer | -- | -- |
-| `ASSETS:MANUFACTURERS:EDIT` | Edit | -- | Edit a manufacturer | -- | -- |
-| `ASSETS:TRANSFER` | Transfer | -- | Transfer assets to another business | `ASSETS:CREATE`, `ASSETS:EDIT`, `ASSETS:DELETE`, `ASSETS:ASSET_TYPES:CREATE`, `ASSETS:ASSET_TYPES:EDIT`, `ASSETS:ASSET_CATEGORIES:VIEW`, `ASSETS:MANUFACTURERS:CREATE` | Allows user to transfer assets to another business |
-
-:::caution
-The `ASSETS:TRANSFER` permission allows a user to move assets out of your business entirely. Only grant this to trusted users.
-:::
-
-### Business
-
-| Permission Key | Type | Detail | Description | Dependencies | Caution |
-|---|---|---|---|---|---|
-| `BUSINESS:BUSINESS_SETTINGS:EDIT` | Edit | -- | Edit business settings | `BUSINESS:BUSINESS_SETTINGS:VIEW` | -- |
-| `BUSINESS:BUSINESS_SETTINGS:VIEW` | View | -- | View business settings page | -- | -- |
-| `BUSINESS:BUSINESS_STATS:VIEW` | View | -- | View business statistics | -- | -- |
-| `BUSINESS:ROLES_AND_PERMISSIONS:CREATE` | Create | -- | Add new role groups | `BUSINESS:ROLES_AND_PERMISSIONS:VIEW` | -- |
-| `BUSINESS:ROLES_AND_PERMISSIONS:EDIT` | Edit | -- | Edit role group permissions | -- | Super Administrator position -- can give anyone (including themselves) any permissions |
-| `BUSINESS:ROLES_AND_PERMISSIONS:VIEW` | View | -- | View a list of roles and their permissions | -- | -- |
-| `BUSINESS:SETTINGS:EDIT:REQUIRE_MFA` | Edit | Require Two-Step Verification | Require everyone in the business who logs in with a password to set up [two-step verification](../account#two-step-verification), and choose how long remembered devices are accepted | `BUSINESS:BUSINESS_SETTINGS:VIEW` | Can make every user in the business set up two-step verification for password logins |
-| `BUSINESS:SETTINGS:EDIT:TRUSTED_DOMAINS` | Edit | Trusted Domains | Manage trusted domains for automatic user sign-up | -- | -- |
-| `BUSINESS:USER_SIGNUP_CODES:CREATE` | Create | -- | Add a new signup code | `BUSINESS:USER_SIGNUP_CODES:VIEW` | -- |
-| `BUSINESS:USER_SIGNUP_CODES:DELETE` | Delete | -- | Delete a signup code | `BUSINESS:USER_SIGNUP_CODES:VIEW` | -- |
-| `BUSINESS:USER_SIGNUP_CODES:EDIT` | Edit | -- | Edit a signup code | `BUSINESS:USER_SIGNUP_CODES:VIEW` | -- |
-| `BUSINESS:USER_SIGNUP_CODES:VIEW` | View | -- | View a list of signup codes | -- | -- |
-| `BUSINESS:USERS:CREATE:ADD_USER_BY_EMAIL` | Create | Add user by email | Add a user to the business by email address | `BUSINESS:USERS:VIEW:LIST` | -- |
-| `BUSINESS:USERS:DELETE:REMOVE_FORM_BUSINESS` | Delete | Remove from business | Remove a user from the business | `BUSINESS:USERS:VIEW:LIST` | -- |
-| `BUSINESS:USERS:EDIT:CHANGE_ROLE` | Edit | Change role | Change a user's role within the business | `BUSINESS:USERS:VIEW:LIST` | Allows user to change their own role to any role |
-| `BUSINESS:USERS:EDIT:USER_THUMBNAIL` | Edit | User Thumbnail | Set a user's thumbnail image | `BUSINESS:USERS:DELETE:REMOVE_FORM_BUSINESS` | -- |
-| `BUSINESS:USERS:EDIT:ARCHIVE` | Edit | Archive | Archive a user within the business | `BUSINESS:USERS:VIEW:LIST` | -- |
-| `BUSINESS:USERS:EDIT:ROLES_AND_PERMISSIONS` | Edit | Roles and Permissions | Change a user's role group | `BUSINESS:USERS:DELETE:REMOVE_FORM_BUSINESS` | -- |
-| `BUSINESS:USERS:VIEW:LIST` | View | List | View a list of users in the business | -- | -- |
-| `BUSINESS:USERS:VIEW:INDIVIDUAL_USER` | View | Individual User | View details about a specific user | -- | -- |
-
-:::caution
-The `BUSINESS:ROLES_AND_PERMISSIONS:EDIT` permission is effectively a **super administrator** permission. A user with this permission can grant themselves (or others) any permission, so only assign it to fully trusted administrators.
-:::
-
-### Clients
-
-| Permission Key | Type | Detail | Description | Dependencies | Caution |
-|---|---|---|---|---|---|
-| `CLIENTS:CREATE` | Create | -- | Create a new client | `CLIENTS:VIEW` | -- |
-| `CLIENTS:EDIT` | Edit | -- | Edit client details | `CLIENTS:VIEW` | -- |
-| `CLIENTS:VIEW` | View | -- | View a list of clients | -- | -- |
-
-### CMS
-
-| Permission Key | Type | Detail | Description | Dependencies | Caution |
-|---|---|---|---|---|---|
-| `CMS:CMS_PAGES:CREATE` | Create | -- | Create and manage CMS pages | -- | -- |
-| `CMS:CMS_PAGES:EDIT` | Edit | -- | Edit any CMS page | `CMS:CMS_PAGES:CREATE` | -- |
-| `CMS:CMS_PAGES:EDIT:CUSTOM_DASHBOARDS` | Edit | Custom Dashboards | Manage custom dashboards | `CMS:CMS_PAGES:CREATE` | -- |
-| `CMS:CMS_PAGES:VIEW:ACCESS_LOG` | View | Access Log | View CMS page access logs | `CMS:CMS_PAGES:CREATE` | -- |
-
-### Files
-
-| Permission Key | Type | Detail | Description | Dependencies | Caution |
-|---|---|---|---|---|---|
-| `FILES:FILE_ATTACHMENTS:EDIT:SHARING_SETTINGS` | Edit | Sharing Settings | Manage a file's sharing status | -- | -- |
-
-### Finance
-
-| Permission Key | Type | Detail | Description | Dependencies | Caution |
-|---|---|---|---|---|---|
-| `FINANCE:EXPENSES:EDIT` | Edit | -- | Add, change and delete overheads | `FINANCE:EXPENSES:VIEW` | -- |
-| `FINANCE:EXPENSES:VIEW` | View | -- | View the business's overheads | -- | -- |
-| `FINANCE:LIABILITIES:EDIT` | Edit | -- | Add and change loans and finance, and record repayments | `FINANCE:LIABILITIES:VIEW` | -- |
-| `FINANCE:LIABILITIES:VIEW` | View | -- | View the loans and finance the business owes | -- | -- |
-| `FINANCE:PAYMENTS_LEDGER:VIEW` | View | -- | View a list of payments for all projects | -- | -- |
-| `FINANCE:REPORTS:VIEW` | View | -- | Profit and loss, cash, debtors, pipeline and other financial reports | `FINANCE:PAYMENTS_LEDGER:VIEW` | Shows the business's revenue, costs and profit |
-
-### Locations
-
-| Permission Key | Type | Detail | Description | Dependencies | Caution |
-|---|---|---|---|---|---|
-| `LOCATIONS:LOCATION_BARCODES:VIEW` | View | -- | View location barcodes | `LOCATIONS:VIEW` | -- |
-| `LOCATIONS:LOCATION_FILE_ATTACHMENTS:CREATE` | Create | -- | Upload location file attachments | `LOCATIONS:LOCATION_FILE_ATTACHMENTS:VIEW` | -- |
-| `LOCATIONS:LOCATION_FILE_ATTACHMENTS:VIEW` | View | -- | View location file attachments | `LOCATIONS:VIEW` | -- |
-| `LOCATIONS:CREATE` | Create | -- | Add a new location | `LOCATIONS:VIEW` | -- |
-| `LOCATIONS:EDIT` | Edit | -- | Edit a location | `LOCATIONS:VIEW` | -- |
-| `LOCATIONS:VIEW` | View | -- | View a list of locations | -- | -- |
-
-### Maintenance Jobs
-
-| Permission Key | Type | Detail | Description | Dependencies | Caution |
-|---|---|---|---|---|---|
-| `MAINTENANCE_JOBS:DELETE` | Delete | -- | Delete a maintenance job | `MAINTENANCE_JOBS:VIEW` | -- |
-| `MAINTENANCE_JOBS:EDIT:JOB_DUE_DATE` | Edit | Job Due Date | Change a job's due date | `MAINTENANCE_JOBS:VIEW` | -- |
-| `MAINTENANCE_JOBS:EDIT:USER_ASSIGNED_TO_JOB` | Edit | User Assigned to Job | Change the user assigned to a job | `MAINTENANCE_JOBS:VIEW` | -- |
-| `MAINTENANCE_JOBS:EDIT:USERS_TAGGED_IN_JOB` | Edit | Users Tagged in Job | Edit users tagged in a job | `MAINTENANCE_JOBS:VIEW` | -- |
-| `MAINTENANCE_JOBS:EDIT:COST` | Edit | Cost | What a repair cost the business | `MAINTENANCE_JOBS:VIEW` | -- |
-| `MAINTENANCE_JOBS:EDIT:NAME` | Edit | Name | Edit the job name | `MAINTENANCE_JOBS:VIEW` | -- |
-| `MAINTENANCE_JOBS:EDIT:ADD_MESSAGE_TO_JOB` | Edit | Add Message to Job | Add a message to a job | `MAINTENANCE_JOBS:VIEW` | -- |
-| `MAINTENANCE_JOBS:EDIT:STATUS` | Edit | Status | Change a job's status | `MAINTENANCE_JOBS:VIEW` | -- |
-| `MAINTENANCE_JOBS:EDIT:ADD_ASSETS` | Edit | Add Assets | Add assets to a job | `MAINTENANCE_JOBS:VIEW` | -- |
-| `MAINTENANCE_JOBS:EDIT` | Edit | -- | Remove assets from a job | `MAINTENANCE_JOBS:VIEW` | -- |
-| `MAINTENANCE_JOBS:EDIT:JOB_PRIORITY` | Edit | Job Priority | Change a job's priority | `MAINTENANCE_JOBS:VIEW` | -- |
-| `MAINTENANCE_JOBS:EDIT:ASSET_FLAGS` | Edit | Asset Flags | Flag assets against a job | -- | -- |
-| `MAINTENANCE_JOBS:EDIT:ASSET_BLOCKS` | Edit | Asset Blocks | Block asset assignments via a job | -- | -- |
-| `MAINTENANCE_JOBS:VIEW` | View | -- | Access the maintenance jobs list | -- | -- |
-| `MAINTENANCE_JOBS:MAINTENANCE_JOBS_FILE_ATTACHMENTS:CREATE` | Create | -- | Upload files to a job | `MAINTENANCE_JOBS:VIEW`, `MAINTENANCE_JOBS:EDIT:ADD_MESSAGE_TO_JOB` | -- |
-
-### Reports
-
-| Permission Key | Type | Detail | Description | Dependencies | Caution |
-|---|---|---|---|---|---|
-| `REPORTS:VIEW` | View | -- | Asset utilisation, asset register, maintenance and crew reports | -- | -- |
+## Business permissions
 
 ### Projects
 
-| Permission Key | Type | Detail | Description | Dependencies | Caution |
-|---|---|---|---|---|---|
-| `PROJECTS:PROJECT_ASSETS:CREATE:ASSIGN_AND_UNASSIGN` | Create | Assign and Unassign | Assign or unassign assets to a project | `PROJECTS:VIEW` | -- |
-| `PROJECTS:PROJECT_ASSETS:CREATE:ASSIGN_ALL_BUSINESS_ASSETS` | Create | Assign all Business Assets | Assign all assets in the business to a project | `PROJECTS:PROJECT_ASSETS:CREATE:ASSIGN_AND_UNASSIGN` | -- |
-| `PROJECTS:PROJECT_ASSETS:EDIT:ASSIGNMNET_COMMENT` | Edit | Assignment Comment | Edit an asset assignment comment | -- | -- |
-| `PROJECTS:PROJECT_ASSETS:EDIT:CUSTOM_PRICE` | Edit | Custom Price | Edit an asset assignment's custom price | -- | -- |
-| `PROJECTS:PROJECT_ASSETS:EDIT:DISCOUNT` | Edit | Discount | Edit an asset assignment discount | -- | -- |
-| `PROJECTS:PROJECT_ASSETS:EDIT:ASSIGNMENT_STATUS` | Edit | Assignment Status | Change the assignment status for an asset (e.g. mark as packed) | -- | -- |
-| `PROJECTS:PROJECT_CREW:CREATE` | Create | -- | Add crew to a project | `PROJECTS:PROJECT_CREW:VIEW` | -- |
-| `PROJECTS:PROJECT_CREW:EDIT` | Edit | -- | Edit or delete crew assignments | `PROJECTS:PROJECT_CREW:VIEW` | -- |
-| `PROJECTS:PROJECT_CREW:EDIT:CREW_RANKS` | Edit | Crew Ranks | Edit crew ranks | `PROJECTS:PROJECT_CREW:VIEW` | -- |
-| `PROJECTS:PROJECT_CREW:EDIT:CREW_RECRUITMENT` | Edit | Crew Recruitment | Manage crew recruitment for a project | `PROJECTS:PROJECT_CREW:VIEW` | -- |
-| `PROJECTS:PROJECT_CREW:VIEW:VIEW_AND_APPLY_FOR_CREW_ROLES` | View | View and Apply for Crew Roles | View and apply for crew roles on the recruitment page | `PROJECTS:VIEW` | -- |
-| `PROJECTS:PROJECT_CREW:VIEW` | View | -- | View project crew | -- | -- |
-| `PROJECTS:PROJECT_CREW:VIEW:EMAIL_CREW` | View | Email Crew | Email project crew members | `PROJECTS:PROJECT_CREW:VIEW` | -- |
-| `PROJECTS:PROJECT_FLIE_ATTACHMENTS:CREATE` | Create | -- | Upload project file attachments | -- | -- |
-| `PROJECTS:PROJECT_NOTES:CREATE:NOTES` | Create | Notes | Add project notes | `PROJECTS:PROJECT_NOTES:EDIT:NOTES` | -- |
-| `PROJECTS:PROJECT_NOTES:EDIT:NOTES` | Edit | Notes | Edit project notes | `PROJECTS:VIEW` | -- |
-| `PROJECTS:PROJECT_PAYMENTS:CREATE` | Create | -- | Add a new project payment | `PROJECTS:PROJECT_PAYMENTS:VIEW` | -- |
-| `PROJECTS:PROJECT_PAYMENTS:CREATE:FILE_ATTACHMENTS` | Create | File Attachments | Upload payment file attachments | `FINANCE:PAYMENTS_LEDGER:VIEW` | -- |
-| `PROJECTS:PROJECT_PAYMENTS:DELETE` | Delete | -- | Delete a project payment | `PROJECTS:PROJECT_PAYMENTS:VIEW` | -- |
-| `PROJECTS:PROJECT_PAYMENTS:VIEW` | View | -- | View project payments | `PROJECTS:VIEW` | -- |
-| `PROJECTS:PROJECT_PAYMENTS:VIEW:FILE_ATTACHMENTS` | View | File Attachments | View payment file attachments | `FINANCE:PAYMENTS_LEDGER:VIEW` | -- |
-| `PROJECTS:PROJECT_STATUSES:CREATE` | Create | -- | Add a new project status | `PROJECTS:PROJECT_STATUSES:VIEW`, `PROJECTS:PROJECT_STATUSES:EDIT` | -- |
-| `PROJECTS:PROJECT_STATUSES:DELETE` | Delete | -- | Delete a project status | `PROJECTS:PROJECT_STATUSES:VIEW`, `PROJECTS:PROJECT_STATUSES:EDIT` | -- |
-| `PROJECTS:PROJECT_STATUSES:EDIT` | Edit | -- | Edit project statuses | `PROJECTS:PROJECT_STATUSES:VIEW` | -- |
-| `PROJECTS:PROJECT_STATUSES:VIEW` | View | -- | View a list of project statuses | -- | -- |
-| `PROJECTS:PROJECT_TYPES:CREATE` | Create | -- | Add a new project type | `PROJECTS:PROJECT_TYPES:VIEW` | -- |
-| `PROJECTS:PROJECT_TYPES:DELETE` | Delete | -- | Delete a project type | `PROJECTS:PROJECT_TYPES:EDIT`, `PROJECTS:PROJECT_TYPES:VIEW` | -- |
-| `PROJECTS:PROJECT_TYPES:EDIT` | Edit | -- | Edit a project type | `PROJECTS:PROJECT_TYPES:VIEW` | -- |
-| `PROJECTS:PROJECT_TYPES:VIEW` | View | -- | View a list of project types | -- | -- |
-| `PROJECTS:ARCHIVE` | Archive | -- | Archive a project | `PROJECTS:VIEW` | -- |
-| `PROJECTS:CREATE` | Create | -- | Create a new project | `PROJECTS:VIEW`, `PROJECTS:EDIT:PROJECT_TYPE`, `PROJECTS:EDIT:LEAD` | -- |
-| `PROJECTS:DELETE` | Delete | -- | Delete a project | `PROJECTS:VIEW` | -- |
-| `PROJECTS:EDIT:CLIENT` | Edit | Client | Change a project's client | `PROJECTS:VIEW` | -- |
-| `PROJECTS:EDIT:LEAD` | Edit | Lead | Change a project's lead | `PROJECTS:VIEW` | -- |
-| `PROJECTS:EDIT:DESCRIPTION_AND_SUB_PROJECTS` | Edit | Description and Sub Projects | Change a project's description and sub-projects | `PROJECTS:VIEW` | -- |
-| `PROJECTS:EDIT:DATES` | Edit | Dates | Change a project's dates | `PROJECTS:VIEW` | -- |
-| `PROJECTS:EDIT:NAME` | Edit | Name | Change a project's name | `PROJECTS:VIEW` | -- |
-| `PROJECTS:EDIT:STATUS` | Edit | Status | Change a project's status | `PROJECTS:VIEW`, `PROJECTS:PROJECT_STATUSES:VIEW` | -- |
-| `PROJECTS:EDIT:ADDRESS` | Edit | Address | Change a project's address | `PROJECTS:VIEW` | -- |
-| `PROJECTS:EDIT:PAYMENT_COLLECTION` | Edit | Payment Collection | Set when a project's payment is due, and mark it as in collections or written off | `PROJECTS:PROJECT_PAYMENTS:VIEW` | -- |
-| `PROJECTS:EDIT:INVOICE_NOTES` | Edit | Invoice Notes | Change a project's invoice notes | `PROJECTS:VIEW` | -- |
-| `PROJECTS:EDIT:DELIVERY_NOTES` | Edit | Delivery Notes | Change a project's delivery notes | `PROJECTS:VIEW` | -- |
-| `PROJECTS:EDIT:PROJECT_TYPE` | Edit | Project Type | Change a project's type | -- | -- |
-| `PROJECTS:VIEW` | View | -- | View projects | -- | -- |
-
-### Training
-
-| Permission Key | Type | Detail | Description | Dependencies | Caution |
-|---|---|---|---|---|---|
-| `TRAINING:CREATE` | Create | -- | Add a training module | `TRAINING:EDIT` | -- |
-| `TRAINING:EDIT` | Edit | -- | Edit training modules | `TRAINING:VIEW:DRAFT_MODULES` | -- |
-| `TRAINING:EDIT:CERTIFY_USER` | Edit | Certify User | Certify a user's training | `TRAINING:VIEW:USER_PROGRESS_IN_MODULES` | -- |
-| `TRAINING:EDIT:REVOKE_USER_CERTIFICATION` | Edit | Revoke User Certification | Revoke a user's training certification | `TRAINING:EDIT:CERTIFY_USER` | -- |
-| `TRAINING:VIEW` | View | -- | Access the training page to complete training | -- | -- |
-| `TRAINING:VIEW:DRAFT_MODULES` | View | Draft Modules | View draft (unpublished) training modules | `TRAINING:VIEW` | -- |
-| `TRAINING:VIEW:USER_PROGRESS_IN_MODULES` | View | User progress in modules | View a list of users that have completed a training module | `BUSINESS:USERS:VIEW:LIST`, `TRAINING:VIEW` | -- |
-
----
-
-## Server permissions
-
-Server permissions are platform-level permissions intended for system administrators. These are not tied to a specific business and instead govern actions across the entire AnthroRMS server.
-
-:::note
-Server permissions are only relevant if you are a platform administrator or are self-hosting AnthroRMS. Most users will not need these.
-:::
+| Permission | Code | Needs | Notes |
+|---|---|---|---|
+| Projects – View | `PROJECTS:VIEW` |  | Also works in the mobile app. |
+| Projects – Create | `PROJECTS:CREATE` | `PROJECTS:VIEW`, `PROJECTS:EDIT:PROJECT_TYPE`, `PROJECTS:EDIT:LEAD` |  |
+| Projects – Edit: address | `PROJECTS:EDIT:ADDRESS` | `PROJECTS:VIEW` |  |
+| Projects – Edit: client | `PROJECTS:EDIT:CLIENT` | `PROJECTS:VIEW` |  |
+| Projects – Edit: dates | `PROJECTS:EDIT:DATES` | `PROJECTS:VIEW` |  |
+| Projects – Edit: delivery notes | `PROJECTS:EDIT:DELIVERY_NOTES` | `PROJECTS:VIEW` |  |
+| Projects – Edit: description and sub projects | `PROJECTS:EDIT:DESCRIPTION_AND_SUB_PROJECTS` | `PROJECTS:VIEW` |  |
+| Projects – Edit: invoice notes | `PROJECTS:EDIT:INVOICE_NOTES` | `PROJECTS:VIEW` |  |
+| Projects – Edit: lead | `PROJECTS:EDIT:LEAD` | `PROJECTS:VIEW` |  |
+| Projects – Edit: name | `PROJECTS:EDIT:NAME` | `PROJECTS:VIEW` |  |
+| Projects – Edit: payment collection | `PROJECTS:EDIT:PAYMENT_COLLECTION` | `PROJECTS:PROJECT_PAYMENTS:VIEW` | Set when a project's payment is due, and mark it as in collections or written off. |
+| Projects – Edit: project type | `PROJECTS:EDIT:PROJECT_TYPE` |  |  |
+| Projects – Edit: status | `PROJECTS:EDIT:STATUS` | `PROJECTS:VIEW`, `PROJECTS:PROJECT_STATUSES:VIEW` |  |
+| Projects – Archive | `PROJECTS:ARCHIVE` | `PROJECTS:VIEW` |  |
+| Projects – Delete | `PROJECTS:DELETE` | `PROJECTS:VIEW` |  |
+| Project assets – Create: assign all business assets | `PROJECTS:PROJECT_ASSETS:CREATE:ASSIGN_ALL_BUSINESS_ASSETS` | `PROJECTS:PROJECT_ASSETS:CREATE:ASSIGN_AND_UNASSIGN` | Assign all the assets in the entire business to the project. |
+| Project assets – Create: assign and unassign | `PROJECTS:PROJECT_ASSETS:CREATE:ASSIGN_AND_UNASSIGN` | `PROJECTS:VIEW` | Assign/Unassign assets to a project. Also works in the mobile app. |
+| Project assets – Edit: assignment comment | `PROJECTS:PROJECT_ASSETS:EDIT:ASSIGNMNET_COMMENT` |  |  |
+| Project assets – Edit: assignment status | `PROJECTS:PROJECT_ASSETS:EDIT:ASSIGNMENT_STATUS` |  | Change the assignment status for an asset (e.g. mark as packed) Also works in the mobile app. |
+| Project assets – Edit: custom price | `PROJECTS:PROJECT_ASSETS:EDIT:CUSTOM_PRICE` |  |  |
+| Project assets – Edit: discount | `PROJECTS:PROJECT_ASSETS:EDIT:DISCOUNT` |  |  |
+| Project assets – Edit: quote sections and lines | `PROJECTS:PROJECT_ASSETS:EDIT:QUOTE_SECTIONS_AND_LINES` | `PROJECTS:VIEW` | Group assets under custom headings on quotes, and add note lines that can carry a price. **Caution:** Priced note lines change the project's totals. |
+| Project crew – View | `PROJECTS:PROJECT_CREW:VIEW` |  | Also works in the mobile app. |
+| Project crew – View: email crew | `PROJECTS:PROJECT_CREW:VIEW:EMAIL_CREW` | `PROJECTS:PROJECT_CREW:VIEW` |  |
+| Project crew – View: view and apply for crew roles | `PROJECTS:PROJECT_CREW:VIEW:VIEW_AND_APPLY_FOR_CREW_ROLES` | `PROJECTS:VIEW` | View & Apply for crew roles on the Crew Recruitment page. Also works in the mobile app. |
+| Project crew – Create | `PROJECTS:PROJECT_CREW:CREATE` | `PROJECTS:PROJECT_CREW:VIEW` | Add crew to a project. |
+| Project crew – Edit | `PROJECTS:PROJECT_CREW:EDIT` | `PROJECTS:PROJECT_CREW:VIEW` |  |
+| Project crew – Edit: crew ranks | `PROJECTS:PROJECT_CREW:EDIT:CREW_RANKS` | `PROJECTS:PROJECT_CREW:VIEW` |  |
+| Project crew – Edit: crew recruitment | `PROJECTS:PROJECT_CREW:EDIT:CREW_RECRUITMENT` | `PROJECTS:PROJECT_CREW:VIEW` |  |
+| Project file attachments – Create | `PROJECTS:PROJECT_FLIE_ATTACHMENTS:CREATE` |  |  |
+| Project notes – Create: notes | `PROJECTS:PROJECT_NOTES:CREATE:NOTES` | `PROJECTS:PROJECT_NOTES:EDIT:NOTES` |  |
+| Project notes – Edit: notes | `PROJECTS:PROJECT_NOTES:EDIT:NOTES` | `PROJECTS:VIEW` |  |
+| Project payments – View | `PROJECTS:PROJECT_PAYMENTS:VIEW` | `PROJECTS:VIEW` |  |
+| Project payments – View: file attachments | `PROJECTS:PROJECT_PAYMENTS:VIEW:FILE_ATTACHMENTS` | `FINANCE:PAYMENTS_LEDGER:VIEW` | Also works in the mobile app. |
+| Project payments – Create | `PROJECTS:PROJECT_PAYMENTS:CREATE` | `PROJECTS:PROJECT_PAYMENTS:VIEW` |  |
+| Project payments – Create: file attachments | `PROJECTS:PROJECT_PAYMENTS:CREATE:FILE_ATTACHMENTS` | `FINANCE:PAYMENTS_LEDGER:VIEW` |  |
+| Project payments – Delete | `PROJECTS:PROJECT_PAYMENTS:DELETE` | `PROJECTS:PROJECT_PAYMENTS:VIEW` |  |
+| Project statuses – View | `PROJECTS:PROJECT_STATUSES:VIEW` |  |  |
+| Project statuses – Create | `PROJECTS:PROJECT_STATUSES:CREATE` | `PROJECTS:PROJECT_STATUSES:VIEW`, `PROJECTS:PROJECT_STATUSES:EDIT` |  |
+| Project statuses – Edit | `PROJECTS:PROJECT_STATUSES:EDIT` | `PROJECTS:PROJECT_STATUSES:VIEW` |  |
+| Project statuses – Delete | `PROJECTS:PROJECT_STATUSES:DELETE` | `PROJECTS:PROJECT_STATUSES:VIEW`, `PROJECTS:PROJECT_STATUSES:EDIT` |  |
+| Project types – View | `PROJECTS:PROJECT_TYPES:VIEW` |  |  |
+| Project types – Create | `PROJECTS:PROJECT_TYPES:CREATE` | `PROJECTS:PROJECT_TYPES:VIEW` |  |
+| Project types – Edit | `PROJECTS:PROJECT_TYPES:EDIT` | `PROJECTS:PROJECT_TYPES:VIEW` |  |
+| Project types – Delete | `PROJECTS:PROJECT_TYPES:DELETE` | `PROJECTS:PROJECT_TYPES:EDIT`, `PROJECTS:PROJECT_TYPES:VIEW` |  |
 
 ### Assets
 
-| Permission Key | Type | Detail | Description | Dependencies | Caution |
-|---|---|---|---|---|---|
-| `ASSETS:EDIT:ANY_ASSET_TYPE` | Edit | Any asset type (including those with no instance ID) | Edit any asset type, including system-level asset types written by AnthroRMS | -- | -- |
+| Permission | Code | Needs | Notes |
+|---|---|---|---|
+| Assets – Create | `ASSETS:CREATE` |  |  |
+| Assets – Edit | `ASSETS:EDIT` |  | Also works in the mobile app. |
+| Assets – Edit: overrides | `ASSETS:EDIT:OVVERRIDES` | `ASSETS:EDIT` |  |
+| Assets – Import | `ASSETS:IMPORT` | `ASSETS:CREATE`, `ASSETS:ASSET_TYPES:CREATE`, `ASSETS:MANUFACTURERS:CREATE` |  |
+| Assets – Transfer | `ASSETS:TRANSFER` | `ASSETS:CREATE`, `ASSETS:EDIT`, `ASSETS:DELETE`, `ASSETS:ASSET_TYPES:CREATE`, `ASSETS:ASSET_TYPES:EDIT`, `ASSETS:ASSET_CATEGORIES:VIEW`, `ASSETS:MANUFACTURERS:CREATE` | **Caution:** Allows user to transfer assets to another business. |
+| Assets – Archive | `ASSETS:ARCHIVE` |  |  |
+| Assets – Delete | `ASSETS:DELETE` |  |  |
+| Asset barcodes – View | `ASSETS:ASSET_BARCODES:VIEW` |  |  |
+| Asset barcodes – View: scan in app | `ASSETS:ASSET_BARCODES:VIEW:SCAN_IN_APP` |  | Also works in the mobile app. |
+| Asset barcodes – Edit: associate unassociated barcodes with assets | `ASSETS:ASSET_BARCODES:EDIT:ASSOCIATE_UNNASOCIATED_BARCODES_WITH_ASSETS` |  | Also works in the mobile app. |
+| Asset barcodes – Delete | `ASSETS:ASSET_BARCODES:DELETE` | `ASSETS:ASSET_BARCODES:VIEW` | Also works in the mobile app. |
+| Asset categories – View | `ASSETS:ASSET_CATEGORIES:VIEW` |  |  |
+| Asset categories – Create | `ASSETS:ASSET_CATEGORIES:CREATE` | `ASSETS:ASSET_CATEGORIES:VIEW`, `ASSETS:ASSET_CATEGORIES:EDIT` |  |
+| Asset categories – Edit | `ASSETS:ASSET_CATEGORIES:EDIT` | `ASSETS:ASSET_CATEGORIES:VIEW` |  |
+| Asset categories – Delete | `ASSETS:ASSET_CATEGORIES:DELETE` | `ASSETS:ASSET_CATEGORIES:VIEW` |  |
+| Asset file attachments – View | `ASSETS:ASSET_FILE_ATTACHMENTS:VIEW` |  | Also works in the mobile app. |
+| Asset file attachments – Create | `ASSETS:ASSET_FILE_ATTACHMENTS:CREATE` |  |  |
+| Asset groups – Create | `ASSETS:ASSET_GROUPS:CREATE` |  |  |
+| Asset groups – Edit | `ASSETS:ASSET_GROUPS:EDIT` |  |  |
+| Asset groups – Edit: assets within group | `ASSETS:ASSET_GROUPS:EDIT:ASSETS_WITHIN_GROUP` |  |  |
+| Asset groups – Delete: assets within group | `ASSETS:ASSET_GROUPS:DELETE:ASSETS_WITHIN_GROUP` |  |  |
+| Asset type file attachments – View | `ASSETS:ASSET_TYPE_FILE_ATTACHMENTS:VIEW` |  | Also works in the mobile app. |
+| Asset type file attachments – Create | `ASSETS:ASSET_TYPE_FILE_ATTACHMENTS:CREATE` | `ASSETS:ASSET_TYPE_FILE_ATTACHMENTS:VIEW` |  |
+| Asset types – Create | `ASSETS:ASSET_TYPES:CREATE` | `ASSETS:CREATE` | Also works in the mobile app. |
+| Asset types – Edit | `ASSETS:ASSET_TYPES:EDIT` |  | Also works in the mobile app. |
+| File attachments – Edit | `ASSETS:FILE_ATTACHMENTS:EDIT` |  |  |
+| File attachments – Delete | `ASSETS:FILE_ATTACHMENTS:DELETE` |  |  |
+| Manufacturers – Create | `ASSETS:MANUFACTURERS:CREATE` |  |  |
+| Manufacturers – Edit | `ASSETS:MANUFACTURERS:EDIT` |  |  |
 
-### User Management
+### Clients
 
-| Permission Key | Type | Detail | Description | Dependencies | Caution |
-|---|---|---|---|---|---|
-| `USERS:VIEW` | View | -- | Access a list of all users on the server | -- | -- |
-| `USERS:EDIT` | Edit | -- | Edit details about any user | -- | -- |
-| `USERS:EDIT:THUMBNAIL` | Edit | Thumbnail | Set any user's thumbnail | `USERS:EDIT` | -- |
-| `USERS:EDIT:NOTIFICATION_SETTINGS` | Edit | Notification Settings | Change another user's notification settings | `USERS:EDIT` | -- |
-| `USERS:EDIT:SUSPEND` | Edit | Suspend | Suspend a user | `USERS:VIEW` | -- |
-| `USERS:DELETE` | Delete | -- | Delete a user | `USERS:VIEW` | -- |
-| `USERS:VIEW:MAILINGS` | View | Mailings | View mailings for a user | `USERS:VIEW` | -- |
-| `USERS:VIEW_SITE_AS` | -- | View Site As | View the site as another user | `USERS:VIEW`, `USERS:EDIT`, `USERS:VIEW:MAILINGS`, `USERS:EDIT:SUSPEND` | -- |
+| Permission | Code | Needs | Notes |
+|---|---|---|---|
+| Clients – View | `CLIENTS:VIEW` |  |  |
+| Clients – Create | `CLIENTS:CREATE` | `CLIENTS:VIEW` |  |
+| Clients – Edit | `CLIENTS:EDIT` | `CLIENTS:VIEW` |  |
 
-### Permissions Management
+### Locations
 
-| Permission Key | Type | Detail | Description | Dependencies | Caution |
-|---|---|---|---|---|---|
-| `USERS:VIEW:OWN_POSITIONS` | View | Own Positions | View your own server-level positions | -- | -- |
-| `PERMISSIONS:VIEW` | View | -- | View a list of server permissions | -- | -- |
-| `PERMISSIONS:EDIT` | Edit | -- | Edit server permissions | -- | -- |
-| `PERMISSIONS:EDIT:USER_POSITION` | Edit | User position | Change a user's server-level permissions | `USERS:EDIT`, `USERS:VIEW:OWN_POSITIONS` | -- |
+| Permission | Code | Needs | Notes |
+|---|---|---|---|
+| Locations – View | `LOCATIONS:VIEW` |  |  |
+| Locations – Create | `LOCATIONS:CREATE` | `LOCATIONS:VIEW` |  |
+| Locations – Edit | `LOCATIONS:EDIT` | `LOCATIONS:VIEW` |  |
+| Location barcodes – View | `LOCATIONS:LOCATION_BARCODES:VIEW` | `LOCATIONS:VIEW` |  |
+| Location file attachments – View | `LOCATIONS:LOCATION_FILE_ATTACHMENTS:VIEW` | `LOCATIONS:VIEW` |  |
+| Location file attachments – Create | `LOCATIONS:LOCATION_FILE_ATTACHMENTS:CREATE` | `LOCATIONS:LOCATION_FILE_ATTACHMENTS:VIEW` |  |
 
-### Instances
+### Maintenance jobs
 
-| Permission Key | Type | Detail | Description | Dependencies | Caution |
-|---|---|---|---|---|---|
-| `INSTANCES:VIEW` | View | -- | Access a list of all instances (businesses) | -- | -- |
-| `INSTANCES:CREATE` | Create | Has no impact if `NEW_INSTANCE_ENABLED` is set in configuration | Create a new instance | -- | -- |
-| `INSTANCES:FULL_PERMISSIONS_IN_INSTANCE` | -- | Full Permissions in Instance | Log in to any instance with full permissions | `INSTANCES:VIEW` | -- |
-| `INSTANCES:IMPORT:ASSETS` | Import | Import Assets to any Instance | Import assets into any instance | `INSTANCES:VIEW` | -- |
-| `INSTANCES:DELETE` | Delete | -- | Delete an instance | `INSTANCES:VIEW` | -- |
-| `INSTANCES:PERMANENTLY_DELETE` | Permanently Delete | -- | Permanently delete an instance (cannot be undone) | `INSTANCES:DELETE` | -- |
-| `INSTANCES:EDIT` | Edit | -- | Edit instance details | `INSTANCES:VIEW` | -- |
-| `USE-DEV` | -- | -- | Use the development site | -- | -- |
+| Permission | Code | Needs | Notes |
+|---|---|---|---|
+| Maintenance jobs – View | `MAINTENANCE_JOBS:VIEW` |  |  |
+| Maintenance jobs – Edit | `MAINTENANCE_JOBS:EDIT` | `MAINTENANCE_JOBS:VIEW` |  |
+| Maintenance jobs – Edit: add assets | `MAINTENANCE_JOBS:EDIT:ADD_ASSETS` | `MAINTENANCE_JOBS:VIEW` |  |
+| Maintenance jobs – Edit: add message to job | `MAINTENANCE_JOBS:EDIT:ADD_MESSAGE_TO_JOB` | `MAINTENANCE_JOBS:VIEW` |  |
+| Maintenance jobs – Edit: asset blocks | `MAINTENANCE_JOBS:EDIT:ASSET_BLOCKS` |  |  |
+| Maintenance jobs – Edit: asset flags | `MAINTENANCE_JOBS:EDIT:ASSET_FLAGS` |  |  |
+| Maintenance jobs – Edit: cost | `MAINTENANCE_JOBS:EDIT:COST` | `MAINTENANCE_JOBS:VIEW` | What a repair cost the business. |
+| Maintenance jobs – Edit: job due date | `MAINTENANCE_JOBS:EDIT:JOB_DUE_DATE` | `MAINTENANCE_JOBS:VIEW` |  |
+| Maintenance jobs – Edit: job priority | `MAINTENANCE_JOBS:EDIT:JOB_PRIORITY` | `MAINTENANCE_JOBS:VIEW` |  |
+| Maintenance jobs – Edit: name | `MAINTENANCE_JOBS:EDIT:NAME` | `MAINTENANCE_JOBS:VIEW` |  |
+| Maintenance jobs – Edit: status | `MAINTENANCE_JOBS:EDIT:STATUS` | `MAINTENANCE_JOBS:VIEW` |  |
+| Maintenance jobs – Edit: user assigned to job | `MAINTENANCE_JOBS:EDIT:USER_ASSIGNED_TO_JOB` | `MAINTENANCE_JOBS:VIEW` |  |
+| Maintenance jobs – Edit: users tagged in job | `MAINTENANCE_JOBS:EDIT:USERS_TAGGED_IN_JOB` | `MAINTENANCE_JOBS:VIEW` |  |
+| Maintenance jobs – Delete | `MAINTENANCE_JOBS:DELETE` | `MAINTENANCE_JOBS:VIEW` |  |
+| Maintenance jobs file attachments – Create | `MAINTENANCE_JOBS:MAINTENANCE_JOBS_FILE_ATTACHMENTS:CREATE` | `MAINTENANCE_JOBS:VIEW`, `MAINTENANCE_JOBS:EDIT:ADD_MESSAGE_TO_JOB` |  |
 
-### General sys admin
+### Finance
 
-| Permission Key | Type | Detail | Description | Dependencies | Caution |
-|---|---|---|---|---|---|
-| `VIEW-AUDIT-LOG` | -- | -- | View the server audit log | -- | -- |
-| `VIEW-ANALYTICS` | -- | -- | View server analytics | `INSTANCES:VIEW` | -- |
-| `CONFIG:SET` | -- | -- | Set system configuration values | -- | -- |
+| Permission | Code | Needs | Notes |
+|---|---|---|---|
+| Expenses – View | `FINANCE:EXPENSES:VIEW` |  | View the business's overheads. |
+| Expenses – Edit | `FINANCE:EXPENSES:EDIT` | `FINANCE:EXPENSES:VIEW` | Add, change and delete overheads. |
+| Liabilities – View | `FINANCE:LIABILITIES:VIEW` |  | View the loans and finance the business owes. |
+| Liabilities – Edit | `FINANCE:LIABILITIES:EDIT` | `FINANCE:LIABILITIES:VIEW` | Add and change loans and finance, and record repayments. |
+| Payments ledger – View | `FINANCE:PAYMENTS_LEDGER:VIEW` |  | View a list of payments for all projects. |
+| Reports – View | `FINANCE:REPORTS:VIEW` | `FINANCE:PAYMENTS_LEDGER:VIEW` | Profit and loss, cash, debtors, pipeline and other financial reports. **Caution:** Shows the business's revenue, costs and profit. |
 
----
+### Reports
 
-## Understanding dependencies
+| Permission | Code | Needs | Notes |
+|---|---|---|---|
+| Reports – View | `REPORTS:VIEW` |  | Asset utilisation, asset register, maintenance and crew reports. |
 
-Many permissions have **dependencies** -- other permissions that must also be granted for the permission to function correctly. When you assign a permission that has dependencies, you should ensure that all of its dependencies are also assigned to the same Role Group. AnthroRMS will not automatically grant dependencies for you.
+### Training
 
-On the **Roles & permissions** page (and the server's **Permissions** page), a permission whose dependencies the role doesn't have can't be switched on, and says what it needs. Switching off a permission that others depend on leaves those others switched on: switch them off too if they're no longer wanted.
+| Permission | Code | Needs | Notes |
+|---|---|---|---|
+| Training – View | `TRAINING:VIEW` |  | Access Training Page in order to complete training. |
+| Training – View: draft modules | `TRAINING:VIEW:DRAFT_MODULES` | `TRAINING:VIEW` |  |
+| Training – View: user progress in modules | `TRAINING:VIEW:USER_PROGRESS_IN_MODULES` | `BUSINESS:USERS:VIEW:LIST`, `TRAINING:VIEW` |  |
+| Training – Create | `TRAINING:CREATE` | `TRAINING:EDIT` |  |
+| Training – Edit | `TRAINING:EDIT` | `TRAINING:VIEW:DRAFT_MODULES` |  |
+| Training – Edit: certify user | `TRAINING:EDIT:CERTIFY_USER` | `TRAINING:VIEW:USER_PROGRESS_IN_MODULES` |  |
+| Training – Edit: revoke user certification | `TRAINING:EDIT:REVOKE_USER_CERTIFICATION` | `TRAINING:EDIT:CERTIFY_USER` |  |
 
-For example, `PROJECTS:CREATE` depends on `PROJECTS:VIEW`, `PROJECTS:EDIT:PROJECT_TYPE`, and `PROJECTS:EDIT:LEAD`. If you grant `PROJECTS:CREATE` without also granting `PROJECTS:VIEW`, the user may not be able to access the project creation page at all.
+### Files
 
-:::tip
-When building a custom Role Group, start with the "View" permissions for each category, then layer on "Edit", "Create", and "Delete" permissions as needed. This ensures that users can see the areas of the system they need before you grant them the ability to make changes.
-:::
+| Permission | Code | Needs | Notes |
+|---|---|---|---|
+| File attachments – Edit: sharing settings | `FILES:FILE_ATTACHMENTS:EDIT:SHARING_SETTINGS` |  |  |
+
+### CMS
+
+| Permission | Code | Needs | Notes |
+|---|---|---|---|
+| CMS pages – View: access log | `CMS:CMS_PAGES:VIEW:ACCESS_LOG` | `CMS:CMS_PAGES:CREATE` |  |
+| CMS pages – Create | `CMS:CMS_PAGES:CREATE` |  |  |
+| CMS pages – Edit | `CMS:CMS_PAGES:EDIT` | `CMS:CMS_PAGES:CREATE` |  |
+| CMS pages – Edit: custom dashboards | `CMS:CMS_PAGES:EDIT:CUSTOM_DASHBOARDS` | `CMS:CMS_PAGES:CREATE` |  |
+
+### Business
+
+| Permission | Code | Needs | Notes |
+|---|---|---|---|
+| Business settings – View | `BUSINESS:BUSINESS_SETTINGS:VIEW` |  |  |
+| Business settings – Edit | `BUSINESS:BUSINESS_SETTINGS:EDIT` | `BUSINESS:BUSINESS_SETTINGS:VIEW` |  |
+| Business stats – View | `BUSINESS:BUSINESS_STATS:VIEW` |  |  |
+| Roles and permissions – View | `BUSINESS:ROLES_AND_PERMISSIONS:VIEW` |  |  |
+| Roles and permissions – Create | `BUSINESS:ROLES_AND_PERMISSIONS:CREATE` | `BUSINESS:ROLES_AND_PERMISSIONS:VIEW` |  |
+| Roles and permissions – Edit | `BUSINESS:ROLES_AND_PERMISSIONS:EDIT` |  | **Caution:** Super Administrator position - can give anyone (including themselves) any permissions. |
+| Settings – Edit: require two-step verification | `BUSINESS:SETTINGS:EDIT:REQUIRE_MFA` | `BUSINESS:BUSINESS_SETTINGS:VIEW` | **Caution:** Can make every user in the business set up two-step verification for password logins. |
+| Settings – Edit: trusted domains | `BUSINESS:SETTINGS:EDIT:TRUSTED_DOMAINS` |  |  |
+| User signup codes – View | `BUSINESS:USER_SIGNUP_CODES:VIEW` |  |  |
+| User signup codes – Create | `BUSINESS:USER_SIGNUP_CODES:CREATE` | `BUSINESS:USER_SIGNUP_CODES:VIEW` |  |
+| User signup codes – Edit | `BUSINESS:USER_SIGNUP_CODES:EDIT` | `BUSINESS:USER_SIGNUP_CODES:VIEW` |  |
+| User signup codes – Delete | `BUSINESS:USER_SIGNUP_CODES:DELETE` | `BUSINESS:USER_SIGNUP_CODES:VIEW` |  |
+| Users – View: individual user | `BUSINESS:USERS:VIEW:INDIVIDUAL_USER` |  |  |
+| Users – View: list | `BUSINESS:USERS:VIEW:LIST` |  |  |
+| Users – Create: add user by email | `BUSINESS:USERS:CREATE:ADD_USER_BY_EMAIL` | `BUSINESS:USERS:VIEW:LIST` |  |
+| Users – Edit: archive | `BUSINESS:USERS:EDIT:ARCHIVE` | `BUSINESS:USERS:VIEW:LIST` |  |
+| Users – Edit: change role | `BUSINESS:USERS:EDIT:CHANGE_ROLE` | `BUSINESS:USERS:VIEW:LIST` | **Caution:** Allows user to change their own role to any role. |
+| Users – Edit: roles and permissions | `BUSINESS:USERS:EDIT:ROLES_AND_PERMISSIONS` | `BUSINESS:USERS:DELETE:REMOVE_FORM_BUSINESS` |  |
+| Users – Edit: user thumbnail | `BUSINESS:USERS:EDIT:USER_THUMBNAIL` | `BUSINESS:USERS:DELETE:REMOVE_FORM_BUSINESS` |  |
+| Users – Delete: remove from business | `BUSINESS:USERS:DELETE:REMOVE_FORM_BUSINESS` | `BUSINESS:USERS:VIEW:LIST` |  |
+
+## Server permissions
+
+Server permissions are set on the server's **Permissions** page, under **Server admin**.
+
+### User management
+
+| Permission | Code | Needs | Notes |
+|---|---|---|---|
+| Users – View | `USERS:VIEW` |  |  |
+| Users – View: mailings | `USERS:VIEW:MAILINGS` | `USERS:VIEW` |  |
+| Users – Edit | `USERS:EDIT` |  |  |
+| Users – Edit: notification settings | `USERS:EDIT:NOTIFICATION_SETTINGS` | `USERS:EDIT` |  |
+| Users – Edit: suspend | `USERS:EDIT:SUSPEND` | `USERS:VIEW` |  |
+| Users – Edit: thumbnail | `USERS:EDIT:THUMBNAIL` | `USERS:EDIT` |  |
+| Users – Delete | `USERS:DELETE` | `USERS:VIEW` |  |
+| Users – View the site as another user | `USERS:VIEW_SITE_AS` | `USERS:VIEW`, `USERS:EDIT`, `USERS:VIEW:MAILINGS`, `USERS:EDIT:SUSPEND` |  |
+
+### Businesses
+
+| Permission | Code | Needs | Notes |
+|---|---|---|---|
+| Businesses – View | `INSTANCES:VIEW` |  |  |
+| Businesses – Create | `INSTANCES:CREATE` |  | Has no effect while NEW_INSTANCE_ENABLED is set in the configuration, which lets anyone create one. |
+| Businesses – Edit | `INSTANCES:EDIT` | `INSTANCES:VIEW` |  |
+| Businesses – Delete | `INSTANCES:DELETE` | `INSTANCES:VIEW` |  |
+| Businesses – Permanently delete | `INSTANCES:PERMANENTLY_DELETE` | `INSTANCES:DELETE` |  |
+| Businesses – Full permissions in every business | `INSTANCES:FULL_PERMISSIONS_IN_INSTANCE` | `INSTANCES:VIEW` |  |
+| Use the development site | `USE-DEV` |  | Also works in the mobile app. |
+
+### Permissions management
+
+| Permission | Code | Needs | Notes |
+|---|---|---|---|
+| Permissions – View | `PERMISSIONS:VIEW` |  |  |
+| Permissions – Edit | `PERMISSIONS:EDIT` |  |  |
+| Permissions – Edit: user position | `PERMISSIONS:EDIT:USER_POSITION` | `USERS:EDIT`, `USERS:VIEW:OWN_POSITIONS` |  |
+| Users – View: own positions | `USERS:VIEW:OWN_POSITIONS` |  |  |
+
+### Assets
+
+| Permission | Code | Needs | Notes |
+|---|---|---|---|
+| Assets – Edit any asset type | `ASSETS:EDIT:ANY_ASSET_TYPE` |  | Including the shared asset types that belong to no business. |
+
+### Server administration
+
+| Permission | Code | Needs | Notes |
+|---|---|---|---|
+| View the audit log | `VIEW-AUDIT-LOG` |  |  |
+| View analytics | `VIEW-ANALYTICS` | `INSTANCES:VIEW` |  |
+| Configuration – Change the server configuration | `CONFIG:SET` |  |  |
+

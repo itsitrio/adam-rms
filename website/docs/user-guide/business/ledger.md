@@ -1,60 +1,41 @@
 ---
-sidebar_position: 39
-title: Ledger
+sidebar_position: 32
+title: Payments
 help_for: [ledger.php]
 ---
 
-# Ledger
+# Payments
 
-The Ledger provides a centralised view of all payment records across your business. It shows every payment that has been received against any project, giving you a single place to review your business's incoming finances.
+**Payments**, under **BUSINESS** in the side menu, lists every payment received on any of your business's projects, newest first. It's the business's payments ledger: a single place to look up who paid what, when and how.
 
-:::note Permissions Required
-FINANCE:PAYMENTS_LEDGER:VIEW  
-:::
+You need permission to view the payments ledger to open it. The same permission opens [Receivables](./receivables).
 
-## Viewing the Ledger
+![The Payments page, listing payments with their reference, date, client, method, comment, amount and project](/img/screenshots/ledger.png)
 
-The ledger displays payments in a table, sorted by date (most recent first), with the following columns:
+## The list
 
-| Column | Description |
-|--------|-------------|
-| **Reference** | The payment reference (e.g. invoice number, bank reference) |
-| **Date** | When the payment was received |
-| **From** | The client who made the payment (links to the client search) |
-| **Method** | The payment method (e.g. bank transfer, card, cash) |
-| **Comment** | Any notes or comments about the payment |
-| **Amount** | The payment amount in your business's configured currency |
-| **Project** | The project the payment is associated with (links to the project page) |
+| Column | What it shows |
+|---|---|
+| **Reference** | The payment's reference, such as a check number or the client's purchase order |
+| **Date** | When it was received |
+| **From** | The project's client. Click it to find the client on the Clients page. |
+| **Method** | How it was paid, such as ACH, card or check |
+| **Comment** | Any note recorded with it |
+| **Amount** | How much was received |
+| **Project** | The project it was paid against. Click it to open the project. |
 
-### Searching
+Payments are shown 20 to a page. **Search** at the top right finds payments by their reference, or by the digits of their amount.
 
-Use the search box in the top-right corner to filter payments by reference or amount. This is useful for finding a specific transaction.
+## Recording a payment
 
-### Pagination
+Payments aren't added here. Record each one on its project's Finance tab (see [Project finance](../projects/finance)), and it appears in this list. Editing or deleting a payment is also done on the project.
 
-Payments are displayed 20 per page. Use the pagination controls at the bottom of the table to navigate between pages.
+## Files on a payment
 
-## Payment File Attachments
+If your business can store files, the paperclip button at the end of a row opens the payment's files, such as a remittance advice or a copy of a check. The number on the button is how many it has. Seeing them needs permission to view payment file attachments, and uploading needs permission to add them.
 
-If file storage is enabled for your business, each payment can have files attached to it (e.g. remittance advice, bank statements, receipts).
+## Related pages
 
-:::note Permissions Required
-PROJECTS:PROJECT_PAYMENTS:VIEW:FILE_ATTACHMENTS  
-PROJECTS:PROJECT_PAYMENTS:CREATE:FILE_ATTACHMENTS  
-:::
-
-Click the **paperclip** icon next to a payment to view or upload file attachments. The icon shows a count of existing attachments.
-
-## How Payments Are Added
-
-Payments are not created directly from the ledger. Instead, they are added from within individual projects via the [Project Finance](../projects/finance) page. The ledger is a read-only view that aggregates all payments across projects.
-
-:::tip
-To add a new payment, navigate to the relevant project's finance section and record the payment there. It will then appear automatically in the ledger.
-:::
-
-## Related Features
-
-- [Project Finance](../projects/finance) -- managing invoices, quotes, and recording payments within projects
-- [Clients](./clients) -- viewing financial totals per client
-- [Business Utilities](./business-utilities) -- other business-wide financial tools
+- [Receivables](./receivables), what's still owed on finished work
+- [Clients](./clients), each client's total paid and still to pay
+- [Reports](./reports): **Cash received** groups payments by month, method and client

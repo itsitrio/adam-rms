@@ -1,75 +1,97 @@
 ---
-sidebar_position: 40
+sidebar_position: 34
 title: Reports
-help_for: [reports/index.php, reports/report.php]
+help_for: [reports/index.php, reports/report.php, reports/expenses.php, reports/liabilities.php, reports/liability.php]
 ---
 
 # Reports
 
-The Reports page (**Business → Reports**) holds printable reports on your business's projects, money and equipment. Each report can be:
+**Reports**, under **BUSINESS** in the side menu, holds printable reports on your business's money, sales, equipment and crew. It's also where you record your overheads and the loans and finance the business owes, so the profit & loss can count them.
 
-- opened on screen, with a choice of period (this month, last quarter, your financial year to date, the last 12 months, or your own dates)
-- printed, or saved as a PDF, on your business's letterhead - the logo, colour, page size and header and footer text from your document settings
-- downloaded as CSV, or as an Excel workbook with a sheet for each table
+![The Reports page, listing reports in groups: Profit & loss, Cash & debtors, Sales & clients, Assets and Operations](/img/screenshots/reports.png)
 
-:::note Permissions Required
-FINANCE:REPORTS:VIEW - the financial, sales and asset return reports  
-REPORTS:VIEW - utilisation, dead stock, asset register, maintenance and crew reports  
-FINANCE:EXPENSES:VIEW - the overheads report and list  
-FINANCE:EXPENSES:EDIT - adding, changing and deleting overheads  
-FINANCE:LIABILITIES:VIEW - the loans & finance report and pages  
-FINANCE:LIABILITIES:EDIT - adding loans and finance, and recording repayments  
-MAINTENANCE_JOBS:EDIT:COST - recording what a repair cost
-:::
+## Who can see what
+
+The page lists only the reports your role allows:
+
+- **Financial reports** (everything in Profit & loss, Cash & debtors and Sales & clients, and Asset return) need permission to view financial reports, which also needs permission to view the payments ledger.
+- **Utilisation, Dead stock, Asset register, Maintenance** and **Crew workload** need permission to view reports.
+- **Overheads** needs permission to view expenses, and adding, changing or deleting them needs permission to edit expenses.
+- **Loans & finance** needs permission to view liabilities, and recording them needs permission to edit liabilities.
+
+## Running a report
+
+1. Click the report's name.
+2. Choose its options and click **Run report**. Most reports ask for a **Period**: this month, last month, this quarter, last quarter, financial year to date, this financial year, last financial year, the last 12 months, or your own dates. Some ask for something else instead, such as **As at** (a date), **Client**, **Months ahead** or **Not booked for** (how many months).
+3. To keep or share it, use the buttons at the top right:
+   - **Print / PDF** opens a printable copy on your business's letterhead (the logo, accent color, page size and running header and footer from your [document settings](./document-settings)). Print it, or save it as a PDF from the print dialog.
+   - **CSV** downloads the report's tables as a CSV file.
+   - **Excel** downloads a workbook with a sheet for each table.
 
 ## The reports
 
 | Group | Report | What it shows |
 |---|---|---|
-| Profit & loss | Period close pack | Profit and loss, cash received, billed against collected, aged debtors and the next three months' pipeline, in one document |
+| Profit & loss | Period close pack | Profit and loss, cash received, billed against collected, aged debtors and the pipeline, in one document for a month or quarter end |
 | | Profit & loss | Revenue, direct costs, gross margin, repairs, depreciation, overheads and net profit, against the previous period and the same period last year |
 | | Project profitability | The margin on each project once the cost of its sales, additional hire and staff lines is taken off |
-| | Monthly revenue | Revenue by month, split into equipment, sales, additional hire and staff |
-| | Overheads | Overheads by category and month |
-| | Loans & finance | What the business owes, what's been paid off, interest and fees, and the repayments due over the next year |
-| | Discounts given | How far below its rates equipment was hired out, by client, project manager and project |
-| Cash & debtors | Cash received | Payments by month, payment method and client |
-| | Aged debtors | What each client owes, by how overdue it is |
+| | Monthly revenue | Revenue by month, split into equipment hire, sales, additional hire and staff |
+| | Overheads | Overheads by category and month, and every expense in the period |
+| | Discounts given | How far below its rates equipment was hired out (discounts and custom prices), by client, project manager and project |
+| | Loans & finance | What the business owes: borrowed, paid off, interest and fees, still owed, and the repayments due over the next year |
+| Cash & debtors | Cash received | Payments by month, payment method and client, and every payment in the period |
+| | Aged debtors | What each client owes, by how long it's been overdue, with collections and write-offs shown separately |
 | | Billed against collected | What was earned each month next to what was paid |
-| | Collections & write-offs | Projects in collections or written off |
-| Sales & clients | Client statement | A statement of account for one client, to send them |
-| | Client league table | Revenue by client, share of revenue, average job size and how long they take to pay |
-| | Pipeline & forecast | Won work, opportunities and leads for the months ahead |
-| | Win/loss | How many quotes became work, by project type and project manager |
-| Assets | Asset return | Revenue each asset type earned against its value and its purchase cost |
-| | Utilisation | The share of days each asset type spent on won projects |
-| | Dead stock | Assets that haven't been out for months, and the value tied up in them |
-| | Asset register | Everything held on a date, by category and location, with replacement and book values |
-| Operations | Maintenance | Repairs by asset type, their cost, and what blocked assets could have earned |
-| | Crew workload | Projects, days and roles for each person |
+| | Collections & write-offs | Projects in collections or written off, and how much is at risk or lost |
+| Sales & clients | Client statement | A statement of account for one client (billed, paid and owed) to send them |
+| | Client league table | Revenue by client, share of the total, average job size, how long they take to pay and what they owe |
+| | Pipeline & forecast | Won work, opportunities and leads by month for the months ahead |
+| | Win/loss | How many quotes became work, by number and value, for each project type and project manager |
+| Assets | Asset return | Revenue each asset type earned against what it's worth and what it cost |
+| | Utilisation | The share of days each asset type spent out on won projects |
+| | Dead stock | Assets that haven't been booked for months, and the value tied up in them |
+| | Asset register | Everything held on a date, by category and storage location, with replacement and book values |
+| Operations | Maintenance | Repairs by asset type, what they cost, how long they've been open, and the hire blocked assets can't earn |
+| | Crew workload | How many projects and days each person has crewed, and in which roles |
 
 ## How the figures are worked out
 
-- **Revenue** is what won projects bill - projects whose status is at the Won stage of the sales pipeline, in project types with finance turned on. It counts on the day the project's delivery ends.
-- A project's figures come from its Finance tab. A project that has never been opened hasn't had its finances worked out; the report lists any of these and can work them out for you.
-- **Direct costs** are what the business pays for the sales, additional hire and staff lines it bills. Record a line's cost in the **Our cost** box when you add it, or with **change** under the line on the project's Finance tab. The client never sees it. Lines without a cost count as costing nothing, and the profit & loss warns you about them.
-- **Depreciation** spreads an asset's purchase cost evenly over its life, from its purchase date. Set an asset's purchase cost and date on its **Purchase** tab (under Edit). Assets are depreciated over the period set in the finance settings unless they have their own. An asset that's archived has what's left of its value written off.
-- **Repairs** are the costs recorded on maintenance jobs, counted when the job was opened.
-- **Overheads** are costs that aren't part of any project - rent, vehicles, insurance, salaries. Record them on the **Record overheads** page.
-- **Interest and fees** on loans and finance are a cost in the profit & loss. Repaying what was borrowed isn't - see below.
+- **Revenue** is what won projects bill: projects whose status is at the Won stage of the sales pipeline (see [Project statuses](./business-settings#project-statuses)), in project types with Finance turned on. It counts on the day the project's delivery ends.
+- A project's figures come from its Finance tab and are worked out when the project is opened. If a report covers projects that have never been opened, it lists them; click **Work them out now** to include them.
+- **Direct costs** are what the business pays for the sales, additional hire and staff lines it bills. Record a line's cost in the **Our cost** box when you add it, or with **change** under the line on the project's Finance tab. Clients never see it. Lines without a cost count as costing nothing, and the profit & loss warns you about them.
+- **Depreciation** spreads an asset's purchase cost evenly over its life from its purchase date. Set the purchase cost and date on the asset's **Purchase** tab (under Edit). Assets are depreciated over the period in the [finance settings](./business-settings#finance) unless they have their own. Archiving an asset writes off what's left of its value.
+- **Repairs** are the costs recorded on maintenance jobs, counted when the job was opened. Recording a repair's cost needs permission to edit a maintenance job's cost.
+- **Overheads** and the interest and fees on **loans & finance** are recorded on the pages below. Repaying what was borrowed isn't a cost.
 
-## Loans & finance
+The financial year, how long assets are depreciated over, and the payment terms are set in **Settings > Finance**.
 
-Record what the business owes on the **Record loans & finance** page: a bank loan, equipment bought on finance or on credit from a supplier and paid off over time, or money lent by a supplier or a member of the business.
+## Recording overheads
 
-Each one starts at the amount borrowed on its start date. Then record, as they happen:
+Overheads are costs that aren't part of any project, such as rent, vehicles, insurance and salaries.
 
-- **Repayments** - with how much of each was interest or a fee, from the lender's statement. That part is a cost; the rest pays off what's owed.
-- **Interest or fees added** to the balance, if the lender adds them rather than taking them from a repayment.
-- **More borrowed**, if the business draws down more.
+1. On the Reports page, click **Record overheads**.
+2. Click **Add an expense**.
+3. Fill in the **Date**, **Category**, **Amount** and, if you like, the **Supplier**, **Reference** and **Description**. The category box suggests ones you've used before and some common ones (Rent and rates, Utilities, Vehicles and fuel, Insurance and so on), or you can type your own.
+4. Click **Save**.
 
-Give it a regular repayment, how often it's paid and the date of the first one, and the page and the Loans & finance report show the repayments still to come. Link the assets it paid for - from the loan's page, or on each asset's Purchase tab - to see their book value against what's still owed. Buying an asset on finance is recorded twice: the asset's purchase cost on its Purchase tab (so it's depreciated), and the finance here (so the repayments and interest are tracked).
+The page lists the expenses in the chosen **Period**, with a total. Use the pencil button to change one or the trash button to delete it. **Overheads report** opens the report for the same period.
 
-## Settings
+## Recording loans & finance
 
-Your financial year, how long assets are depreciated over, and your payment terms are set in **Business → Settings → Finance**.
+Record what the business owes: a bank loan, equipment bought on finance or on credit from a supplier and paid off over time, or money lent by a supplier or a member of the business.
+
+1. On the Reports page, click **Record loans & finance**.
+2. Click **Add a loan or finance** and fill in:
+   - **Name**, such as "Van loan", and its **Kind**: Loan, Asset finance, Bought on credit, Loan from a member, or Other.
+   - **Owed to**: the bank, finance company or supplier, or choose **Or a member of the business**.
+   - **Amount borrowed** and the date it **Started**.
+   - If you know them, the **Interest rate**, the **Regular repayment**, how often it's **Paid** (weekly, monthly, quarterly or yearly), the **First repayment**, when it's **To be paid off by**, its **Reference or account number** and **Notes**.
+3. Click **Save**.
+
+The list shows each one's **Borrowed**, **Paid off**, **Still owed**, **Next repayment** and how many **Assets** it paid for. Click one to open it. Its page shows what was borrowed, paid off, the interest and fees, and what's still owed, with:
+
+- **Transactions**: click **Record a repayment or charge** as things happen. Choose what it was: a **Repayment** (fill in **Of which interest** with the part that was interest or fees, from the lender's statement; that part is a cost and the rest pays off the debt), **Interest or fee added** to the balance, or **More borrowed**.
+- **Assets it paid for**: link the assets it bought to see their book value next to what's still owed. You can also link them from each asset's Purchase tab.
+- **Repayments to come**, worked out from the regular repayment.
+
+Buying an asset on finance is recorded twice: its purchase cost on the asset's Purchase tab (so it's depreciated), and the finance here (so the repayments and interest are tracked).

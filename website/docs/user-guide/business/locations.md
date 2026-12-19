@@ -1,92 +1,59 @@
 ---
-sidebar_position: 38
+sidebar_position: 36
 title: Locations
+help_for: [location/index.php, location/barcode.php]
 ---
 
 # Locations
 
-Locations in AnthroRMS represent venues, warehouses, storage areas, and other physical places relevant to your business. They are used for tracking where equipment is stored and where projects take place.
+Locations are the places your business works with: your warehouses and the shelves or rooms inside them, and the venues you send equipment to. An asset's storage location says where it lives when it's not out, a project can name the venue it's at, and the barcode scanner uses locations to record where assets are.
 
-:::note Permissions Required
-LOCATIONS:VIEW  
-LOCATIONS:CREATE  
-LOCATIONS:EDIT  
-:::
+Open **Locations** from the **ASSETS** section of the side menu. You need permission to view locations. Adding locations and editing them each need their own permission.
 
-## Viewing Locations
+![The Locations page, listing locations with their notes, address and client, sub-locations indented under their parent](/img/screenshots/locations.png)
 
-![Locations List](/img/tutorial/businesses/utilities-locations.png)
-*List of locations*
+## The list
 
-The locations page displays your venues in a hierarchical list. The table shows the following columns:
+Each location shows its **Name**, **Notes**, **Address** and **Client**. Sub-locations are listed indented under the location they're part of. Click a location's name to see its projects, or its client to see the client's projects.
 
-- **Name** -- the location's name
-- **Notes** -- additional information
-- **Address** -- physical address
-- **Client** -- the client associated with this location (if any)
-- **Actions** -- buttons for viewing barcodes, files, calendar, editing, archiving, and deleting
+The buttons on each row:
 
-### Filtering
+- **Map** (beside the address) opens it in Google Maps.
+- **Paperclip** opens the location's files, such as floor plans, risk assessments or access instructions. The number is how many it has. This needs file storage and permission to view location files.
+- **Barcode** opens the location's barcode label, ready to print. Needs permission to view location barcodes.
+- **Boxes** lists the assets stored there.
+- **Calendar** shows the [business calendar](./business-utilities#calendar) with only this location's projects.
+- **Edit**, **Archive** and **Delete**, with permission to edit locations.
 
-- **Search** -- filter locations by name, address, or notes
-- **Show archived** -- toggle between active and archived locations
+**Search** finds locations by name, address or notes. **Show Archived Locations** lists archived ones instead, and **Show Locations** goes back.
 
-## Sub-Locations
+## Adding a location
 
-Locations can be organised hierarchically. A location can be a **sub-location** of another, creating a tree structure. For example:
+1. Click **+** at the top right of the list.
+2. Fill in the **Name** and, if you like, the **Address** and **Notes**.
+3. If it's a client's venue, choose the **Client**.
+4. To put it inside another location, such as a shelf in a warehouse, choose that location under **Sub Location of**.
+5. Click **Save**.
 
-- **Main Warehouse**
-  - **Shelf A**
-  - **Shelf B**
-  - **Packing Area**
+You can also add a location from a project's page with **Create Location**.
 
-Sub-locations are displayed indented beneath their parent in the location list. This hierarchy is also used when setting storage locations for individual assets, allowing you to track exactly where equipment is kept.
+To change a location, click its edit button, change the details in **Edit Location**, and click **Save**.
 
-## Creating a Location
+## Location barcodes
 
-![New Location](/img/tutorial/businesses/utilities-locations-new.png)
-*Creating a new location*
+Every location is given a barcode (a QR code) when it's added. Its barcode page prints a label with your logo, business name, the barcode, the location's name and its client.
 
-1. Click the **+** button on the locations page.
-2. Fill in the location details:
-   - **Name** (required)
-   - **Address**
-   - **Client** -- optionally associate the location with a client
-   - **Notes**
-   - **Sub-location of** -- optionally make this a sub-location of an existing location
-3. Click **Save**.
+In the **Barcode Scanner**, scan a location's barcode to set where you are; assets you scan after that are recorded there. See [Asset barcodes](../assets/asset-barcodes).
 
-## Editing a Location
+## Archiving and deleting
 
-Click the **edit** icon next to a location to update its details. You can change any of the fields available during creation.
+- **Archive** hides a location from the list, and it can't be chosen as a new storage location. Its details are kept, and you can restore it from **Show Archived Locations**.
+- **Delete** removes it from AnthroRMS.
 
-## Location Barcodes
+Archiving or deleting a location doesn't move the assets stored there. Give them a new storage location first.
 
-Each location automatically has a barcode assigned to it. These barcodes can be used with the [asset barcode scanning](../assets/asset-barcodes) system to track which assets are at which locations.
+## Related pages
 
-When an asset's barcode is scanned at a location, AnthroRMS records the asset's position, building up a history of where each asset has been.
-
-## Archiving Locations
-
-- **Archive** a location to hide it from the default view without removing it. Archived locations can be restored later.
-- Archiving is a soft operation -- no data is lost, and the location can be viewed by switching to the archived locations view.
-
-:::caution
-Archiving or deleting a location does not affect assets currently assigned to that storage location. You should reassign assets before archiving their storage location.
-:::
-
-## Location Files
-
-Locations can have files attached to them, such as:
-- Venue plans and floor layouts
-- Risk assessments
-- Access instructions
-- Photos
-
-Click on a location's file icon to view and manage its attached files.
-
-## Related Features
-
-- [Asset Barcodes](../assets/asset-barcodes) -- scanning assets at locations
-- [Clients](./clients) -- locations can be linked to clients
-- [Projects](../projects/projects.md) -- projects reference locations for delivery and use
+- [Asset barcodes](../assets/asset-barcodes)
+- [Clients](./clients), whose venues can be locations
+- [Asset statuses](./business-settings#asset-statuses), which can move assets to a location
