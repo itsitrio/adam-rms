@@ -5,96 +5,100 @@ title: Glossary
 
 # Glossary
 
-A reference of key terms used throughout AnthroRMS.
-
----
+The words AnthroRMS uses, and what they mean.
 
 ### Asset
-A piece of equipment managed in AnthroRMS. See [Assets](./assets/assets.md) for more details.
+A piece of equipment your business owns. Each asset belongs to an **asset type** and has its own **asset tag**. See [Assets](./assets/assets.md).
 
-### Asset Tag
-A unique identifier assigned to each individual asset, either auto-generated (format `A-XXXX`) or manually entered. Used to distinguish between individual items of the same asset type.
+### Asset group
+A named collection of assets, such as a touring kit. You can watch a group to get an email when its assets change. See [Asset groups](./assets/asset-groups).
 
-### Asset Type
-A template describing a kind of equipment (e.g. "ETC Source Four Jr"). Asset types hold shared information like hire rates, value, manufacturer, and custom field definitions. Multiple individual assets can belong to the same asset type.
+### Asset tag
+The code that identifies one asset, such as `A-0042`. AnthroRMS suggests the next free `A-` number, or you can type your own.
 
-### Block
-A restriction on an asset that prevents it from being assigned to projects. Blocks are typically created by maintenance jobs. Compare with **Flag**.
+### Asset type
+What a kind of equipment is, such as "ETC Source Four Jr". It holds what all assets of that kind share: manufacturer, category, rates, value and mass. A business can have many assets of one type.
+
+### Block and flag
+A maintenance job can **flag** assets, which shows a warning on them, or **block** them, which stops them being added to projects until the job is done. See [Maintenance](./assets/maintenance).
 
 ### Business
-The organisational unit in AnthroRMS. Each business has its own assets, projects, clients, users, and settings. A single AnthroRMS account can belong to multiple businesses. Also referred to as an **Instance** in technical documentation.
+A company using AnthroRMS. Its assets, projects, clients and settings are its own, and other businesses on the same installation can't see them. One account can belong to several businesses. The code and some administrator pages call a business an **instance**.
 
 ### Category
-A classification for asset types, used to organise equipment into logical groups (e.g. "Lighting - Conventionals", "Sound - Microphones"). Categories belong to **Category Groups**.
-
-### Category Group
-A top-level grouping of categories (e.g. "Lighting", "Sound", "Video"). Category groups help organise the asset catalogue into broad sections.
+How asset types are sorted, such as "Lighting" or "Sound". A business can add its own under **Settings** > **Categories**.
 
 ### Client
-An organisation or individual that you hire equipment to. Clients can be linked to projects and locations. See [Clients](./business/clients).
+A person or organization you hire equipment to. See [Clients](./business/clients).
 
-### CMS Page
-A content management page within AnthroRMS that can display custom content to users. CMS pages can be shown in the sidebar, used as custom dashboards, or organised into a page hierarchy. See [CMS Pages](./cms/cms-pages).
+### CMS page
+A page of your business's own content inside AnthroRMS, which can be shown in the menu or used as a dashboard. See [CMS pages](./cms/cms-pages).
 
 ### Crew
-The people assigned to work on a project. Crew members can be assigned roles and managed through the project's crew section. See [Crew](./projects/crew).
+The people working on a project, each with a role. See [Project crew](./projects/crew).
 
-### Custom Dashboard
-A CMS page configured to replace the default dashboard for a specific role group. See [Custom Dashboards](./cms/custom-dashboards).
+### Crew vacancy
+A crew role on a project that still needs filling, which people in the business can apply for under **Crew Vacancies**.
 
-### Custom Fields
-Up to 10 user-defined fields on an asset type that can hold per-asset data (e.g. "Serial Number", "Cable Length", "Colour"). Also called **Definable Fields**.
+### Custom dashboard
+A CMS page shown in place of the usual dashboard for some or all roles. See [Custom dashboards](./cms/custom-dashboards).
+
+### Custom fields
+Up to 10 extra fields an asset type can name (such as "Serial number"), which each of its assets fills in.
 
 ### Dispatch
-The process of sending assets out for a project. Assets move through various statuses during a project lifecycle, and dispatch tracking helps manage this workflow. See [Project Assets](./projects/assets).
-
-### Flag
-An informational warning on an asset (e.g. "requires PAT testing"). Flags appear as alerts but do not prevent the asset from being assigned to projects. Compare with **Block**.
+Sending a project's equipment out, and checking it back in. See [Project assets](./projects/assets).
 
 ### Instance
-The technical term for a **Business** in AnthroRMS. Each instance is a separate tenant with its own data, users, and configuration. The terms "instance" and "business" are used interchangeably.
+The code's word for a **business**.
 
 ### Ledger
-A centralised view of all payment records across your business. See [Ledger](./business/ledger).
+The list of payments across the whole business, under **Payments** in the menu. See [Ledger](./business/ledger).
 
-### Linked Asset
-An asset that is linked to a parent asset, so that both are assigned together when the parent is added to a project. For example, a lamp might be linked to its flight case.
+### Linked asset
+An asset linked to another, such as a lamp to its case, so they're added to projects together.
 
 ### Location
-A physical place such as a venue, warehouse, or storage area. Locations can be hierarchical (sub-locations) and have barcodes for asset tracking. See [Locations](./business/locations).
+A place equipment is kept or goes to, such as a warehouse or venue. Locations can sit inside other locations. See [Locations](./business/locations).
 
-### Maintenance Job
-A task created to track repair, servicing, or inspection work on one or more assets. Maintenance jobs can block assets from being assigned until the work is complete. See [Maintenance](./assets/maintenance).
+### Maintenance job
+Repair, servicing or testing work on one or more assets, which can flag or block them. See [Maintenance](./assets/maintenance).
 
 ### Manufacturer
-The company that produces a piece of equipment. Manufacturers are linked to asset types.
+The company that makes an asset type. See [Manufacturers](./assets/manufacturers).
 
 ### Permission
-A granular access control that determines what a user can do within a business. Permissions are assigned to **Role Groups**. See [User Management](./business/user-management#permissions).
+Something a role lets its people do in a business, such as creating projects. See [User management](./business/user-management) and the [permissions reference](./business/permissions-reference).
+
+### Persona
+Another name you go by in a business, such as a stage name, that can be shown in place of yours on a project you manage. See [Your account](./account#personas).
+
+### Position
+A role on the installation as a whole, such as server administrator, given by the people who run it. Not the same as a **role** in a business.
 
 ### Project
-A date-based event or job that brings together assets, crew, locations, and finances. Projects are the primary organisational unit for tracking work. See [Projects](./projects/projects.md).
+A job: a hire, show or event, with its dates, equipment, crew, client and money. See [Projects](./projects/projects.md).
 
-### Project Manager
-The user designated as the lead for a project. Project managers are indicated with a star icon in the sidebar menu.
+### Project manager
+The person in charge of a project. Their projects show a star in the menu.
 
-### Project Status
-The current state of a project in its lifecycle. Default statuses include: Added to RMS, Targeted, Quote Sent, Confirmed, Prep, Dispatched, Returned, Closed, Cancelled, and Lead Lost. Businesses can define [custom project statuses](./business/business-settings#project-statuses) to fit their workflow. Each status has a colour code used throughout the interface.
+### Project status
+Where a project is in your workflow. New businesses start with Added to RMS, Targeted, Quote Sent, Confirmed, Prep, Dispatched, Returned, Closed, Cancelled and Lead Lost, and can change them under **Settings** > **Project statuses**. A status can release its project's assets, so they can go on other projects; Cancelled and Lead Lost do by default.
 
-### Project Type
-A classification for projects that determines their behaviour, such as whether finance tracking is enabled. Project types are configured per-business.
+### Project type
+A kind of project, which sets which parts of the project page it uses, such as finance or files. Set under **Settings** > **Project types**.
 
-### Role Group
-A named set of permissions that can be assigned to users within a business. Examples include "Administrator", "Technician", "Viewer". See [User Management](./business/user-management#permissions).
+### Role
+What someone is in a business, which decides their permissions. Set under **Settings** > **Roles & permissions**. Each new business starts with an **Administrator** role that has every permission.
 
-### Signup Code
-A code that can be shared with new users to allow them to join your business with a specific role group. See [User Management](./business/user-management#signup-codes).
+### Signup code
+A code someone types in to join your business with a set role. See [User management](./business/user-management#signup-codes).
 
-### Sub-Project
-A project that exists under a parent project, allowing complex events to be broken down into manageable sections whilst sharing an overall timeline.
+### Sub-project
+A project inside another project, for breaking a large job into parts. See [Project overview](./projects/overview).
 
-### Trusted Domain
-An email domain (e.g. `@yourcompany.com`) configured so that users with matching verified email addresses can automatically join your business. See [User Management](./business/user-management#trusted-domains).
+### Trusted domain
+An email domain, such as `@yourcompany.com`, whose people can join your business without a code once they've verified their email address. See [User management](./business/user-management#trusted-domains).
 
 ### Widget
-A small dashboard card showing a statistic or piece of information about your business (e.g. total assets, active projects, financial summary). Widgets can be customised from Business Settings.
+A card on the dashboard showing one thing, such as today's agenda or money owed. See [Dashboard and navigation](./dashboard#widgets).

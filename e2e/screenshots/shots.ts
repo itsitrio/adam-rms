@@ -47,6 +47,9 @@ export const shots: Shot[] = [
   // Getting in
   { name: "login", url: () => "/login/", loggedOut: true },
   { name: "dashboard", url: () => "/" },
+  // The dashboard ready to rearrange: each widget gets its handle, arrows, width and remove buttons
+  { name: "dashboard-edit", url: () => "/", before: async (page) => { await page.locator("#dashboardEditButton").click(); await page.waitForTimeout(300); } },
+  { name: "search", url: () => "/search.php?term=Christmas" },
 
   // Assets
   // The search form is folded away, so the assets themselves are in the picture
@@ -166,6 +169,7 @@ export const shots: Shot[] = [
   // Your account
   { name: "account", url: () => "/user.php" },
   { name: "account-theme", url: () => "/user.php#theme" },
+  { name: "account-security", url: () => "/user.php#passwordsocial" },
 
   // Server administration
   { name: "server-users", url: () => "/server/users.php" },

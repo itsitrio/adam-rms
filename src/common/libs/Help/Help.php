@@ -341,9 +341,16 @@ class Help
                 $ids[$unique] = true;
                 $node->data->set("attributes/id", $unique);
             } elseif ($node instanceof Image) {
+                $path = self::picturePath($node->getUrl(), $page);
                 $url = self::fileUrl($node->getUrl(), $page);
                 if ($url === null) self::$problems[] = "missing picture " . $node->getUrl();
                 else $node->setUrl($url);
+                // Its size, so the page keeps room for it before it loads and a link to a heading below it stays there
+                $size = $path === null ? false : @getimagesize(self::filePath($path) ?? "");
+                if ($size and $size[0] > 0 and $size[1] > 0) {
+                    $node->data->set("attributes/width", (string) $size[0]);
+                    $node->data->set("attributes/height", (string) $size[1]);
+                }
                 $node->data->append("attributes/class", "img-fluid help-image");
                 $node->data->set("attributes/loading", "lazy");
             } elseif ($node instanceof Link) {
@@ -458,10 +465,19 @@ class Help
     {
         global $CONFIG;
         if (preg_match('#^https?://#i', $url)) return $url;
+        $path = self::picturePath($url, $page);
+        if ($path === null) return null;
+        return $CONFIG['ROOTURL'] . "/help/file.php?path=" . implode("/", array_map("rawurlencode", explode("/", $path)));
+    }
+
+    /** A picture's help/file.php path ("static/img/x.png" or "docs/user-guide/x.png"), or null if there's no such file */
+    private static function picturePath(string $url, array $page): ?string
+    {
+        if (preg_match('#^https?://#i', $url)) return null;
         $url = rawurldecode(strtok($url, "?#") ?: "");
         $path = str_starts_with($url, "/") ? self::join("static", $url) : self::join("docs/" . dirname($page['file']), $url);
         if ($path === null or self::filePath($path) === null) return null;
-        return $CONFIG['ROOTURL'] . "/help/file.php?path=" . implode("/", array_map("rawurlencode", explode("/", $path)));
+        return $path;
     }
 
     /**

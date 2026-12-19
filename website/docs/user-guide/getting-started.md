@@ -1,87 +1,82 @@
 ---
 sidebar_position: 2
 title: Getting Started
+help_for: [instances/join.php, instances/new.php]
 ---
 
-# Getting Started!
----
+# Getting started
 
-Welcome to AnthroRMS!
+AnthroRMS runs on a server that your organization, or someone it works with, looks after. Ask them for the address to open in your browser. This page takes you from that address to your first business.
 
-This short guide will help you set up an account on your organisation's AnthroRMS installation and join a business. Your AnthroRMS administrator will give you the address to log in at.
+## Create an account
 
-## Signing Up
----
-AnthroRMS supports log in with a Google account or by using an email address. Logging in with google is the recommended signup method, as it will allow you to join existing businesses more easily.
+![The AnthroRMS login page, with a "Create new AnthroRMS account" button above boxes for a username or email and a password, and "Reset my password" and "Login" buttons.](/img/screenshots/login.png)
 
-![Login Page](/img/tutorial/base/gettingStarted-login.png "AnthroRMS Login Page")
-*AnthroRMS Login Page*
+If your installation lets people sign themselves up, the login page has a **Create new AnthroRMS account** button. If it doesn't, ask an administrator to create an account for you.
 
+To sign up with an email address:
 
-### Signing up with AnthroRMS
+1. Choose **Create new AnthroRMS account**.
+2. Enter your email address, a username (at least 6 characters), a password (at least 12 characters), and your first and last names.
+3. Choose **Sign Up**. You're logged in straight away.
 
-You will need to provide the following information when creating an account:
-- Your Name
-- A strong password
-- An email address
-- A username
+If your installation has Google or Microsoft sign-in set up, the login page also has **Login or Signup with Google** and **Login or Signup with Microsoft** buttons (just "Login with" when sign-ups are off). They log you in to the account with the same email address as your Google or Microsoft account, or create one if there isn't one and sign-ups are allowed.
 
-You may also need to accept the terms of use set by whoever runs your installation, which are linked from the login page.
+## Log in
 
-Finally, you’ll need to confirm your email address by clicking the link sent to your email address. Don’t forget to check your spam folder if you’ve not received it.
-If you have any issues creating an account, contact your AnthroRMS administrator.
+1. Enter your username or email address, and your password.
+2. Choose **Login**.
 
-## Joining a business
----
-AnthroRMS has separate areas for separate businesses, and is designed to be used by multiple businesses all with one account. To get started, you need to join a business
+If your account has [two-step verification](./account#two-step-verification) turned on, you're then asked for a code from your authenticator app, or to **Use a passkey**.
 
-Some businesses may allow you to join their business by clicking on the join button for that business. This is based on your email address.
+**Forgotten your password?** Type your username or email address into the first box and choose **Reset my password**. If the account exists, AnthroRMS emails a link to set a new one.
 
-Alternatively, if you’ve been given a signup code, pop the code from your AnthroRMS administrator into the Business Signup Code box and you’ll be added to that business.
+After too many wrong passwords in a row, the login page asks you to wait 5 minutes before trying again.
 
-You can join other businesses using the business switcher on the dashboard.
+To log out, choose **Logout** at the top of any page.
 
-![Join Business Page](/img/tutorial/base/gettingStarted-joinBusiness.png)
-*Joining Business*
+### Before you get in
 
-## Your Account
----
-One of the first things you should do once set up is check through your account.
-You can update:
-- Your personal details - including social media
-- Your notification settings
-- Your profile picture
-- Your password
-- Setup sign in with Google
+The first time you log in, and now and then afterwards, AnthroRMS may ask you to do something before it shows you anything else:
 
-You can also add your AnthroRMS calendar to a variety of services from the Calendar sync section.
+- **Accept the terms**: if your installation has terms of use, read them from the link and choose **I accept**.
+- **Verify your email address**: if your installation sends email, open the link in the email it sent you. Check your spam folder if you can't find it, or choose **Re-send verification email**.
+- **Set up two-step verification**: a business you belong to requires it. See [Two-step verification](./account#two-step-verification).
+- **Change your password**: an administrator has asked you to choose a new one.
+- **Choose a business**: you've asked to pick a business each time you log in. You can change this under **Profile** on your [account page](./account#business-when-you-log-in).
 
-![User Information Page](/img/tutorial/base/gettingStarted-user.png "Your account")
-*Your account*
+## Join a business
 
-## What's Next?
----
-One of the first things to be aware of is what different Icons mean in AnthroRMS. Many icons are explained throughout the
-user guide. For a full overview of navigation, see [Dashboard & Navigation](./dashboard).
+Everything in AnthroRMS, from assets and projects to clients, belongs to a business. One account can belong to several businesses, and what you can do in each depends on the role you're given there.
 
-![Top Menu](/img/tutorial/base/start-menu.png "Top Navigation Bar")
-The top bar of the rms contains the following icons:
-- Show/Hide side menu
-- Logout
-- Find a [Project](projects)
-- Current Business name
-  - Click here to change or join a new business
-- Light/Dark mode
-- [Asset Search](assets/finding-assets)
+Until you belong to a business, AnthroRMS shows a welcome page with a **Join Business** box. There are two ways in:
 
-Here are some recommended next steps:
-- **Explore your dashboard** -- see [Dashboard & Navigation](./dashboard) for a full guide
-- **Manage your account** -- update your details, notifications, and calendar export on [Your Account](./account) page
-- **Browse your assets** -- learn about [Assets](./assets/assets.md) and how to [find them](./assets/finding-assets)
-- **Understand projects** -- see how [Projects](./projects/projects.md) bring assets, crew, and finance together
-- **Check the glossary** -- unfamiliar with a term? See the [Glossary](./glossary)
+- **A business inviting you**: if a business trusts your email address's domain (for example, everyone `@wrenfoldstage.com`), it's listed under "Business inviting you to join". Choose **Join** next to it. You need to have verified your email address first.
+- **A signup code**: if a business has given you a code, type it into **Business Signup Code** and choose **Join**.
 
-:::caution Please note
-AnthroRMS uses a granular permission management system, so some features in this documentation may be disabled by your administrator. See the [Permissions Reference](./business/permissions-reference) for a complete list.
-Screenshots in this guide will contain only the features the documentation is discussing, so the dashboard may look different in each section.
-:::
+An administrator of the business can also add you to it from their side.
+
+To join another business later, open the business menu at the top right (the name of the business you're in) and choose **Join business**. Businesses that trust your email domain are listed in that menu as "Available to join".
+
+## Create a business
+
+If your installation allows it, the welcome page and the business menu offer **Create new business**. Fill in:
+
+- **Business Name**
+- **Address**, website, email and phone (optional)
+- **Currency**: the currency your prices and invoices use
+- **Your Role in Business**: a label for your job, such as "Manager", shown next to the business in the business menu
+
+Choose **Create**. You become a member of the new business with the **Administrator** role, which has every permission in it. From there, set the business up in [Business settings](./business/business-settings) and invite others through [User management](./business/user-management).
+
+If the menu says "Contact support to add new businesses" instead, only an administrator of the installation can create one.
+
+## Switch between businesses
+
+If you belong to more than one business, open the business menu at the top right. Under "Your Businesses" it lists them, with your role in each: choose one to move into it. You stay in that business until you switch again, and by default AnthroRMS opens the one you used last when you log in.
+
+## Next steps
+
+- [Dashboard and navigation](./dashboard): find your way around
+- [Your account](./account): add a picture, turn on two-step verification and choose your notifications
+- [Glossary](./glossary): what the words used in AnthroRMS mean
