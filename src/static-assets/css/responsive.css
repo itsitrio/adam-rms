@@ -19,6 +19,52 @@
 
 
 /* ---- Tab bars: main tabs and a "More" menu ---- */
+/* Bars with class tab-bar keep to one line: twigIncludes/tabBarMore.twig moves the tabs that don't fit into "More" */
+.tab-bar > .nav-item > .nav-link {
+    white-space: nowrap;
+}
+/* With tabs in "More", the row never wraps: the open tab's name on "More" is cut short with "..." instead */
+.tab-bar.tab-bar-collapsed {
+    flex-wrap: nowrap;
+}
+.tab-bar .tab-bar-more {
+    margin-left: auto;
+    min-width: 0;
+}
+.tab-bar .tab-bar-more .dropdown-toggle {
+    display: flex;
+    align-items: center;
+}
+.tab-bar .tab-bar-more-label {
+    min-width: 0;
+    max-width: 12rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+@media (max-width: 575.98px) {
+    /* Phones: tighter tabs, so the main ones and "More" fit across */
+    .card-header:has(> .tab-bar) {
+        padding-left: .5rem;
+        padding-right: .5rem;
+    }
+    .tab-bar > .nav-item > .nav-link {
+        padding-left: .45rem;
+        padding-right: .45rem;
+        font-size: .9375rem;
+    }
+    /* Icons only where a tab has no words */
+    .tab-bar .nav-link:not([aria-label]) > i {
+        display: none;
+    }
+}
+@media (pointer: coarse) {
+    .tab-bar > .nav-item > .nav-link,
+    .tab-bar .tab-bar-more .dropdown-item {
+        min-height: 44px;
+        padding-top: .625rem;
+        padding-bottom: .625rem;
+    }
+}
 
 
 /* ---- Tables: rows become cards on phones ---- */

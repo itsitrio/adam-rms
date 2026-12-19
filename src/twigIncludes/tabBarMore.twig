@@ -1,0 +1,74 @@
+{#
+    A tab bar that keeps to one line: include this straight after a <ul class="nav nav-pills tab-bar" id="..."> whose
+    last item is the "More" menu below. Below 1200px wide, if the tabs don't all fit on one line, the main ones (items
+    with class "tab-main") stay and the rest move into "More". When the open tab is one of those, "More" shows its
+    name. From 1200px every tab stays in the row, as it always has. It runs as the page is drawn, so nothing jumps.
+
+    Usage: {% include 'twigIncludes/tabBarMore.twig' with {'barId': 'nav-bar'} %}
+#}
+<script>
+    (function () {
+        var bar = document.getElementById("{{ barId|e('js') }}");
+        if (!bar) return;
+        var more = bar.querySelector(".tab-bar-more");
+        var toggle = more.querySelector(".dropdown-toggle");
+        var label = toggle.querySelector(".tab-bar-more-label");
+        var menu = more.querySelector(".dropdown-menu");
+        var extras = Array.prototype.filter.call(bar.children, function (item) {
+            return item !== more && !item.classList.contains("tab-main");
+        });
+        extras.forEach(function (item) { item.tabLink = item.querySelector("a"); });
+        var wide = window.matchMedia("(min-width: 1200px)");
+
+        function showOpenTab() {
+            var open = menu.querySelector(".active");
+            toggle.classList.toggle("active", !!open);
+            label.textContent = open ? open.textContent.trim() : "More";
+            toggle.title = open ? label.textContent : "";
+        }
+
+        function oneLine() {
+            var top = null;
+            for (var i = 0; i < bar.children.length; i++) {
+                var item = bar.children[i];
+                if (item.hidden) continue;
+                if (top === null) top = item.offsetTop;
+                else if (Math.abs(item.offsetTop - top) > 2) return false;
+            }
+            return true;
+        }
+
+        var lastWidth = null;
+        function layout() {
+            var width = bar.clientWidth;
+            if (width === lastWidth) return;
+            lastWidth = width;
+            // Every tab back in the row, in its own place
+            extras.forEach(function (item) {
+                if (item.tabLink.parentNode !== item) {
+                    item.tabLink.classList.replace("dropdown-item", "nav-link");
+                    item.appendChild(item.tabLink);
+                }
+                item.hidden = false;
+            });
+            more.hidden = true;
+            bar.classList.remove("tab-bar-collapsed");
+            if (!wide.matches && extras.length > 0 && !oneLine()) {
+                extras.forEach(function (item) {
+                    item.tabLink.classList.replace("nav-link", "dropdown-item");
+                    menu.appendChild(item.tabLink);
+                    item.hidden = true;
+                });
+                more.hidden = false;
+                bar.classList.add("tab-bar-collapsed");
+            }
+            showOpenTab();
+        }
+
+        layout();
+        if (window.ResizeObserver) new ResizeObserver(layout).observe(bar);
+        else window.addEventListener("resize", layout);
+        if (document.fonts) document.fonts.ready.then(function () { lastWidth = null; layout(); });
+        $(bar).on("shown.bs.tab", showOpenTab);
+    })();
+</script>
