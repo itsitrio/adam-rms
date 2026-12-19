@@ -5,7 +5,7 @@ title: DigitalOcean App Platform
 
 AnthroRMS can be deployed on the [DigitalOcean App Platform](https://www.digitalocean.com/products/app-platform/), a Platform as a Service (PaaS) offering that allows you to deploy, manage, and scale applications without needing to manage the underlying infrastructure.
 
-The App Specification belwo is a simple example of how to deploy AnthroRMS on the DigitalOcean App Platform. It includes a PHP service, a MySQL database, and a domain configuration.
+The App Specification below is an example of deploying AnthroRMS on the App Platform. It builds AnthroRMS from its GitHub repository as a PHP service, runs the [database migrations](../upgrading) and seeds each time it starts (the seeds add the first administrator account and the starting data, and do nothing once they have run), and connects to a DigitalOcean Managed MySQL database. Replace `DATABASEID`, `DATABASEPORT` and `DATABASESECRET` with your database's details, and give `DB_PASSWORD` as an encrypted (secret) variable. If you deploy from your own fork, change `repo` to it.
 
 ```yaml
 alerts:
@@ -58,17 +58,21 @@ services:
     instance_count: 1
     name: adam-rms
     run_command:
-      "php vendor/bin/phinx migrate -e production && heroku-php-apache2 -F
-      /php-fpm.conf "
+      "php vendor/bin/phinx migrate -e production && php vendor/bin/phinx
+      seed:run -e production && heroku-php-apache2 -F /php-fpm.conf"
     source_dir: /
 ```
 
-Some examples of configuration values that need to be set are shown below.
+`CONFIG_ROOTURL` gives AnthroRMS the app's address, so the [first-run setup](../intro#the-first-login) has it filled in. Once AnthroRMS is running, open the app's address to finish setting it up.
 
-![Commands](/img/hosting-docs/digital-ocean/commands.png)
+The App Platform doesn't keep files written to the app's disk, so set up an [S3-compatible bucket](../s3-storage) for uploaded files rather than using local storage, and make sure your managed database has backups turned on.
 
-![ENV Vars](/img/hosting-docs/digital-ocean/env-vars.png)
+These screenshots, from DigitalOcean's control panel, show where the settings above go. They were taken before the seed command was added: use the run command from the App Specification above. The web addresses shown under some boxes are those of the app the screenshots were taken from; yours show your app's own address.
 
-![HTTP Routes](/img/hosting-docs/digital-ocean/http-routes.png)
+![The App Platform's Commands settings: an empty Build Command and a Run Command that runs the migrations and starts heroku-php-apache2](/img/hosting-docs/digital-ocean/commands.png)
 
-![Ports & Health](/img/hosting-docs/digital-ocean/ports-health.png)
+![The App Platform's App-Level Environment Variables: CONFIG_ROOTURL, DB_HOSTNAME, DB_DATABASE, DB_USERNAME, DB_PORT, VERSION_NUMBER and an encrypted DB_PASSWORD](/img/hosting-docs/digital-ocean/env-vars.png)
+
+![The App Platform's HTTP request routes, sending / to the app with the path rewritten to /src/](/img/hosting-docs/digital-ocean/http-routes.png)
+
+![The App Platform's port and health check settings, with port 8080 and the health check path /src/api/onlineCheck.php](/img/hosting-docs/digital-ocean/ports-health.png)

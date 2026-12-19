@@ -133,4 +133,15 @@ export const shots: Shot[] = [
   { name: "server-config", url: () => "/server/config.php" },
   { name: "server-branding", url: () => "/server/branding.php" },
   { name: "server-permissions", url: () => "/server/permissions.php" },
+  {
+    name: "server-business-edit",
+    url: () => "/server/instances.php",
+    clip: ".modal.show .modal-content",
+    before: async (page) => {
+      await page.locator('[data-target^="#editModal"]').first().click();
+      await page.locator(".modal.show .modal-content").waitFor();
+      await page.waitForTimeout(500);
+    },
+  },
+  { name: "server-audit-log", url: () => "/server/auditLog.php" },
 ];

@@ -1,13 +1,13 @@
 ---
-sidebar_position: 11
+sidebar_position: 5
 title: Synology NAS Docker Compose
 ---
 
-This is a customized version of the [advanced Docker Compose configuration](./advanced-docker-compose) for running AnthroRMS with a MySQL database inside of a Synology NAS. This configuration is suitable for production use, and includes hourly mysql backups.
+This Docker Compose setup runs AnthroRMS and a MySQL database in Container Manager on a Synology NAS, with hourly database backups.
 
 Uploaded files and database backups are kept in folders next to the `docker-compose.yml` file (`files` and `backups`), using [local file storage](./s3-storage#local-storage), so no S3 service is needed and both are included when you back up the folder with Hyper Backup. If you would rather keep files in an S3-compatible service, see [File & Image Storage](./s3-storage).
 
-Upload the `docker-compose.yml` file in the same directory as the `.env` on your Synology, and create the `files` and `backups` folders next to it.
+Upload the `docker-compose.yml` file in the same directory as the `.env` on your Synology, and create the `files` and `backups` folders next to it. Change the database password `passDocker` to a long random one, in all three places it appears, and change `CONFIG_ROOTURL` to your NAS's address.
 
 ```yaml
 services:
@@ -55,7 +55,8 @@ services:
       - DB_USERNAME=userDocker
       - DB_PASSWORD=passDocker
       - DB_PORT=3306
-      - DEV_MODE=false
+      # The address you will open AnthroRMS at: your NAS's address and port 8089, or your domain if a reverse proxy serves it
+      - CONFIG_ROOTURL=http://192.168.1.10:8089
       - CONFIG_FILES_ENABLED=Enabled
       - CONFIG_FILES_STORAGE_DRIVER=Local
     volumes:
@@ -108,19 +109,23 @@ volumes:
 Place the following environment variables in a `.env` file in the same directory as the `docker-compose.yml` file.
 
 ```bash
-# For the remote mysql access, set a root password
+# A long random password for the database's root user
 MYSQL_ROOT_PASSWORD=
 
 ```
 
 ## Create the Project
 
-Go to your Synology Nas -> Container Manager -> Projects -> Create.
+In Container Manager, go to **Project** and click **Create**.
 
-Give it a Name and select the Folder where you stored your `docker-compose.yml`, then select use existing.
+Give it a name, choose the folder where you stored `docker-compose.yml`, and choose to use the existing file.
 
 
-Once the project has started, AnthroRMS is available on port 8089 of your NAS, and files can be uploaded straight away.
+Once the project has started, AnthroRMS is available on port 8089 of your NAS, and files can be uploaded straight away. Log in with the username `username` and the password `password!`, and change the password straight away: see [The first login](./intro#the-first-login).
+
+Over plain `http`, phones and tablets can't use their camera to scan barcodes. To serve AnthroRMS over HTTPS, use the NAS's reverse proxy (**Control Panel → Login Portal → Advanced → Reverse Proxy**) with a certificate for your domain, and set `CONFIG_ROOTURL` to the `https://` address.
+
+The `adamrms_watchtower` container installs new versions of AnthroRMS as soon as they are released. Remove it to upgrade by hand instead: see [Backups & Upgrades](./upgrading).
 
 ## Moving from MinIO
 
