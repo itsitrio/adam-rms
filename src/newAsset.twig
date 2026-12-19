@@ -5,8 +5,7 @@
 {% endblock %}
 {% block content %}
 {% if NOASSETCAPACITY %}
-<div class="row">
-    <div class="col-md-12 col-lg-6 offset-lg-3">
+<div class="form-page form-page-narrow">
         <div class="card box-solid">
             <div class="card-header">
                 <h3 class="card-title">Cannot create assets</h3>
@@ -15,11 +14,9 @@
                 <p>This business has reached its limit of {{ NOASSETCAPACITY.CAPACITY }} asset{{ NOASSETCAPACITY.CAPACITY == 1 ? "" : "s" }} set by your server administrator, so no more can be created. It has {{ NOASSETCAPACITY.USED }}.</p>
             </div>
         </div>
-    </div>
 </div>
 {% else %}
-<div class="row">
-    <div class="col-md-12 col-lg-6 offset-lg-3"> 
+<div class="form-page">
         <div class="card box-solid">
             <div class="card-header">
                 <h3 class="card-title">Add new Asset</h3>
@@ -29,7 +26,7 @@
                 </div>
             </div>
             <div class="card-body">
-                <form id="addNewForm">
+                <form id="addNewForm" class="form-grid">
                 <div class="form-group">
                     <label>Manufacturer</label>
                     <select class="form-control  select2bs4" id="manufacturer">
@@ -37,40 +34,35 @@
                             <option {%  if manufacturer.manufacturers_id == 1 %} selected {% endif %} value="{{ manufacturer.manufacturers_id }}">{{ manufacturer.manufacturers_name }}</option>
                         {% endfor %}
                     </select>
-                    <div style="text-align: right">
-                        
-                            <p></p>
-                        
-                        <p>
-                            {% if "ASSETS:MANUFACTURERS:CREATE"|instancePermissions %}
-                                <a href="/manufacturers.php">Add new manufacturer</a> |&nbsp;
-                            {% endif %}
-                            <a href="#" id="unknownManufacturerShortlink">Manufacturer unknown</a>
-                        </p>
+                    <div class="form-page-buttons">
+                        {% if "ASSETS:MANUFACTURERS:CREATE"|instancePermissions %}
+                            <a href="/manufacturers.php" class="btn btn-sm btn-default"><i class="fas fa-plus"></i>&nbsp;Add new manufacturer</a>
+                        {% endif %}
+                        <button type="button" class="btn btn-sm btn-default" id="unknownManufacturerShortlink">Manufacturer unknown</button>
                     </div>
                 </div>
                 <div class="form-group">
                     <label>Asset Type</label>
                     <select class="form-control  select2bs4" id="assetType" placeholder=""></select>
                     {% if "ASSETS:ASSET_TYPES:CREATE"|instancePermissions %}
-                    <div style="text-align: right">
-                        <p><a href="#" id="addNewType">Add new type</a></p>
+                    <div class="form-page-buttons">
+                        <button type="button" class="btn btn-sm btn-default" id="addNewType"><i class="fas fa-plus"></i>&nbsp;Add new type</button>
                     </div>
                     {% endif %}
                 </div>
-                <div id="addNewTypeGroup" style="display: none;">
-                    <label>Details</label>
+                <div id="addNewTypeGroup" class="form-grid form-full" style="display: none;">
+                    <label class="form-full">Details</label>
                     <div class="input-group">
                         <div class="input-group-prepend"><span class="input-group-text">Name</span></div>
                         <input type="text" class="form-control" name="assetTypes_name" id="addNewType-name" />
                     </div>
                     <div class="input-group">
-                        <div class="input-group-prepend"><span class="input-group-text">Description</span></div>
-                        <textarea class="form-control" rows="3" name="assetTypes_description" id="addNewType-description"  placeholder="" maxlength="1000"></textarea>
-                    </div>
-                    <div class="input-group">
                         <div class="input-group-prepend"><span class="input-group-text">Product Link</span></div>
                         <input type="url" class="form-control" name="assetTypes_productLink" id="addNewType-productLink" maxlength="499" />
+                    </div>
+                    <div class="input-group form-full">
+                        <div class="input-group-prepend"><span class="input-group-text">Description</span></div>
+                        <textarea class="form-control" rows="3" name="assetTypes_description" id="addNewType-description"  placeholder="" maxlength="1000"></textarea>
                     </div>
                     <div class="input-group">
                         <div class="input-group-prepend">
@@ -116,7 +108,7 @@
                         </div>
                     </div>
 
-                    <div class="form-group">
+                    <div class="form-group form-full">
                         <label>Category</label>
                         <select class="form-control  select2bs4" id="category" name="assetCategories_id">
                             {% for category in categories %}
@@ -125,12 +117,12 @@
                         </select>
                     </div>
 
-                    <div class="callout callout-info">
+                    <div class="callout callout-info form-full">
                         <p>Definable fields are specific attributes for assets of this type - for a lighting fixture this might be the lens fitted</p>
                     </div>
 
                 </div>
-                    <div class="input-group" id="assetNotes" style="display:none;">
+                    <div class="input-group form-full" id="assetNotes" style="display:none;">
                     <div class="input-group-prepend"><span class="input-group-text">Asset Notes</span></div>
                     <textarea class="form-control" rows="2" name="assets_notes" placeholder=""></textarea>
                 </div>
@@ -174,16 +166,18 @@
                     <div class="input-group-prepend"><span class="input-group-text definableFieldsLabel" data-fieldcount="10"></span></div>
                     <input type="text" class="definableFieldsInput form-control" name="asset_definableFields_10"  data-fieldcount="10" />
                 </div>
-                <div class="form-group" id="assetUnserializedDiv">
-                    <div class="custom-control custom-checkbox">
-                        <input type="checkbox" class="custom-control-input" id="assetUnserialized" name="assets_unserialized" value="1" />
-                        <label class="custom-control-label" for="assetUnserialized">Unserialized asset</label>
+                <div class="form-group form-full form-grid" id="assetUnserializedDiv">
+                    <div>
+                        <div class="custom-control custom-checkbox">
+                            <input type="checkbox" class="custom-control-input" id="assetUnserialized" name="assets_unserialized" value="1" />
+                            <label class="custom-control-label" for="assetUnserialized">Unserialized asset</label>
+                        </div>
+                        <small class="form-text text-muted">Unserialized assets are held as a quantity of interchangeable units - gel frames or cable ties, say - rather than as one asset per item. Projects take however many units they need, and the rest stay available to everyone else.</small>
                     </div>
-                    <small class="form-text text-muted">Unserialized assets are held as a quantity of interchangeable units - gel frames or cable ties, say - rather than as one asset per item. Projects take however many units they need, and the rest stay available to everyone else.</small>
-                </div>
-                <div class="input-group" id="assetQuantityDiv" style="display:none;">
-                    <div class="input-group-prepend"><span class="input-group-text">Quantity Held</span></div>
-                    <input type="number" step="1" min="1" class="form-control" name="assets_quantity" id="assetQuantity" value="1" />
+                    <div class="input-group" id="assetQuantityDiv" style="display:none;">
+                        <div class="input-group-prepend"><span class="input-group-text">Quantity Held</span></div>
+                        <input type="number" step="1" min="1" class="form-control" name="assets_quantity" id="assetQuantity" value="1" />
+                    </div>
                 </div>
                 <div class="form-group" id="assetGroupsDiv">
                     <label>Asset Groups</label>
@@ -196,13 +190,12 @@
                 </form>
             </div>
             <div class="card-footer">
-                <button class="btn btn-default float-right" id="saveButton">Save</button>
+                <button class="btn btn-primary float-right" id="saveButton">Save</button>
             </div>
             <div class="overlay">
                 <i class="fas fa-2x fa-sync-alt"></i>
             </div>
         </div>
-    </div>
 </div>
     <style>
         .input-group {

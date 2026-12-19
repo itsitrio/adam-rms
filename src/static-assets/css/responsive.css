@@ -152,8 +152,237 @@
 
 /* ---- Forms: wider cards, fields side by side on tablets ---- */
 
+/*
+ * A page that is one form or message: a centred column that grows with the screen up to a comfortable width, rather
+ * than a fixed half of it. .form-page-narrow is a reading width, for short messages and small forms.
+ */
+.form-page {
+	width: 100%;
+	max-width: 960px;
+	margin-left: auto;
+	margin-right: auto;
+}
+.form-page.form-page-narrow {
+	max-width: 720px;
+}
+
+/*
+ * Fields that belong together sit two to a row from tablet width up (one column on phones). Each child of .form-grid
+ * takes one cell; .form-full spans the row. A hidden field takes no cell, so fields shown and hidden by a page's
+ * script close up instead of leaving a gap.
+ */
+@media (min-width: 768px) {
+	.form-page .form-grid {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		column-gap: 1rem;
+		align-items: start;
+	}
+	.form-page .form-grid > .form-full {
+		grid-column: 1 / -1;
+	}
+}
+
+/* Small actions under a field ("Add new manufacturer"): buttons in a row with a gap, not links run together */
+.form-page-buttons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	margin-top: 0.5rem;
+}
+.form-page-buttons.justify-content-center {
+	justify-content: center;
+}
+
+@media (pointer: coarse) {
+	.form-page .btn {
+		min-height: 44px;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+	}
+	/* A field next to such a button grows with it, rather than stopping short of the button's bottom edge */
+	.form-page .input-group > .form-control {
+		height: auto;
+	}
+}
+
 
 /* ---- Search and filters: search box, filter chips and the filter sheet ---- */
+/*
+ * The Assets, Clients and Projects lists: a search box at the top, the filters in use as chips under it, and the rest
+ * of the filters in a .filterSheet. On phones the sheet is hidden until the "Filters" chip opens it as a panel that
+ * slides up from the bottom of the screen. From 768px it's a column beside the results (in a .searchLayout), or with
+ * .filterSheet-inline a row under the search box. static-assets/js/searchFilters.js opens and closes the sheet and
+ * removes a filter when its chip is tapped.
+ */
+.searchBox {
+    display: flex;
+}
+.searchBox .form-control {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+/* The filters in use, one chip each, in a row that scrolls sideways rather than wrapping */
+.filterChips {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: .5rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    /* Runs to the edges of its card, so a chip half off the edge shows there's more to swipe to */
+    margin: 0 -1.25rem;
+    padding: .5rem 1.25rem 0;
+}
+.filterChips::-webkit-scrollbar {
+    display: none;
+}
+.filterChip {
+    flex: 0 0 auto;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+
+/* A search box in a card's header takes the whole width under the title on phones */
+@media (max-width: 767.98px) {
+    .card-header > .card-tools.searchHeaderTools {
+        float: none;
+        margin: .5rem 0 0;
+        width: 100%;
+    }
+}
+
+/* The results come straight after the search box on phones; from 768px the filters are a column to their left */
+@media (min-width: 768px) {
+    .searchLayout {
+        display: grid;
+        grid-template-columns: 260px minmax(0, 1fr);
+        grid-template-rows: auto 1fr;
+        grid-template-areas: "filters bar" "filters results";
+        grid-column-gap: 1rem;
+        align-items: start;
+    }
+    .searchLayout-form {
+        display: contents;
+    }
+    .searchLayout-bar {
+        grid-area: bar;
+    }
+    .searchLayout-filters {
+        grid-area: filters;
+    }
+    .searchLayout-results {
+        grid-area: results;
+    }
+    /* The filters are on screen, so there's nothing to open and no chips row unless a filter is in use */
+    .filterChip-toggle, .filterSheet-handle, .filterSheet-close, .filterChips-none {
+        display: none !important;
+    }
+    /* A short set of filters sits in a row under the search box instead (the sheet is always inside a card) */
+    .card .card.filterSheet-inline {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        background: transparent;
+        box-shadow: none;
+        margin: .5rem 0 0;
+    }
+    .filterSheet-inline > .card-header {
+        display: none;
+    }
+    /* Ticking a box there searches straight away (searchFilters.js), so it needs no "Show results" button */
+    .filterSheet-inline > .card-body {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: .25rem 1.5rem;
+        padding: 0;
+    }
+    .filterSheet-inline > .card-footer {
+        display: none;
+    }
+    .filterSheet-inline .form-group, .filterSheet-inline .form-check {
+        margin-bottom: 0 !important;
+    }
+    .filterSheet-inline + .filterChips {
+        display: none;
+    }
+}
+@media (min-width: 1200px) {
+    .searchLayout {
+        grid-template-columns: 300px minmax(0, 1fr);
+    }
+}
+
+/* On phones the filters are a sheet that slides up from the bottom of the screen */
+.filterSheet-handle {
+    display: block;
+    width: 40px;
+    height: 5px;
+    border-radius: 3px;
+    background-color: var(--theme-border, #dee2e6);
+    margin: .5rem auto 0;
+}
+@media (max-width: 767.98px) {
+    .filterSheet {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 1045; /* above the page, its top bar and the modal backdrop behind it; Select2 lists open above it */
+        display: flex;
+        flex-direction: column;
+        max-height: 85vh;
+        margin: 0;
+        border-radius: 1rem 1rem 0 0;
+        transform: translateY(100%);
+        visibility: hidden;
+        transition: transform .25s ease-out, visibility 0s linear .25s;
+    }
+    .filterSheet.is-open {
+        transform: none;
+        visibility: visible;
+        transition: transform .25s ease-out;
+    }
+    .filterSheet > .card-header {
+        border-radius: 0;
+    }
+    .filterSheet > .card-body {
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+    .filterSheet > .card-footer {
+        padding-bottom: calc(.75rem + env(safe-area-inset-bottom, 0px));
+    }
+    body.filterSheet-isOpen {
+        overflow: hidden;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .filterSheet {
+        transition: none !important;
+    }
+}
+
+/* Comfortable to tap with a finger */
+@media (pointer: coarse) {
+    .searchBox .form-control, .searchBox .btn, .filterChip {
+        min-height: 44px;
+    }
+    .filterSheet-close {
+        min-width: 44px;
+        min-height: 44px;
+    }
+    /* A tick box's whole line, 44px tall, ticks it */
+    .filterSheet .form-check-label {
+        display: block;
+        padding: .625rem 0;
+    }
+    .filterSheet .form-check-input {
+        margin-top: .925rem;
+    }
+}
 
 
 /* ---- Tab bars: main tabs and a "More" menu ---- */
