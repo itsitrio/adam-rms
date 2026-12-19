@@ -2,6 +2,9 @@
 require_once __DIR__ . '/../../apiHeadSecure.php';
 
 if (!$AUTH->instancePermissionCheck("PROJECTS:PROJECT_ASSETS:EDIT:ASSIGNMNET_COMMENT") or !isset($_POST['assetsAssignments'])) die("404");
+//A blank comment removes it
+$_POST['assetsAssignments_comment'] = trim((string) ($_POST['assetsAssignments_comment'] ?? ""));
+if ($_POST['assetsAssignments_comment'] === "") $_POST['assetsAssignments_comment'] = null;
 foreach ($_POST['assetsAssignments'] as $assignment) {
     $DBLIB->where("assetsAssignments_id", $assignment);
     $DBLIB->where("projects.instances_id", $AUTH->data['instance']['instances_id']);

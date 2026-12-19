@@ -198,17 +198,29 @@
             if (selected.length > 0) {
                 bootbox.prompt({
                     title: "Set Comment",
-                    message: "This will override any existing comments set in this project for the assets selected",
+                    message: "This will override any existing comments set in this project for the assets selected<br/>Leave it blank to remove their comments",
                     inputType: 'text',
                     callback: function (result) {
-                        if (result) {
+                        if (result === null) return; //Cancelled
+                        var save = function () {
                             ajaxcall("projects/assets/setComment.php", {
                                 "assetsAssignments": selected,
-                                "assetsAssignments_comment": result
+                                "assetsAssignments_comment": result.trim()
                             }, function (data) {
                                 location.reload();
                             });
-                        }
+                        };
+                        if (/^\s*\d+(\.\d+)?\s*%?\s*$/.test(result)) {
+                            //A bare number is more likely meant for the discount or price buttons next to this one
+                            bootbox.confirm({
+                                title: "Save as a comment?",
+                                message: "\"" + $("<div>").text(result.trim()).html() + "\" will be shown as a comment beside each selected asset - it won't change their price. To discount them, use Set discount instead.",
+                                buttons: {confirm: {label: "Save comment"}, cancel: {label: "Cancel"}},
+                                callback: function (confirmed) {
+                                    if (confirmed) save();
+                                }
+                            });
+                        } else save();
                     }
                 });
             }
