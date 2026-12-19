@@ -11,7 +11,7 @@ import { shots, type Seed } from "./shots";
  * a picture of it. Fails, rather than saving a picture, if the page shows a PHP error or the "page not found" page.
  * Run with `npm run screenshots` (see README.md).
  */
-const OWNER = { email: "rachel@wrenfoldstagehire.co.uk", password: "password!" };
+const OWNER = { email: "rachel@wrenfoldstage.com", password: "password!" };
 
 // Things that would change a picture although the page hasn't: the version number, the page-load progress bar,
 // the blinking caret, and animations

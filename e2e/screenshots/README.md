@@ -46,9 +46,10 @@ changing the host part to match how that user is defined.
 
 1. `reset.php` drops and creates the database.
 2. Phinx runs the migrations and the default seeds, as a new installation does.
-3. `seed.php` fills it with the demo business, Wrenfold Stage Hire Ltd: its
-   users, clients, venues, kit, projects, crew, maintenance, training and so
-   on. Everything is fixed except dates, which are relative to the day of the
+3. `seed.php` fills it with the demo business, Wrenfold Stage Rentals, Inc., a
+   stage and AV rental company in Chicago: its users, clients, venues, gear,
+   projects, crew, maintenance, training and so on. It charges in US dollars,
+   shows weights in pounds, and prints its documents on US Letter paper. Everything is fixed except dates, which are relative to the day of the
    run, so the dashboard and calendar always have something on. It also sets
    the server's name (AnthroRMS) and branding from the images in `branding/`.
 4. `finance.php` records the payments clients have made, using the totals the
@@ -57,12 +58,12 @@ changing the host part to match how that user is defined.
 
 The app then runs on PHP's built-in server, without `DEV_MODE`, and
 `capture.shots.ts` takes each screenshot logged in as the business's director,
-Rachel Thornbury (`rachel@wrenfoldstagehire.co.uk`, password `password!`). The
+Rachel Thornbury (`rachel@wrenfoldstage.com`, password `password!`). The
 version number, page loader, animations and the text cursor are hidden so
 screenshots only change when the app does.
 
-The window is 1440×900 at 2× pixel density, in the light theme, with UK
-English and London time.
+The window is 1440×900 at 2× pixel density, in the light theme, with US
+English and Chicago time (the business's time zone).
 
 To look around the demo business yourself, run the steps above once and then
 start a server on that database, for example:
@@ -91,7 +92,7 @@ Add a line to the list in `shots.ts`:
 
 If the screen needs data the demo business doesn't have, add it to `seed.php`,
 keeping it believable: invented company and people names, real manufacturers'
-kit, sensible UK prices.
+kit, sensible US prices.
 
 You can take just one screenshot with
 `npx playwright test --config screenshots/playwright.config.ts -g "<name>"`
