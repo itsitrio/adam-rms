@@ -255,12 +255,14 @@ test("the moon button switches a colour theme to its other version", async ({ pa
     // A dark colour theme: to its light version
     dbQuery("UPDATE users SET users_theme = 'crimson', users_dark_mode = 1 WHERE users_userid = ?", [a.users.full.id]);
     await page.goto("/");
+    await page.locator("#account-menu-button").click(); // The light/dark button is in the account menu
     await page.locator("#toggle-theme").click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "crimson-light");
     await expect.poll(() => stored(a.users.full.id)).toEqual({ users_theme: "crimson-light", users_dark_mode: 0 });
     // A light colour theme: to its dark version
     dbQuery("UPDATE users SET users_theme = 'rose', users_dark_mode = 0 WHERE users_userid = ?", [a.users.full.id]);
     await page.goto("/");
+    await page.locator("#account-menu-button").click(); // The light/dark button is in the account menu
     await page.locator("#toggle-theme").click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "rose-dark");
     await expect.poll(() => stored(a.users.full.id)).toEqual({ users_theme: "rose-dark", users_dark_mode: 1 });

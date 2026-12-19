@@ -30,7 +30,7 @@ What you can see and do depends on your role in the business. Ask an administrat
 With a signup code from the business, or by choosing **Join** next to a business that trusts your email domain. An administrator of the business can also add you. See [Join a business](./getting-started#join-a-business).
 
 ### How do I switch business?
-Choose the name of the business you're in at the top right, then the business you want. See [Switch between businesses](./getting-started#switch-between-businesses).
+Choose your picture at the top right, then the business you want under **Switch business**. See [Switch between businesses](./getting-started#switch-between-businesses).
 
 ### Can AnthroRMS open a particular business when I log in?
 Yes: under **Profile** on your account page, see [Business when you log in](./account#business-when-you-log-in).
