@@ -15,7 +15,15 @@ if (!$file) {
     http_response_code(404);
     finish(false, ["code" => null, "message" => "File not found"]);
 }
-try {
+if (FileStorage::forFile($file)->name() !== "S3") {
+    //Kept by the Local storage driver
+    $data = FileStorage::forFile($file)->get(FileStorage::key($file));
+    if ($data === false) {
+        http_response_code(502);
+        finish(false, ["code" => null, "message" => "Couldn't fetch the file from storage"]);
+    }
+    $object = ['ContentLength' => strlen($data), 'Body' => GuzzleHttp\Psr7\Utils::streamFor($data)];
+} else try {
     $object = $bCMS->s3ServerClient()->getObject([
         'Bucket' => $CONFIGCLASS->get('AWS_S3_BUCKET'),
         'Key' => $bCMS->s3ObjectKey($file),
