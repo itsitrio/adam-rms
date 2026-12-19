@@ -2175,11 +2175,13 @@
                 $('#nav-bar .nav-item a[href="#' + hash + '"]').tab('show');
             }
 
-            // Change hashtag on tab change for page-reload
+            // Change hashtag on tab change for page-reload. replaceState rather than location.hash, which in Safari
+            // scrolls the page down to the tab's pane. The page stays where it is, unless the tab bar has been scrolled
+            // out of sight under the top bar, when it goes back to the top
             $('#nav-bar .nav-item a').on('shown.bs.tab', function (e) {
-                window.location.hash = e.target.hash;
-                document.body.scrollTop = 0; // For Safari
-                document.documentElement.scrollTop = 0; // For Chrome, Firefox, IE and Opera
+                history.replaceState(null, "", e.target.hash);
+                var header = document.querySelector(".main-header");
+                if (document.getElementById("nav-bar").getBoundingClientRect().bottom < (header ? header.offsetHeight : 0)) window.scrollTo(0, 0);
             })
         });
     </script>

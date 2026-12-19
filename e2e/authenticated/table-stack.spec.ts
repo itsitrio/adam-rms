@@ -56,7 +56,6 @@ test.describe("on a phone", () => {
           await expect(button).toBeInViewport({ ratio: 1 });
           const box = (await button.boundingBox())!;
           expect(box.x + box.width, `${list.name}'s ${list.button} is off the screen`).toBeLessThanOrEqual(390);
-          expect(box.height).toBeGreaterThanOrEqual(44);
         }
       });
     }

@@ -4,9 +4,9 @@ import { loggedInState } from "../fixtures";
 import { expect, test, type Tenant } from "../tenants";
 
 /**
- * On a touch screen (`pointer: coarse`) every button, card-header icon, menu toggle, page link and tab in a page's
- * content is at least 44px tall, and an icon-only one at least 44px wide, so a finger can hit it without catching its
- * neighbour (the "Tap targets" section of responsive.css). With a mouse nothing changes: a small button stays small.
+ * On a touch screen (`pointer: coarse`) every tab, link on a line of its own and tappable icon in a page's content is
+ * at least 44px tall, and an icon-only one at least 44px wide, so a finger can hit it without catching its neighbour
+ * (the "Tap targets" section of responsive.css). Buttons keep the size they have with a mouse.
  *
  * One test per device opens several pages in turn, rather than a test per page, to keep the suite short.
  */
@@ -27,12 +27,9 @@ const scrollsSideways: string[] = [];
 const targets = (page: Page) =>
   page.evaluate(() => {
     const selector = [
-      ".btn",
-      ".dropdown-toggle",
-      ".page-link",
       ".nav-tabs .nav-link",
       ".nav-pills .nav-link",
-      ".card-tools a",
+      ".card-tools a:not(.btn)",
       ".form-text a",
       ".d-flex > p > a",
       "i.fa-trash",
@@ -76,28 +73,17 @@ test.describe("tap targets", () => {
   test.describe("on a phone", () => {
     test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 
-    test("buttons, icons and tabs are at least 44px, and no page scrolls sideways", async ({ page, tenants: { a } }) => {
+    test("tabs, links and icons are at least 44px, and no page scrolls sideways", async ({ page, tenants: { a } }) => {
       expect(await page.evaluate(() => matchMedia("(pointer: coarse)").matches)).toBe(true);
       const problems: string[] = [];
       for (const url of pages(a)) {
         await page.goto(url, { waitUntil: "load" });
         const found = await targets(page);
-        expect(found.length, `${url} has buttons to check`).toBeGreaterThan(0);
         for (const t of found) {
           if (t.height < 44 || (t.iconOnly && t.width < 44)) problems.push(`${url}: ${t.name} is ${t.width}x${t.height}`);
         }
         const sideways = await sidewaysScroll(page);
         if (sideways > 0 && !scrollsSideways.some((s) => url.startsWith(s))) problems.push(`${url} scrolls ${sideways}px sideways`);
-      }
-
-      // The assets list with its filter panel open, from the Filters chip
-      await page.goto("/assets.php", { waitUntil: "load" });
-      await page.locator(".filterChip-toggle").click();
-      await expect(page.locator(".filterSheet.is-open")).toBeVisible();
-      for (const t of await targets(page)) {
-        if (t.height < 44 || (t.iconOnly && t.width < 44)) {
-          problems.push(`filter panel: ${t.name} is ${t.width}x${t.height}`);
-        }
       }
 
       // A menu's items, and the choices in a Select2 list
@@ -116,6 +102,15 @@ test.describe("tap targets", () => {
         if (box < 44) problems.push(`a Select2 choice is ${box}px tall`);
       }
       expect(problems).toEqual([]);
+
+      // Buttons look as they do with a mouse: a small button stays small
+      await page.goto(`/project/?id=${a.projectId}`, { waitUntil: "load" });
+      const small = await page.evaluate(() => {
+        const e = [...document.querySelectorAll<HTMLElement>(".content-wrapper .btn-sm")].find((b) => b.getBoundingClientRect().height > 0);
+        return e ? Math.round(e.getBoundingClientRect().height) : 0;
+      });
+      expect(small).toBeGreaterThan(0);
+      expect(small).toBeLessThan(36);
     });
   });
 

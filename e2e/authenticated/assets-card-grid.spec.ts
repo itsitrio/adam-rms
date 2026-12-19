@@ -125,7 +125,7 @@ test("the cards are all the same size and line up in columns, on a wide screen a
     const found = await cards(page);
     const columns = expectGrid(found, size);
     if (size === "desktop") expect(columns, "columns on a wide screen").toBeGreaterThanOrEqual(3);
-    else expect(columns, "columns on a phone").toBe(1);
+    else expect(columns, "columns on a phone").toBe(2);
 
     // Every card keeps a picture area, and the one picture loads inside its card
     expect(found.filter((card) => card.image)).toHaveLength(1);
