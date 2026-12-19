@@ -1,7 +1,7 @@
 ---
 sidebar_position: 35
 title: Stats and the business calendar
-help_for: [instances/stats.php, instances/calendar.php]
+help_for: [instances/stats.php]
 ---
 
 # Stats and the business calendar
