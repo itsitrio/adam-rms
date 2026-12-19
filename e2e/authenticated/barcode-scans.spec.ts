@@ -100,6 +100,11 @@ test("over plain http the scanner says the camera needs https, and typing a barc
   await expect(warning).toContainText("USB or Bluetooth barcode scanner");
   await expect(warning).not.toContainText("No camera found");
   await expect(page.locator("#barcodeScanStartButton")).toBeDisabled();
+  // Before the camera starts, its empty video isn't shown, so the camera card is no taller than the one beside it
+  await expect(page.locator("#barcodeScanVideo")).toBeHidden();
+  const cameraCard = await page.locator("#barcodeScanVideoCard").boundingBox();
+  const keyboardCard = await page.locator("#barcodeScanTextInput").locator("xpath=ancestor::div[contains(@class,'card-body')]").boundingBox();
+  expect(cameraCard!.height).toBeLessThanOrEqual(keyboardCard!.height);
 
   const before = scanCount(a);
   await page.locator("#barcodeScanTextInput").fill(a.barcodeValue);
