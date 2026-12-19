@@ -30,7 +30,7 @@
                                     <div class="btn-group">
                                     {% if group.instances_id is not null %}
                                         {% if "ASSETS:ASSET_CATEGORIES:EDIT"|instancePermissions %}
-                                            <button type="button" class="btn btn-default btn-sm" data-toggle="modal" data-target="#editModal{{ group.assetCategoriesGroups_id }}"><i class="fas fa-edit"></i></button>
+                                            <button type="button" class="btn btn-default btn-sm" data-toggle="modal" data-target="#editGroupModal{{ group.assetCategoriesGroups_id }}"><i class="fas fa-edit"></i></button>
                                         {% endif %}
                                         {% if "ASSETS:ASSET_CATEGORIES:DELETE"|instancePermissions %}
                                             <button type="button" class="btn btn-danger btn-sm deleteGroupButton" data-id="{{ group.assetCategoriesGroups_id }}"><i class="fas fa-trash"></i></button>
@@ -54,7 +54,7 @@
                                         <a type="button" title="View assets" class="btn btn-default btn-sm" href="{{CONFIG.ROOTURL}}/assets.php?category%5B%5D={{ category.assetCategories_id }}&showlinked=1&showarchived=1"><i class="nav-icon fas fa-warehouse"></i></a>
                                         {% if category.instances_id is not null %}
                                             {% if "ASSETS:ASSET_CATEGORIES:EDIT"|instancePermissions %}
-                                                <button type="button" class="btn btn-default btn-sm" data-toggle="modal" data-target="#editModal{{ category.assetCategories_id }}"><i class="fas fa-edit"></i></button>
+                                                <button type="button" class="btn btn-default btn-sm" data-toggle="modal" data-target="#editCategoryModal{{ category.assetCategories_id }}"><i class="fas fa-edit"></i></button>
                                             {% endif %}
                                             {% if "ASSETS:ASSET_CATEGORIES:DELETE"|instancePermissions %}
                                                 <button type="button" class="btn btn-danger btn-sm deleteButton" data-id="{{ category.assetCategories_id }}"><i class="fas fa-trash"></i></button>
@@ -71,7 +71,7 @@
             </div>
             {% for group in categoryGroups %}{% if group.categories|length > 0 %}
                 {% if group.instances_id is not null %}
-                        <div class="modal fade" id="editModal{{ group.assetCategoriesGroups_id }}">
+                        <div class="modal fade" id="editGroupModal{{ group.assetCategoriesGroups_id }}">
                             <div class="modal-dialog">
                                 <div class="modal-content">
                                     <div class="modal-header">
@@ -111,7 +111,7 @@
                     {% endif %}
                 {% for category in group.categories %}
                     {% if category.instances_id is not null %}
-                        <div class="modal fade" id="editModal{{ category.assetCategories_id }}">
+                        <div class="modal fade" id="editCategoryModal{{ category.assetCategories_id }}">
                             <div class="modal-dialog">
                                 <div class="modal-content">
                                     <div class="modal-header">
