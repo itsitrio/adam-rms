@@ -22,7 +22,7 @@ You need permission to create manufacturers.
 2. Enter the manufacturer's name and click **OK**.
 3. The list refreshes with the new manufacturer.
 
-You can also get here from the **Add new manufacturer** link on the [New Asset](./new-assets) page. [Asset Import](./asset-import) adds any manufacturer it doesn't find.
+You can also get here from the **Add new manufacturer** button on the [New Asset](./new-assets) page. [Asset Import](./asset-import) adds any manufacturer it doesn't find.
 
 ## Editing a manufacturer
 

@@ -1,175 +1,231 @@
 {% extends "assets/template.twig" %}
 
 {% block content %}
-<div class="row">
-    <div class="col-12">
-        {% if searchResults.SEARCH.PROJECT_ID and searchResults.SEARCH.PROJECT_REFERER and searchResults.SEARCH.PROJECT_ID == searchResults.SEARCH.PROJECT_REFERER %}
-            {% for project in searchOptions.projects %}
-                {% if searchResults.SEARCH.PROJECT_ID == project.projects_id %}
-                    <div class="card">
-                        <div class="card-header">
-                            <ul class="nav nav-pills">
-                                <li class="nav-item"><a class="nav-link" href="{{CONFIG.ROOTURL}}/project/?id={{project.projects_id}}#details-view"><i class="fas fa-arrow-left"></i> Back to <span style="font-weight:bold;">{{project.projects_name}}</span></a></li>
-                            </ul>
-                        </div>
-                    </div>
-                {% endif %}
-            {% endfor %}
-        {% endif %}
-        <form method="get" action="{{CONFIG.ROOTURL}}/assets.php" id="assetSearchForm">
-            {% if searchResults.SEARCH.VIEW == "table" %}
-                <input type="hidden" name="view" value="table">
-            {% endif %}
-            {% if searchResults.SEARCH.LOCATION_ID %}
-                <input type="hidden" name="location" value="{{ searchResults.SEARCH.LOCATION_ID }}">
-            {% endif %}
+{% if searchResults.SEARCH.PROJECT_ID and searchResults.SEARCH.PROJECT_REFERER and searchResults.SEARCH.PROJECT_ID == searchResults.SEARCH.PROJECT_REFERER %}
+    {% for project in searchOptions.projects %}
+        {% if searchResults.SEARCH.PROJECT_ID == project.projects_id %}
             <div class="card">
                 <div class="card-header">
-                    <h3 class="card-title">
-                        Assets{% if searchResults.SEARCH.LOCATION_ID %} stored at {{ searchResults.SEARCH.LOCATION_NAME }}{% endif %}
-                    </h3>
+                    <ul class="nav nav-pills">
+                        <li class="nav-item"><a class="nav-link" href="{{CONFIG.ROOTURL}}/project/?id={{project.projects_id}}#details-view"><i class="fas fa-arrow-left"></i> Back to <span style="font-weight:bold;">{{project.projects_name}}</span></a></li>
+                    </ul>
+                </div>
+            </div>
+        {% endif %}
+    {% endfor %}
+{% endif %}
+{% set sortNames = {
+    "price-a": "Weekly Price (low-high)",
+    "price-d": "Weekly Price (high-low)",
+    "value-a": "Value (low-high)",
+    "value-d": "Value (high-low)",
+    "alphabet-a": "Alphabetical (A-Z)",
+    "alphabet-d": "Alphabetical (Z-A)",
+    "mass-a": "Mass (low-high)",
+    "mass-d": "Mass (high-low)",
+    "date-d": "Date Added (most recent first)",
+    "date-a": "Date Added (oldest first)",
+} %}
+{# The filters in use, one chip each: tapping one clears that filter and searches again #}
+{% set chips = [] %}
+{% if searchResults.SEARCH.LOCATION_ID %}
+    {% set chips = chips|merge([{label: "Stored at " ~ searchResults.SEARCH.LOCATION_NAME, name: "location"}]) %}
+{% endif %}
+{% for tag in searchResults.SEARCH.TERMS.TAGS %}
+    {% set chips = chips|merge([{label: "Tag: " ~ tag, name: "tags[]", value: tag}]) %}
+{% endfor %}
+{% for manufacturer in searchResults.SEARCH['SELECTED_TERMS']['MANUFACTURER'] %}
+    {% set chips = chips|merge([{label: "Manufacturer: " ~ manufacturer.manufacturers_name, name: "manufacturer[]", value: manufacturer.manufacturers_id}]) %}
+{% endfor %}
+{% for group in searchResults.SEARCH['SELECTED_TERMS']['GROUPS'] %}
+    {% set chips = chips|merge([{label: "Group: " ~ group.assetGroups_name, name: "group[]", value: group.assetGroups_id}]) %}
+{% endfor %}
+{% for category in searchResults.SEARCH['SELECTED_TERMS']['CATEGORY'] %}
+    {% set chips = chips|merge([{label: "Category: " ~ category.assetCategoriesGroups_name ~ " - " ~ category.assetCategories_name, name: "category[]", value: category.assetCategories_id}]) %}
+{% endfor %}
+{% if searchResults.SEARCH.INSTANCE_ID != USERDATA.instance.instances_id %}
+    {% for instance in USERDATA.instances %}
+        {% if searchResults.SEARCH.INSTANCE_ID == instance.instances_id %}
+            {% set chips = chips|merge([{label: "Business: " ~ instance.instances_name, name: "instance_id", reset: USERDATA.instance.instances_id}]) %}
+        {% endif %}
+    {% endfor %}
+{% endif %}
+{% if "PROJECTS:PROJECT_ASSETS:CREATE:ASSIGN_AND_UNASSIGN"|instancePermissions %}
+    {% for project in searchOptions.projects %}
+        {% if searchResults.SEARCH.PROJECT_ID == project.projects_id %}
+            {% set chips = chips|merge([{label: "Project: " ~ project.projects_name, name: "project"}]) %}
+        {% endif %}
+    {% endfor %}
+{% elseif searchResults.SEARCH.TERMS['DATE-START'] %}
+    {% set chips = chips|merge([{label: "Available " ~ searchResults.SEARCH.TERMS['DATE-START'] ~ " - " ~ searchResults.SEARCH.TERMS['DATE-END'], name: "dates"}]) %}
+{% endif %}
+{% if searchResults.SEARCH.WHERE %}
+    {% set chips = chips|merge([{label: assetWhereFilters[searchResults.SEARCH.WHERE], name: "where"}]) %}
+{% endif %}
+{% if searchResults.SEARCH.PAGE_LIMIT != 20 %}
+    {% set chips = chips|merge([{label: searchResults.SEARCH.PAGE_LIMIT ~ " per page", name: "resultsperpage", reset: "20"}]) %}
+{% endif %}
+{% if searchResults.SEARCH.TERMS.SORT != "alphabet-a" and sortNames[searchResults.SEARCH.TERMS.SORT] is defined %}
+    {% set chips = chips|merge([{label: "Sort: " ~ sortNames[searchResults.SEARCH.TERMS.SORT], name: "sort", reset: "alphabet-a"}]) %}
+{% endif %}
+{% if searchResults.SEARCH.SETTINGS.SHOWLINKED %}
+    {% set chips = chips|merge([{label: "Linked assets shown", name: "showlinked"}]) %}
+{% endif %}
+{% if searchResults.SEARCH.SETTINGS.SHOWARCHIVED %}
+    {% set chips = chips|merge([{label: "Archived assets shown", name: "showarchived"}]) %}
+{% endif %}
+{% if searchResults.SEARCH.SETTINGS.HIDEIMAGES %}
+    {% set chips = chips|merge([{label: "Images hidden", name: "hideimages"}]) %}
+{% endif %}
+<div class="searchLayout">
+    <form method="get" action="{{CONFIG.ROOTURL}}/assets.php" id="assetSearchForm" class="searchLayout-form">
+        {% if searchResults.SEARCH.VIEW == "table" %}
+            <input type="hidden" name="view" value="table">
+        {% endif %}
+        {% if searchResults.SEARCH.LOCATION_ID %}
+            <input type="hidden" name="location" value="{{ searchResults.SEARCH.LOCATION_ID }}">
+        {% endif %}
+        <div class="card searchLayout-bar">
+            <div class="card-header">
+                <h3 class="card-title">
+                    Assets{% if searchResults.SEARCH.LOCATION_ID %} stored at {{ searchResults.SEARCH.LOCATION_NAME }}{% endif %}
+                </h3>
+                <div class="card-tools">
+                    <a href="{{ CONFIG.LINKS_USERGUIDEURL }}assets/finding-assets/" target="_blank" class="btn btn-tool">Help</a>
+                    <a href="{{ CONFIG.ROOTURL }}/api/assets/export.php?xlsx" class="btn btn-tool" title="Excel Export"><i class="fas fa-file-excel"></i></a>
+                    <a href="{{ CONFIG.ROOTURL }}/api/assets/export.php?csv" class="btn btn-tool" title="CSV Export"><i class="fas fa-file-csv"></i></a>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="searchBox input-group">
+                    <input type="search" class="form-control" name="keyword[]" id="assetSearchKeyword" data-search-split value="{{ searchResults.SEARCH.TERMS.KEYWORDS|join(', ') }}" placeholder="Search assets" aria-label="Search assets by name, description or manufacturer" enterkeyhint="search" autocomplete="off">
+                    <div class="input-group-append">
+                        <button type="submit" class="btn btn-default" title="Search" aria-label="Search"><i class="fas fa-search"></i></button>
+                    </div>
+                </div>
+                <div class="filterChips{{ chips|length == 0 ? ' filterChips-none' : '' }}" aria-label="Filters in use">
+                    <button type="button" class="btn btn-primary btn-sm filterChip filterChip-toggle" data-filter-sheet-open="assetFilterSheet" aria-controls="assetFilterSheet" aria-expanded="false" aria-haspopup="dialog"><i class="fas fa-sliders-h mr-1" aria-hidden="true"></i>Filters{{ chips|length > 0 ? ' · ' ~ chips|length : '' }}</button>
+                    {% for chip in chips %}
+                        <button type="button" class="btn btn-default btn-sm filterChip" data-filter-clear="{{ chip.name }}"{% if chip.value is defined %} data-filter-value="{{ chip.value }}"{% endif %}{% if chip.reset is defined %} data-filter-reset="{{ chip.reset }}"{% endif %} aria-label="Remove filter: {{ chip.label }}">{{ chip.label }}<i class="fas fa-times ml-2" aria-hidden="true"></i></button>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        <div class="searchLayout-filters">
+            <div class="card filterSheet" id="assetFilterSheet" aria-labelledby="assetFilterSheetTitle">
+                <div class="filterSheet-handle" aria-hidden="true"></div>
+                <div class="card-header">
+                    <h3 class="card-title" id="assetFilterSheetTitle">Filters</h3>
                     <div class="card-tools">
-                        {% if searchResults.SEARCH.LOCATION_ID %}
-                            <a href="{{ CONFIG.ROOTURL }}/assets.php" class="btn btn-tool" title="Clear location filter"><i class="fas fa-times"></i> Clear location</a>
-                        {% endif %}
-<a href="{{ CONFIG.LINKS_USERGUIDEURL }}assets/finding-assets/" target="_blank" class="btn btn-tool">Help</a>
-
-                        <a href="{{ CONFIG.ROOTURL }}/api/assets/export.php?xlsx" class="btn btn-tool" title="Excel Export"><i class="fas fa-file-excel"></i></a>
-                        <a href="{{ CONFIG.ROOTURL }}/api/assets/export.php?csv" class="btn btn-tool" title="CSV Export"><i class="fas fa-file-csv"></i></a>
-                        <button type="button" class="btn btn-tool" data-card-widget="collapse"><i class="fas fa-minus"></i></button>
+                        <button type="button" class="btn btn-tool filterSheet-close" aria-label="Close filters"><i class="fas fa-times"></i></button>
                     </div>
                 </div>
                 <div class="card-body">
-                    <div class="row">
-                        <div class="col-12 col-md-6 col-lg-4">
-                            <div class="form-group">
-                                <label>Keyword</label>
-                                <select class="form-control select2bs4" multiple="multiple" name="keyword[]">
-                                    {% for term in searchResults.SEARCH.TERMS.KEYWORDS %}
-                                        <option value="{{ term }}" selected>{{ term }}</option>
-                                    {% endfor %}
-                                </select>
-                                <small class="form-text text-muted">Seperate multiple keywords with a comma</small>
-                            </div>
-                            <div class="form-group">
-                                <label>Tag</label>
-                                <select class="form-control select2bs4" multiple="multiple" name="tags[]">
-                                    {% for tag in searchResults.SEARCH.TERMS.TAGS %}
-                                        <option value="{{ tag }}" selected>{{ tag }}</option>
-                                    {% endfor %}
-                                </select>
-                            </div>
-                            <div class="form-group">
-                                <label>Manufacturer</label>
-                                <select class="form-control select2bs4" multiple name="manufacturer[]">
-                                    {% for manufacturer in searchResults.SEARCH['SELECTED_TERMS']['MANUFACTURER'] %}
-                                        <option value="{{ manufacturer.manufacturers_id }}" selected>{{ manufacturer.manufacturers_name }}</option>
-                                    {% endfor %}
-                                </select>
-                            </div>
-                            
+                    <div class="form-group">
+                        <label for="assetSearchTags">Tag</label>
+                        <select class="form-control select2bs4" multiple="multiple" name="tags[]" id="assetSearchTags">
+                            {% for tag in searchResults.SEARCH.TERMS.TAGS %}
+                                <option value="{{ tag }}" selected>{{ tag }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="assetSearchManufacturer">Manufacturer</label>
+                        <select class="form-control select2bs4" multiple name="manufacturer[]" id="assetSearchManufacturer">
+                            {% for manufacturer in searchResults.SEARCH['SELECTED_TERMS']['MANUFACTURER'] %}
+                                <option value="{{ manufacturer.manufacturers_id }}" selected>{{ manufacturer.manufacturers_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="assetSearchGroup">Group</label>
+                        <select class="form-control select2bs4" name="group[]" multiple id="assetSearchGroup">
+                            {% for group in searchResults.SEARCH['SELECTED_TERMS']['GROUPS'] %}
+                                <option value="{{ group.assetGroups_id }}" selected>{{ group.assetGroups_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="assetSearchCategory">Category</label>
+                        <select class="form-control select2bs4" multiple name="category[]" id="assetSearchCategory">
+                            {% for category in searchResults.SEARCH['SELECTED_TERMS']['CATEGORY'] %}
+                                <option value="{{ category.assetCategories_id }}" selected>{{ category.assetCategoriesGroups_name }} - {{ category.assetCategories_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="assetSearchBusiness">Business</label>
+                        <select class="form-control select2 select2bs4" name="instance_id" id="assetSearchBusiness">
+                            {% for instance in USERDATA.instances %}
+                                <option {{ searchResults.SEARCH.INSTANCE_ID == instance.instances_id ? 'selected' : '' }}  value="{{instance.instances_id}}">{{instance.instances_name}}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    {% if "PROJECTS:PROJECT_ASSETS:CREATE:ASSIGN_AND_UNASSIGN"|instancePermissions %}
+                        <div class="form-group">
+                            <label for="assetSearchProject">Project to assign assets to</label>
+                            <select class="form-control select2 select2bs4" name="project" id="assetSearchProject">
+                                <option value="">No project selected</option>
+                                {% for project in searchOptions.projects %}
+                                    <option {{ searchResults.SEARCH.PROJECT_ID == project.projects_id ? 'selected' : '' }}  value="{{ project.projects_id }}">{{ project.projects_name }}{{ project.clients_name ? " | " ~ project.clients_name : "" }}</option>
+                                {% endfor %}
+                            </select>
                         </div>
-                        <div class="col-12 col-md-6 col-lg-4">
-                            <div class="form-group">
-                                <label>Group</label>
-                                <select class="form-control select2bs4" name="group[]" multiple>
-                                    {% for group in searchResults.SEARCH['SELECTED_TERMS']['GROUPS'] %}
-                                        <option value="{{ group.assetGroups_id }}" selected>{{ group.assetGroups_name }}</option>
-                                    {% endfor %}
-                                </select>
-                            </div>
-                            <div class="form-group">
-                                <label>Category</label>
-                                <select class="form-control select2bs4" multiple name="category[]">
-                                    {% for category in searchResults.SEARCH['SELECTED_TERMS']['CATEGORY'] %}
-                                        <option value="{{ category.assetCategories_id }}" selected>{{ category.assetCategoriesGroups_name }} - {{ category.assetCategories_name }}</option>
-                                    {% endfor %}
-                                </select>
-                            </div>
-                            <div class="form-group">
-                                <label>Business</label>
-                                <select class="form-control select2 select2bs4" name="instance_id">
-                                    {% for instance in USERDATA.instances %}
-                                        <option {{ searchResults.SEARCH.INSTANCE_ID == instance.instances_id ? 'selected' : '' }}  value="{{instance.instances_id}}">{{instance.instances_name}}</option>
-                                    {% endfor %}
-                                </select>
-                            </div>
-                        </div>
-                        <div class="col-12 col-md-6 col-lg-4">
-                            {% if "PROJECTS:PROJECT_ASSETS:CREATE:ASSIGN_AND_UNASSIGN"|instancePermissions %}
-                                <div class="form-group">
-                                    <label>Project to assign assets to</label>
-                                    <select class="form-control select2 select2bs4" name="project">
-                                        <option value="">No project selected</option>
-                                        {% for project in searchOptions.projects %}
-                                            <option {{ searchResults.SEARCH.PROJECT_ID == project.projects_id ? 'selected' : '' }}  value="{{ project.projects_id }}">{{ project.projects_name }}{{ project.clients_name ? " | " ~ project.clients_name : "" }}</option>
-                                        {% endfor %}
-                                    </select>
-                                </div>
-                                {% if searchResults.SEARCH.PROJECT_ID == searchResults.SEARCH.PROJECT_REFERER %}
-                                    <input type="hidden" name="project_referer" value="{{ searchResults.SEARCH.PROJECT_REFERER }}">
-                                {% endif %}
-                            {% else %}
-                            <div class="form-group">
-                                <label>Show availability between</label>
-                                <input type="text" class="form-control" name="dates" value="{{ searchResults.SEARCH.TERMS['DATE-START'] ? searchResults.SEARCH.TERMS['DATE-START'] ~ " - " ~ searchResults.SEARCH.TERMS['DATE-END'] }}" />
-                            </div>
-                            {% endif %}
-                            <div class="form-group">
-                                <label>Where it is now</label>
-                                <select class="form-control select2 select2bs4" name="where" id="assetWhereFilter">
-                                    <option value="">Anywhere</option>
-                                    {% for key, name in assetWhereFilters %}
-                                        <option value="{{ key }}" {{ searchResults.SEARCH.WHERE == key ? 'selected' : '' }}>{{ name }}</option>
-                                    {% endfor %}
-                                </select>
-                            </div>
-                            <div class="form-group">
-                                <label>Number of results per page</label>
-                                <select class="form-control select2 select2bs4" name="resultsperpage">
-                                    <option {{ searchResults.SEARCH.PAGE_LIMIT == 10 ? 'selected' : '' }}>10</option>
-                                    <option {{ searchResults.SEARCH.PAGE_LIMIT == 20 ? 'selected' : '' }}>20</option>
-                                    <option {{ searchResults.SEARCH.PAGE_LIMIT == 50 ? 'selected' : '' }}>50</option>
-                                    <option {{ searchResults.SEARCH.PAGE_LIMIT == 100 ? 'selected' : '' }}>100</option>
-                                </select>
-                            </div>
-                            <div class="form-group">
-                                <label>Sort by</label>
-                                <select class="form-control select2 select2bs4" name="sort">
-                                    <option {{ searchResults.SEARCH.TERMS.SORT == "price-a" ? 'selected' : '' }}  value="price-a">Weekly Price (low-high)</option>
-                                    <option {{ searchResults.SEARCH.TERMS.SORT == "price-d" ? 'selected' : '' }}  value="price-d">Weekly Price (high-low)</option>
-                                    <option {{ searchResults.SEARCH.TERMS.SORT == "value-a" ? 'selected' : '' }}  value="value-a">Value (low-high)</option>
-                                    <option {{ searchResults.SEARCH.TERMS.SORT == "value-d" ? 'selected' : '' }}  value="value-d">Value (high-low)</option>
-                                    <option {{ searchResults.SEARCH.TERMS.SORT == "alphabet-a" ? 'selected' : '' }}  value="alphabet-a">Alphabetical (A-Z)</option>
-                                    <option {{ searchResults.SEARCH.TERMS.SORT == "alphabet-d" ? 'selected' : '' }}  value="alphabet-d">Alphabetical (Z-A)</option>
-                                    <option {{ searchResults.SEARCH.TERMS.SORT == "mass-a" ? 'selected' : '' }}  value="mass-a">Mass (low-high)</option>
-                                    <option {{ searchResults.SEARCH.TERMS.SORT == "mass-d" ? 'selected' : '' }}  value="mass-d">Mass (high-low)</option>
-                                    <option {{ searchResults.SEARCH.TERMS.SORT == "date-d" ? 'selected' : '' }}  value="date-d">Date Added (most recent first)</option>
-                                    <option {{ searchResults.SEARCH.TERMS.SORT == "date-a" ? 'selected' : '' }}  value="date-a">Date Added (oldest first)</option>
-                                </select>
-                            </div>
-                            <div class="mb-1">
-                                <input type="checkbox" name="showlinked" value="1" class="mr-1" {{ searchResults.SEARCH.SETTINGS.SHOWLINKED ? "checked" : "" }}>
-                                <span>Show assets linked to others</span>
-                            </div>
-                            <div class="mb-1">
-                                <input type="checkbox" name="showarchived" value="1" class="mr-1" {{ searchResults.SEARCH.SETTINGS.SHOWARCHIVED ? "checked" : "" }}>
-                                <span>Show archived assets</span>
-                            </div>
-                            <div class="mb-1">
-                                <input type="checkbox" name="hideimages" value="1" class="mr-1" {{ searchResults.SEARCH.SETTINGS.HIDEIMAGES ? "checked" : "" }}>
-                                <span>Hide asset images</span>
-                            </div>
-                        </div>
+                        {% if searchResults.SEARCH.PROJECT_ID == searchResults.SEARCH.PROJECT_REFERER %}
+                            <input type="hidden" name="project_referer" value="{{ searchResults.SEARCH.PROJECT_REFERER }}">
+                        {% endif %}
+                    {% else %}
+                    <div class="form-group">
+                        <label for="assetSearchDates">Show availability between</label>
+                        <input type="text" class="form-control" name="dates" id="assetSearchDates" value="{{ searchResults.SEARCH.TERMS['DATE-START'] ? searchResults.SEARCH.TERMS['DATE-START'] ~ " - " ~ searchResults.SEARCH.TERMS['DATE-END'] }}" />
+                    </div>
+                    {% endif %}
+                    <div class="form-group">
+                        <label for="assetWhereFilter">Where it is now</label>
+                        <select class="form-control select2 select2bs4" name="where" id="assetWhereFilter">
+                            <option value="">Anywhere</option>
+                            {% for key, name in assetWhereFilters %}
+                                <option value="{{ key }}" {{ searchResults.SEARCH.WHERE == key ? 'selected' : '' }}>{{ name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="assetSearchSort">Sort by</label>
+                        <select class="form-control select2 select2bs4" name="sort" id="assetSearchSort">
+                            {% for key, name in sortNames %}
+                                <option {{ searchResults.SEARCH.TERMS.SORT == key ? 'selected' : '' }}  value="{{ key }}">{{ name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="assetSearchPageLimit">Number of results per page</label>
+                        <select class="form-control select2 select2bs4" name="resultsperpage" id="assetSearchPageLimit">
+                            <option {{ searchResults.SEARCH.PAGE_LIMIT == 10 ? 'selected' : '' }}>10</option>
+                            <option {{ searchResults.SEARCH.PAGE_LIMIT == 20 ? 'selected' : '' }}>20</option>
+                            <option {{ searchResults.SEARCH.PAGE_LIMIT == 50 ? 'selected' : '' }}>50</option>
+                            <option {{ searchResults.SEARCH.PAGE_LIMIT == 100 ? 'selected' : '' }}>100</option>
+                        </select>
+                    </div>
+                    <div class="form-check mb-1">
+                        <input type="checkbox" name="showlinked" value="1" class="form-check-input" id="assetSearchShowLinked" {{ searchResults.SEARCH.SETTINGS.SHOWLINKED ? "checked" : "" }}>
+                        <label class="form-check-label" for="assetSearchShowLinked">Show assets linked to others</label>
+                    </div>
+                    <div class="form-check mb-1">
+                        <input type="checkbox" name="showarchived" value="1" class="form-check-input" id="assetSearchShowArchived" {{ searchResults.SEARCH.SETTINGS.SHOWARCHIVED ? "checked" : "" }}>
+                        <label class="form-check-label" for="assetSearchShowArchived">Show archived assets</label>
+                    </div>
+                    <div class="form-check mb-1">
+                        <input type="checkbox" name="hideimages" value="1" class="form-check-input" id="assetSearchHideImages" {{ searchResults.SEARCH.SETTINGS.HIDEIMAGES ? "checked" : "" }}>
+                        <label class="form-check-label" for="assetSearchHideImages">Hide asset images</label>
                     </div>
                 </div>
                 <div class="card-footer">
-                    <button type="submit" class="btn btn-primary btn-lg ">Search</button>
+                    <button type="submit" class="btn btn-primary btn-block">Show results</button>
                 </div>
             </div>
-        </form>
-    </div>
-    <div class="col-12">
+        </div>
+    </form>
+    <div class="searchLayout-results">
         {% if searchResults.ASSETS %}
         <div class="card card-solid">
             <div class="card-header">
@@ -410,6 +466,7 @@
         {% endif %}
     </div>
 </div>
+<script src="{{ CONFIG.ROOTURL }}/static-assets/js/searchFilters.js"></script>
 <script>
 function replaceQueryParam(param, newval, search) {
     var regex = new RegExp("([?;&])" + param + "[^&;]*[;&]?");
@@ -434,15 +491,6 @@ $(document).ready(function () {
         theme: "bootstrap4",
         width: '100%'
     });
-    $('#assetSearchForm select[name ="keyword[]"]').select2({
-        tags: true,
-        tokenSeparators: [',', ';'],
-        multiple: true,
-        theme: "bootstrap4",
-        minimumInputLength: 1,
-        width: '100%',
-        placeholder: "SD7T, Viper, Wash, Condenser, CYC, Dynamic, Clamp",
-    });
     $('#assetSearchForm select[name ="tags[]"]').select2({
         tags: true,
         tokenSeparators: [' ', ',',';'],
@@ -459,7 +507,7 @@ $(document).ready(function () {
         minimumInputLength: 0,
         width: '100%',
         minimumResultsForSearch: 1,
-        placeholder: "Enter some manufacturer names to search",
+        placeholder: "Search manufacturers",
         ajax: {
             delay: 250,
             url: "{{ CONFIG.ROOTURL }}/api/manufacturer/search.php",
@@ -495,7 +543,7 @@ $(document).ready(function () {
         minimumInputLength: 0,
         width: '100%',
         minimumResultsForSearch: 1,
-        placeholder: "Enter some category names to search",
+        placeholder: "Search categories",
         ajax: {
             delay: 250,
             url: "{{ CONFIG.ROOTURL }}/api/categories/search.php",
@@ -531,7 +579,7 @@ $(document).ready(function () {
         minimumInputLength: 1,
         width: '100%',
         minimumResultsForSearch: 1,
-        placeholder: "Enter some group names to search",
+        placeholder: "Search groups",
         ajax: {
             delay: 250,
             url: "{{ CONFIG.ROOTURL }}/api/groups/search.php",

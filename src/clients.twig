@@ -13,35 +13,55 @@
                             Clients
                         {% endif %}
                     </h3>
-                    <div class="card-tools pull-right">
-                        <form class="input-group input-group-sm" method="GET">
-                            <div class="input-group-prepend">
-                                {% if includeFuture %}
-                                    <a href="?" type="button" class="btn btn-default">Hide future projects</a>
-                                {% else %}
-                                    <a href="?future" type="button" class="btn btn-default">Include future projects</a>
-                                {% endif %}
-                                {% if includeReleased %}
-                                    <a href="?" type="button" class="btn btn-default">Hide projects where assets are released</a>
-                                {% else %}
-                                    <a href="?released" type="button" class="btn btn-default">Include projects where assets are released</a>
-                                {% endif %}
-                                {% if showArchived %}
-                                    <a href="?" type="button" class="btn btn-default">Show active Clients</a>
-                                {% else %}
-                                    <a href="?archive" type="button" class="btn btn-default">Show archived Clients</a>
-                                {% endif %}
-                            </div>
-                            <input type="text" name="q" class="form-control" placeholder="Search" value="{{ search }}" />
+                </div>
+                {% set chips = [] %}
+                {% if includeFuture %}{% set chips = chips|merge([{label: "Future projects counted", name: "future"}]) %}{% endif %}
+                {% if includeReleased %}{% set chips = chips|merge([{label: "Released projects counted", name: "released"}]) %}{% endif %}
+                {% if showArchived %}{% set chips = chips|merge([{label: "Archived clients", name: "archive"}]) %}{% endif %}
+                <div class="card-body pb-2">
+                    <form method="GET" id="clientSearchForm">
+                        <div class="searchBox input-group">
+                            <input type="search" name="q" class="form-control" placeholder="Search clients" aria-label="Search clients" value="{{ search }}" enterkeyhint="search" />
                             <div class="input-group-append">
-                                <button type="submit" class="btn btn-default"><i class="fa fa-search"></i></button>
+                                <button type="submit" class="btn btn-default" title="Search" aria-label="Search"><i class="fa fa-search"></i></button>
                                 {% if "CLIENTS:CREATE"|instancePermissions %}
-                                <button type="button" class="btn btn-default" id="newClientButton"><i class="fa fa-plus"></i></button>
+                                <button type="button" class="btn btn-default" id="newClientButton" title="Add a client" aria-label="Add a client"><i class="fa fa-plus"></i></button>
                                 {% endif %}
                             </div>
-
-                        </form>
-                    </div>
+                        </div>
+                        <div class="card filterSheet filterSheet-inline" id="clientFilterSheet" aria-labelledby="clientFilterSheetTitle">
+                            <div class="filterSheet-handle" aria-hidden="true"></div>
+                            <div class="card-header">
+                                <h3 class="card-title" id="clientFilterSheetTitle">Filters</h3>
+                                <div class="card-tools">
+                                    <button type="button" class="btn btn-tool filterSheet-close" aria-label="Close filters"><i class="fas fa-times"></i></button>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <div class="form-check mb-1">
+                                    <input type="checkbox" class="form-check-input" name="future" value="1" id="clientsIncludeFuture" {{ includeFuture ? 'checked' }}>
+                                    <label class="form-check-label" for="clientsIncludeFuture">Include future projects</label>
+                                </div>
+                                <div class="form-check mb-1">
+                                    <input type="checkbox" class="form-check-input" name="released" value="1" id="clientsIncludeReleased" {{ includeReleased ? 'checked' }}>
+                                    <label class="form-check-label" for="clientsIncludeReleased">Include projects where assets are released</label>
+                                </div>
+                                <div class="form-check mb-1">
+                                    <input type="checkbox" class="form-check-input" name="archive" value="1" id="clientsShowArchived" {{ showArchived ? 'checked' }}>
+                                    <label class="form-check-label" for="clientsShowArchived">Show archived clients</label>
+                                </div>
+                            </div>
+                            <div class="card-footer">
+                                <button type="submit" class="btn btn-primary btn-block">Show results</button>
+                            </div>
+                        </div>
+                        <div class="filterChips" aria-label="Filters in use">
+                            <button type="button" class="btn btn-primary btn-sm filterChip filterChip-toggle" data-filter-sheet-open="clientFilterSheet" aria-controls="clientFilterSheet" aria-expanded="false" aria-haspopup="dialog"><i class="fas fa-sliders-h mr-1" aria-hidden="true"></i>Filters{{ chips|length > 0 ? ' · ' ~ chips|length : '' }}</button>
+                            {% for chip in chips %}
+                                <button type="button" class="btn btn-default btn-sm filterChip" data-filter-clear="{{ chip.name }}" aria-label="Remove filter: {{ chip.label }}">{{ chip.label }}<i class="fas fa-times ml-2" aria-hidden="true"></i></button>
+                            {% endfor %}
+                        </div>
+                    </form>
                 </div>
                 <div class="card-body table-responsive p-0">
                     {% if clients|length > 0 %}
@@ -262,5 +282,6 @@
 
             });
         </script>
+        <script src="{{ CONFIG.ROOTURL }}/static-assets/js/searchFilters.js"></script>
     </div>
 {% endblock %}

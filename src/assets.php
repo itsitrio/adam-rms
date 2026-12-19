@@ -137,7 +137,7 @@ if (count($SEARCH['TERMS']['KEYWORDS']) > 0) {
             array_push($thisValues,'%' . $word . '%','%' . $word . '%','%' . $word . '%');
         }
     }
-    $DBLIB->where($thisWhere . ")",$thisValues);
+    if ($thisWhere) $DBLIB->where($thisWhere . ")",$thisValues); //An empty search box sends no words
 }
 
 

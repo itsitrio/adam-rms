@@ -25,18 +25,19 @@ The list is in alphabetical order, 20 clients to a page.
 | **Total Paid** | Payments received on the client's projects |
 | **To Pay** | What the client still owes |
 
-The buttons above the list change what's shown:
+The **Search clients** box above the list finds clients by name, address, email, website, phone number or notes. The tick boxes under it change what's shown, as soon as you tick one (on a phone, tap **Filters** to see them, then **Show results**):
 
-- **Search** finds clients by name, address, email, website, phone number or notes.
 - **Include future projects** counts projects that haven't ended yet in the totals. By default only projects that have ended are counted.
 - **Include projects where assets are released** counts projects whose status releases their assets (such as Cancelled) in **To Pay**. By default they're left out.
-- **Show archived Clients** lists archived clients instead. **Show active Clients** goes back.
+- **Show archived clients** lists archived clients instead. Untick it to go back.
+
+On a phone, each box that's ticked is shown as a chip under the search box: tap its **×** to untick it.
 
 Only projects whose [project type](./business-settings#project-types) has Finance turned on count towards the totals.
 
 ## Adding a client
 
-1. Click **+** at the top right of the list.
+1. Click **+** beside the search box.
 2. Type the client's name and click **OK**.
 3. To add their address and contact details, click the edit button on their row.
 
@@ -48,7 +49,7 @@ Click the edit button (the pencil) at the end of the client's row. You can chang
 
 ## Archiving a client
 
-Click the orange archive button on the client's row and confirm. An archived client isn't deleted and its projects aren't changed, but it can't be chosen for new projects. To bring one back, click **Show archived Clients**, then the green button on its row.
+Click the orange archive button on the client's row and confirm. An archived client isn't deleted and its projects aren't changed, but it can't be chosen for new projects. To bring one back, tick **Show archived clients**, then click the green button on its row.
 
 ## A client's page {#a-clients-page}
 

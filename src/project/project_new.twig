@@ -1,8 +1,7 @@
 {% extends "assets/template.twig" %}
 {% block content %}
 {% if NOCAPACITY %}
-<div class="row">
-    <div class="col-md-12 col-lg-6 offset-lg-3">
+<div class="form-page form-page-narrow">
         <div class="card box-solid">
             <div class="card-header">
                 <h3 class="card-title">Cannot create projects</h3>
@@ -11,11 +10,9 @@
                 <p>{{ NOCAPACITY }}</p>
             </div>
         </div>
-    </div>
 </div>
 {% else %}
-<div class="row">
-    <div class="col-md-12 col-lg-6 offset-lg-3"> 
+<div class="form-page">
         <div class="card box-solid">
             <div class="card-header">
                 <h3 class="card-title">Add new Project</h3>
@@ -24,13 +21,13 @@
                 </div>
             </div>
             <div class="card-body">
-                <form id="addNewForm">
-                    <div class="form-group">
+                <form id="addNewForm" class="form-grid">
+                    <div class="form-group form-full">
                         <label>Project Name *</label>
                         <input type="text" class="form-control" id="projects_name" required />
                         <p class="invalid-feedback">Project Name is required</p>
                     </div>
-                    <div class="form-group">
+                    <div class="form-group form-full">
                         <label>Project Description</label>
                         <textarea type="text" class="form-control" id="projects_description"></textarea>
                     </div>
@@ -72,13 +69,12 @@
                 </form>
             </div>
             <div class="card-footer">
-                <button class="btn btn-default float-right" id="saveButton">Save</button>
+                <button class="btn btn-primary float-right" id="saveButton">Save</button>
             </div>
             <div class="overlay">
                 <i class="fas fa-2x fa-sync-alt"></i>
             </div>
         </div>
-    </div>
 </div>
     <style>
         .input-group {

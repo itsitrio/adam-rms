@@ -25,7 +25,7 @@ test("the layout buttons switch between the grid and the table, and a search kee
   await expect(table.locator("tbody tr", { hasText: `${a.marker} asset type` })).toHaveCount(1);
 
   // Searching again from the form stays in the table
-  await page.locator("#assetSearchForm button[type=submit]").click();
+  await page.locator("#assetSearchForm .searchBox button[type=submit]").click();
   await page.waitForLoadState("load");
   expect(new URL(page.url()).searchParams.get("view")).toBe("table");
   await expect(page.locator("#assetSearchTable")).toBeVisible();
