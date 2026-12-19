@@ -11,6 +11,144 @@
 
 /* ---- Tap targets: buttons, icons and links at least 44px on touch screens ---- */
 
+/*
+ * On a touch screen everything a finger taps is at least 44px tall, and a button with only an icon at least 44px
+ * wide, with a gap between neighbours. A mouse is precise, so with one nothing here applies.
+ *
+ * Three ways, by where the target sits:
+ *   - buttons, tabs, menu items and page links grow to 44px, with their label centred;
+ *   - links that stand on their own line (under a field, in a card's header or footer) do the same;
+ *   - links, link-styled buttons and clickable icons inside a line of text keep their size, so the text doesn't
+ *     reflow, and get an invisible 44px tap area around them (an ::after, which belongs to the element it's on).
+ */
+@media (pointer: coarse) {
+    /* Buttons of every size (btn-sm, btn-xs, btn-tool...), except in the top bar, which has its own sizes in the Top
+       bar section. The padding above and below the label makes up 44px with its line (1.5em) and border, so the
+       label stays centred, and its icon and words spaced, as with a mouse */
+    .btn:not(.p-0):not(.main-header *) {
+        min-height: 44px;
+        min-width: 44px;
+        padding-top: max(.25rem, calc(22px - .75em - 1px));
+        padding-bottom: max(.25rem, calc(22px - .75em - 1px));
+    }
+    /* A field with a button beside it is as tall as the button */
+    .input-group:has(> .input-group-prepend > .btn, > .input-group-append > .btn) > .form-control {
+        height: auto;
+        min-height: 44px;
+    }
+    /* Card-header icons (Help, export, collapse): a 44px square, with the icon a little larger and nothing pulling
+       it outside the header */
+    .btn-tool {
+        margin: 0;
+        padding-left: .75rem;
+        padding-right: .75rem;
+        font-size: 1rem;
+    }
+    .card-tools {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-end;
+        gap: .25rem;
+    }
+    /* A card header with buttons in it: the title and the buttons share one row, both vertically centred, and the
+       header is only a little taller than with a mouse. A long title or many buttons wrap rather than overflow */
+    .card-header:has(> .card-tools) {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        column-gap: .5rem;
+        padding-top: .25rem;
+        padding-bottom: .25rem;
+        min-height: calc(44px + .5rem);
+    }
+    .card-header:has(> .card-tools)::after {
+        content: none;
+    }
+    .card-header:has(> .card-tools) > .card-title {
+        float: none;
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+    .card-header > .card-tools {
+        float: none;
+        margin: 0 -.75rem 0 auto;
+    }
+    .card-header > .card-tools .btn {
+        margin-top: 0;
+        margin-bottom: 0;
+    }
+
+    /* Tabs and pills in a page, menu items, page links and the options in a Select2 list: the same 44px, made up
+       with padding so their icons and labels keep their spacing */
+    .content-wrapper .nav-tabs .nav-link,
+    .content-wrapper .nav-pills .nav-link,
+    .modal .nav-tabs .nav-link,
+    .modal .nav-pills .nav-link,
+    .dropdown-item,
+    .select2-results__option[aria-selected] {
+        min-height: 44px;
+        padding-top: calc(22px - .75em - 1px);
+        padding-bottom: calc(22px - .75em - 1px);
+    }
+    .page-link {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        min-width: 44px;
+    }
+
+    /* Links on a line of their own: under a field, in a card's header or footer */
+    .form-text a,
+    .card-tools a:not(.btn),
+    .card-footer > a:not(.btn) {
+        display: inline-block;
+        min-height: 44px;
+        padding-top: calc(22px - .75em);
+        padding-bottom: calc(22px - .75em);
+    }
+
+    /* Inside a line of text: a link-styled button with no padding, a link in a label row ("Event brand (manage)"),
+       and an icon you tap (a bin, one with a tooltip or popover, or a list row's tools). They keep their size and
+       get a 44px tap area */
+    .btn.p-0:not(.main-header *),
+    .d-flex > p > a,
+    .content-wrapper i.fa-trash:not(:is(a, button, .btn) i),
+    .content-wrapper i[data-toggle]:not(:is(a, button, .btn) i),
+    .todo-list .tools > i {
+        position: relative;
+    }
+    .btn.p-0:not(.main-header *)::after,
+    .d-flex > p > a::after,
+    .content-wrapper i.fa-trash:not(:is(a, button, .btn) i)::after,
+    .content-wrapper i[data-toggle]:not(:is(a, button, .btn) i)::after,
+    .todo-list .tools > i::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 44px;
+        min-width: 100%;
+        height: 44px;
+        min-height: 100%;
+        transform: translate(-50%, -50%);
+    }
+    /* A label row with a button at the end ("Client ... Create Client"): the label lines up with the button */
+    .d-flex.flex-row:has(> .btn-link) {
+        align-items: center;
+    }
+    .d-flex.flex-row:has(> .btn-link) > p {
+        margin-bottom: 0;
+    }
+    /* Two tappable icons side by side get a gap, so their tap areas don't overlap */
+    .content-wrapper i[data-toggle] + i.fa-trash,
+    .content-wrapper i.fa-trash + i[data-toggle],
+    .todo-list .tools > i + i {
+        margin-left: 1.5rem;
+    }
+}
+
 
 /* ---- Forms: wider cards, fields side by side on tablets ---- */
 
