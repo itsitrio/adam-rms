@@ -401,7 +401,13 @@ ignoreURLs: ['searchUser.php'] // Ignore user searches
 
 	</head>
 	<body class="hold-transition layout-fixed layout-navbar-fixed control-sidebar-push-slide{% if theme.scheme == "dark" %} dark-mode{% endif %}{% if theme.shown != "light" %} themed{% endif %}{% if pageConfig.NOMENU %} sidebar-collapse{% endif %}">
-		<script>applyThemeScheme();</script>
+		<script>
+			applyThemeScheme();
+			// On a touch screen the sidebar's scrollbar shows while it scrolls, not when the pointer comes and goes. A tap
+			// moves the pointer, and an iPhone takes a tap that makes something appear or disappear as a hover and waits
+			// for a second tap, so every link needed two taps.
+			if (window.matchMedia && window.matchMedia("(hover: none)").matches) document.body.setAttribute("data-scrollbar-auto-hide", "scroll");
+		</script>
 		<div class="wrapper">
 			<nav class="main-header navbar navbar-expand {% if theme.scheme == "dark" %}navbar-dark{% else %}navbar-white navbar-light{% endif %}">
 				<ul class="navbar-nav">
