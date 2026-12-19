@@ -1,211 +1,179 @@
 ---
-sidebar_position: 33
-title: Business Settings
+sidebar_position: 38
+title: Business settings
+help_for: [instances/settings.php, instances/configuration/logo.php, instances/projectTypes.php, instances/projectStatuses.php, instances/configuration/asset-status.php, instances/calendarSettings.php, instances/configuration/finance.php, instances/customCategories.php, instances/configuration/barcodes.php, instances/reprocessImages.php]
 ---
 
-# Business Settings
+# Business settings
 
-## Finding a setting
----
-Open **Settings**, under **BUSINESS** in the side menu. Every settings page has the settings menu down its left, grouped into Business, People & access, Projects, Money & documents, Assets and Pages, so you can move from one to another without going back. Type in **Find a setting** at the top of the menu to narrow it down, and press Enter to open the first match. For example, the business's two-step verification policy is under **Security**, payment terms, the financial year and depreciation under **Finance**, and signup codes and trusted domains under **Joining**. On a phone or a small tablet the menu is a drop-down at the top of the page.
+## Finding a setting {#finding-a-setting}
 
-You only see the sections your role lets you open. If you can't open any, **Settings** isn't shown in the side menu.
+Open **Settings**, under **BUSINESS** in the side menu. Every settings page has the settings menu down its left, so you can move from one section to another. The sections are grouped:
 
-## Business Profile {#basic-settings}
----
-**Settings > Business profile** covers your business's details. The other sections of the settings menu cover the rest, as listed below.
+- **Business**: [Business profile](#basic-settings), [Branding](#branding), [Public site](#public-site)
+- **People & access**: Users, Roles & permissions, Security and Joining, described in [People and access](./user-management)
+- **Projects**: [Project types](#project-types), [Project statuses](#project-statuses), [Asset statuses](#asset-statuses), [Calendar](#calendar-settings)
+- **Money & documents**: [Finance](#finance), [Documents](./document-settings)
+- **Assets**: [Categories](#categories), [Manufacturers](#manufacturers), [Cable colours](#cable-colours), [Reprocess images](#reprocess-images)
+- **Pages**: [CMS pages and dashboards by role](#pages)
 
-:::note Permissions Required
-BUSINESS:BUSINESS_SETTINGS:VIEW  
-BUSINESS:BUSINESS_SETTINGS:EDIT  
-:::
+Type in **Find a setting** at the top of the menu to narrow it down, and press Enter to open the first match. On a phone or small tablet the menu is a drop-down at the top of the page.
 
-![Business Profile](/img/tutorial/businesses/settings-basic.png)
-*Business Settings*
+You only see the sections your role allows. Most of the Business, Projects and Money & documents sections need permission to view the business settings, and changing them needs permission to edit the business settings; others need their own permission, given below. If you can't open any section, **Settings** isn't in the side menu.
 
-The settings include:
-- Business profile:
-  - Name
-  - Address 
-  - Email Address
-  - Phone Number
-  - Website
-- Business Logo
-- Email Header
-- Region - how dates, times and numbers are written (for example "Jan 31, 2030 3:30 PM" in the United States, "31 Jan 2030 03:30pm" in the United Kingdom), and which day weeks start on in calendars and date pickers. Quotes, invoices, emails and other documents always use the business's region; each person can choose their own region for their own screens on their [account page](../account.md#region). Choosing a region also picks its usual mass unit, which you can change before saving. A new business starts in the region its currency suggests, and businesses from before regions existed start in the United Kingdom, which writes dates as the app always did.
-- Mass unit - whether masses are shown and entered in kilograms or pounds
-- Quotation and Invoice Footers - notes on the bottom of all generated quotes and invoices (**Settings > Documents**)
-- Generated Documents - see [below](#generated-documents) (**Settings > Documents**)
-- Finance - see [below](#finance) (**Settings > Finance**)
-- Cable length colours - assign a colour to each length for ease of identification (**Settings > Cable colours**)
-- Asset Statuses - used for asset dispatch
-- Calendar Settings - configure how calendars are displayed across the dashboard
+![The Business profile settings page, with the settings menu down the left and the business's name, address and contact details](/img/screenshots/business-settings.png)
 
-### Requiring two-step verification
+## Business profile {#basic-settings}
 
-:::note Permissions Required
-BUSINESS:SETTINGS:EDIT:REQUIRE_MFA
-:::
+**Settings > Business profile** holds your business's details.
 
-Turn on **Require two-step verification** in **Settings > Security** to make everyone in your business who logs in with a password set up [two-step verification](../account#two-step-verification) (an authenticator app or a passkey). Users who haven't are shown a page to set it up when they next open AnthroRMS, and can't carry on until they have. This includes you. The page shows how many of your users still need to set it up.
+### Basics
 
-Users who log in with Google or Microsoft, and the mobile app, aren't affected. If a user belongs to more than one business, they have to set it up if any of their businesses requires it.
+- **Name**, **Street Address**, **Public Email address**, **Public Phone Number** and **Website**: printed on your quotes, invoices and delivery notes, and shown where the business is described to others.
+- **Region**: how dates, times and numbers are written (for example "Dec 31, 2030 3:30 PM" in the United States, "31 Dec 2030 03:30pm" in the United Kingdom), and which day weeks start on in calendars and date pickers. Each choice shows an example date, such as "United States (Dec 31, 2030 3:30 PM)". Quotes, invoices, emails and other documents always use the business's region; each person can choose their own region for their own screens on their [account page](../account#region). Choosing a region also picks its usual mass unit, which you can change before saving. A new business starts in the region its currency suggests, and businesses from before regions existed start in the United Kingdom, which writes dates as AnthroRMS always did.
+- **Show and enter masses in**: kilograms (kg) or pounds (lb), for asset masses everywhere in the business.
 
-**Remembered devices** sets how long this business accepts a device a user has asked not to be asked for a code on: 30 days (the most a device is remembered for), 7 days, or always ask for a code. It's checked against the business the user is in, so a user who moves into this business from one that accepts their device for longer is asked for a code then.
+Click **Save** to keep your changes.
 
-## Finance
----
+The business's currency is chosen when the business is created. Your server administrator can change it.
+
+### Addresses
+
+Below the basics, **Addresses** lists the business's addresses: the **Main address** (the street address above) and any others, such as a second warehouse or an accounts office. Each project can choose which address it's run from, and its quotes, invoices and delivery notes print that address. Invoices can also say where to mail payments (see [Mail payments to](./document-settings#mail-payments-to)).
+
+To add one, click **Add an address**, fill in its **Name**, **Address** and, if it has its own, **Phone number** and **Email address** (left empty, the business's own are printed), and click **Save**. Use **Edit** and **Remove** on an address to change or remove it. Projects that used a removed address use the main address instead, and documents already generated keep the address they were made with.
+
+## Branding {#branding}
+
+**Settings > Branding** sets the business's **Logo**, printed on documents and location barcodes, and its **Email Header**, the picture at the top of emails sent from the business. Upload a picture under each one. Both pictures can be seen by anyone with their link.
+
+Branding needs file storage, so it's only in the menu when the server and your business have files turned on.
+
+## Public site {#public-site}
+
+**Settings > Public site** lets you show your crew vacancies on your own website. See [Public sites](../cms/public-sites).
+
+## Project types {#project-types}
+
+A project type decides which parts of a project are used. Every business starts with a "Full Project" type that has everything turned on. You need permission to view project types; adding, editing and deleting each need their own permission.
+
+![The Project types settings page, with a tick box for each part of a project on each type](/img/screenshots/business-project-types.png)
+
+Each type has a tick box for each part:
+
+- **Finance**: prices, quotes, invoices and payments. Projects without it don't count in money totals or reports.
+- **Files**: files attached to the project
+- **Assets**: equipment assigned to the project
+- **Client Assignment**: a client for the project, rather than an internal event
+- **Venue**: a venue for the project
+- **Notes**: notes on the project
+- **Crew**: crew assignments and recruitment
+
+Changes to the tick boxes are saved straight away. Click **+** to add a type, and the edit button to rename one. A type no project uses can be deleted. To choose a project's type, see [Projects](../projects/projects.md).
+
+## Project statuses {#project-statuses}
+
+Project statuses track where each project is, from first enquiry to closed. You need permission to view project statuses; adding, editing and deleting each need their own permission.
+
+![The Project statuses settings page, listing statuses in order with their icon, number of projects, colors, whether they release assets, and pipeline stage](/img/screenshots/business-project-statuses.png)
+
+The list shows each status's icon, how many **Projects** have it (click the number to see them), its name and colors, whether it releases assets, and its **Pipeline Stage**. Drag a status by its handle to change the order statuses are offered in.
+
+Click **+** to add a status, or the edit button to change one. Each status has:
+
+- **Name** and **Description**
+- **Icon**, **Text Colour** and **Background Colour**, for how it's shown in lists and calendars
+- **Release Assets?**: assets on projects with this status become free for other projects, the project isn't shown in calendars, and its crew are released. Use it for statuses such as Cancelled. It can't be changed once a project has used the status.
+- **Pipeline Stage**: where projects with this status are in the sales pipeline: **Lead**, **Opportunity**, **Won**, **Lost** or **Cancelled**. Only Won projects count as revenue, in [Receivables](./receivables) and the [reports](./reports); Leads and Opportunities are the pipeline, and Lost and Cancelled projects never count.
+
+A new business starts with these statuses: Added to RMS and Targeted (Leads), Quote Sent (Opportunity), Confirmed, Prep, Dispatched, Returned and Closed (Won), Cancelled (Cancelled) and Lead Lost (Lost). The last two release assets.
+
+Deleting a status stops it being chosen for projects; projects that already have it keep it, and it stays in the list, marked as deleted, while any project uses it.
+
+## Asset statuses {#asset-statuses}
+
+Asset statuses track each asset on a project as it's prepared, sent out and brought back, for example on a project's dispatch board. A new business starts with: Pending pick, Picked, Prepping, Tested, Packed, Dispatched, Awaiting Check-in, Case opened, Unpacked, Tested and Stored.
+
+![The Asset statuses settings page, listing statuses in order, each with what it does to the asset's location](/img/screenshots/business-asset-statuses.png)
+
+On **Settings > Asset statuses**:
+
+- Change a status's name by typing in its box; it's saved when you click away.
+- Drag a status by its handle to change the order.
+- Choose what each status does to where the equipment is:
+  - **No effect**
+  - **Leaves warehouse**: the asset is out on the project
+  - **Returns to warehouse**: the asset is back at its home location
+  - **Moves to a location**: the asset moves to the location you choose
+- **Add Row** adds a status, and the trash button deletes one.
+
+Holds on an asset can stop it reaching a status that leaves the warehouse, or going past one, unless it ends on a status that returns it to the warehouse.
+
+## Calendar settings {#calendar-settings}
+
+**Settings > Calendar** changes the calendars across AnthroRMS, such as the [business calendar](./business-utilities#calendar) and the one on the dashboard. Calendar subscriptions (iCal) and the mobile app aren't affected.
+
+- **Show Project Statuses with Project Name** puts each project's status before its name.
+- **Show SubProjects on calendars** shows sub-projects as their own entries.
+- **Use Custom Week Labels** uses your week labels (below) instead of week numbers.
+- **Default Calendar View**: Month, Week, Day or List view.
+
+Click **Save**. The last two don't apply to asset calendars.
+
+### Week labels
+
+Calendars number weeks by the week of the year. To label them yourself, for example by the weeks of a school term, fill in **Week Labels**:
+
+1. For each week, choose the **Week Start Date** and type its **Week Label**. **Add Row** adds a week, and **Add next 3 months** adds 13 weeks after the last one, labeled "Week 1" to "Week 13".
+2. Click **Save**.
+3. Turn on **Use Custom Week Labels** above.
+
+## Finance {#finance}
+
 **Settings > Finance** sets:
 
-- **Payment due** - how many days after a project ends its payment is due (30 to start with). Anything still owed on a won project after that shows as past due.
-- **Financial year starts in** - the month the reports' financial year periods start in.
-- **Depreciate assets over** - how many months an asset with a purchase cost takes to depreciate, unless it has its own.
+- **Payment due**: how many days after a project's last date its payment is due (30 to start with). After that, anything still owed on a won project is past due. A project can have its own due date instead, set on its Finance tab. See [Receivables](./receivables).
+- **Financial year starts in**: the month the reports' financial years start in.
+- **Depreciate assets over**: how many months an asset with a purchase cost takes to depreciate to nothing in the profit & loss, unless the asset has its own period. See [Reports](./reports#how-the-figures-are-worked-out).
 
-## Generated Documents
----
-**Settings > Documents** controls how quotes, invoices and delivery notes are generated. Its settings are on five tabs: **Look & layout** for what every document shares, a tab each for **Invoice**, **Quote** and **Delivery note**, and **Wording**. One **Save** at the bottom saves every tab. **Preview** shows one of your projects' documents with the settings as they are, before anything is saved - beside the settings on a wide screen, otherwise over the right of the page - and it shows the document whose tab you are on.
+Click **Save**.
 
-On **Look & layout**:
+## Documents {#generated-documents}
 
-- **Page size** - A4 or US Letter.
-- **Dates and times** - how they are written, such as "31 Jan 2030" or "Jan 31, 2030", and 12 or 24 hour times. "As the business's region writes them" follows the business's [region](#basic-settings); changing the region also moves documents still using the old region's formats onto the new one's.
-- **Logo** - left, centre or right, and small, medium or large.
-- **Accent colour** - used for the heading bands and a rule under the title.
-- **Running header and footer** - the text at the top left (your business's name by default) and bottom right of each page, and whether they are shown on the first page too.
-- **Cover page** - what the cover page shows, and how its text is aligned.
+**Settings > Documents** controls how quotes, invoices and delivery notes look and what they say. See [Document settings](./document-settings).
 
-On each document's own tab:
+## Categories {#categories}
 
-- **What it is called** - for example, a delivery note can be called a "Manifest", or a quotation an "Estimate". The name is used on the PDF and on the buttons that create it.
-- **Reference** - what is printed as its reference. `{project}` is the project's number and `{version}` counts up each time the document is generated, so `INV-{project}-{version}` gives "INV-1042-2".
-- **Opening text** - a paragraph at the start of the document.
-- **Cover page text** - printed on the cover page, when one is asked for. Tick **Cover Page** when creating a document to start it with a page showing your logo, the project, who it was prepared for and by, the date and this text. Save that as a default to have one on every quote, say.
-  The cover page can instead show only your logo and your text, aligned as you choose. The cover page text, opening text and footers can be formatted (click **Formatting help** beside each box): `# Heading`, `## Smaller heading`, `**bold**`, `*italic*`, `- list item`, `---` for a line, `===` to start a new page, and an empty line between paragraphs. `{project}`, `{client}`, `{business}`, `{manager}`, `{managerEmail}`, `{document}`, `{date}`, `{number}` and `{reference}` are swapped for the project's details.
-- **Signature line** - a line to sign and date at the end, with the label you give it, such as "Accepted by".
-- **Parties printed** - which of the bill-to client, ship-to client and carrier are named at the top.
-- **Footer** - printed at the end of the document. The preview shows the quote and invoice footers as they were last saved.
-- **Mail payments to** (invoices only) - which of your addresses invoices say to send payments to.
+Every asset type belongs to a category, and every category to a group. AnthroRMS comes with a set of groups and categories, and you can add your own. You need permission to view categories; adding, editing and deleting each need their own permission.
 
-On **Wording**, any of the words printed on the documents ("Our Reference", "Equipment", "Grand Total" and so on) can be changed.
+On **Settings > Categories**:
 
-### Default options
-When creating a document from a project, a preview beside the options shows it as you tick and untick them. To keep a set of options for next time, click **Save these options as my default** - or, with permission to edit the business's settings, **Save these options as the default for everyone**. Defaults are saved separately for quotes, invoices and delivery notes; your own go on top of the business's.
+- **+ Group** adds a group, with a **Name** and **Icon**. A group is only listed once it has a category in it.
+- **+ Category** adds a category, with a **Name**, **Icon** and **Category Group**.
+- The button beside a category lists its assets.
+- Your own groups and categories can be edited and deleted; the built-in ones can't. A deleted category isn't removed until every asset type in it has been moved to another category, and deleting a group deletes its categories.
 
-## Calendar Settings
----
-Calendar settings allow you to customize how calendars are displayed across the AnthroRMS dashboard.
+## Manufacturers {#manufacturers}
 
-:::note Permissions Required
-BUSINESS:BUSINESS_SETTINGS:VIEW
-BUSINESS:BUSINESS_SETTINGS:EDIT
-:::
+**Settings > Manufacturers** opens the list of manufacturers. It's in the settings menu for people who can add or edit manufacturers. See [Manufacturers](../assets/manufacturers).
 
-The Calendar Settings page includes:
-- **Show Project Statuses**: Displays the status of each project alongside its name on the calendar.
-- **Show SubProjects**: Choose whether to display subprojects as individual entries on the calendar.
-- **Default Calendar View**: Set the default view (Month, Week, Day, or List) for the business calendar.
-- **Custom Week Labels**: Enable or disable the use of custom labels for weeks.
+## Cable colours {#cable-colours}
 
-### Week Labels
-Calendars across AnthroRMS usually use the week number of the year as the week number, but this can be overwritten on a week-by-week basis.
+**Settings > Cable colours** gives a color to each cable length, to match the colored tape or labels your business uses. For each length, type the **Length** and pick its **Colour**; **Add Row** adds another. Click **Save**.
 
-![Week Labels](/img/tutorial/businesses/settings-weekLabels.png)
+When you print asset barcode labels with the length shown, the label is colored for the asset's length (its first custom field, when that's a whole number). See [Asset barcodes](../assets/asset-barcodes).
 
-The date of each label can be any date in the required week. If two labels for the same week are found, the one lower in the list will be used.
+## Reprocess images {#reprocess-images}
 
-## Public Site
----
-AnthroRMS supports provides a number of widgets to business, to allow information about business assets to be shared publicly.  
-For example, this can be used to show a list of vacancies for crew roles.
+**Settings > Reprocess images** resizes pictures of assets and asset types that are already stored, or removes a plain background from them, the same way the uploader does for new pictures. It's in the menu for people who can add files to assets or asset types and delete files, when file storage is on.
 
-:::note Permissions Required
-BUSINESS:BUSINESS_SETTINGS:VIEW  
-BUSINESS:BUSINESS_SETTINGS:EDIT  
-:::
+1. Under **What to do**, choose a size to resize to, or **Remove plain background** (and, if you like, **Also clear enclosed gaps**, such as the middle of a coiled cable).
+2. Under **Pictures to show**, narrow the list by **Kind**, by **Longest side larger than** or by **File larger than**.
+3. Tick the pictures to change (**Select all shown** ticks every one listed).
+4. Click **Reprocess selected**.
 
-![Public site settings](/img/tutorial/businesses/settings-publicSite.png)
-*AnthroRMS public site settings*
+Pictures are done one at a time in your browser, so keep the page open until it finishes; **Stop** stops it. A picture is only replaced if something changes, and its original is deleted once the replacement is saved. A replacement is a new file, so links to a picture marked **Shared** stop working.
 
-Currently, there is one widget available:
+## Pages {#pages}
 
-- **Crew Vacancies** - This shows a list of crew roles that are currently vacant.
-
-You can enable different pieces of information to be shared from the Public site settings page for each of these widgets.
-
-## Project Types
----
-Project types are a way to change what elements of [Projects](./../projects/overview) are available to each project. AnthroRMS provides a “Full Project” by default which has all elements enabled.
-
-:::note Permissions Required
-PROJECTS:PROJECT_TYPES:VIEW  
-PROJECTS:PROJECT_TYPES:CREATE  
-PROJECTS:PROJECT_TYPES:EDIT  
-PROJECTS:PROJECT_TYPES:DELETE  
-:::
-
-![Custom project types](/img/tutorial/businesses/settings-types.png)
-*Project types*
-
-Each Project is split into the following sections that can be enabled or disabled on a Project Type basis:
-- Finance - Should asset charge calculations occur, and is billing enabled.
-- Files - Can projects have files associated with them
-- Assets - Assign assets to projects
-- Client Assignment - Is this project associated with a client or an internal event.
-- Venue - Associate a venue with this project.
-- Notes - Use notes and comments in the project
-- Crew - Use Crew assignment and recruitment in this project.
-
-## Project Statuses
----
-Project statuses allow you to track the progress of a project. You can define custom statuses to fit your business workflow.
-
-:::note Permissions Required
-PROJECTS:PROJECT_STATUSES:VIEW
-PROJECTS:PROJECT_STATUSES:CREATE
-PROJECTS:PROJECT_STATUSES:EDIT
-PROJECTS:PROJECT_STATUSES:DELETE
-:::
-
-Each project status has the following properties:
-- **Name**: The name of the status (e.g., Draft, Confirmed, Cancelled).
-- **Description**: A short description of what the status means.
-- **Icon**: An icon to represent the status in lists and calendars.
-- **Colours**: Custom foreground and background colours for the status label.
-- **Release Assets?**: If enabled, assets assigned to projects with this status are released and become available for other projects. This also removes the project from calendars and releases assigned crew.
-- **Pipeline Stage**: Where projects with this status are in the sales pipeline - **Lead**, **Opportunity**, **Won**, **Lost** or **Cancelled**. Only Won projects count towards revenue (on an asset's page, and on the [receivables report](../projects/finance#receivables)); Leads and Opportunities are shown as the pipeline, and Lost and Cancelled projects never count. A new status starts as a Lead. The default statuses are set up for you: Added to RMS and Targeted are Leads, Quote Sent is an Opportunity, Confirmed through Closed are Won, and Cancelled and Lead Lost are Cancelled and Lost.
-
-## Asset Statuses
----
-Asset statuses are used to track individual assets during a project, particularly during the dispatch and return process.
-
-:::note Permissions Required
-BUSINESS:BUSINESS_SETTINGS:VIEW
-BUSINESS:BUSINESS_SETTINGS:EDIT
-:::
-
-Each asset status includes:
-- **Name**: The name of the status (e.g., In Warehouse, Dispatched, On Site, Returned).
-- **Description**: A short description of the status.
-- **Rank**: The order in which statuses appear.
-- **Availability**: Whether assets with this status are considered available or unavailable for other projects.
-
-## Custom Categories
----
-All Assets have an associated category that groups assets. AnthroRMS comes with 29 sub-categories by default, but you can add new subcategories on a business basis.
-
-:::note Permissions Required
-ASSETS:ASSET_CATEGORIES:VIEW  
-ASSETS:ASSET_CATEGORIES:CREATE  
-ASSETS:ASSET_CATEGORIES:EDIT  
-ASSETS:ASSET_CATEGORIES:DELETE  
-:::
-
-![Custom asset categories](/img/tutorial/businesses/settings-category.png)
-*Asset Categories*
-
-All subcategories have:
-- A Name
-- An Icon ([AnthroRMS uses the Font Awesome Icon Set](https://fontawesome.com/v5.15/icons?d=gallery&p=2&m=free))
-- A parent Category.
-
-If you want to add a new parent category, please contact AnthroRMS support.
+The **Pages** group has **CMS pages**, for pages your business writes for its users, and **Dashboards by role**, for the dashboard each role group sees. See [CMS pages](../cms/cms-pages) and [Custom dashboards](../cms/custom-dashboards).

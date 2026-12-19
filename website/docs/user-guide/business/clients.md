@@ -1,103 +1,77 @@
 ---
-sidebar_position: 37
+sidebar_position: 31
 title: Clients
 help_for: [clients.php, client.php]
 ---
 
 # Clients
 
-The Clients page lets you manage your business's client directory. Clients are the organisations or individuals you hire equipment to, and they can be linked to projects to track financial relationships.
+Clients are the people and organizations you hire equipment to. Each project can have a client, and the client list keeps a running total of what each one has paid and still owes. Open it from **Clients**, under **BUSINESS** in the side menu.
 
-:::note Permissions Required
-CLIENTS:VIEW  
-CLIENTS:CREATE  
-CLIENTS:EDIT  
-:::
+You need permission to view clients to see the list. Adding a client and editing or archiving one each need their own permission.
 
-## Viewing Clients
+![The Clients list, with columns for each client's name, address, phone, email, website, notes, total paid and amount to pay](/img/screenshots/clients-list.png)
 
-The client list is displayed as a table with the following columns:
+## The client list
 
-| Column | Description |
-|--------|-------------|
-| **Name** | The client's name (links to their projects if you have project view permission) |
-| **Address** | A map icon links to Google Maps if an address is provided |
-| **Phone** | Contact phone number |
-| **Email** | Contact email address |
-| **Website** | Client website (opens in a new tab) |
-| **Notes** | Any additional notes about the client |
-| **Total Paid** | Total payments received from this client |
-| **To Pay** | Outstanding balance across their projects |
+The list is in alphabetical order, 20 clients to a page.
 
-### Filtering Clients
+| Column | What it shows |
+|---|---|
+| **Name** | The client's name. Click it to see the client's projects (if you can view projects). A **Carrier** badge marks clients that deliver projects. The chart button next to the name opens the [client's page](#a-clients-page). |
+| **Address** | A map button that opens the address in Google Maps, if the client has one |
+| **Phone**, **Email**, **Website** | Contact details |
+| **Notes** | Anything written about the client |
+| **Total Paid** | Payments received on the client's projects |
+| **To Pay** | What the client still owes |
 
-The client list provides several filtering options:
+The buttons above the list change what's shown:
 
-- **Search** -- type in the search box to filter by name, address, email, website, phone, or notes
-- **Include future projects** -- by default, only past projects are counted for financial totals. Toggle this to include upcoming projects.
-- **Include released projects** -- include projects where assets have been released in the outstanding balance calculation
-- **Show archived** -- switch between active and archived clients
+- **Search** finds clients by name, address, email, website, phone number or notes.
+- **Include future projects** counts projects that haven't ended yet in the totals. By default only projects that have ended are counted.
+- **Include projects where assets are released** counts projects whose status releases their assets (such as Cancelled) in **To Pay**. By default they're left out.
+- **Show archived Clients** lists archived clients instead. **Show active Clients** goes back.
 
-## Creating a Client
+Only projects whose [project type](./business-settings#project-types) has Finance turned on count towards the totals.
 
-1. Click the **+** button in the top-right of the client list.
-2. Enter the client's name in the prompt.
-3. The client is created and the page refreshes.
+## Adding a client
 
-You can then edit the client to add further details.
+1. Click **+** at the top right of the list.
+2. Type the client's name and click **OK**.
+3. To add their address and contact details, click the edit button on their row.
 
-## Editing a Client
+You can also add one from a project's page: **Create Client** beside its client list adds a client and gives it to the project.
 
-1. Click the **edit** icon next to a client to open the edit modal.
-2. Update any of the following fields:
-   - **Name**
-   - **Address** (multi-line)
-   - **Website**
-   - **Phone**
-   - **Email**
-   - **Notes** (multi-line)
-3. Click **Save changes**.
+## Editing a client
 
-## Archiving and Restoring Clients
+Click the edit button (the pencil) at the end of the client's row. You can change the **Name**, **Address**, **Website**, **Phone**, **Email** and **Notes**, and tick **A carrier (can be chosen to deliver a project)** for a delivery company or courier. Click **Save changes**.
 
-- To archive a client, click the **archive** icon (amber) next to their name. Archived clients won't appear in the active list and can't be assigned to new projects.
-- To restore an archived client, switch to the archived view and click the **restore** icon (green).
+## Archiving a client
 
-:::tip
-Archiving a client does not delete them or affect existing projects. It simply hides them from the default view and prevents new project assignments.
-:::
+Click the orange archive button on the client's row and confirm. An archived client isn't deleted and its projects aren't changed, but it can't be chosen for new projects. To bring one back, click **Show archived Clients**, then the green button on its row.
 
-## Financial Tracking
+## A client's page {#a-clients-page}
 
-The client list provides a quick financial overview for each client:
+Click the chart button next to a client's name to open their page. It shows their contact details and totals across all their projects: **Projects**, **Assets supplied**, **Total** (what they were charged for equipment, sales, staff and sub-hires), **Total paid** and **To pay**. **Projects** at the top right lists their projects.
 
-- **Total Paid** shows the sum of all payments received across their projects (only projects with finance enabled via their project type).
-- **To Pay** shows the outstanding balance. By default, this excludes projects where assets have been released and future projects, but you can toggle these filters.
+![A client's page, showing contact details, totals for the client's projects and an Event brands table](/img/screenshots/client.png)
 
-For detailed financial information about a specific client's projects, click on the client's name to view their project list.
+### Event brands
 
-## Event Brands
+Some clients run the same event again and again, such as a yearly convention, or run several different events. Give the client an event brand for each one, and tag each project with its brand, to see how each event does over the years.
 
-Some clients run several recurring events, for example a convention every year, or a company that runs a few different conventions. You can give a client an **event brand** for each one, then tag each of its projects with the right brand.
+The **Event brands** table has a row for each brand, with how many projects it has, the dates of the **First event** and **Latest event**, the **Assets supplied** and the **Total**. Click the arrow at the end of a row to see the brand's projects. Projects without a brand are in the **No brand** row.
 
-Click the **chart** icon next to a client's name to open the client's page. It shows the client's totals across all of its projects (projects, assets supplied, total charged, paid and to pay), followed by an **Event brands** table with one row per brand:
+With permission to edit clients you can:
 
-| Column | Description |
-|--------|-------------|
-| **Projects** | How many of the client's projects are tagged with the brand |
-| **First event** / **Latest event** | The delivery start date of the brand's earliest and most recent project |
-| **Assets supplied** | Units of equipment booked across the brand's projects |
-| **Total** | What the brand's projects come to: equipment, sales, staff and sub-hires |
+- Click **Add brand** to add one, giving it a **Name** and, if you like, **Notes**.
+- Click the edit button on a brand's row to rename it, or the delete button to delete it. Its projects move to **No brand**.
 
-Click the arrow at the end of a row to see that brand's projects in date order. Projects without a brand are listed in a separate **No brand** row.
+To tag a project, choose its brand from the **Event brand** list on the project's page, under the client. The list has the client's own brands and any shared brands. A shared brand can be used by any client's projects: create one with **New shared brand** beside the list. Shared brands are marked **Shared** on a client's page. Changing a project's client removes a brand that belonged to the old client, but keeps a shared one.
 
-With CLIENTS:EDIT you can add, rename and delete brands from this page. Deleting a brand moves its projects to the **No brand** row.
+## Related pages
 
-To tag a project, choose the brand from the **Event brand** dropdown under the client on the project's page (this needs PROJECTS:EDIT:CLIENT). Only the project's client's brands are offered. Changing a project's client removes its brand.
-
-## Related Features
-
-- [Projects](../projects/projects.md) -- creating and managing projects linked to clients
-- [Project Finance](../projects/finance) -- managing invoices, quotes, and payments
-- [Ledger](../business/ledger) -- viewing all payments across the business
-- [Locations](../business/locations) -- managing venues (which can also be linked to clients)
+- [Payments](./ledger), every payment received
+- [Receivables](./receivables), what clients owe on finished work
+- [Reports](./reports), including a client statement and a client league table
+- [Project finance](../projects/finance), where quotes, invoices and payments are made

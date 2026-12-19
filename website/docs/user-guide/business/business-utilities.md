@@ -1,76 +1,41 @@
 ---
-sidebar_position: 31
-title: Business Utilities
+sidebar_position: 35
+title: Stats and the business calendar
+help_for: [instances/stats.php]
 ---
 
-# Business Utilities
+# Stats and the business calendar
 
-Business Utilities provide tools for managing your business's day-to-day operations, including statistics widgets, calendars, clients, payments, and locations.
+## Business stats {#statistics--widgets}
 
-## Statistics & Widgets {#statistics--widgets}
----
-Business stats are widgets that appear on a user's dashboard, giving information about the business and a user's tasks on the RMS.
-The stats page allows users to add and remove widgets from their dashboard.
+**Stats**, under **BUSINESS** in the side menu, shows figures about the whole business. You need permission to view business stats to see it.
 
-:::note Permissions Required
-BUSINESS:BUSINESS_STATS:VIEW
-:::
+![The Business Stats page, with cards for Assets, Storage Usage, Users, Maintenance Jobs Outstanding and My Maintenance Jobs](/img/screenshots/business-stats.png)
 
-![Business Stats](/img/tutorial/businesses/utilities-stats.png "Business Stats Widgets")
-*Business Stats Widgets*
+The cards are:
 
-To add a widget to your dashboard:
-1. Navigate to **Business > Stats** in the side menu.
-2. Browse the available widgets.
-3. Click on a widget to add it to your dashboard.
-4. Widgets can be removed by clicking on them again.
+- **Assets**: the total value and total mass of your assets
+- **Storage Usage**: how much file storage the business has used, out of what it's allowed
+- **Users**: how many people are in the business
+- **Maintenance Jobs Outstanding**: how many maintenance jobs are open, and how many are assigned to you
+- **My Maintenance Jobs**: the jobs assigned to you, with when each is due
 
-Your widget selection is personal -- each user can customise their own dashboard independently.
+The same cards can be shown on your dashboard. A card's **×** (Remove from Dashboard) hides it from your dashboard, and **+** (Add to Dashboard) shows it again. This only changes your own dashboard. See [Your dashboard](../dashboard) for arranging the dashboard itself.
 
-:::tip
-If your role group has a [Custom Dashboard](../cms/custom-dashboards) assigned, the custom CMS page replaces the standard dashboard, so these widgets (and the calendar) will not be shown.
-:::
+## The business calendar {#calendar}
 
-## Calendar
----
-The Business Calendar shows an overview of all projects that are currently not archived or deleted.
-It is also displayed on the main Dashboard page.
+**Calendar**, near the top of the side menu, shows all of the business's projects that aren't archived, colored by their status. Click a project to open it.
 
-![Business Calendar](/img/tutorial/businesses/utilities-calendar.png "Business Calendar")
-*Business Calendar*
+![The business calendar, showing a month of projects as colored bars](/img/screenshots/calendar.png)
 
-The calendar displays projects colour-coded by their status. You can:
-- Switch between **month**, **week**, **day**, and **list** views
-- Click on a project to navigate to its detail page
-- See project statuses alongside project names (configurable in [Business Settings](./business-settings#calendar-settings))
+- Use the buttons above it to move between dates and to switch between month, week, day and list views.
+- Week numbers are shown down the side. They're the week of the year unless your business has set its own week labels.
+- How the calendar starts, whether statuses and sub-projects are shown, and the week labels are set in **Settings > Calendar** (see [Calendar settings](./business-settings#calendar-settings)).
 
-By default, the week numbers listed in the calendar are the week of the year. However, these can be customised on a week-by-week basis in the [Business Settings](./business-settings#calendar-settings) page using **Week Labels**.
+A location's calendar button, on the [Locations](./locations) page, opens the same calendar showing only that location's projects, archived ones included.
 
-To export the calendar to an external application (Google Calendar, Apple Calendar, Outlook), see [Calendar Export](../account#calendar-export) on your account page.
+### Exporting the calendar
 
-## Clients
----
-The Clients page lets you manage your business's client directory, including tracking payment totals and outstanding balances.
+**Export Calendar**, under the calendar, gives a link to the business's calendar that Google Calendar, Apple Calendar or Outlook can subscribe to. Click **+** to open it, copy the link, and follow the steps shown for your calendar app. Anyone with the link can see the business's projects, so keep it private.
 
-![Client List](/img/tutorial/businesses/utilities-clients.png)
-*Client List*
-
-For full documentation on creating, editing, searching, and archiving clients, see the dedicated **[Clients](./clients)** page.
-
-## Payments Ledger
----
-The Payments page is your business ledger, which tracks all payments received across all projects.
-
-![Business Ledger](/img/tutorial/businesses/utilities-ledger.png "Business Ledger")
-*List of Payments*
-
-For full documentation on viewing, searching, and managing payment records, see the dedicated **[Ledger](./ledger)** page.
-
-## Locations
----
-Locations represent venues, warehouses, and storage areas. They support hierarchical sub-locations and barcode-based asset tracking.
-
-![Location List](/img/tutorial/businesses/utilities-locations.png "Location List")
-*List of Locations*
-
-For full documentation on creating, editing, and managing locations, see the dedicated **[Locations](./locations)** page.
+To subscribe to your own projects instead, see [Calendar Sync](../account#calendar-export) on your account page.
