@@ -14,8 +14,12 @@
  */
 class dashboardLayout
 {
-    /** Widths a widget can take on the 12 column grid. On a phone every widget is full width. */
+    /**
+     * Widths a widget can take on the 12 column grid. On a phone a quarter is half the width, so small figures sit two
+     * to a row, and every other width is full width.
+     */
     const WIDTHS = [
+        "quarter" => ["name" => "A quarter", "class" => "col-6 col-md-3"],
         "third" => ["name" => "A third", "class" => "col-12 col-md-6 col-lg-4"],
         "half" => ["name" => "Half", "class" => "col-12 col-lg-6"],
         "twothirds" => ["name" => "Two thirds", "class" => "col-12 col-lg-8"],
@@ -38,23 +42,26 @@ class dashboardLayout
         "needsAttention" => ["name" => "Needs attention", "description" => "Overdue returns, quotes awaiting a reply and booked kit with open maintenance", "width" => "third", "permissions" => ["PROJECTS:VIEW"]],
         "moneyOwed" => ["name" => "Money owed", "description" => "What clients owe and what is overdue", "width" => "third", "permissions" => ["FINANCE:PAYMENTS_LEDGER:VIEW"]],
         "myShifts" => ["name" => "My shifts and crew vacancies", "description" => "Your upcoming crew roles, and vacancies you could apply for", "width" => "third", "permissions" => []],
-        "inventoryTotal" => ["name" => "Assets", "description" => "The total value and mass of your assets", "width" => "third", "permissions" => ["BUSINESS:BUSINESS_STATS:VIEW"]],
-        "storageUsage" => ["name" => "Storage usage", "description" => "How much file storage your business has used", "width" => "third", "permissions" => ["BUSINESS:BUSINESS_STATS:VIEW"]],
-        "userCount" => ["name" => "Users", "description" => "How many users your business has", "width" => "third", "permissions" => ["BUSINESS:BUSINESS_STATS:VIEW"]],
-        "maintenanceOutstanding" => ["name" => "Maintenance jobs outstanding", "description" => "How many maintenance jobs are open", "width" => "third", "permissions" => ["BUSINESS:BUSINESS_STATS:VIEW"]],
+        "inventoryTotal" => ["name" => "Assets", "description" => "The total value and mass of your assets", "width" => "quarter", "permissions" => ["BUSINESS:BUSINESS_STATS:VIEW"]],
+        "storageUsage" => ["name" => "Storage usage", "description" => "How much file storage your business has used", "width" => "quarter", "permissions" => ["BUSINESS:BUSINESS_STATS:VIEW"]],
+        "userCount" => ["name" => "Users", "description" => "How many users your business has", "width" => "quarter", "permissions" => ["BUSINESS:BUSINESS_STATS:VIEW"]],
+        "maintenanceOutstanding" => ["name" => "Maintenance jobs outstanding", "description" => "How many maintenance jobs are open", "width" => "quarter", "permissions" => ["BUSINESS:BUSINESS_STATS:VIEW"]],
         "myMaintenance" => ["name" => "My maintenance jobs", "description" => "Maintenance jobs assigned to you", "width" => "third", "permissions" => []],
         "myCalendar" => ["name" => "My calendar", "description" => "The projects you are crew on", "width" => "third", "permissions" => []],
         "projectCalendar" => ["name" => "Project calendar", "description" => "Every project in your business", "width" => "full", "permissions" => ["PROJECTS:VIEW"]],
     ];
 
-    /** The dashboard as it was before it could be arranged, so nobody's changes until they or their business choose */
+    /**
+     * The dashboard for anyone whose business hasn't chosen one and who hasn't arranged their own: the business's
+     * figures as small tiles in one row, their maintenance jobs, and the project calendar. "My calendar" (the
+     * projects they're crew on) isn't in it, as the project calendar below shows those too, but anyone can add it.
+     */
     const BUILT_IN = [
-        ["widget" => "inventoryTotal", "width" => "third"],
-        ["widget" => "storageUsage", "width" => "third"],
-        ["widget" => "userCount", "width" => "third"],
-        ["widget" => "maintenanceOutstanding", "width" => "third"],
-        ["widget" => "myMaintenance", "width" => "third"],
-        ["widget" => "myCalendar", "width" => "third"],
+        ["widget" => "inventoryTotal", "width" => "quarter"],
+        ["widget" => "storageUsage", "width" => "quarter"],
+        ["widget" => "userCount", "width" => "quarter"],
+        ["widget" => "maintenanceOutstanding", "width" => "quarter"],
+        ["widget" => "myMaintenance", "width" => "full"],
         ["widget" => "projectCalendar", "width" => "full"],
     ];
 

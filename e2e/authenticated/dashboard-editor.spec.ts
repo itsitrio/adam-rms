@@ -12,10 +12,10 @@ import { cacheCdn } from "../cdn";
  * api/account/widgetToggle.php) that the mobile app and the business stats page still use.
  */
 
-/** Today's dashboard, which everyone sees until they or their business arrange it */
-const BUILT_IN = ["inventoryTotal", "storageUsage", "userCount", "maintenanceOutstanding", "myMaintenance", "myCalendar", "projectCalendar"];
+/** The built-in dashboard, which everyone sees until they or their business arrange it. "My calendar" isn't in it */
+const BUILT_IN = ["inventoryTotal", "storageUsage", "userCount", "maintenanceOutstanding", "myMaintenance", "projectCalendar"];
 /** The business-wide figures need BUSINESS:BUSINESS_STATS:VIEW, which A's limited user doesn't have */
-const LIMITED_BUILT_IN = ["myMaintenance", "myCalendar", "projectCalendar"];
+const LIMITED_BUILT_IN = ["myMaintenance", "projectCalendar"];
 
 /** The widgets a dashboard shows, in order, with their widths */
 function widgets(html: string) {
@@ -48,10 +48,14 @@ test.beforeEach(({ tenants: { a, b } }) => {
   for (const user of [a.users.full, a.users.limited, b.users.full, b.users.limited]) setHidden(user.id, "");
 });
 
-test("someone with no layout of their own sees the dashboard as it was", async ({ asA, asLimitedA }) => {
+test("someone with no layout of their own sees the built-in dashboard", async ({ asA, asLimitedA }) => {
   const html = (await asA.page("/")).body;
   expect(widgets(html).map((w) => w.widget)).toEqual(BUILT_IN);
-  expect(widgets(html).filter((w) => w.widget !== "projectCalendar").every((w) => w.width === "third")).toBe(true);
+  // The business's figures are quarter-width tiles, four to a row
+  expect(widgets(html).slice(0, 4).every((w) => w.width === "quarter")).toBe(true);
+  expect(widgets(html).slice(4).every((w) => w.width === "full")).toBe(true);
+  // My calendar is left out, but can still be added
+  expect(html).toContain('class="list-group-item list-group-item-action dashboardAddWidget" data-widget="myCalendar"');
   expect(await shown(asLimitedA)).toEqual(LIMITED_BUILT_IN);
 });
 
@@ -73,11 +77,10 @@ test("reordering, resizing, removing and adding widgets is saved and kept after 
 
   const expected = [
     { widget: "inventoryTotal", width: "half" },
-    { widget: "maintenanceOutstanding", width: "third" },
-    { widget: "storageUsage", width: "third" },
-    { widget: "myCalendar", width: "third" },
+    { widget: "maintenanceOutstanding", width: "quarter" },
+    { widget: "storageUsage", width: "quarter" },
     { widget: "projectCalendar", width: "full" },
-    { widget: "userCount", width: "third" },
+    { widget: "userCount", width: "quarter" },
   ];
   await expect.poll(() => domWidgets(page)).toEqual(expected);
   await page.reload();

@@ -399,5 +399,117 @@
 
 /* ---- Dashboard and calendars ---- */
 
+/* The business's figures as small tiles: a big number and a label under it, the whole tile linking to its page */
+.statTile .statTileBody {
+    padding: 0.75rem 1rem;
+}
+.statTile .statTileValue {
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+}
+.statTile .statTileLabel {
+    display: block;
+    color: var(--theme-text-muted);
+    font-size: 0.875rem;
+    line-height: 1.3;
+}
+.statTile a.statTileLabel:hover,
+.statTile a.statTileLabel:focus {
+    color: var(--theme-link-hover);
+}
+.statTile .statTileDetail {
+    color: var(--theme-text-muted);
+    font-size: 0.8rem;
+}
+.dashboardWidget > .statTile {
+    margin-bottom: 1rem;
+}
+/* Tiles side by side are the same height, however many lines each has */
+#dashboardWidgets > .dashboardWidget[data-width="quarter"] {
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+}
+#dashboardWidgets > .dashboardWidget[data-width="quarter"] > .statTile {
+    flex: 1 1 auto;
+}
+@media (max-width: 767.98px) {
+    .dashboardWidget > .statTile {
+        margin-bottom: 0.75rem;
+    }
+    .statTile .statTileValue {
+        font-size: 1.25rem;
+    }
+}
+
+/* A list view's day headings follow the theme (Bootstrap's table-active grey is light in dark themes too) */
+.themed .fc-theme-bootstrap .fc-list-day-cushion,
+.themed .fc-theme-bootstrap .fc-list-day > th {
+    background-color: var(--theme-surface-raised) !important;
+    color: var(--theme-text);
+}
+
+/* Calendar toolbars wrap instead of squashing the title between the buttons */
+.fc .fc-toolbar.fc-header-toolbar {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+@media (max-width: 767.98px) {
+    /* On a phone the title gets a line of its own above the buttons (AdminLTE stacks the toolbar in a column on
+       phones, which with wrapping puts the parts side by side again) */
+    .fc .fc-toolbar.fc-header-toolbar {
+        flex-direction: row;
+        justify-content: space-between;
+    }
+    .fc .fc-toolbar.fc-header-toolbar > .fc-toolbar-chunk:nth-child(2) {
+        order: -1;
+        flex: 1 0 100%;
+        text-align: center;
+    }
+    .fc .fc-toolbar-title {
+        font-size: 1.25rem;
+    }
+    /* A list's time on its own line, so the project's name has the width of the screen */
+    .fc .fc-list-event {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+    }
+    .fc .fc-list-event > td {
+        border: 0;
+    }
+    .fc .fc-list-event .fc-list-event-time {
+        flex: 1 0 100%;
+        padding-bottom: 0;
+        font-size: 0.875rem;
+        color: var(--theme-text-muted);
+    }
+    .fc .fc-list-event .fc-list-event-graphic {
+        padding-right: 0;
+    }
+    .fc .fc-list-event .fc-list-event-title {
+        flex: 1 1 0;
+        min-width: 0;
+        padding-top: 0.25rem;
+        overflow-wrap: anywhere;
+    }
+    .fc .fc-list-event + .fc-list-event {
+        border-top: 1px solid var(--theme-border);
+    }
+}
+@media (pointer: coarse) {
+    .fc .fc-toolbar .btn,
+    .fc .fc-toolbar .fc-button {
+        min-height: 44px;
+        min-width: 44px;
+    }
+    .fc .fc-list-event td {
+        padding-top: 0.75rem;
+        padding-bottom: 0.75rem;
+    }
+}
+
 
 /* ---- Small fixes ---- */

@@ -16,6 +16,7 @@
   "authenticated/client-brands.spec.ts": 2,
   "authenticated/custom-categories.spec.ts": 4,
   "authenticated/dashboard-editor.spec.ts": 10,
+  "authenticated/dashboard-touch.spec.ts": 5,
   "authenticated/dashboard-widgets.spec.ts": 6,
   "authenticated/dashboard.spec.ts": 2,
   "authenticated/document-address-options.spec.ts": 11,
