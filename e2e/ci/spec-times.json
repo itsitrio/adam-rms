@@ -13,6 +13,7 @@
   "authenticated/business-on-login.spec.ts": 7,
   "authenticated/business.spec.ts": 1,
   "authenticated/client-brands.spec.ts": 2,
+  "authenticated/custom-categories.spec.ts": 4,
   "authenticated/dashboard-editor.spec.ts": 10,
   "authenticated/dashboard-widgets.spec.ts": 6,
   "authenticated/dashboard.spec.ts": 2,
