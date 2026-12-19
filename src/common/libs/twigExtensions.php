@@ -227,6 +227,28 @@ $TWIG->addFilter(new \Twig\TwigFilter('mass', function ($variable) {
 $TWIG->addFilter(new \Twig\TwigFilter('massValue', function ($variable) {
     return massValue($variable);
 }));
+// Dates as the viewer's region writes them (their own choice, or their business's): {{ value|localDate('datetime') }}. Styles are REGION_DATE_STYLES
+$TWIG->addFilter(new \Twig\TwigFilter('localDate', function ($value, $style = "date") {
+    return regionDate($value, $style);
+}));
+// Dates as the business's region writes them, whatever the viewer has chosen: for documents, emails and public pages
+$TWIG->addFilter(new \Twig\TwigFilter('businessDate', function ($value, $style = "date") {
+    return regionDate($value, $style, regionForBusiness());
+}));
+$TWIG->addFunction(new \Twig\TwigFunction('regionChoices', function () {
+    return regionChoices();
+}));
+$TWIG->addFunction(new \Twig\TwigFunction('regionForBusiness', function () {
+    return regionForBusiness();
+}));
+// The date and time formats documents use when the business's document settings follow its region
+$TWIG->addFunction(new \Twig\TwigFunction('regionDocumentFormats', function () {
+    $region = REGIONS[regionForBusiness()];
+    return ["date" => $region['documentDate'], "time" => $region['documentTime']];
+}));
+$TWIG->addFunction(new \Twig\TwigFunction('regionForJs', function () {
+    return regionForJs();
+}));
 $TWIG->addFunction(new \Twig\TwigFunction('massUnit', function () {
     return massUnit();
 }));

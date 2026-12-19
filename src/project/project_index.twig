@@ -175,7 +175,7 @@
                                                             <span class="info-box-text">When</span>
                                                             <span class="info-box-number text-wrap">
                                                                 {% if project.projects_dates_use_start %}
-                                                                    {{ project.projects_dates_use_start|date("j M Y") }}{% if project.projects_dates_use_end|date("Y-m-d") != project.projects_dates_use_start|date("Y-m-d") %} &ndash; {{ project.projects_dates_use_end|date("j M Y") }}{% endif %}
+                                                                    {{ project.projects_dates_use_start|localDate("date") }}{% if project.projects_dates_use_end|date("Y-m-d") != project.projects_dates_use_start|date("Y-m-d") %} &ndash; {{ project.projects_dates_use_end|localDate("date") }}{% endif %}
                                                                 {% else %}
                                                                     No dates yet
                                                                 {% endif %}
@@ -515,7 +515,7 @@
                                                     <input type="text" class="form-control float-right" id="datePickerInput">
                                                 </div>
                                                 {% else %}
-                                                <b class="d-block">{{project.projects_dates_use_start ? project.projects_dates_use_start|date("Y-m-d h:i:sa")  ~ ' - ' ~  project.projects_dates_use_end|date("Y-m-d h:i:sa") }}</b>
+                                                <b class="d-block">{{project.projects_dates_use_start ? project.projects_dates_use_start|localDate("datetime")  ~ ' - ' ~  project.projects_dates_use_end|localDate("datetime") }}</b>
                                                 {% endif %}
                                             </div>
                                             {% if project.projectsTypes_config_assets == 1 %}
@@ -534,7 +534,7 @@
                                                         <input type="text" class="form-control float-right" id="datePickerInputDeliver">
                                                     </div>
                                                 {% else %}
-                                                    <b class="d-block">{{project.projects_dates_deliver_start ? project.projects_dates_deliver_start|date("Y-m-d h:i:sa") ~ ' - ' ~ project.projects_dates_deliver_end|date("Y-m-d h:i:sa") }}</b>
+                                                    <b class="d-block">{{project.projects_dates_deliver_start ? project.projects_dates_deliver_start|localDate("datetime") ~ ' - ' ~ project.projects_dates_deliver_end|localDate("datetime") }}</b>
                                                 {% endif %}
                                             </div>
                                             <div id="projectDurationContainer">
@@ -589,14 +589,14 @@
                                                         {% for event in commentEvents %}
                                                             {% if event.auditLog_timestamp|date("Y-m-d") != currentDate %}
                                                                 <div class="time-label">
-                                                                    <span class="bg-red">{{ event.auditLog_timestamp|date("D jS M Y") }}</span>
+                                                                    <span class="bg-red">{{ event.auditLog_timestamp|localDate("weekdayDate") }}</span>
                                                                 </div>
                                                                 {% set currentDate = event.auditLog_timestamp|date("Y-m-d") %}
                                                             {% endif %}
                                                             <div>
                                                                 <i class="far fa-comment bg-blue"></i>
                                                                 <div class="timeline-item">
-                                                                    <span class="time"><i class="fas fa-clock"></i> {{ event.auditLog_timestamp|date("h:i:sa") }}</span>
+                                                                    <span class="time"><i class="fas fa-clock"></i> {{ event.auditLog_timestamp|localDate("timeSeconds") }}</span>
                                                                     <h3 class="timeline-header"><a href="mailto:{{ event.users_email }}">{{ event.users_name1 ~ " " ~ event.users_name2}} </a> commented
                                                                     </h3>
                                                                     <div class="timeline-body">{{ event.auditLog_actionData|raw }}</div>
@@ -1088,7 +1088,7 @@
                                 {% if "PROJECTS:EDIT:PAYMENT_COLLECTION"|instancePermissions %}
                                     <div class="form-check" id="pdfLockDueDate">
                                         <input class="form-check-input" type="checkbox" name="lockDueDate" {% if project.projects_invoiceDueDate %}checked disabled{% endif %}>
-                                        <label class="form-check-label" title="Keeps the invoice date and due date on the project, so later changes to the project's dates or the payment terms don't move them. Applies when you generate the PDF, not for a draft printout">{% if project.projects_invoiceDueDate %}Due date locked in ({{ project.projects_invoiceDueDate|date("d M Y") }}){% else %}Lock in the due date when generating the PDF{% endif %}</label>
+                                        <label class="form-check-label" title="Keeps the invoice date and due date on the project, so later changes to the project's dates or the payment terms don't move them. Applies when you generate the PDF, not for a draft printout">{% if project.projects_invoiceDueDate %}Due date locked in ({{ project.projects_invoiceDueDate|localDate("date") }}){% else %}Lock in the due date when generating the PDF{% endif %}</label>
                                     </div>
                                 {% endif %}
                             {% endif %}
@@ -1521,30 +1521,26 @@
             $('#datePickerInput').daterangepicker({
                 timePicker: true,
                 timePickerIncrement: 15,
-                locale: {
-                    format: 'DD MMM YYYY hh:mm A'
-                },
+                locale: regionPickerLocale(),
                 {% if project.projects_dates_use_start %}
-                startDate: "{{ project.projects_dates_use_start|date("j M Y h:i:sa") }}",
-                endDate: "{{ project.projects_dates_use_end|date("j M Y h:i:sa") }}"
+                startDate: regionFromServer("{{ project.projects_dates_use_start|date("Y-m-d H:i:s") }}"),
+                endDate: regionFromServer("{{ project.projects_dates_use_end|date("Y-m-d H:i:s") }}")
                 {% else %}
                 autoUpdateInput: false,
                 {% endif %}
             });
             $('#datePickerInput').on('apply.daterangepicker', function(ev, picker) {
-                ajaxcall("projects/changeProjectDates.php", {"projects_id": "{{ project.projects_id }}","projects_dates_use_start":picker.startDate.format('DD MMM YYYY hh:mm A'),"projects_dates_use_end":picker.endDate.format('DD MMM YYYY hh:mm A')}, function (data) {
+                ajaxcall("projects/changeProjectDates.php", {"projects_id": "{{ project.projects_id }}","projects_dates_use_start":regionToServer(picker.startDate),"projects_dates_use_end":regionToServer(picker.endDate)}, function (data) {
                     location.reload();
                 });
             });
             $('#datePickerInputDeliver').daterangepicker({
                 timePicker: true,
                 timePickerIncrement: 15,
-                locale: {
-                    format: 'DD MMM YYYY hh:mm A'
-                },
+                locale: regionPickerLocale(),
             {% if project.projects_dates_deliver_start %}
-                startDate: "{{ project.projects_dates_deliver_start|date("j M Y h:i:sa") }}",
-                endDate: "{{ project.projects_dates_deliver_end|date("j M Y h:i:sa") }}"
+                startDate: regionFromServer("{{ project.projects_dates_deliver_start|date("Y-m-d H:i:s") }}"),
+                endDate: regionFromServer("{{ project.projects_dates_deliver_end|date("Y-m-d H:i:s") }}")
             {% else %}
                 autoUpdateInput: false,
             {% endif %}
@@ -1593,10 +1589,10 @@
                 });
             }
             $('#datePickerInputDeliver').on('apply.daterangepicker', function(ev, picker) {
-                changeProjectDeliverDates(picker.startDate.format('DD MMM YYYY hh:mm A'),picker.endDate.format('DD MMM YYYY hh:mm A'));
+                changeProjectDeliverDates(regionToServer(picker.startDate),regionToServer(picker.endDate));
             });
             $("#copyProjectDatesToDeliverDates").click(function () {
-                changeProjectDeliverDates($("#datePickerInput").data('daterangepicker').startDate.format('DD MMM YYYY hh:mm A'),$("#datePickerInput").data('daterangepicker').endDate.format('DD MMM YYYY hh:mm A'));
+                changeProjectDeliverDates(regionToServer($("#datePickerInput").data('daterangepicker').startDate),regionToServer($("#datePickerInput").data('daterangepicker').endDate));
             });
 
             function setFinanceDurationMathsWeeks(weeks, days) {
@@ -1783,11 +1779,9 @@
                 timePicker: true,
                 timePickerIncrement: 1,
                 singleDatePicker: true,
-                locale: {
-                    format: 'DD MMM YYYY hh:mm A'
-                },
-                startDate: "{{ "now"|date("j M Y h:i:sa") }}",
-                maxDate:"{{ "now"|date("j M Y h:i:sa") }}",
+                locale: regionPickerLocale(),
+                startDate: regionFromServer("{{ "now"|date("Y-m-d H:i:s") }}"),
+                maxDate: regionFromServer("{{ "now"|date("Y-m-d H:i:s") }}"),
             });
             function showPaymentModal(type) {
                 $("#newPaymentModal-form-type").val(type);
@@ -1825,12 +1819,16 @@
                 $.each(["payments_quantity", "payments_supplier", "payments_comment", "payments_amount", "payments_cost", "payments_reference", "payments_method"], function (i, field) {
                     form.find("[name=" + field + "]").val(payment[field] === null ? "" : payment[field]);
                 });
-                if (payment.payments_date) $("#newPaymentModal-form-date").data("daterangepicker").setStartDate(moment(payment.payments_date));
+                if (payment.payments_date) $("#newPaymentModal-form-date").data("daterangepicker").setStartDate(regionFromServer(payment.payments_date));
                 showPaymentModal(parseInt(payment.payments_type));
                 $("#newPaymentModal-title").html(parseInt(payment.payments_type) === 1 ? "Edit payment received" : "Edit line");
             });
             $("#newPaymentModal-button").click(function () {
                 var formData = $("#newPaymentModal-form").serializeArray();
+                // The date is shown in the viewer's region; the server is sent it in its own format
+                $.each(formData, function (i, field) {
+                    if (field.name === "payments_date" && field.value !== "") field.value = regionToServer($("#newPaymentModal-form-date").data("daterangepicker").startDate);
+                });
                 var editing = !$("#newPaymentModal-form-id").prop("disabled");
                 ajaxcall(editing ? "projects/editPayment.php" : "projects/newPayment.php", {formData}, function (data) {
                     location.reload();

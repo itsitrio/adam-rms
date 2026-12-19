@@ -49,9 +49,9 @@
                             <td><a href="{{ CONFIG.ROOTURL }}/project/?id={{ project.projects_id }}">{{ project.projects_name }}</a></td>
                             <td>{% if project.clients_id %}<a href="{{ CONFIG.ROOTURL }}/clients.php?q={{ project.clients_name|url_encode }}">{{ project.clients_name }}</a>{% endif %}</td>
                             <td><span class="badge" data-user-colour style="background-color: {{ project.projectsStatuses_backgroundColour }}; color: {{ project.projectsStatuses_foregroundColour }};">{{ project.projectsStatuses_name }}</span></td>
-                            <td>{{ project.projects_dates_deliver_end ? project.projects_dates_deliver_end|date("d M Y") : "" }}</td>
+                            <td>{{ project.projects_dates_deliver_end ? project.projects_dates_deliver_end|localDate("date") : "" }}</td>
                             <td>
-                                {{ project.dueDate ? project.dueDate|date("d M Y") : "" }}
+                                {{ project.dueDate ? project.dueDate|localDate("date") : "" }}
                                 {% if project.daysPastDue > 0 %}<br/><small class="text-danger">{{ project.daysPastDue }} day{{ project.daysPastDue != 1 ? "s" }} overdue</small>{% endif %}
                             </td>
                             {% if project.balance %}

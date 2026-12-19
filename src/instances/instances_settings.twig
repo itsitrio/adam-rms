@@ -32,6 +32,15 @@
                             <input type="url" class="form-control" value="{{ USERDATA.instance.instances_website }}" name="instances_website" placeholder="https://">
                         </div>
                         <div class="form-group">
+                            <label for="instancesRegion">Region</label>
+                            <select class="form-control" name="instances_config_region" id="instancesRegion" aria-describedby="instancesRegionHelp">
+                                {% for key, region in regionChoices() %}
+                                    <option value="{{ key }}" data-mass-unit="{{ region.massUnit }}" {{ regionForBusiness() == key ? 'selected' }}>{{ region.name }} ({{ region.example }})</option>
+                                {% endfor %}
+                            </select>
+                            <small id="instancesRegionHelp" class="form-text text-muted">How dates, times and numbers are written, and which day weeks start on. Quotes, invoices, emails and other documents always use it; each person can choose their own region for their own screens on their account page.</small>
+                        </div>
+                        <div class="form-group">
                             <label>Show and enter masses in</label>
                             <select class="form-control" name="instances_config_massUnit">
                                 <option value="kg" {{ massUnit() == 'kg' ? 'selected' }}>Kilograms (kg)</option>
@@ -48,6 +57,10 @@
             <script>
                 {% if "BUSINESS:BUSINESS_SETTINGS:EDIT"|instancePermissions %}
                 $(document).ready(function() {
+                    // A region starts with its usual mass unit, which can still be changed
+                    $("#instancesRegion").on("change", function () {
+                        $("#basicSettings select[name=instances_config_massUnit]").val($(this).find("option:selected").data("mass-unit"));
+                    });
                     $("#basicSettings").on("submit", function(e){
                         e.preventDefault();
                         var formData = $("#basicSettings").serializeArray();
