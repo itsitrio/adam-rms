@@ -32,6 +32,14 @@ test("a help page shows its text, with its menu, for a business user", async ({ 
   expect(response.body).toMatch(/<a href="[^"]*\/help\/\?page=user-guide\/assets\/maintenance" class="active" aria-current="page">Maintenance<\/a>/);
 });
 
+test("pictures say their size, so a link to a heading below them lands on it", async ({ asA }) => {
+  const response = await asA.page("/help/?page=user-guide/account");
+  expect(response.status).toBe(200);
+  const images = response.body.match(/<img [^>]*help-image[^>]*>/g) ?? [];
+  expect(images.length).toBeGreaterThan(0);
+  for (const image of images) expect(image).toMatch(/ width="\d+" height="\d+"/);
+});
+
 test("help/ with no page opens the introduction", async ({ asA }) => {
   const response = await asA.page("/help/");
   expect(response.status).toBe(200);
