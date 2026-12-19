@@ -204,10 +204,10 @@ export const knownOverflow: string[] = [
   "/asset.php?id={assetTypeId}&asset={assetId}",
   // The jobs table: the tables pull request (claude/ux-tables)
   "/maintenance/",
-  // The projects table: the search pull request (#116) and the tables pull request (claude/ux-tables)
+  // The projects table (still too wide after the search pull request, #116): the tables pull request (claude/ux-tables)
   "/project/list.php",
   // No pull request yet: the seeded category names are long unbroken words, which push the Asset Categories table wider
-  // than the card. It needs a .table-responsive wrapper (after the forms pull request, #114, which edits the same file)
+  // than the card. It needs a .table-responsive wrapper
   "/instances/importAssets.php",
   // Pages made to be printed, with no layout for a screen: a few pixels over
   "/location/barcode.php?location={locationId}",
