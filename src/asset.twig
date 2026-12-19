@@ -2,6 +2,7 @@
 {% block htmlIncludes %}
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/sweetalert2/8.19.1/sweetalert2.min.js" integrity="sha512-wKdazFGbrow0TxFpymoSlXoqpHt9SOXw94CYLZV+BTCbk6RH67FuaVTjMo2/rs0doYWEy8mdGbk0/mSSUOJG7A==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="{{ CONFIG.ROOTURL }}/static-assets/js/calendarView.js"></script>
     <link rel="stylesheet"  href="{{ CONFIG.ROOTURL }}/static-assets/libs/sweetalert2/sweetAlert2-bootstrap-4.min.css" />
 
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/fullcalendar/5.11.5/main.min.css" integrity="sha512-1P/SRFqI1do4eNtBsGIAqIZIlnmOQkaY7ESI2vkl+q+hl9HSXmdPqotN0McmeZVyR4AWV+NvkP6pKOiVdY/V5A==" crossorigin="anonymous" referrerpolicy="no-referrer" />
@@ -335,8 +336,14 @@
                                     // initialize the external events
                                     // -----------------------------------------------------------------
 
+                                    //A list of the next few weeks on phones, and the view the person last chose on this device
+                                    var view = calendarView("asset", "dayGridMonth", ["dayGridMonth", "timeGridWeek"], 600);
+
                                     var calendar = new Calendar(calendarEl, {
                                         themeSystem: 'bootstrap',
+                                        initialView: view.initialView,
+                                        views: view.views,
+                                        datesSet: view.datesSet,
                                         buttonText:  {
                                             today:    'Today',
                                             month:    'Month',
@@ -347,7 +354,7 @@
                                         headerToolbar : {
                                             left  : 'prev,next today',
                                             center: 'title',
-                                            right : 'dayGridMonth,timeGridWeek'
+                                            right : view.buttons
                                         },
                                         //Random default events
                                         events    : [
@@ -378,7 +385,7 @@
                                         },
                                         editable  : false,
                                         droppable : false, // this allows things to be dropped onto the calendar !!!
-                                        height: 600,
+                                        height: view.height,
                                         firstDay: REGION.weekStart,
                                         eventTimeFormat: {hour: 'numeric', minute: '2-digit', hour12: REGION.hour12},
                                         slotLabelFormat: {hour: 'numeric', minute: '2-digit', hour12: REGION.hour12}
@@ -1277,8 +1284,14 @@
                                     // initialize the external events
                                     // -----------------------------------------------------------------
 
+                                    //A list of the next few weeks on phones, and the view the person last chose on this device
+                                    var view = calendarView("assetType", "dayGridMonth", ["dayGridMonth"], 600);
+
                                     var calendar = new Calendar(calendarEl, {
                                         themeSystem: 'bootstrap',
+                                        initialView: view.initialView,
+                                        views: view.views,
+                                        datesSet: view.datesSet,
                                         buttonText:  {
                                             today:    'Today',
                                             month:    'Month',
@@ -1289,7 +1302,7 @@
                                         headerToolbar : {
                                             left  : 'prev,next today',
                                             center: 'title',
-                                            right : 'dayGridMonth'
+                                            right : view.buttons
                                         },
                                         //Random default events
                                         events    : [
@@ -1320,7 +1333,7 @@
                                         },
                                         editable  : false,
                                         droppable : false, // this allows things to be dropped onto the calendar !!!
-                                        height: 600,
+                                        height: view.height,
                                         firstDay: REGION.weekStart,
                                         eventTimeFormat: {hour: 'numeric', minute: '2-digit', hour12: REGION.hour12},
                                         slotLabelFormat: {hour: 'numeric', minute: '2-digit', hour12: REGION.hour12}
