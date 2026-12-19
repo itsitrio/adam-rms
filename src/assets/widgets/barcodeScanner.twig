@@ -71,7 +71,8 @@
             </div>
             <div class="card-body" id="barcodeScanVideoCard{{ suffix }}">
                 <button class="btn btn-success btn-lg" title="Start Scanning" id="barcodeScanStartButton{{ suffix }}">Start Camera Scanning</button>
-                <video id="barcodeScanVideo{{ suffix }}" width="1920" style="border: 0;"></video>
+                {# Hidden until the camera starts: an empty video sized to width 1920 kept its default 2:1 shape and made the card very tall #}
+                <video id="barcodeScanVideo{{ suffix }}" width="1920" style="border: 0; max-width: 100%; display: none;"></video>
             </div>
             <div class="card-footer" id="barcodeScanSourceSelectPanel{{ suffix }}" style="display: none;">
                 <div class="input-group my-2">
@@ -178,6 +179,7 @@
                     }
                     $("#barcodeScanResetButton" + suffix).show();
                     $("#barcodeScanStartButton" + suffix).hide();
+                    $("#barcodeScanVideo" + suffix).show();
                     scanningActive = true;
                     codeReader.decodeFromVideoDevice(selectedDeviceId, 'barcodeScanVideo' + suffix, function(result, err) {
                         if (result) {
@@ -239,6 +241,7 @@
             }
             $("#barcodeScanResetButton" + suffix).hide();
             $("#barcodeScanStartButton" + suffix).show();
+            $("#barcodeScanVideo" + suffix).hide();
             // Remove resize handler for this scanner instance
             $(window).off('resize.barcodeScanner' + suffix);
         }
