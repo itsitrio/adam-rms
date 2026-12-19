@@ -516,12 +516,14 @@ ignoreURLs: ['searchUser.php'] // Ignore user searches
 											<p>Dashboard</p>
 										</a>
 									</li>
+									{% if "PROJECTS:VIEW"|instancePermissions %}
 									<li class="nav-item">
 										<a href="{{ CONFIG.ROOTURL }}/instances/calendar.php" class="nav-link">
 											<i class="nav-icon far fa-calendar-alt"></i>
 											<p>Calendar</p>
 										</a>
 									</li>
+									{% endif %}
 									<li class="nav-header">ASSETS</li>
 									<li class="nav-item">
 										<a href="{{ CONFIG.ROOTURL }}/assets.php" class="nav-link">
