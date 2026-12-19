@@ -24,7 +24,7 @@ To see every project, archived ones included, click **All Projects** in the side
 
 ![The Projects list, showing each project's number, title and dates, type, client, manager, amount outstanding, payments received and status](/img/screenshots/projects-list.png)
 
-The list shows each project's type, client, manager, how much is still outstanding, how much has been paid and its status. Sub-projects are listed under their parent, marked ↳. Archived projects come last, under **Archived Projects**. Use the **Search** box at the top to find projects by name.
+The list shows each project's type, client, manager, how much is still outstanding, how much has been paid and its status. Sub-projects are listed under their parent, marked ↳. Archived projects come last, under **Archived Projects**. Use the **Search** box at the top to find projects by name. On a phone, each project is one item showing its number, name and dates, with the client and status underneath; tap it to open the project.
 
 You can also list one client's projects from the [client's page](../business/clients), or the projects at one venue from [Locations](../business/locations).
 

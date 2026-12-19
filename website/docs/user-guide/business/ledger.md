@@ -24,6 +24,8 @@ You need permission to view the payments ledger to open it. The same permission 
 | **Amount** | How much was received |
 | **Project** | The project it was paid against. Click it to open the project. |
 
+On a phone, each payment is one item: the project and amount on the first line, then the reference, date, client and method, and any comment. Tap the item to open the project.
+
 Payments are shown 20 to a page. **Search** at the top right finds payments by their reference, or by the digits of their amount.
 
 ## Recording a payment

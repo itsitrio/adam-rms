@@ -200,8 +200,8 @@
                                 <div class="card-tools"><button type="button" class="btn btn-sm btn-default" id="assetHoldNew"><i class="fas fa-plus"></i> Put on hold</button></div>
                             {% endif %}
                         </div>
-                        <div class="card-body p-0">
-                            <table class="table table-sm mb-0">
+                        <div class="card-body p-0 table-responsive">
+                            <table class="table table-sm mb-0 table-stack">
                                 <thead>
                                 <tr>
                                     <th>Hold</th>
@@ -214,22 +214,22 @@
                                 <tbody>
                                 {% for hold in assets[0].holds %}
                                     <tr class="assetHoldRow" data-hold="{{ hold.assetHolds_id }}">
-                                        <td>
+                                        <td class="stack-title">
                                             {% if hold.source == "JOB" %}
-                                                <a href="{{ CONFIG.ROOTURL }}/maintenance/job.php?id={{ hold.maintenanceJobs_id }}"><i class="fas fa-wrench"></i> {{ hold.title }}</a>
+                                                <a href="{{ CONFIG.ROOTURL }}/maintenance/job.php?id={{ hold.maintenanceJobs_id }}" class="stack-link"><i class="fas fa-wrench"></i> {{ hold.title }}</a>
                                             {% else %}
                                                 <i class="fas fa-hand-paper"></i> {{ hold.description ?: "On hold" }}
                                             {% endif %}
                                         </td>
                                         {% if hold.source == "HOLD" and canEditHolds %}
-                                            <td><select class="form-control form-control-sm assetHoldField" data-field="assetHolds_assignMode">{% for mode, name in holdModes %}<option value="{{ mode }}" {{ hold.assign == mode ? "selected" : "" }}>{{ name }}</option>{% endfor %}</select></td>
-                                            <td><select class="form-control form-control-sm assetHoldField" data-field="assetHolds_dispatchMode">{% for mode, name in holdModes %}<option value="{{ mode }}" {{ hold.dispatch == mode ? "selected" : "" }}>{{ name }}</option>{% endfor %}</select></td>
-                                            <td><input type="checkbox" class="assetHoldField" data-field="assetHolds_overridable" {{ hold.overridable ? "checked" : "" }}></td>
-                                            <td class="text-right"><button type="button" class="btn btn-xs btn-danger assetHoldRemove" title="Take off hold"><i class="fa fa-trash"></i></button></td>
+                                            <td data-label="Adding to a project"><select class="form-control form-control-sm assetHoldField" data-field="assetHolds_assignMode">{% for mode, name in holdModes %}<option value="{{ mode }}" {{ hold.assign == mode ? "selected" : "" }}>{{ name }}</option>{% endfor %}</select></td>
+                                            <td data-label="Sending out"><select class="form-control form-control-sm assetHoldField" data-field="assetHolds_dispatchMode">{% for mode, name in holdModes %}<option value="{{ mode }}" {{ hold.dispatch == mode ? "selected" : "" }}>{{ name }}</option>{% endfor %}</select></td>
+                                            <td data-label="Sign-off"><input type="checkbox" class="assetHoldField" data-field="assetHolds_overridable" {{ hold.overridable ? "checked" : "" }}></td>
+                                            <td class="text-right stack-end"><button type="button" class="btn btn-xs btn-danger assetHoldRemove" title="Take off hold"><i class="fa fa-trash"></i></button></td>
                                         {% else %}
-                                            <td>{{ holdModes[hold.assign] }}</td>
-                                            <td>{{ holdModes[hold.dispatch] }}</td>
-                                            <td>{{ hold.dispatch == "BLOCK" ? (hold.overridable ? "Yes" : "No") : "" }}</td>
+                                            <td data-label="Adding to a project">{{ holdModes[hold.assign] }}</td>
+                                            <td data-label="Sending out">{{ holdModes[hold.dispatch] }}</td>
+                                            <td data-label="Sign-off">{{ hold.dispatch == "BLOCK" ? (hold.overridable ? "Yes" : "No") : "" }}</td>
                                             {% if canEditHolds %}<td></td>{% endif %}
                                         {% endif %}
                                     </tr>
