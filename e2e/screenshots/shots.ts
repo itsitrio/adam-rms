@@ -1,0 +1,136 @@
+/**
+ * Every screenshot the docs use, in one list. Adding a shot is adding a line: a file name (it is saved as
+ * website/static/img/screenshots/<name>.png) and the page to open. `seed` holds the IDs of the demo records
+ * (see seed.php's output), so a URL can name a project, client and so on.
+ *
+ * Options:
+ *  - `loggedOut`: open it without logging in (the login page)
+ *  - `clip`: a CSS selector to photograph instead of the whole window, e.g. ".content-wrapper" for the page without
+ *    the menu, or a card
+ *  - `fullPage`: the whole page however long, rather than the window (1440x900). Use sparingly: long pages make big files
+ *  - `before`: something to do once the page has loaded, such as opening a modal
+ */
+import type { Page } from "@playwright/test";
+
+export type Seed = {
+  instanceId: number;
+  users: Record<string, number>;
+  projects: Record<string, number>;
+  clients: Record<string, number>;
+  assetTypes: Record<string, number>;
+  assets: Record<string, number[]>;
+  locations: Record<string, number>;
+  maintenanceJobs: number[];
+  vacancies: Record<string, number>;
+  modules: number[];
+  cmsPage: number;
+};
+
+export type Shot = {
+  name: string;
+  url: (seed: Seed) => string;
+  loggedOut?: boolean;
+  clip?: string;
+  fullPage?: boolean;
+  before?: (page: Page) => Promise<void>;
+};
+
+/** Folds the first card on the page (its "-" button), as someone would to get it out of the way */
+async function collapseFirstCard(page: Page) {
+  await page.locator('[data-card-widget="collapse"]').first().click();
+  await page.waitForTimeout(600);
+}
+
+const project = (key: string, tab = "") => (s: Seed) => `/project/?id=${s.projects[key]}${tab}`;
+
+export const shots: Shot[] = [
+  // Getting in
+  { name: "login", url: () => "/login/", loggedOut: true },
+  { name: "dashboard", url: () => "/" },
+
+  // Assets
+  // The search form is folded away, so the assets themselves are in the picture
+  { name: "assets-list", url: () => "/assets.php", before: (page) => collapseFirstCard(page) },
+  { name: "assets-table", url: () => "/assets.php?view=table" },
+  {
+    name: "asset-type",
+    url: (s) => `/asset.php?id=${s.assetTypes.t1}`,
+    // The type page opens on its calendar; the docs want the list of assets
+    before: async (page) => {
+      await page.locator('a.nav-link[href="#assets"]').click();
+      await page.waitForTimeout(400);
+    },
+  },
+  { name: "asset", url: (s) => `/asset.php?id=${s.assetTypes.t1}&asset=${s.assets.t1[2]}` },
+  { name: "asset-unserialised", url: (s) => `/asset.php?id=${s.assetTypes.sm58}&asset=${s.assets.sm58[0]}` },
+  { name: "asset-new", url: () => "/newAsset.php" },
+  { name: "asset-groups", url: () => "/instances/groups.php" },
+  { name: "manufacturers", url: () => "/manufacturers.php" },
+  { name: "locations", url: () => "/location/" },
+
+  // Projects
+  { name: "projects-list", url: () => "/project/list.php" },
+  { name: "project-new", url: () => "/project/new.php" },
+  { name: "project-overview", url: project("carol") },
+  {
+    name: "project-assets",
+    url: project("carol", "#assets-view"),
+    // The list opens on its totals; show the business's own kit
+    before: async (page) => {
+      await page.locator("#asset-list-tab-thisinstance").click();
+      await page.waitForTimeout(600);
+      await page.locator("#expandAll").click();
+      await page.waitForTimeout(800);
+    },
+  },
+  { name: "project-dispatch", url: project("pirates", "#assets-board") },
+  { name: "project-quote-layout", url: project("oliver", "#quote-layout") },
+  { name: "project-finance", url: project("carol", "#payments-view") },
+  { name: "project-crew", url: project("pirates", "#crew-view") },
+  { name: "project-files-notes", url: project("carol", "#file-view") },
+  { name: "project-comments", url: project("carol", "#log-view") },
+  { name: "project-sub-projects", url: project("carol", "#calendar-view") },
+  { name: "project-add-assets", url: (s) => `/assets.php?project=${s.projects.party}&project_referer=${s.projects.party}` },
+  { name: "calendar", url: () => "/instances/calendar.php" },
+
+  // Crew
+  { name: "crew-vacancies", url: () => "/project/crew/vacancies.php" },
+  { name: "crew-vacancy-applications", url: (s) => `/project/crew/applications.php?id=${s.vacancies.party}` },
+
+  // Clients and money
+  { name: "clients-list", url: () => "/clients.php" },
+  { name: "client", url: (s) => `/client.php?id=${s.clients.harbourside}` },
+  { name: "receivables", url: () => "/receivables.php" },
+  { name: "ledger", url: () => "/ledger.php" },
+  { name: "reports", url: () => "/reports/" },
+
+  // Maintenance
+  { name: "maintenance-list", url: () => "/maintenance/" },
+  { name: "maintenance-job", url: (s) => `/maintenance/job.php?id=${s.maintenanceJobs[0]}` },
+
+  // Training
+  { name: "training-list", url: () => "/training/" },
+  { name: "training-module", url: (s) => `/training/module.php?id=${s.modules[0]}` },
+  { name: "training-module-users", url: (s) => `/training/module.php?id=${s.modules[0]}&users` },
+
+  // Business settings
+  { name: "business-settings", url: () => "/instances/settings.php" },
+  { name: "business-users", url: () => "/instances/users.php" },
+  { name: "business-roles", url: () => "/instances/permissions.php" },
+  { name: "business-project-statuses", url: () => "/instances/projectStatuses.php" },
+  { name: "business-project-types", url: () => "/instances/projectTypes.php" },
+  { name: "business-asset-statuses", url: () => "/instances/configuration/asset-status.php" },
+  { name: "business-signup-codes", url: () => "/instances/signupCodes.php" },
+  { name: "business-stats", url: () => "/instances/stats.php" },
+
+  // Your account
+  { name: "account", url: () => "/user.php" },
+  { name: "account-theme", url: () => "/user.php#theme" },
+
+  // Server administration
+  { name: "server-users", url: () => "/server/users.php" },
+  { name: "server-businesses", url: () => "/server/instances.php" },
+  { name: "server-config", url: () => "/server/config.php" },
+  { name: "server-branding", url: () => "/server/branding.php" },
+  { name: "server-permissions", url: () => "/server/permissions.php" },
+];
