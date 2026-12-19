@@ -11,7 +11,7 @@
                     <li class="list-group-item">
                         <a href="{{ CONFIG.ROOTURL }}/project/?id={{ project.projects_id }}">{{ project.projects_name }}</a>
                         {% if project.crewAssignments_role %}<span class="text-muted">- {{ project.crewAssignments_role }}</span>{% endif %}
-                        <br/><small class="text-muted">{% if project.projects_dates_use_start %}{{ project.projects_dates_use_start|date("D j M, H:i") }}{% else %}No dates yet{% endif %}</small>
+                        <br/><small class="text-muted">{% if project.projects_dates_use_start %}{{ project.projects_dates_use_start|localDate("weekdayDayMonthTime") }}{% else %}No dates yet{% endif %}</small>
                     </li>
                 {% endfor %}
             </ul>
@@ -26,7 +26,7 @@
                         <li class="list-group-item">
                             <a href="{{ CONFIG.ROOTURL }}/project/crew/vacancy.php?id={{ role.projectsVacantRoles_id }}">{{ role.projectsVacantRoles_name }}</a>
                             <span class="text-muted">on {{ role.projects_name }}</span>
-                            {% if role.projectsVacantRoles_deadline %}<br/><small class="text-muted">Apply by {{ role.projectsVacantRoles_deadline|date("D j M, H:i") }}</small>{% endif %}
+                            {% if role.projectsVacantRoles_deadline %}<br/><small class="text-muted">Apply by {{ role.projectsVacantRoles_deadline|localDate("weekdayDayMonthTime") }}</small>{% endif %}
                         </li>
                     {% endfor %}
                 </ul>

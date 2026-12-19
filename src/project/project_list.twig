@@ -70,7 +70,7 @@
                             </a>
                             <br/>
                             <small>
-                                {{project.projects_dates_use_start|date("d M Y h:ia")}} - {{project.projects_dates_use_end|date("d M Y h:ia")}}
+                                {{project.projects_dates_use_start|localDate("datetime")}} - {{project.projects_dates_use_end|localDate("datetime")}}
                             </small>
                         </td>
                         <td>
@@ -122,7 +122,7 @@
                                     </a>
                                     <br/>
                                     <small>
-                                        {{subProject.projects_dates_use_start|date("d M Y h:ia")}} - {{subProject.projects_dates_use_end|date("d M Y h:ia")}}
+                                        {{subProject.projects_dates_use_start|localDate("datetime")}} - {{subProject.projects_dates_use_end|localDate("datetime")}}
                                     </small>
                                 </td>
                                 <td>

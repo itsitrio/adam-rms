@@ -64,7 +64,7 @@ function reportClientStatement(ReportContext $ctx)
             ["label" => "Brought forward", "value" => $opening, "type" => "money"],
             ["label" => "Billed", "value" => $billedTotal, "type" => "money"],
             ["label" => "Paid", "value" => $paidTotal, "type" => "money"],
-            ["label" => "Balance", "value" => $balance, "type" => "money", "note" => "at " . date("j M Y", strtotime($ctx->end))],
+            ["label" => "Balance", "value" => $balance, "type" => "money", "note" => "at " . regionDate($ctx->end)],
         ],
         "sections" => [
             ["id" => "statement", "title" => "Statement of account", "columns" => $columns, "rows" => $rows, "totals" => ["date" => "Balance", "billed" => $billedTotal, "paid" => $paidTotal, "balance" => $balance]],

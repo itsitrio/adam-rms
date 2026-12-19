@@ -14,7 +14,7 @@
                         <br/>
                         <small class="text-muted">
                             {% if project.clients_name %}{{ project.clients_name }} &middot; {% endif %}
-                            {% if project.projects_dates_use_start %}{{ project.projects_dates_use_start|date("D j M Y") }}{% if project.projects_dates_use_end %} to {{ project.projects_dates_use_end|date("D j M Y") }}{% endif %}{% else %}No dates yet{% endif %}
+                            {% if project.projects_dates_use_start %}{{ project.projects_dates_use_start|localDate("weekdayDate") }}{% if project.projects_dates_use_end %} to {{ project.projects_dates_use_end|localDate("weekdayDate") }}{% endif %}{% else %}No dates yet{% endif %}
                         </small>
                     </li>
                 {% endfor %}

@@ -57,7 +57,7 @@
 									<span class="text">
 										{{ file.s3files_name }}
 									</span>
-									<i class="fas fa-info-circle" data-toggle="popover" title="File Details" data-content="Generated {{ file.s3files_meta_uploaded|date("d M Y G:i") }}. file size {{ file.s3files_meta_size|formatsize }}. file type {{ file.s3files_extension }}"></i>
+									<i class="fas fa-info-circle" data-toggle="popover" title="File Details" data-content="Generated {{ file.s3files_meta_uploaded|localDate("datetime") }}. file size {{ file.s3files_meta_size|formatsize }}. file type {{ file.s3files_extension }}"></i>
 									<div class="tools">
 										<a href="{{ file.s3files_id|s3URL }}" style="color: var(--theme-input-text, #495057);" target="_blank" title="Download File">
 											<i class="fas fa-cloud-download-alt"></i>
@@ -94,9 +94,9 @@
 							<span class="text">
 								{{ file.s3files_name }}
 								-
-								{{ file.s3files_meta_uploaded|date("d M Y G:i") }}
+								{{ file.s3files_meta_uploaded|localDate("datetime") }}
 							</span>
-							<i class="fas fa-info-circle" data-toggle="popover" title="File Details" data-content="Generated {{ file.s3files_meta_uploaded|date("d M Y G:i") }}. file size {{ file.s3files_meta_size|formatsize }}. file type {{ file.s3files_extension }}"></i>
+							<i class="fas fa-info-circle" data-toggle="popover" title="File Details" data-content="Generated {{ file.s3files_meta_uploaded|localDate("datetime") }}. file size {{ file.s3files_meta_size|formatsize }}. file type {{ file.s3files_extension }}"></i>
 							<div class="tools">
 								<a href="{{ file.s3files_id|s3URL }}" style="color: var(--theme-input-text, #495057);" target="_blank" title="Download File">
 									<i class="fas fa-cloud-download-alt"></i>
@@ -135,9 +135,9 @@
 							<span class="text">
 								{{ file.s3files_name }}
 								-
-								{{ file.s3files_meta_uploaded|date("d M Y G:i") }}
+								{{ file.s3files_meta_uploaded|localDate("datetime") }}
 							</span>
-							<i class="fas fa-info-circle" data-toggle="popover" title="File Details" data-content="Generated {{ file.s3files_meta_uploaded|date("d M Y G:i") }}. file size {{ file.s3files_meta_size|formatsize }}. file type {{ file.s3files_extension }}"></i>
+							<i class="fas fa-info-circle" data-toggle="popover" title="File Details" data-content="Generated {{ file.s3files_meta_uploaded|localDate("datetime") }}. file size {{ file.s3files_meta_size|formatsize }}. file type {{ file.s3files_extension }}"></i>
 							<div class="tools">
 								<a href="{{ file.s3files_id|s3URL }}" style="color: var(--theme-input-text, #495057);" target="_blank" title="Download File">
 									<i class="fas fa-cloud-download-alt"></i>
@@ -176,9 +176,9 @@
 							<span class="text">
 								{{ file.s3files_name }}
 								-
-								{{ file.s3files_meta_uploaded|date("d M Y G:i") }}
+								{{ file.s3files_meta_uploaded|localDate("datetime") }}
 							</span>
-							<i class="fas fa-info-circle" data-toggle="popover" title="File Details" data-content="Generated {{ file.s3files_meta_uploaded|date("d M Y G:i") }}. file size {{ file.s3files_meta_size|formatsize }}. file type {{ file.s3files_extension }}"></i>
+							<i class="fas fa-info-circle" data-toggle="popover" title="File Details" data-content="Generated {{ file.s3files_meta_uploaded|localDate("datetime") }}. file size {{ file.s3files_meta_size|formatsize }}. file type {{ file.s3files_extension }}"></i>
 							<div class="tools">
 								<a href="{{ file.s3files_id|s3URL }}" style="color: var(--theme-input-text, #495057);" target="_blank" title="Download File">
 									<i class="fas fa-cloud-download-alt"></i>
