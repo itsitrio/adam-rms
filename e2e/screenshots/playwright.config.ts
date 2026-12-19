@@ -23,8 +23,13 @@ export default defineConfig({
     ...devices["Desktop Chrome"],
     baseURL: BASE_URL,
     ignoreHTTPSErrors: !!httpsProxy,
-    // Chrome draws date fields and the like in its own language, not the page's: British, as the app is
-    launchOptions: { ...browser, args: [...(browser?.args ?? []), "--lang=en-GB"] },
+    // Chrome draws date fields and the like in its own language, not the page's: British, as the app is.
+    // Headless Chrome takes that from the environment's LANG, not --lang, so set both
+    launchOptions: {
+      ...browser,
+      args: [...(browser?.args ?? []), "--lang=en-GB"],
+      env: { ...process.env, LANG: "en_GB.UTF-8", LANGUAGE: "en_GB" },
+    },
     viewport: { width: 1440, height: 900 },
     deviceScaleFactor: 2,
     colorScheme: "light",
