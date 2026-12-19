@@ -41,7 +41,7 @@ services:
       timeout: 20s
       retries: 10
   adamrms:
-    image: ghcr.io/adam-rms/adam-rms:latest
+    image: ghcr.io/itsitrio/adam-rms:latest
     container_name: adamrms
     restart: always
     depends_on:

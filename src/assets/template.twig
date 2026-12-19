@@ -837,10 +837,10 @@ ignoreURLs: ['searchUser.php'] // Ignore user searches
 					<div class="float-right d-none d-sm-block">
 						<a href="{{ VERSIONURL }}" target="_blank" rel="noopener" id="versionLink">{{ VERSION }}</a>
 					</div>
-					<strong>&copy;2018-{{ "now"|date("Y") }}
-						<a href="https://bithell.studio">Bithell Studios Ltd</a>.</strong>
-					All rights
-															        reserved.
+					<span id="copyrightNotice">&copy; 2018&ndash;2026
+						<a href="https://bithell.studio">Bithell Studios Ltd</a>; &copy; 2026&ndash;{{ "now"|date("Y") }}
+						<a href="{{ SOURCEURL }}">Itrio and contributors</a>. Licensed under the
+						<a href="{{ SOURCEURL }}/blob/main/LICENSE">GNU AGPLv3</a>.</span>
 				</footer>
 			</div>
 			<script>

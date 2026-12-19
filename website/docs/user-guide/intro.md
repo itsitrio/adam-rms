@@ -63,5 +63,5 @@ It describes the open source edition of AdamRMS, which is run by your own organi
 ## Contributing to This Guide
 
 This guide is editable! If you want to add something or fix an error:
-- [Create a pull request](https://github.com/adam-rms/adam-rms/compare) on the GitHub repository
-- [Submit a documentation request](https://github.com/adam-rms/adam-rms/issues/new?assignees=&labels=documentation&template=training-request.yml&title=%5BDOCS%5D)
+- [Create a pull request](https://github.com/itsitrio/adam-rms/compare) on the GitHub repository
+- [Submit a documentation request](https://github.com/itsitrio/adam-rms/issues/new?assignees=&labels=documentation&template=training-request.yml&title=%5BDOCS%5D)

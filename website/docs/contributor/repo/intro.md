@@ -47,7 +47,7 @@ You can then press the debug menu on the left and select `Launch AdamRMS with de
 
 ### Harder: Installing Locally
 
-The following assumes you already have a local development environment setup and are familiar with deploying LAMP-style stacks locally. The deployment strategy is somewhat different, but this is covered in a [separate repo](https://github.com/adam-rms/adam-rms-deployment).
+The following assumes you already have a local development environment setup and are familiar with deploying LAMP-style stacks locally. The deployment strategy is somewhat different, but this is covered in a [separate repo](https://github.com/itsitrio/adam-rms-deployment).
 
 1. Rename `example.dev.env` to `.env`, setting database credentials for your local MySQL server as you go
 1. Set the document root of your local web server to `html/`

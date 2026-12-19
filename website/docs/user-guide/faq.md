@@ -119,5 +119,5 @@ See the [Configuration Reference](../hosting/configuration-reference) for a comp
 If your question isn't answered here:
 - Browse the rest of this [User Guide](./intro)
 - Check the [API Documentation](/api/adamrms-api) for technical details
-- [Submit a documentation request](https://github.com/adam-rms/adam-rms/issues/new?assignees=&labels=documentation&template=training-request.yml&title=%5BDOCS%5D) on GitHub
+- [Submit a documentation request](https://github.com/itsitrio/adam-rms/issues/new?assignees=&labels=documentation&template=training-request.yml&title=%5BDOCS%5D) on GitHub
 - Visit the [Support page](/support) for further help

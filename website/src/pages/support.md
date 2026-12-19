@@ -21,8 +21,7 @@ The [user guide](/docs/v1/user-guide/intro) on this site explains how to use eac
 ## If you run an installation
 
 - Read the [self-hosting guide](/docs/v1/hosting/intro) and the [configuration reference](/docs/v1/hosting/configuration-reference).
-- Ask a question, or see what others have asked, in [GitHub Discussions](https://github.com/adam-rms/adam-rms/discussions).
-- Report a bug or request a feature by [opening an issue](https://github.com/adam-rms/adam-rms/issues/new/choose) on GitHub. Please search the [existing issues](https://github.com/adam-rms/adam-rms/issues) first.
+- Ask a question, report a bug or request a feature by [opening an issue](https://github.com/itsitrio/adam-rms/issues/new/choose) on GitHub. Please search the [existing issues](https://github.com/itsitrio/adam-rms/issues) first.
 
 ## Contributing
 

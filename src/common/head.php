@@ -818,7 +818,7 @@ function stripBoardAssets($board)
 }
 
 // Setup the "PAGEDATA" array which is used by Twig
-$PAGEDATA = array('CONFIG' => $CONFIG, 'VERSION' => $bCMS->getVersionNumber(), 'VERSIONURL' => $bCMS->getReleasesUrl());
+$PAGEDATA = array('CONFIG' => $CONFIG, 'VERSION' => $bCMS->getVersionNumber(), 'VERSIONURL' => $bCMS->getReleasesUrl(), 'SOURCEURL' => $bCMS->getSourceUrl());
 
 // Setup the "MAINTENANCEJOBPRIORITIES" array which is used by Twig
 $GLOBALS['MAINTENANCEJOBPRIORITIES'] = [

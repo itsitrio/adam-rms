@@ -89,7 +89,7 @@ if (isset($_POST['csv'])) {
 } elseif (isset($_POST['xlsx'])) {
     $spreadsheet = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
     $spreadsheet->getProperties()
-        ->setCreator("Bithell Studios Ltd.")
+        ->setCreator("AdamRMS")
         ->setLastModifiedBy($AUTH->data['instance']['instances_name'])
         ->setCompany($AUTH->data['instance']['instances_name'])
         ->setCreated(strtotime($created))
