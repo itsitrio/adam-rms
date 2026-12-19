@@ -838,7 +838,7 @@ ignoreURLs: ['searchUser.php'] // Ignore user searches
 						<a href="{{ VERSIONURL }}" target="_blank" rel="noopener" id="versionLink">{{ VERSION }}</a>
 					</div>
 					<span id="copyrightNotice">&copy; 2018&ndash;2026
-						<a href="https://bithell.studio">Bithell Studios Ltd</a>; &copy; 2026&ndash;{{ "now"|date("Y") }}
+						<a href="https://bithell.studio">Bithell Studios Ltd</a>; &copy; 2026{% if "now"|date("Y") > 2026 %}&ndash;{{ "now"|date("Y") }}{% endif %}
 						<a href="{{ SOURCEURL }}">Itrio and contributors</a>. Licensed under the
 						<a href="{{ SOURCEURL }}/blob/main/LICENSE">GNU AGPLv3</a>. AnthroRMS is based on <a href="https://github.com/adam-rms/adam-rms">AdamRMS</a>.</span>
 				</footer>
