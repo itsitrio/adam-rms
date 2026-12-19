@@ -1,119 +1,62 @@
 ---
-sidebar_position: 23
-title: Assets in Projects
+sidebar_position: 3
+title: Assets on a Project
 ---
 
-# Assets in Projects
+# Assets on a Project
 
----
+The equipment on a project decides what you pick and send out, and most of what you charge. An asset on a project is booked for the project's **Dates assets in use**, and can't be booked on another project on the same dates.
 
-Assets determine billing for the project, and can be tracked through [Asset Statuses](../business/business-settings.md#basic-settings)  
-They can be assigned on a cross-business basis, to include local sub-hires.
+The assets tabs only appear when the project's type uses assets.
 
-:::note Permissions Required
-PROJECTS:PROJECT_ASSETS:CREATE:ASSIGN_AND_UNASSIGN  
-PROJECTS:PROJECT_ASSETS:CREATE:ASSIGN_ALL_BUSINESS_ASSETS  
-PROJECTS:PROJECT_ASSETS:EDIT:ASSIGNMNET_COMMENT  
-PROJECTS:PROJECT_ASSETS:EDIT:CUSTOM_PRICE  
-PROJECTS:PROJECT_ASSETS:EDIT:DISCOUNT  
-PROJECTS:PROJECT_ASSETS:EDIT:ASSIGNMENT_STATUS  
-:::
+## Adding assets
 
-## Adding Assets to Projects
+You need the **Projects - Project Assets: Create - Assign and Unassign** permission, and the project's **Dates assets in use** must be set (see [The Project Page](./overview#dates-and-pricing)).
 
----
+1. On the project, click the **Add Assets** tab. The assets page opens with the project chosen in **Project to assign assets to**, so it only offers what's free on the project's dates.
+2. Search for the equipment you need, as described in [Finding Assets](../assets/finding-assets).
+3. Use the add button on each asset to put it on the project. For an asset type you have several of, open it to choose which ones. For an [unserialized asset](../assets/unserialized-assets), such as cable, you're asked how many units you need.
+4. Click **Back to** *the project's name* at the top to return to the project.
 
-Assets are assigned using the [Asset Search functionality](../assets/finding-assets).  
-To select the project you are assigning assets to, either use the `+ Add Assets` button on the project toolbar, or select a project when searching assets.
-You can also assign all assets to the project, using the add all button.
+![The assets page opened from a project, with the project already chosen in Project to assign assets to](/img/screenshots/project-add-assets.png)
 
-![Select Project on the Project information page](/img/tutorial/projects/assets-shopping.png)
-_Shopping buttons are highlighted: Add All Assets to Project in blue, Add assets to this project in red_
+Assets that are linked to the asset you add (such as a case and what's in it) are added with it, marked with a link icon.
 
-## Asset List
+To add every asset in the business that's free on the project's dates, click the dolly button at the top right of the overview's first card. This needs the **Projects - Project Assets: Create - Assign all Business Assets** permission.
 
----
+If you belong to more than one business, you can also add another business's equipment by choosing it under **Business** on the assets page. The Assets List then has a tab for each business, and a **Total** tab.
 
-The Asset list shows all assets associated with the project, organised by Category and Asset Type.
+## The Assets List
 
-![Example project asset list](/img/tutorial/projects/assets-list.png)
-_A Project's asset list_
+The **Assets List** tab lists the equipment on the project by category, with each type's quantity, status, weight, price and discounted price. Click a type that has several assets to see them, or click **Expand** to open them all. Each asset shows its tag, its asset type's custom fields, any flags or blocks from maintenance, and where it was last scanned.
 
-### Asset List functions
+![The Assets List of a project, grouped by category, with each line's status, mass, price and discounted price, and the buttons along the top](/img/screenshots/project-assets.png)
 
-There are a number of functions that can be used to alter project asset properties.  
-Some require additional permissions so may not be visible to you.
+Above the list it says how many assets there are, their total weight, and the duration they're charged for.
 
-![Project asset functions](/img/tutorial/projects/assets-functions.png)  
-_Assignment Comment | Discount | Custom Price | Set asset Statuses | Swap Asset | Remove Asset | Expand List_
+### Changing assets
 
-#### Comments
+Tick the assets you want to change, then use the buttons along the top of the list. Hover over a button to see its name. Some only appear if you have the permission for them.
 
-Assignment comments can be used to highlight specific things about the asset assignment.  
-For example, requesting a particular DMX address or gel colour.
+| Button | What it does | Permission |
+| --- | --- | --- |
+| **Set comment for assignment** (speech bubble) | Adds a note beside the selected assets on this project, such as a DMX address or a gel color. Leave it blank to remove the comment. | Projects - Project Assets: Edit - Assignment Comment |
+| **Set discount** (%) | Takes a percentage off the selected assets: 20 charges 80% of the price, 100 makes them free, 0 is full price. | Projects - Project Assets: Edit - Discount |
+| **Set custom price** (coins) | Charges a fixed price for the selected assets, whatever the project's duration. A custom price of 0 removes it. | Projects - Project Assets: Edit - Custom Price |
+| **Update to current rates** (circular arrow) | See [below](#prices-and-rates). | Projects - Project Assets: Edit - Custom Price |
+| **Place in quote section** (layers) | Puts the selected assets under one of your quote headings. See [Quote Layout](./documents#quote-layout). | Projects - Project Assets: Edit - Quote Sections and Lines |
+| **Hide from quotes & invoices** (crossed-out eye) | Leaves the selected assets off quotes and invoices, or out of the totals. See [Hiding lines](./documents#hiding-lines-from-quotes-and-invoices). | Quote Sections and Lines, or Custom Price |
+| **Published line item names** (mask) | Shows assets by a published name on documents. See [Published line item names](./documents#published-line-item-names). | Projects - Project Assets: Edit - Quote Sections and Lines |
+| **Set status** (clipboard) | Sets the [asset status](./dispatch) of the selected assets, or of all of them if none are selected. | Projects - Project Assets: Edit - Assignment Status |
+| **Swap Asset** (two arrows) | Replaces one selected asset with another of the same type that's free, chosen by tag. Useful when the warehouse picks a different unit. | Projects - Project Assets: Create - Assign and Unassign |
+| **Remove assets** (bin) | Takes the selected assets off the project. | Projects - Project Assets: Create - Assign and Unassign |
 
-#### Discount & Custom Price
+The discount, price and rate buttons only appear when the project's type uses finance.
 
-By default, AnthroRMS calculates hire costs based:
+For an unserialized asset, click the number of units (such as **12x**) to change how many the project needs.
 
-- The weekly & daily prices set in the asset, or in the asset type.
-- The hire period, which by default is based on the number of days in the project. You can alter how this is calculated in the project settings, by setting project duration for asset pricing purposes to be based on the number of days in the project, or a custom number of days & weeks set by you. This is useful for long term hires, where you may want to charge a weekly rate for each week, rather than a daily rate for each day, or to tailor pricing further.
+### Prices and rates
 
-You can override the hire price in two ways:
+Unless it has a custom price, each asset is charged its day rate for each day and its week rate for each week of the project's **Project duration for asset pricing purposes** (on the [overview](./overview#dates-and-pricing)), less any discount. The rates come from the asset, or from its asset type if the asset has none.
 
-1. Discounts
-   - Set price based on a percentage of the asset's cost
-2. Custom Price
-   - Set price using any value
-3. Setting the project duration for asset pricing purposes to 0 weeks 0 days, which will set the price of all assets to 0 for that project.
-
-#### Set Status for assets
-
-This function allows you to set the asset status for selected assets or all assets (if no assets are selected) associated with the project.
-
-![Setting status for selected assets](/img/tutorial/projects/assets-setStatus.png)  
-_Setting asset status_
-
-#### Swap Assets
-
-If you have multiple assets of the same type, you may want to swap assets to the ones picked rather than finding the exact asset listed by the Project Manager.  
-This function lists available assets to the project, and you can select a new asset based on the asset Tag.
-
-![Asset Swap](/img/tutorial/projects/assets-swap.png)
-_Swapping assets. The value in brackets is the first custom field of the asset type._
-
-#### Remove Asset
-
-Remove an asset from the project.
-
-## Asset Dispatch
-
----
-
-Asset dispatch is a board layout view of all assets assigned to your project.
-
-![Asset Dispatch](/img/tutorial/projects/assets-dispatch.png)
-_Asset Dispatch_
-
-You can update an asset's status by moving it between status columns, using the arrow buttons or by dragging and dropping the asset.
-
-### Quick Dispatch
-
-The Quick Dispatch button in the board header opens a dialog where you can enter an asset's tag to quickly set its status, without needing to find and drag the asset on the board. This is useful for quickly processing large numbers of assets.
-
-### Barcode Dispatch
-
-The Barcode Dispatch button in the board header opens a dialog that allows you to scan asset barcodes to update their dispatch status. This supports:
-
-- **Camera scanning** - use your device's camera to scan barcodes directly
-- **USB/Bluetooth scanners** - use a connected barcode scanner or type a barcode value manually
-
-Select the target status from the dropdown, then scan or enter barcodes. Each scanned asset will be moved to the selected status on the dispatch board automatically.
-
-#### Supermarket Sweep
-
-If you scan a barcode for an asset that is not currently assigned to the project, AnthroRMS will prompt you to add it. Confirming will assign the asset to the project and set its status in one step. This is useful when picking assets from a warehouse — you can scan items as you go without needing to pre-assign them to the project.
-
-This feature requires the **PROJECTS:PROJECT_ASSETS:CREATE:ASSIGN_AND_UNASSIGN** permission in addition to the dispatch status permission. If you do not have this permission, you will see the standard error message instead.
-
-For more information about barcode scanning methods, see [Asset Barcodes](../assets/asset-barcodes#scanning-barcodes).
+An asset keeps the rates it had when it was added to the project, so changing your prices doesn't change projects you've already quoted. To re-price a project at today's rates, click **Update to current rates** on the Assets List or the Finance tab. You're shown each line whose rates have changed and the totals before and after, and nothing changes until you click **Update**. Custom prices and discounts stay as they are.

@@ -1,59 +1,56 @@
 ---
-sidebar_position: 21
+sidebar_position: 1
 title: Projects
 help_for: [project/list.php, project/new.php]
 ---
 
 # Projects
----
 
-Projects help you track your events by bringing assets, locations, crew and finance together.
-All projects are date and time based, so you can track where your teams and equipment will be throughout the year.
+A project is a job: a show, an event, a dry rental. It brings together the client, the venue, the dates, the equipment you send, the crew and the money. Every project has dates, so AnthroRMS knows where your equipment and people are, and stops an asset being booked on two projects at the same time.
 
-Projects are listed on the main menu and in the project list page.
+To see projects at all you need the **Projects: View** permission.
 
-![Project List](/img/tutorial/projects/projects-list.png)
-*List of Projects*
+## Finding a project
 
-:::note Permissions Required
-PROJECTS:VIEW  
-PROJECTS:CREATE  
-PROJECTS:ARCHIVE  
-PROJECTS:DELETE  
-PROJECTS:EDIT:PROJECT_TYPE  
-PROJECTS:PROJECT_TYPES:VIEW  
-:::
+Projects that aren't archived are listed under **PROJECTS** in the sidebar, in the order their equipment goes out. A project with sub-projects opens out to show them. The icon beside each one is colored by the project's status:
 
-## Projects in the Menu
----
+- a **star** is a project you manage, and a **circle** is one someone else manages;
+- in a project with sub-projects, a **sun** is the parent project (solid if you manage it);
+- a status can have its own icon, which is shown instead.
 
-All non-archived projects are listed in the side menu, and have the following icons and colour codes:
+The colors and icons are set on your business's [project statuses](../business/business-settings), so they're whatever your business has chosen.
 
-![Project Menu codes](/img/tutorial/projects/project-menu-codes.png)
+To see every project, archived ones included, click **All Projects** in the sidebar.
 
-- A Circle denotes a project that you are not the project manager of.
-- A Star denotes a project that you are the project manager of.
-- A Sun denotes a parent project of sub-projects.
-    - A solid Sun means you are the Project Manager.
-    - An outlined Sun means you are not the project manager.
+![The Projects list, showing each project's number, title and dates, type, client, manager, amount outstanding, payments received and status](/img/screenshots/projects-list.png)
 
-There are many colour codes denoting different project statuses:
-- Cyan means the project is either 'Added to RMS' or 'Targeted'
-- Yellow means the project is 'Quote Sent'
-- Green means the project is 'Confirmed' or 'Prep'
-- Blue means the project is 'Dispatched' or 'Returned'
-- Gray means the project is 'Closed'
-- Red means the project is 'Cancelled' or 'Lead Lost'
+The list shows each project's type, client, manager, how much is still outstanding, how much has been paid and its status. Sub-projects are listed under their parent, marked ↳. Archived projects come last, under **Archived Projects**. Use the **Search** box at the top to find projects by name.
 
-:::tip
-Project statuses can be customised by your administrator. See [Business Settings](../business/business-settings#project-statuses) for details on creating custom statuses. For information about the project types that control which features are available, see [Project Types](../business/business-settings#project-types).
-:::
+You can also list one client's projects from the [client's page](../business/clients), or the projects at one venue from [Locations](../business/locations).
 
-## Related Features
+## Creating a project
 
-- [Project Overview](./overview) -- project details, comments, sub-projects, and audit log
-- [Project Assets](./assets) -- assigning and dispatching equipment
-- [Project Crew](./crew) -- crew management and recruitment
-- [Project Finance](./finance) -- costs, payments, invoices, and quotes
-- [Clients](../business/clients) -- managing the clients linked to projects
-- [Glossary](../glossary) -- definitions of key terms like project status, project type, and sub-project
+You need the **Projects: Create** permission.
+
+1. Click **New Project** in the sidebar, or the **+** beside the search box on the projects list.
+2. Fill in the form:
+   - **Project Name** (required).
+   - **Project Description**, if you want one.
+   - **Project Manager** (required): someone in your business. They're the contact on quotes and invoices, and they're told about crew applications.
+   - **Project Type** (required): decides which parts of the project page are used, such as assets, finance and crew. Your business sets these up as [project types](../business/business-settings).
+   - **Project Dates**: when the project happens. You can set these later.
+   - **Parent Project**: choose one to make this a sub-project of it. See [Sub-Projects](./sub-projects).
+3. Click **Save**. The new project opens.
+
+![The Add new Project form, with Project Name, Project Description, Project Manager, Project Type, Project Dates and Parent Project](/img/screenshots/project-new.png)
+
+A new project starts with the first status in your business's list. Before you can add equipment, set the dates the assets are in use on the project page: see [The Project Page](./overview).
+
+If your business has as many projects as its plan allows, the form is replaced by a message saying so.
+
+## Archiving and deleting
+
+Both are in the **More** menu on the project page.
+
+- **Archive** takes a project, and its sub-projects, out of the sidebar. It stays on the All Projects list, under Archived Projects, and opens as normal. **Remove from Archive** brings it back. You need the **Projects: Archive** permission.
+- **Delete** removes the project. You need the **Projects: Delete** permission. It can't be undone from the app, so archive a finished project instead.

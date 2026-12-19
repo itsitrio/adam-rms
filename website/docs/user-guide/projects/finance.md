@@ -1,164 +1,87 @@
 ---
-sidebar_position: 24
+sidebar_position: 6
 title: Project Finance
 ---
 
 # Project Finance
----
 
-Project finance allows you to track hire, crew and purchasing costs for each project.
+The **Finance** tab adds up what the project costs the client, records what they've paid, and tracks when the rest is due. It's only on project types that use finance, and you need the **Projects - Project Payments: View** permission to see it.
 
-:::note Permissions Required
-PROJECTS:PROJECT_PAYMENTS:VIEW  
-PROJECTS:PROJECT_PAYMENTS:CREATE  
-PROJECTS:PROJECT_PAYMENTS:DELETE  
-PROJECTS:EDIT:INVOICE_NOTES  
-PROJECTS:EDIT:PAYMENT_COLLECTION  
-PROJECTS:PROJECT_PAYMENTS:VIEW:FILE_ATTACHMENTS  
-PROJECTS:PROJECT_PAYMENTS:CREATE:FILE_ATTACHMENTS  
-:::
+![The Finance tab, with the Overview totals, the Payment Collection card showing the payment due date, and the Invoice Notes and Delivery Notes cards](/img/screenshots/project-finance.png)
 
-![Finance Dashboard](/img/tutorial/projects/finance-dashboard.png)
-*Finance Dashboard*
+## The overview
 
-## Adding Costs
----
+- **Equipment SubTotal**: the assets' prices before discounts (see [Assets on a Project](./assets#prices-and-rates)), plus any priced note lines on the [quote layout](./documents#quote-layout).
+- **Discounts**: what the discounts take off.
+- **Equipment Total**: the equipment after discounts.
+- **Sales**, **Staffing** and **Additional Hires**: the other lines you've added (see below).
+- **SubTotal**: what the project costs the client.
+- **Payments Received to Date**, and the **Grand Total Outstanding** still to pay.
 
-AnthroRMS automatically calculates equipment hire costs, but you can add additional costs to a project in the following categories:
-- Sub-Hires
-- Staffing Costs
-- Sales  
+**Update to current rates** re-prices the equipment at today's rates; see [Prices and rates](./assets#prices-and-rates).
 
-Each of these items requires the following information:  
-- Quantity
-- Supplier
-- Description
-- Amount
+## Adding costs
 
-![Add staffing cost to a project](/img/tutorial/projects/finance-add.png)
-*Adding Staffing cost to the project*
+AnthroRMS works out the equipment from the assets on the project. To charge for anything else, click the arrow beside **Add Payment Received** and choose:
 
-## Receiving Payments
----
+- **Add Sales Item**: something the client buys and keeps, such as gel, tape or batteries.
+- **Add Additional Hire**: equipment you hire in from another company for the project.
+- **Add Staff Cost**: crew or labor you charge for.
 
-You can record the receiving of payments in each project.  
-A payment consists of the following information:
+Fill in the **Quantity**, the **Supplier**, a **Description** and the **Amount** for one unit, then click **Save changes**. The line's total is the quantity times the amount. You need the **Projects - Project Payments: Create** permission.
 
-- Payment date
-- Reference
-- Payment Method:
-  - Credit Card
-  - Debit Card
-  - Bank Transfer
-  - Cash
-  - Cheque
-  - Other
-- Description
-- Amount received.
+If you can see the payments ledger (the **Finance - Payments Ledger: View** permission), you can also enter **Our cost**: what one unit costs your business, such as the supplier's price or the crew's pay. It's used by the profit reports and the client never sees it. You can set it later with the **change** link beside the line.
 
-![Recording Payment](/img/tutorial/projects/payment-recieved.png)
-*Adding a payment record*
+Lines are listed by kind under the overview, grouped by supplier.
 
-## Quotes
----
-Quotes are documents you can share with clients before a committing to a project. You can customise them to include as much information as you want.  
-They can also be used as printouts of project assets.
+## Recording a payment
 
-The footer on the quote can be customised in the business settings (permission 83 is required for this).
+When the client pays:
 
+1. Click **Add Payment Received**.
+2. Enter the **Date** it was paid, a **Reference** (such as their payment reference or check number), the **Payment Method** (Credit Card, Debit Card, Bank Transfer, Cash, Cheque or Other), a **Description** if you want one, and the **Amount**.
+3. Click **Save changes**.
 
-![Creating an Quote](/img/tutorial/projects/finance-quote-new.png)
-*Create a Quote*
+Payments are listed under **Payments Received**. Payments are made against the whole project, not individual items.
 
-Quotes are stored in the Invoices and Quotes tab, and count towards your business file quota.
-Every generated quote is stored, so you can track the history of the project through quotes.
+To change a payment or a cost line, click its pencil; to delete it, click its bin (needs the **Projects - Project Payments: Delete** permission). If your installation stores files, click a line's paperclip to see or upload files for it, such as a receipt or a supplier's invoice. That needs the **Projects - Project Payments: View - File Attachments** and **Create - File Attachments** permissions.
 
-![A Sample Quote](/img/tutorial/projects/finance-quote.png)
-*An example quotes*
+All the payments across your business are on the **Payments** page under Business: see [Ledger](../business/ledger).
 
-### Quote Layout
+## Payment collection
 
-By default a quote lists equipment under its asset categories. The **Quote Layout** tab on a project lets you use your own headings instead - for example Video, Audio, Lighting and Visuals for a stage - and add note lines. You need the `PROJECTS:PROJECT_ASSETS:EDIT:QUOTE_SECTIONS_AND_LINES` permission to change it.
+The **Payment Collection** card shows when the project's payment is due and where it's up to:
 
-- **Headings** are added, renamed, reordered and deleted from the Quote Layout tab.
-- To **place assets under a heading**, select them in the Assets List and click the *Place in quote section* (layers icon) button. If you select a single asset that has several units (such as 10 microphones), you can split the units between headings - e.g. 6 under Audio and 4 under Video.
-- Anything not placed under a heading is still shown under its asset category, after the headings.
-- **Note lines** sit under a heading, or at the end of the quote. They can have a quantity and a price - useful for sub-rentals, transport or other items that aren't assets. A note line's price is added to the project's equipment total; leave the price empty for a plain note.
+- **Paid**: nothing is owed.
+- **Not yet due**: something is owed, but the due date hasn't passed.
+- **Past due**: something is still owed after the due date.
+- **In collections** or **Written off**: someone has marked the project so.
 
-The layout also applies to invoices and delivery notes.
+The payment is due a number of days after the project's latest date, set as the payment terms in your business's [finance settings](../business/business-settings). The line under the date says where it came from.
 
-### Hiding Lines from Quotes and Invoices
+With the **Projects: Edit - Payment Collection** permission you can:
 
-Some assets only matter for picking and checking, not to the client - cases, cables and accessories that come with other equipment. Select them in the Assets List and click the *Hide from quotes & invoices* (eye icon) button to:
+- give the project its own due date: pick a date and click **Save** (leave it blank to go back to the business's payment terms);
+- mark it as **In collections** or **Written off**, or back to **Being paid as normal**, and click **Save**;
+- **Unlock the invoice due date**, if it was locked in when an invoice was generated (see [the options](./documents#the-options)), so it's worked out from the project's dates again.
 
-- **Hide them** from quotes and invoices. They are still listed on delivery notes, and everywhere else in the project, marked *Hidden*. You need the `PROJECTS:PROJECT_ASSETS:EDIT:QUOTE_SECTIONS_AND_LINES` permission.
-- **Leave them out of the project's totals**, so they aren't charged for. Their price counts as nothing (marked *Not charged* - hover over it to see what it would have been), but their mass and value still count. You need the `PROJECTS:PROJECT_ASSETS:EDIT:CUSTOM_PRICE` permission.
+Only projects whose status is at the **Won** stage of the sales pipeline count as revenue; the card says so when this one isn't. Pipeline stages are set on your [project statuses](../business/business-settings).
 
-The two can be used together or on their own. A line that is hidden but still charged for is included in the quote's totals without being listed - useful when its cost is bundled into what it comes with.
+## Invoice and delivery notes
 
-### Published Line Item Names
-
-Sometimes you want to promise a client something that does the job without saying exactly which piece of kit they're getting. Give an asset a **Published Line Item Name** (on the asset's *Edit* tab, e.g. "Wireless Microphone System"), and a project can show it by that name instead of its make, model, asset ID and custom fields.
-
-In the project's Assets List, click the *Published line item names* (mask icon) button:
-
-- **For the whole project** - choose *Use published names for every asset* and every asset that has a published name is shown by it.
-- **For some lines** - select them first, then choose *Use published names* for just those lines (or *Show what they are* to undo it).
-
-Lines that are shown by a published name are marked with it in the Assets List. Assets without a published name are always shown as they are. You need the `PROJECTS:PROJECT_ASSETS:EDIT:QUOTE_SECTIONS_AND_LINES` permission.
-
-When you create a quote, invoice or delivery note, the *Published Line Item Names* option uses them - untick it for a copy that shows what everything really is, such as a pick list for the warehouse. Tick *Merge Lines with the Same Published Name* to put lines that share a published name together as one line, with their quantities and prices added up, even when they are different models.
-
-### Quoting Sub-Projects Together
-
-When a project has sub-projects - such as a festival with a sub-project for each stage, and costs shared between the stages on the parent project - you can tick **Include Sub-Projects, with a Summary Page** when creating a quote or invoice for the parent project. The PDF then starts with a summary page listing the parent project and each sub-project with its dates and totals, and a grand total, followed by the parent project's quote and each sub-project's quote in turn.
-
-
-## Invoices
----
-Invoices are documents you can share with clients that sum up a project. You can customise them to include as much information as you want.  
-They can also be used as printouts of project assets. 
-
-The footer on the invoice can be customised in the business settings (permission 83 is required for this).
-
-
-![Creating an Invoice](/img/tutorial/projects/finance-invoice-new.png)
-*Create an Invoice*
-
-Invoices are stored in the Invoices and Quotes tab, and count towards your business file quota.
-Every generated invoice is stored, so you can track the history of the project through invoices.
-
-![A Sample Invoice](/img/tutorial/projects/finance-invoice.png)
-*An example invoice*
-
-## Payment Collection
----
-
-The **Payment Collection** box on a project's Finance tab shows when its payment is due and where it's up to:
-
-- **Paid** - nothing is owed
-- **Not yet due** - something is owed, but the due date hasn't passed
-- **Past due** - something is still owed after the due date
-- **In collections** / **Written off** - the project has been marked as such
-
-A project's payment is due a number of days after it ends, set as **Payment due** in the business's [finance settings](../business/business-settings#finance). With the PROJECTS:EDIT:PAYMENT_COLLECTION permission you can give a project its own due date instead (leave it blank to go back to the business's payment terms), and mark it as in collections or written off.
-
-Only projects whose status is at the **Won** [pipeline stage](../business/business-settings#project-statuses) are counted as revenue.
+- **Invoice Notes** are printed on quotes and invoices when the **Invoice Notes** option is ticked, for things like payment details or what's included. Click **Edit Invoice Notes** to change them (needs the **Projects: Edit - Invoice Notes** permission).
+- **Delivery Notes** are printed on delivery notes, for things like where to deliver and who to ask for. Click **Edit Delivery Notes** to change them (needs the **Projects: Edit - Delivery Notes** permission).
 
 ## Receivables
----
 
-:::note Permissions Required
-FINANCE:PAYMENTS_LEDGER:VIEW
-:::
+The **Receivables** page, under Business in the sidebar, lists the won projects that have ended, or whose payment is already due, and still have something owing. They're grouped into not yet due, past due, in collections and written off, with a total for each. You need the **Finance - Payments Ledger: View** permission.
 
-The **Receivables** page (under Business, beside Payments) lists the won projects that have ended, or whose payment is already due, and still have something owing - grouped into not yet due, past due, in collections and written off, with a total for each. A project's balance comes from the same running totals as the project list and the clients page; a project that has never been opened hasn't had its finances worked out yet, and is listed separately until it is.
+A project's balance there comes from the same running totals as the projects list and the clients page. A project that has never been opened hasn't had its finances worked out yet, and is listed separately until someone opens it.
 
-On an asset's page, its revenue to date is split the same way. Payments are made against a whole project, so an asset is taken to have been paid for in the same proportion as each project's bill - if a project is half paid, half of what each asset brought in on it counts as collected.
+On an asset's page, its revenue to date is split the same way. Because payments are made against a whole project, an asset counts as paid for in the same proportion as each project's bill: if a project is half paid, half of what each asset earned on it counts as collected.
 
-## Related Features
+## Related pages
 
-- [Ledger](../business/ledger) -- view all payments across the business in one place
-- [Clients](../business/clients) -- view total paid and outstanding balances per client
-- [Business Settings](../business/business-settings#basic-settings) -- customise invoice and quote footers
-- [Project Assets](./assets) -- asset pricing, discounts, and custom prices that feed into the finance calculations
+- [Clients](../business/clients): what each client has paid and still owes.
+- [Ledger](../business/ledger): every payment across the business.
+- [Reports](../business/reports): profit and other financial reports.
