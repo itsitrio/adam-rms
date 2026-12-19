@@ -83,7 +83,7 @@ A new installation creates one user, with the username `username` and the passwo
 2. Log in with the username `username` and the password `password!`.
 3. Change the password straight away: click your name at the top of the menu, then **Sign-in & security**. Until you do, the login page warns everyone that the default account is enabled.
 4. Under **Profile**, change the username, name and email address to your own, so you can reset the password if you forget it.
-5. Create your business: open the business menu at the right of the top bar and click **Create new business**.
+5. Create your business: open the account menu (your picture, at the right of the top bar) and click **Create new business**.
 
 ## Server admin
 

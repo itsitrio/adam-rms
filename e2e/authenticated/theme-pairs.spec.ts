@@ -43,6 +43,7 @@ async function recordFirstTheme(page: Page) {
 
 /** Presses the corner button and waits until the page shows the theme, and it's saved */
 async function press(page: Page, userId: number, theme: string, dark: boolean) {
+  await page.locator("#account-menu-button").click(); // The light/dark button is in the account menu
   await page.locator("#toggle-theme").click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
   await expect(page.locator("html")).toHaveAttribute("data-theme-choice", theme);

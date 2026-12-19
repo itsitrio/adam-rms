@@ -119,7 +119,7 @@ What happens when someone creates a new business.
 
 | Setting | Key | Default | Environment variable | Description |
 |---------|-----|---------|----------------------|-------------|
-| Allow all users to create new instances | `NEW_INSTANCE_ENABLED` | `Enabled` | None | With `Enabled`, anyone with an account can create a business from the business menu in the top bar. With `Disabled`, only users with the **Businesses: Create** server permission (`INSTANCES:CREATE`) can; everyone else sees "Contact support to add new businesses". |
+| Allow all users to create new instances | `NEW_INSTANCE_ENABLED` | `Enabled` | None | With `Enabled`, anyone with an account can create a business from the account menu in the top bar. With `Disabled`, only users with the **Businesses: Create** server permission (`INSTANCES:CREATE`) can; everyone else sees "Contact support to add new businesses". |
 | Suspend new instances by default | `NEW_INSTANCE_SUSPENDED` | `Do not suspend` | None | With `Suspended`, every new business starts suspended, so it can't be used until a server administrator enables it on the [Businesses](./server-businesses) page. Options: `Do not suspend`, `Suspended`. |
 | Suspension reason for new instances | `NEW_INSTANCE_SUSPENDED_REASON` | None (the box suggests "until a server administrator has approved it.") | None | The reason shown to the people in a new business while it is suspended, up to 180 characters. Say what they need to do, and who to ask. |
 

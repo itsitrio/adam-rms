@@ -37,7 +37,7 @@ If you belong to more than one business, choose which one AnthroRMS opens when y
 - **Always** one business you pick. If you leave that business, AnthroRMS goes back to the one you used last.
 - **Ask me each time**: you choose from a list of your businesses before anything else loads.
 
-You can still switch business at any time from the business menu at the top right.
+You can still switch business at any time from the account menu at the top right.
 
 ## Sign-in & security
 
@@ -120,7 +120,7 @@ Choose how AnthroRMS looks for you. It's saved to your account, so it follows yo
 
 Each color has a light and a dark version. **Match my device** uses whichever your device is set to. The first group also has **Black**.
 
-The moon or sun button at the top of every page switches between the light and dark versions of the color you're using; Light, Dark and Black take turns. Point at it to see which comes next.
+**Switch to …** in the account menu (your picture at the top right of every page) switches between the light and dark versions of the color you're using; Light, Dark and Black take turns. It names the one that comes next.
 
 ## Region {#region}
 
