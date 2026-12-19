@@ -331,6 +331,10 @@ finish(true, null, ["data" => $results, "pagination" => ["page" => $page, "total
 
 Files are stored by a storage driver (`src/common/libs/FileStorage/FileStorage.php`): an S3-compatible bucket, or a folder on the server ("Local"), chosen by the `FILES_STORAGE_DRIVER` config value. Each `s3files` row records its driver in `s3files_storage`. Read files with `FileStorage::forFile($file)`, store new ones with `FileStorage::configured()`, and give browsers links from `$bCMS->s3URL()`, which checks the user may see the file. `bin/file-storage.php` moves files between drivers. The e2e tests use the Local driver, as no S3 is configured there
 
+### In-App Help
+
+The help inside the app (`src/help/`, `src/common/libs/Help/Help.php`) shows the same Markdown pages as the website: `website/docs/user-guide/` for everyone and `website/docs/hosting/` for users with a server permission. The **?** in the top bar opens the page whose `help_for` front matter names the app page being shown. When you add or change a page of the app, update its help page and `help_for`. The keys and what the app can display are in `website/docs/contributor/website/writing.md`, and `e2e/static/help.spec.ts` checks the pages' links, pictures and `help_for` paths
+
 ### Database Migrations
 
 Use Phinx with the `change()` method for reversible migrations. File naming: `YYYYMMDDHHmmss_description.php`.

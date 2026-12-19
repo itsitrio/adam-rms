@@ -1,6 +1,7 @@
 ---
 sidebar_position: 13
 title: New Assets
+help_for: [newAsset.php]
 ---
 # New Assets
 

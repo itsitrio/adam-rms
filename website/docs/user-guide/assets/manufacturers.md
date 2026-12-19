@@ -1,6 +1,7 @@
 ---
 sidebar_position: 17
 title: Manufacturers
+help_for: [manufacturers.php]
 ---
 
 # Manufacturers

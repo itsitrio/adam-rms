@@ -7,14 +7,56 @@
 
 /* You can override the default Infima variables here. */
 :root {
-  --ifm-color-primary: #f77e9d;
-  --ifm-color-primary-dark: #f55b82;
-  --ifm-color-primary-darker: #f44975;
-  --ifm-color-primary-darkest: #f0154d;
-  --ifm-color-primary-light: #f9a1b8;
-  --ifm-color-primary-lighter: #fab3c5;
-  --ifm-color-primary-lightest: #fee7ed;
+  /* AnthroRMS's purple (#2b007c, the logo's square) is too dark to tell from text as a link colour, so links and
+     buttons use a brighter shade of it (8.5:1 on white). Its orange (#ff9000) is for fills, not text */
+  --anthrorms-purple: #2b007c;
+  --anthrorms-orange: #ff9000;
+  --ifm-color-primary: #5228c4;
+  --ifm-color-primary-dark: #4a24b0;
+  --ifm-color-primary-darker: #4622a7;
+  --ifm-color-primary-darkest: #391c89;
+  --ifm-color-primary-light: #5e32d5;
+  --ifm-color-primary-lighter: #673ed8;
+  --ifm-color-primary-lightest: #8260de;
   --ifm-code-font-size: 95%;
+}
+
+/* Dark mode: a pale lavender, readable on Docusaurus's dark grey (7.5:1) */
+html[data-theme='dark'] {
+  --ifm-color-primary: #b49cff;
+  --ifm-color-primary-dark: #9573ff;
+  --ifm-color-primary-darker: #855eff;
+  --ifm-color-primary-darkest: #5721ff;
+  --ifm-color-primary-light: #bca6ff;
+  --ifm-color-primary-lighter: #bfabff;
+  --ifm-color-primary-lightest: #cbbaff;
+}
+
+/* The homepage's banners: the logo's purple in both modes, with white text and orange buttons */
+.hero--primary {
+  --ifm-hero-background-color: var(--anthrorms-purple);
+  --ifm-hero-text-color: #fff;
+}
+.hero--primary .button--secondary:not(.button--outline) {
+  --ifm-button-background-color: var(--anthrorms-orange);
+  --ifm-button-border-color: var(--anthrorms-orange);
+  --ifm-button-color: var(--anthrorms-purple);
+}
+.hero--primary .button--secondary:not(.button--outline):hover {
+  --ifm-button-background-color: #ffa633;
+  --ifm-button-border-color: #ffa633;
+}
+.hero--primary .button--outline.button--secondary {
+  --ifm-button-border-color: #fff;
+  --ifm-button-color: #fff;
+}
+/* Infima gives an outline button the page's text colour, which is dark in light mode */
+.hero--primary .button.button--outline.button--secondary:not(:hover) {
+  color: #fff;
+}
+.hero--primary .button--outline.button--secondary:hover {
+  --ifm-button-background-color: #fff;
+  --ifm-button-color: var(--anthrorms-purple);
 }
 
 .docusaurus-highlight-code-line {

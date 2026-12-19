@@ -1,6 +1,7 @@
 ---
 sidebar_position: 15
 title: Maintenance
+help_for: [maintenance/index.php, maintenance/job.php]
 ---
 # Maintenance
 

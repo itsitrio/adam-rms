@@ -842,6 +842,9 @@ require_once __DIR__ . '/libs/Themes/themes.php';
 // The regions dates, times and numbers can be written in
 require_once __DIR__ . '/libs/Regions/regions.php';
 
+// The in-app help, for the "?" link on every page
+require_once __DIR__ . '/libs/Help/Help.php';
+
 // Include Twig Extensions
 require_once __DIR__ . '/libs/twigExtensions.php';
 

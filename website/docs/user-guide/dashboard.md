@@ -1,6 +1,7 @@
 ---
 sidebar_position: 3
 title: Dashboard & Navigation
+help_for: [index.php]
 ---
 
 # Dashboard & Navigation

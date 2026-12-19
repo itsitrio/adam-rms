@@ -28,3 +28,7 @@
 LICENSE
 README.md
 **/website
+# Except the documentation and its pictures, which the in-app help (src/help/) shows. Not the website's own homepage pictures.
+!website/docs
+!website/static/img
+website/static/img/features

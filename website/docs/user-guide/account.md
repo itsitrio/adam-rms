@@ -1,6 +1,7 @@
 ---
 sidebar_position: 4
 title: Your Account
+help_for: [user.php]
 ---
 
 # Your Account

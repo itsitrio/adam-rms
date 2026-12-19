@@ -304,6 +304,13 @@ $TWIG->addFilter(new \Twig\TwigFilter('nbsp', function ($string) {
     'pre_escape' => 'html',
     'is_safe' => ['html'],
 ]));
+// The in-app help (libs/Help/Help.php): the address of the help for the page being shown, or of a given help page
+$TWIG->addFunction(new \Twig\TwigFunction('helpForThisPage', function () {
+    return Help::urlForAppPage(Help::currentAppPath());
+}));
+$TWIG->addFunction(new \Twig\TwigFunction('helpUrl', function ($page, $anchor = null) {
+    return Help::url((string) $page, $anchor === null ? null : (string) $anchor);
+}));
 //The theme a user has chosen and what's shown for it, and every theme they can choose - see libs/Themes/themes.php
 $TWIG->addFunction(new \Twig\TwigFunction('themeForUser', function ($user) {
     return themeForUser(is_array($user) ? $user : null);

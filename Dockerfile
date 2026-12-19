@@ -64,6 +64,10 @@ COPY --from=deps app/vendor/ /var/www/html/vendor
 # Copy the app files from the app directory.
 COPY ./src /var/www/html/src
 
+# The documentation, which the in-app help (src/help/) shows: its pages and their pictures
+COPY ./website/docs /var/www/html/website/docs
+COPY ./website/static/img /var/www/html/website/static/img
+
 # Copy the database related files
 COPY ./db /var/www/html/db
 COPY ./phinx.php /var/www/html

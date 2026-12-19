@@ -1,6 +1,7 @@
 ---
 sidebar_position: 22
 title: Project Overview
+help_for: [project/index.php]
 ---
 
 # Project Overview
