@@ -22,9 +22,9 @@
             <dl class="row mb-0">
                 <dt class="col-sm-3">Kind</dt><dd class="col-sm-9">{{ liability.typeName }}</dd>
                 <dt class="col-sm-3">Owed to</dt><dd class="col-sm-9">{{ liability.lenderName }}{% if liability.memberName and liability.liabilities_lender %} ({{ liability.liabilities_lender }}){% endif %}</dd>
-                <dt class="col-sm-3">Started</dt><dd class="col-sm-9">{{ liability.liabilities_startDate|date("d M Y") }}{% if liability.liabilities_endDate %}, to be paid off by {{ liability.liabilities_endDate|date("d M Y") }}{% endif %}</dd>
+                <dt class="col-sm-3">Started</dt><dd class="col-sm-9">{{ liability.liabilities_startDate|localDate("date") }}{% if liability.liabilities_endDate %}, to be paid off by {{ liability.liabilities_endDate|localDate("date") }}{% endif %}</dd>
                 {% if liability.liabilities_interestRate is not null %}<dt class="col-sm-3">Interest rate</dt><dd class="col-sm-9">{{ liability.liabilities_interestRate + 0 }}% a year</dd>{% endif %}
-                {% if liability.repaymentAmount %}<dt class="col-sm-3">Repayments</dt><dd class="col-sm-9">{{ liability.repaymentAmount|money }} {{ frequencies[liability.liabilities_repaymentFrequency]|lower }}{% if liability.liabilities_firstRepaymentDate %}, from {{ liability.liabilities_firstRepaymentDate|date("d M Y") }}{% endif %}</dd>{% endif %}
+                {% if liability.repaymentAmount %}<dt class="col-sm-3">Repayments</dt><dd class="col-sm-9">{{ liability.repaymentAmount|money }} {{ frequencies[liability.liabilities_repaymentFrequency]|lower }}{% if liability.liabilities_firstRepaymentDate %}, from {{ liability.liabilities_firstRepaymentDate|localDate("date") }}{% endif %}</dd>{% endif %}
                 {% if liability.liabilities_reference %}<dt class="col-sm-3">Reference</dt><dd class="col-sm-9">{{ liability.liabilities_reference }}</dd>{% endif %}
                 {% if liability.liabilities_notes %}<dt class="col-sm-3">Notes</dt><dd class="col-sm-9">{{ liability.liabilities_notes|nl2br }}</dd>{% endif %}
             </dl>
@@ -44,7 +44,7 @@
                         <tbody>
                         {% for row in liability.ledger %}
                             <tr {% if row.transaction %}id="transaction_{{ row.transaction.liabilityTransactions_id }}"{% endif %}>
-                                <td>{{ row.date|date("d M Y") }}</td>
+                                <td>{{ row.date|localDate("date") }}</td>
                                 <td>{{ row.typeName }}{% if row.transaction and row.transaction.liabilityTransactions_notes %}<br/><small class="text-muted">{{ row.transaction.liabilityTransactions_notes }}</small>{% endif %}</td>
                                 <td>{{ row.transaction ? row.transaction.liabilityTransactions_reference }}</td>
                                 <td class="text-right">{{ row.change|money }}</td>
@@ -92,14 +92,14 @@
                     <table class="table table-sm mb-0" id="liabilitySchedule">
                         <tbody>
                         {% for payment in liability.schedule|slice(0, 24) %}
-                            <tr><td>{{ payment.date|date("d M Y") }}</td><td class="text-right">{{ payment.amount|money }}</td></tr>
+                            <tr><td>{{ payment.date|localDate("date") }}</td><td class="text-right">{{ payment.amount|money }}</td></tr>
                         {% else %}
                             <tr><td class="text-muted">{{ liability.position.balance|moneyPositive ? "Add a regular repayment and its first date to see the schedule." : "Paid off." }}</td></tr>
                         {% endfor %}
                         </tbody>
                     </table>
                 </div>
-                {% if liability.schedule|length > 24 %}<div class="card-footer small text-muted">And {{ liability.schedule|length - 24 }} more, the last on {{ (liability.schedule|last).date|date("d M Y") }}.</div>{% endif %}
+                {% if liability.schedule|length > 24 %}<div class="card-footer small text-muted">And {{ liability.schedule|length - 24 }} more, the last on {{ (liability.schedule|last).date|localDate("date") }}.</div>{% endif %}
             </div>
         </div>
     </div>

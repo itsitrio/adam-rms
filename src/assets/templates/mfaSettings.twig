@@ -24,8 +24,8 @@
             {% for passkey in mfa.passkeys %}
                 <tr data-passkeyid="{{ passkey.usersPasskeys_id }}">
                     <td>{{ passkey.usersPasskeys_name }}</td>
-                    <td>{{ passkey.usersPasskeys_created|date("d M Y") }}</td>
-                    <td>{{ passkey.usersPasskeys_lastUsed ? passkey.usersPasskeys_lastUsed|date("d M Y H:i") : "Never" }}</td>
+                    <td>{{ passkey.usersPasskeys_created|localDate("date") }}</td>
+                    <td>{{ passkey.usersPasskeys_lastUsed ? passkey.usersPasskeys_lastUsed|localDate("datetime") : "Never" }}</td>
                     <td class="text-right"><button type="button" class="btn btn-sm btn-danger mfaPasskeyDelete" title="Remove passkey"><i class="fas fa-trash"></i></button></td>
                 </tr>
             {% endfor %}
@@ -43,9 +43,9 @@
                 {% for device in mfa.devices %}
                     <tr data-deviceid="{{ device.usersMfaDevices_id }}">
                         <td><small>{{ device.usersMfaDevices_name }}</small>{% if device.current %} <span class="badge badge-info">This device</span>{% endif %}</td>
-                        <td>{{ device.usersMfaDevices_created|date("d M Y") }}</td>
-                        <td>{{ device.usersMfaDevices_lastUsed ? device.usersMfaDevices_lastUsed|date("d M Y H:i") : "Never" }}</td>
-                        <td>{{ device.usersMfaDevices_expires|date("d M Y") }}</td>
+                        <td>{{ device.usersMfaDevices_created|localDate("date") }}</td>
+                        <td>{{ device.usersMfaDevices_lastUsed ? device.usersMfaDevices_lastUsed|localDate("datetime") : "Never" }}</td>
+                        <td>{{ device.usersMfaDevices_expires|localDate("date") }}</td>
                         <td class="text-right"><button type="button" class="btn btn-sm btn-default mfaDeviceForget">Forget</button></td>
                     </tr>
                 {% endfor %}

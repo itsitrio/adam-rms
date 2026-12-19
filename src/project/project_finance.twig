@@ -119,8 +119,8 @@
 					<tr>
 						<td style="width: 50%;">Payment due</td>
 						<td style="text-align: right;" id="paymentCollectionDueDate">
-							{{ COLLECTION.dueDate ? COLLECTION.dueDate|date("d M Y") : "No date" }}
-							<br/><small class="text-muted">{{ project.projects_paymentDueDate ? "Set for this project" : (project.projects_invoiceDueDate ? "Locked in with the invoice issued " ~ project.projects_invoiceIssueDate|date("d M Y") ~ (project.projects_invoiceTermsDays is not null ? " (" ~ project.projects_invoiceTermsDays ~ " day terms)" : "") : USERDATA.instance.instances_config_paymentDueDays ~ " days after the project's latest date") }}</small>
+							{{ COLLECTION.dueDate ? COLLECTION.dueDate|localDate("date") : "No date" }}
+							<br/><small class="text-muted">{{ project.projects_paymentDueDate ? "Set for this project" : (project.projects_invoiceDueDate ? "Locked in with the invoice issued " ~ project.projects_invoiceIssueDate|localDate("date") ~ (project.projects_invoiceTermsDays is not null ? " (" ~ project.projects_invoiceTermsDays ~ " day terms)" : "") : USERDATA.instance.instances_config_paymentDueDays ~ " days after the project's latest date") }}</small>
 						</td>
 					</tr>
 					{% if project.projects_collectionStatus %}
@@ -421,7 +421,7 @@
 							{% for payment in FINANCIALS.payments.received.ledger %}
 								<tr>
 									<td>{{ payment.payments_reference }}</td>
-									<td>{{ payment.payments_date|date("d/M/Y G:i:s") }}</td>
+									<td>{{ payment.payments_date|localDate("datetimeSeconds") }}</td>
 									<td>{{ payment.payments_method }}</td>
 									<td>{{ payment.payments_comment|nl2br }}</td>
 									<td>{{ payment.payments_amount|money }}</td>

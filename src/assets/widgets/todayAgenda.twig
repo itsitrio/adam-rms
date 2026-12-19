@@ -1,7 +1,7 @@
 {% set THISWIDGET = WIDGETS.widget('todayAgenda') %}
 <div class="card">
     <div class="card-header">
-        <h3 class="card-title"><i class="fas fa-calendar-day mr-1" aria-hidden="true"></i> Today, {{ "now"|date("l j F") }}</h3>
+        <h3 class="card-title"><i class="fas fa-calendar-day mr-1" aria-hidden="true"></i> Today, {{ "now"|localDate("longDayMonth") }}</h3>
     </div>
     <div class="card-body p-0">
         {% if THISWIDGET.EVENTS is iterable %}
@@ -9,7 +9,7 @@
                 <ul class="list-group list-group-flush" data-section="EVENTS">
                     {% for event in THISWIDGET.EVENTS %}
                         <li class="list-group-item">
-                            <span class="text-muted text-nowrap mr-1">{{ event.time|date("H:i") }}</span>
+                            <span class="text-muted text-nowrap mr-1">{{ event.time|localDate("time") }}</span>
                             <span class="font-weight-bold">{{ event.what }}:</span>
                             <a href="{{ CONFIG.ROOTURL }}/project/?id={{ event.project.projects_id }}">{{ event.project.projects_name }}</a>
                         </li>
@@ -25,7 +25,7 @@
                 <ul class="list-group list-group-flush" data-section="MAINTENANCE">
                     {% for job in THISWIDGET.MAINTENANCE %}
                         <li class="list-group-item">
-                            <span class="text-muted text-nowrap mr-1">{{ job.maintenanceJobs_timestamp_due|date("H:i") }}</span>
+                            <span class="text-muted text-nowrap mr-1">{{ job.maintenanceJobs_timestamp_due|localDate("time") }}</span>
                             <a href="{{ CONFIG.ROOTURL }}/maintenance/job.php?id={{ job.maintenanceJobs_id }}">{{ job.maintenanceJobs_title }}</a>
                         </li>
                     {% endfor %}

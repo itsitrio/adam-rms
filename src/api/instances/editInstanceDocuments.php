@@ -102,7 +102,7 @@ Requires Instance Permission BUSINESS:BUSINESS_SETTINGS:EDIT
  *     @OA\Parameter(
  *         name="logoAlign",
  *         in="query",
- *         description="left, center or right. Also logoSize (small, medium or large), accentColour (#RRGGBB, or empty), dateFormat and timeFormat (PHP date formats from the lists the settings page offers)",
+ *         description="left, center or right. Also logoSize (small, medium or large), accentColour (#RRGGBB, or empty), dateFormat and timeFormat (PHP date formats from the lists the settings page offers, or empty to write them as the business's region does)",
  *         required="false", 
  *         @OA\Schema(
  *             type="string"), 

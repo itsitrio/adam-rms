@@ -14,17 +14,41 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # A pull request that changes only the docs (website/, the screenshot tool, Markdown and the help tests) runs
+  # just the checks that read the docs, in one job: the in-app help renders website/docs, so those still matter.
+  changes:
+    name: What changed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      docs_only: ${{ steps.files.outputs.docs_only }}
+      shards: ${{ steps.files.outputs.docs_only == 'true' && '[1]' || '[1, 2, 3, 4]' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: files
+        run: |
+          git diff --name-only "${{ github.event.pull_request.base.sha }}...${{ github.event.pull_request.head.sha }}" > changed.txt
+          cat changed.txt
+          if [ -s changed.txt ] && ! grep -vE '^(website/|e2e/screenshots/|e2e/(static|authenticated)/help\.spec\.ts$)|\.md$' changed.txt > /dev/null; then
+            echo "docs_only=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "docs_only=false" >> "$GITHUB_OUTPUT"
+          fi
+
   # The suite shares one database, so it runs one test at a time. To finish sooner it is split across
   # several machines (e2e/ci/shard.ts), each with its own MySQL, and the "Playwright E2E" job below
   # merges their reports into one, posts it and fails if any shard failed.
   shard:
     name: E2E shard ${{ matrix.shard }} of ${{ strategy.job-total }}
+    needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: ${{ fromJSON(needs.changes.outputs.shards) }}
     services:
       mysql:
         image: mysql:8.0
@@ -77,7 +101,7 @@ jobs:
         run: npx playwright install --with-deps --only-shell chromium
 
       - name: Run E2E tests
-        run: npx playwright test
+        run: npx playwright test ${{ needs.changes.outputs.docs_only == 'true' && 'static/ authenticated/help.spec.ts' || '' }}
         env:
           CI: true
           # Which part of the suite this job runs (see e2e/ci/shard.ts)

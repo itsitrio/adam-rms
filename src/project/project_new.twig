@@ -106,17 +106,15 @@
              $('#datePickerInput').daterangepicker({
                 timePicker: true,
                 timePickerIncrement: 15,
-                locale: {
-                    format: 'DD MMM YYYY hh:mm A'
-                },
+                locale: regionPickerLocale(),
                 autoUpdateInput: false,
             });
 
             $('#datePickerInput').on('apply.daterangepicker', function(ev, picker) {
-                startDate = picker.startDate.format('DD MMM YYYY hh:mm A');
-                endDate = picker.endDate.format('DD MMM YYYY hh:mm A');
+                startDate = regionToServer(picker.startDate);
+                endDate = regionToServer(picker.endDate);
 
-                $(this).val(startDate + ' - ' + endDate);
+                $(this).val(picker.startDate.format(REGION.datetime) + ' - ' + picker.endDate.format(REGION.datetime));
             });
 
             $('#saveButton').on('click', function(event) {

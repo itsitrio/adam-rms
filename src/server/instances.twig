@@ -61,7 +61,7 @@
                                     <td></td>
                                 {% endfor %}
                                 <td>
-                                    {{ totals.lastActivity.auditLog|date("d M Y") }}
+                                    {{ totals.lastActivity.auditLog|localDate("date") }}
                                 </td>
                                 <td></td>
                             </tr>
@@ -119,7 +119,7 @@
                                     </td>
                                 {% endfor %}
                                     <td>
-                                        {{ instance.ACTIVITY.projectAuditLog ? instance.ACTIVITY.projectAuditLog|date("d M Y") : "" }}
+                                        {{ instance.ACTIVITY.projectAuditLog ? instance.ACTIVITY.projectAuditLog|localDate("date") : "" }}
                                     </td>
                                     <td>
                                         <div class="btn-group" role="group" aria-label="Basic example">
