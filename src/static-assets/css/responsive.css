@@ -9,78 +9,20 @@
  */
 
 
-/* ---- Tap targets: buttons, icons and links at least 44px on touch screens ---- */
+/* ---- Tap targets: tabs, menu items and links at least 44px on touch screens ---- */
 
 /*
- * On a touch screen everything a finger taps is at least 44px tall, and a button with only an icon at least 44px
- * wide, with a gap between neighbours. A mouse is precise, so with one nothing here applies.
+ * On a touch screen, tabs, menu items and the choices in a list are at least 44px tall, so a finger can hit one
+ * without catching its neighbour. Buttons keep the size they have with a mouse. A mouse is precise, so with one
+ * nothing here applies.
  *
- * Three ways, by where the target sits:
- *   - buttons, tabs, menu items and page links grow to 44px, with their label centred;
- *   - links that stand on their own line (under a field, in a card's header or footer) do the same;
- *   - links, link-styled buttons and clickable icons inside a line of text keep their size, so the text doesn't
- *     reflow, and get an invisible 44px tap area around them (an ::after, which belongs to the element it's on).
+ * Links that stand on their own line (under a field, in a card's header or footer) are 44px tall too; links,
+ * link-styled buttons and clickable icons inside a line of text keep their size, so the text doesn't reflow, and get
+ * an invisible 44px tap area around them (an ::after, which belongs to the element it's on).
  */
 @media (pointer: coarse) {
-    /* Buttons of every size (btn-sm, btn-xs, btn-tool...), except in the top bar, which has its own sizes in the Top
-       bar section. The padding above and below the label makes up 44px with its line (1.5em) and border, so the
-       label stays centred, and its icon and words spaced, as with a mouse */
-    .btn:not(.p-0):not(.main-header *) {
-        min-height: 44px;
-        min-width: 44px;
-        padding-top: max(.25rem, calc(22px - .75em - 1px));
-        padding-bottom: max(.25rem, calc(22px - .75em - 1px));
-    }
-    /* A field with a button beside it is as tall as the button */
-    .input-group:has(> .input-group-prepend > .btn, > .input-group-append > .btn) > .form-control {
-        height: auto;
-        min-height: 44px;
-    }
-    /* Card-header icons (Help, export, collapse): a 44px square, with the icon a little larger and nothing pulling
-       it outside the header */
-    .btn-tool {
-        margin: 0;
-        padding-left: .75rem;
-        padding-right: .75rem;
-        font-size: 1rem;
-    }
-    .card-tools {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: flex-end;
-        gap: .25rem;
-    }
-    /* A card header with buttons in it: the title and the buttons share one row, both vertically centred, and the
-       header is only a little taller than with a mouse. A long title or many buttons wrap rather than overflow */
-    .card-header:has(> .card-tools) {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        column-gap: .5rem;
-        padding-top: .25rem;
-        padding-bottom: .25rem;
-        min-height: calc(44px + .5rem);
-    }
-    .card-header:has(> .card-tools)::after {
-        content: none;
-    }
-    .card-header:has(> .card-tools) > .card-title {
-        float: none;
-        flex: 1 1 auto;
-        min-width: 0;
-    }
-    .card-header > .card-tools {
-        float: none;
-        margin: 0 -.75rem 0 auto;
-    }
-    .card-header > .card-tools .btn {
-        margin-top: 0;
-        margin-bottom: 0;
-    }
-
-    /* Tabs and pills in a page, menu items, page links and the options in a Select2 list: the same 44px, made up
-       with padding so their icons and labels keep their spacing */
+    /* Tabs and pills in a page, menu items and the options in a Select2 list: 44px, made up with padding so their
+       icons and labels keep their spacing */
     .content-wrapper .nav-tabs .nav-link,
     .content-wrapper .nav-pills .nav-link,
     .modal .nav-tabs .nav-link,
@@ -91,14 +33,6 @@
         padding-top: calc(22px - .75em - 1px);
         padding-bottom: calc(22px - .75em - 1px);
     }
-    .page-link {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        min-height: 44px;
-        min-width: 44px;
-    }
-
     /* Links on a line of their own: under a field, in a card's header or footer */
     .form-text a,
     .card-tools a:not(.btn),
@@ -192,19 +126,6 @@
 }
 .form-page-buttons.justify-content-center {
 	justify-content: center;
-}
-
-@media (pointer: coarse) {
-	.form-page .btn {
-		min-height: 44px;
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-	}
-	/* A field next to such a button grows with it, rather than stopping short of the button's bottom edge */
-	.form-page .input-group > .form-control {
-		height: auto;
-	}
 }
 
 
@@ -367,13 +288,6 @@
 
 /* Comfortable to tap with a finger */
 @media (pointer: coarse) {
-    .searchBox .form-control, .searchBox .btn, .filterChip {
-        min-height: 44px;
-    }
-    .filterSheet-close {
-        min-width: 44px;
-        min-height: 44px;
-    }
     /* A tick box's whole line, 44px tall, ticks it */
     .filterSheet .form-check-label {
         display: block;
@@ -573,15 +487,8 @@
         z-index: 2;
     }
 }
-/* Row buttons a finger can hit */
+/* Row controls a finger can hit */
 @media (pointer: coarse) {
-    .table-stack .btn {
-        min-width: 44px;
-        min-height: 44px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-    }
     .table-stack select.form-control {
         min-height: 44px;
     }
@@ -839,11 +746,6 @@
     }
 }
 @media (pointer: coarse) {
-    .fc .fc-toolbar .btn,
-    .fc .fc-toolbar .fc-button {
-        min-height: 44px;
-        min-width: 44px;
-    }
     .fc .fc-list-event td {
         padding-top: 0.75rem;
         padding-bottom: 0.75rem;

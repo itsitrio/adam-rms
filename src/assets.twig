@@ -319,9 +319,10 @@
                 /* Every card is the same width and height, in columns that line up from row to row */
                 .assetCardGrid {
                     display: grid;
-                    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+                    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
                     grid-auto-rows: 1fr;
-                    grid-gap: 20px;
+                    grid-gap: 1rem;
+                    --assetCardImageHeight: 150px;
                 }
                 .assetCardGrid > div > .card {
                     width: 100%;
@@ -338,7 +339,7 @@
                     height: 3em;
                 }
                 .assetCardGrid .assetCardImage {
-                    height: 200px;
+                    height: var(--assetCardImageHeight);
                     overflow: hidden;
                     text-align: center;
                     margin-bottom: 1rem;
@@ -352,6 +353,35 @@
                     background-color: rgba(0, 0, 0, .03);
                     border-radius: .25rem;
                     opacity: .5;
+                }
+                .assetCardGrid .assetCardImage img {
+                    max-height: var(--assetCardImageHeight);
+                }
+                /* Phones: two smaller cards to a row */
+                @media (max-width: 575.98px) {
+                    .assetCardGrid {
+                        grid-template-columns: repeat(2, minmax(0, 1fr));
+                        grid-gap: .5rem;
+                        --assetCardImageHeight: 100px;
+                    }
+                    .assetCardGrid .card-body {
+                        padding: .75rem;
+                    }
+                    .assetCardGrid .assetCardName {
+                        font-size: 1rem;
+                    }
+                    .assetCardGrid .assetCardImage {
+                        margin-bottom: .5rem;
+                    }
+                    .assetCardGrid .assetCardImagePlaceholder .fa-4x {
+                        font-size: 2.5em;
+                    }
+                    .assetCardGrid .fa-ul {
+                        margin-left: 1.5rem !important;
+                    }
+                    .assetCardGrid .card-footer {
+                        padding: .5rem .75rem;
+                    }
                 }
                 .dark-mode .assetCardGrid .assetCardImagePlaceholder {
                     background-color: rgba(255, 255, 255, .05);
@@ -369,7 +399,7 @@
                                             {% for thumb in asset.thumbnail %}
                                                 <div>
                                                     <a href="{{ CONFIG.ROOTURL }}/asset.php?id={{ asset.assetTypes_id }}{{ asset.count == 1 ? '&asset=' ~ asset.tags[0]['assets_id'] : '' }}{{ SEARCH["SETTINGS"]["SHOWARCHIVED"] ? '&showArchived' : ''}}&instance={{ searchResults.SEARCH.INSTANCE_ID }}">
-                                                    <img class="img-fluid" loading="lazy" style="max-height: 200px;"
+                                                    <img class="img-fluid" loading="lazy"
                                                         src="{{ thumb.s3files_id|s3URL("medium") }}"
                                                         fetchpriority="low" alt="{{asset.assetTypes_name}}"></a>
                                                 </div>

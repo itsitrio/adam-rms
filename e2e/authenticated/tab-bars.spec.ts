@@ -51,8 +51,14 @@ test("the project page's main tabs are on one line, with the rest under More", a
   await expect(crew).toBeVisible();
   await expect(bar.locator('.dropdown-menu a[href="#log-view"]')).toBeVisible();
   expect((await crew.boundingBox())!.height, "menu items are at least 44px tall").toBeGreaterThanOrEqual(44);
+  // Opening a tab leaves the page where it is (no jump down to the tab's pane) and puts the tab in the address. The
+  // page is made taller first, so it can stay scrolled whichever tab is open
+  await page.evaluate(() => { document.body.style.paddingBottom = "3000px"; window.scrollTo(0, 10); });
   await crew.click();
   await expect(page.locator("#crew-view")).toBeVisible();
+  await expect(page).toHaveURL(/#crew-view$/);
+  expect(await page.evaluate(() => window.scrollY), "the page doesn't move when a tab opens").toBe(10);
+  await page.evaluate(() => { document.body.style.paddingBottom = ""; });
   await expect(more).toHaveText("Crew");
   await expect(more).toHaveClass(/active/);
   await bar.locator('a[href="#details-view"]').click();
