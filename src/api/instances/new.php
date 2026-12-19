@@ -13,6 +13,9 @@ $instance = $DBLIB->insert("instances", [
     "instances_email" => $_POST['instances_email'],
     "instances_phone" => $_POST['instances_phone'],
     "instances_config_currency" => $currency,
+    //A new business starts in the region its currency suggests (REGION_FROM_CURRENCY: US dollars the United States, and so on) and with that region's mass unit; both can be changed in its settings
+    "instances_config_region" => regionForCurrency($currency),
+    "instances_config_massUnit" => REGIONS[regionForCurrency($currency)]['massUnit'],
     "instances_storageLimit" => 0,
     "instances_storageEnabled" => 1,
     "instances_suspended" => ($CONFIGCLASS->get('NEW_INSTANCE_SUSPENDED') == "Suspended") ? 1 : 0,

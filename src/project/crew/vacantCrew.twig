@@ -66,7 +66,7 @@
                                     {% endif %}
                                 </td>
                                 <td>
-                                    {{ role.projectsVacantRoles_deadline ? role.projectsVacantRoles_deadline|date("d M Y h:ia") : '' }}
+                                    {{ role.projectsVacantRoles_deadline ? role.projectsVacantRoles_deadline|localDate("datetime") : '' }}
                                 </td>
                                 <td>
                                     {{ role.projectsVacantRoles_slotsFilled }}/{{ role.projectsVacantRoles_slots }}
@@ -134,7 +134,7 @@
                                 <div class="input-group-prepend">
                                     <span class="input-group-text">Deadline</span>
                                 </div>
-                                <input type="text" class="form-control float-right deadlineDatePicker" name="projectsVacantRoles_deadline" value="{{ (role.projectsVacantRoles_deadline ? role.projectsVacantRoles_deadline|date("j M Y h:i:sa") : '') }}">
+                                <input type="text" class="form-control float-right deadlineDatePicker" name="projectsVacantRoles_deadline" value="{{ (role.projectsVacantRoles_deadline ? role.projectsVacantRoles_deadline|localDate("datetime") : '') }}">
                             </div>
                             <div class="input-group" style="margin-bottom: 5px;">
                                 <div class="input-group-prepend">
@@ -255,14 +255,11 @@
                 singleDatePicker: true,
                 timePicker: true,
                 timePickerIncrement: 15,
-                locale: {
-                    format: 'DD MMM YYYY hh:mm A',
-                    cancelLabel: 'Clear'
-                },
+                locale: regionPickerLocale(false, {cancelLabel: 'Clear'}),
                 autoUpdateInput: false
             });
             $('input.deadlineDatePicker').on('apply.daterangepicker', function(ev, picker) {
-                $(this).val(picker.startDate.format('DD MMM YYYY hh:mm A'));
+                $(this).val(picker.startDate.format(REGION.datetime));
             });
 
             $('input.deadlineDatePicker').on('cancel.daterangepicker', function(ev, picker) {
@@ -309,6 +306,11 @@
 
             $(".editForm").submit(function (event) {
                 var formData = $(".editForm[data-id=" + $(this).data("id") + "]").serializeArray();
+                // The deadline is shown in the viewer's region; the server is sent it in its own format
+                var deadlinePicker = $(".editForm[data-id=" + $(this).data("id") + "] input.deadlineDatePicker").data("daterangepicker");
+                $.each(formData, function (i, field) {
+                    if (field.name === "projectsVacantRoles_deadline" && field.value !== "" && deadlinePicker) field.value = regionToServer(deadlinePicker.startDate);
+                });
 
                 var questions = [];
                 $( '.applicationQuestions[data-id="'  + $(this).data("id") +  '"] > .applicationQuestions-group').each(function( index ) {

@@ -262,7 +262,7 @@ const writeCases: WriteCase[] = [
   // The dashboard default for one of the business's roles
   { endpoint: "/api/instances/dashboardDefault.php", params: (t) => ({ layout: JSON.stringify([{ widget: "myCalendar", width: "full" }]), instancePositions_id: t.positions.limited }) },
   // These only ever change the caller's own business, whatever is sent
-  { endpoint: "/api/instances/editInstance.php", params: () => ({ formData: formData({ instances_phone: "01234 567890" }) }) },
+  { endpoint: "/api/instances/editInstance.php", params: () => ({ formData: formData({ instances_phone: "01234 567890", instances_config_region: "US" }) }) },
   { endpoint: "/api/instances/editInstanceMfaPolicy.php", params: (t) => ({ instances_mfaRequired: 1, instances_mfaRememberDays: 0, instances_id: t.instanceId }) },
   { endpoint: "/api/instances/editCalendarSettings.php", params: () => ({ formData: formData({ defaultView: "timeGridWeek" }) }) },
   { endpoint: "/api/projects/documentDefaults.php", params: (t) => ({ defaultsType: "quote", defaults: { venue: t.marker.endsWith("A_SECRET") ? "true" : "false" } }) },

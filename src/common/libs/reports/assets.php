@@ -176,7 +176,7 @@ function reportDeadStock(ReportContext $ctx)
     $categoryColumns = [reportColumn("category", "Category"), reportColumn("assets", "Assets", "number", true), reportColumn("value", "Replacement value", "money", true)];
     return [
         "kpis" => [
-            ["label" => "Assets not booked", "value" => count($rows), "type" => "number", "note" => "since " . date("j M Y", strtotime($cutoff))],
+            ["label" => "Assets not booked", "value" => count($rows), "type" => "number", "note" => "since " . regionDate($cutoff)],
             ["label" => "Value tied up", "value" => $value, "type" => "money"],
         ],
         "sections" => [
