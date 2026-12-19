@@ -49,7 +49,7 @@ test("with nothing set, the login page and the app look exactly as they always h
   const app = await admin.page("/server/config.php");
   expect(app.body).toMatch(new RegExp(`<img src="${BASE_URL}/static-assets/img/logoicon(-white)?\\.png" alt="AnthroRMS Logo" class="brand-image" style="object-fit: contain;">`));
   expect(app.body).toContain('<span class="brand-text font-weight-light">AnthroRMS</span>');
-  expect(app.body, "the footer keeps Bithell Studios' copyright and credits AdamRMS").toMatch(/Bithell Studios Ltd<\/a>; &copy; 2026[\s\S]*AnthroRMS is based on AdamRMS\.<\/span>/);
+  expect(app.body, "the footer keeps Bithell Studios' copyright and credits AdamRMS").toMatch(/Bithell Studios Ltd<\/a>; &copy; 2026[\s\S]*AnthroRMS is based on <a href="https:\/\/github\.com\/adam-rms\/adam-rms">AdamRMS<\/a>\.<\/span>/);
   expect(app.body).toContain(`<link rel="apple-touch-icon" sizes="57x57" href="${BASE_URL}/static-assets/img/icons/apple-icon-57x57.png">`);
   expect(app.body).toContain(`<link rel="icon" type="image/png" sizes="16x16" href="${BASE_URL}/static-assets/img/icons/favicon-16x16.png">`);
 });

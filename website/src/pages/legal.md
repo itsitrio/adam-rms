@@ -6,7 +6,7 @@ hide_table_of_contents: false
 
 # Legal
 
-This website documents AnthroRMS, an open source, self-hosted rental management system based on AdamRMS by Bithell Studios Ltd. This page lists what applies to that software and to those who contribute to it.
+This website documents AnthroRMS, an open source, self-hosted rental management system based on [AdamRMS](https://github.com/adam-rms/adam-rms) by Bithell Studios Ltd. This page lists what applies to that software and to those who contribute to it.
 
 AnthroRMS isn't connected with the hosted AdamRMS service at [adam-rms.com](https://adam-rms.com), or endorsed by Bithell Studios Ltd.
 

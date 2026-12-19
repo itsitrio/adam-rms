@@ -6,7 +6,7 @@ hide_table_of_contents: true
 
 # Support
 
-AnthroRMS is an open source, self-hosted rental management system based on AdamRMS. It is maintained by its community, and support is given by the community through GitHub. There is no email support.
+AnthroRMS is an open source, self-hosted rental management system based on [AdamRMS](https://github.com/adam-rms/adam-rms). It is maintained by its community, and support is given by the community through GitHub. There is no email support.
 
 ## If you use AnthroRMS at work or with a society
 
