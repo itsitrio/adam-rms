@@ -23,18 +23,19 @@ export default defineConfig({
     ...devices["Desktop Chrome"],
     baseURL: BASE_URL,
     ignoreHTTPSErrors: !!httpsProxy,
-    // Chrome draws date fields and the like in its own language, not the page's: British, as the app is.
-    // Headless Chrome takes that from the environment's LANG, not --lang, so set both
+    // Chrome draws date fields and the like in its own language, not the page's: US English, to match the demo
+    // business in Chicago. Headless Chrome takes that from the environment's LANG, not --lang, so set both
     launchOptions: {
       ...browser,
-      args: [...(browser?.args ?? []), "--lang=en-GB"],
-      env: { ...process.env, LANG: "en_GB.UTF-8", LANGUAGE: "en_GB" },
+      args: [...(browser?.args ?? []), "--lang=en-US"],
+      env: { ...process.env, LANG: "en_US.UTF-8", LANGUAGE: "en_US" },
     },
     viewport: { width: 1440, height: 900 },
     deviceScaleFactor: 2,
     colorScheme: "light",
-    locale: "en-GB",
-    timezoneId: "Europe/London",
+    locale: "en-US",
+    // The business's time zone (the TIMEZONE seed.php sets)
+    timezoneId: "America/Chicago",
     trace: "retain-on-failure",
   },
   webServer: {
