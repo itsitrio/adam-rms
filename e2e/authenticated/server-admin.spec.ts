@@ -400,6 +400,34 @@ test.describe("the configuration page", () => {
     await expect(page.locator("#emailCaution")).toBeVisible();
     expect(errors).toEqual([]);
   });
+
+  test("server/instances.php edits a business in its modal on a phone", async ({ page, tenants: { a } }) => {
+    // The modal is written in the businesses table's row, inside .table-responsive: there iOS Safari drew it beneath
+    // its backdrop, so nothing in it could be tapped. It opens at the top of the page instead, and goes back on close.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/server/instances.php");
+    const modal = page.locator(`#editModal${a.instanceId}`);
+    const inRow = () => modal.evaluate((m) => !!m.closest(".table-responsive"));
+    expect(await inRow()).toBe(true);
+    await page.locator(`[data-target="#editModal${a.instanceId}"]`).click();
+    await expect(modal).toBeVisible();
+    expect(await modal.evaluate((m) => m.parentElement === document.body)).toBe(true);
+    await modal.getByRole("button", { name: "Close" }).click();
+    await expect(modal).toBeHidden();
+    expect(await inRow(), "it goes back in its row once closed").toBe(true);
+
+    await page.locator(`[data-target="#editModal${a.instanceId}"]`).click();
+    const stored = () => dbQuery<{ instances_serverNotes: string | null }>("SELECT instances_serverNotes FROM instances WHERE instances_id = ?", [a.instanceId])[0].instances_serverNotes;
+    const before = stored();
+    const notes = `E2E notes from a phone ${Date.now()}`;
+    try {
+      await modal.locator("[name='instances_serverNotes']").fill(notes);
+      await Promise.all([page.waitForNavigation(), modal.getByRole("button", { name: "Save" }).click()]);
+      expect(stored()).toBe(notes);
+    } finally {
+      dbQuery("UPDATE instances SET instances_serverNotes = ? WHERE instances_id = ?", [before, a.instanceId]);
+    }
+  });
 });
 
 test("USERS:EDIT can't change the details of a user with server permissions the editor lacks", async ({ asA, tenants: { a, b } }) => {

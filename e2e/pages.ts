@@ -150,3 +150,35 @@ export async function problemsOpening(page: Page, url: string) {
   }
   return problems;
 }
+
+/**
+ * Opens every modal on the page and returns what's wrong with any of them: one that doesn't open at the top of the page
+ * (src/static-assets/js/modals.js moves it there, as iOS Safari can draw a modal inside a scrolling element, such as a
+ * table's, beneath its backdrop, leaving it unusable on an iPhone), whose content isn't the topmost thing where it's
+ * drawn, or that isn't put back where it was once closed. Modals open without their animation, to keep this quick.
+ */
+export async function modalProblems(page: Page) {
+  return page.evaluate(() => {
+    const $ = (window as any).jQuery;
+    const problems: string[] = [];
+    const modals = Array.from(document.querySelectorAll<HTMLElement>(".modal")).filter((m) => !m.parentElement?.closest(".modal"));
+    for (const [i, modal] of modals.entries()) {
+      const name = modal.id ? `#${modal.id}` : `modal ${i + 1}`;
+      const parent = modal.parentElement, next = modal.nextSibling;
+      const fade = modal.classList.contains("fade");
+      modal.classList.remove("fade");
+      $(modal).modal("show");
+      const content = modal.querySelector(".modal-content")?.getBoundingClientRect();
+      if (modal.parentElement !== document.body) problems.push(`${name} doesn't open at the top of the page`);
+      if (content) {
+        const hit = document.elementFromPoint(content.left + Math.min(content.width / 2, 100), content.top + Math.min(content.height / 2, 30));
+        if (!hit || !modal.contains(hit)) problems.push(`${name} is covered by ${hit ? hit.tagName.toLowerCase() + "." + hit.className : "nothing"}`);
+      }
+      $(modal).modal("hide");
+      if (fade) modal.classList.add("fade");
+      if (modal.parentElement !== parent || modal.nextSibling !== next)
+        problems.push(`${name} isn't put back where it was once closed`);
+    }
+    return problems;
+  });
+}
