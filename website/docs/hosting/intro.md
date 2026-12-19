@@ -19,14 +19,14 @@ This guide assumes you have a good understanding of deploying web infrastructure
 :::
 
 :::info
-AdamRMS is distributed under the [GNU Affero General Public License v3.0](https://github.com/adam-rms/adam-rms/blob/main/LICENSE) and therefore is provided "AS IS".  
-The documentation on this page is delivered as guidance and advice, and it is believed to be correct and working at the time of writing. Any comments are greatly appreciated, and should be [submitted as an issue.](https://github.com/adam-rms/adam-rms/issues/new?assignees=&labels=documentation&projects=&title=%5BDocs+Issue%5D+%3Ctitle%3E)
+AdamRMS is distributed under the [GNU Affero General Public License v3.0](https://github.com/itsitrio/adam-rms/blob/main/LICENSE) and therefore is provided "AS IS".  
+The documentation on this page is delivered as guidance and advice, and it is believed to be correct and working at the time of writing. Any comments are greatly appreciated, and should be [submitted as an issue.](https://github.com/itsitrio/adam-rms/issues/new?assignees=&labels=documentation&projects=&title=%5BDocs+Issue%5D+%3Ctitle%3E)
 :::
 
 ## What You need
 
 - A Domain AdamRMS will be deployed to - eg. `rms.example.com`
-- [The AdamRMS docker image](https://github.com/adam-rms/adam-rms/pkgs/container/adam-rms)
+- [The AdamRMS docker image](https://github.com/itsitrio/adam-rms/pkgs/container/adam-rms)
 - A MySQL or MariaDB Database
 
 ### Optional Features you can setup later on
@@ -46,10 +46,10 @@ The container is based on the PHP Apache2 image, and requires a number of enviro
 - `DB_PASSWORD` the password for the database user
 - `DB_PORT` the port that the database is listening on, will default to `3306`
 
-The Docker image of AdamRMS can be found in the project's [GitHub package repository](https://github.com/adam-rms/adam-rms/pkgs/container/adam-rms), and you can pull it by running:
+The Docker image of AdamRMS can be found in the project's [GitHub package repository](https://github.com/itsitrio/adam-rms/pkgs/container/adam-rms), and you can pull it by running:
 
 ```sh
-docker pull ghcr.io/adam-rms/adam-rms:latest
+docker pull ghcr.io/itsitrio/adam-rms:latest
 ```
 
 A MySQL-compatible database is required by the docker image, and we know of success with both MySQL and MariaDB deployments. As with all projects, we recommend you follow security best practices when it comes to your database, as this will be the main store of user data.

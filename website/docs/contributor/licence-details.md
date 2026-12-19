@@ -8,7 +8,8 @@ AdamRMS is licensed under [GNU AGPLv3](https://en.wikipedia.org/wiki/GNU_Affero_
 ```
 AdamRMS is a web-based Rental Management System
 
-Copyright (C) 2019-2021 Bithell Studios Ltd.
+Copyright (C) 2018-2026 Bithell Studios Ltd.
+Copyright (C) 2026 Itrio and contributors
 
 This program is free software: you can redistribute it and/or modify
 it under the terms of the GNU Affero General Public License as published
@@ -24,4 +25,4 @@ You should have received a copy of the GNU Affero General Public License
 along with this program.  If not, see <https://www.gnu.org/licenses/>.
 ```
 
-Contributions are governed by an Individual Contributor License Agreement, and cannot be merged until this agreement has been signed.
+This edition is maintained by Itrio and contributors. Bithell Studios Ltd holds the copyright in the code it wrote; everyone who has contributed since holds the copyright in their own changes, and all of it is licensed under the AGPLv3. Contributions are accepted under that licence, with no contributor agreement to sign.

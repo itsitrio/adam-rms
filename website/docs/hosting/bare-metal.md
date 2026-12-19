@@ -3,7 +3,7 @@ sidebar_position: 4.5
 title: Installing without Docker
 ---
 
-AdamRMS is a PHP application with a MySQL database, so it can be installed directly on a server (or a virtual machine, or an LXC container) without Docker. The [Docker image](./intro) remains the route we test and recommend: this guide follows what the image's [Dockerfile](https://github.com/adam-rms/adam-rms/blob/main/Dockerfile) does, and you take on keeping PHP and the web server up to date yourself.
+AdamRMS is a PHP application with a MySQL database, so it can be installed directly on a server (or a virtual machine, or an LXC container) without Docker. The [Docker image](./intro) remains the route we test and recommend: this guide follows what the image's [Dockerfile](https://github.com/itsitrio/adam-rms/blob/main/Dockerfile) does, and you take on keeping PHP and the web server up to date yourself.
 
 The commands below are for Debian and Ubuntu. Other systems need the same pieces under different package names.
 
@@ -36,15 +36,15 @@ GRANT ALL PRIVILEGES ON adamrms.* TO 'adamrms'@'localhost';
 
 ## 2. Download AdamRMS
 
-Check out a [release](https://github.com/adam-rms/adam-rms/releases) rather than the `main` branch, and install its PHP dependencies. Replace `v1.96.8` with the release you want.
+Check out a [release](https://github.com/itsitrio/adam-rms/releases) rather than the `main` branch, and install its PHP dependencies. Replace `v1.209.0` with the release you want.
 
 ```sh
-sudo git clone --branch v1.96.8 https://github.com/adam-rms/adam-rms.git /var/www/adamrms
+sudo git clone --branch v1.209.0 https://github.com/itsitrio/adam-rms.git /var/www/adamrms
 cd /var/www/adamrms
 sudo composer install --no-dev --optimize-autoloader
 
 # The version number shown in the footer
-sudo mkdir -p src/version && echo "v1.96.8" | sudo tee src/version/TAG.txt
+sudo mkdir -p src/version && echo "v1.209.0" | sudo tee src/version/TAG.txt
 
 # Where uploaded files are kept. It must be writable by the web server, and is deliberately outside the web root
 sudo mkdir -p storage && sudo chown www-data:www-data storage

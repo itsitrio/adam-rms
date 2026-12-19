@@ -17,6 +17,7 @@ function HostedNotice(): React.JSX.Element {
 
 function HomepageHeader(): React.JSX.Element {
   const {siteConfig} = useDocusaurusContext();
+  const repositoryUrl = siteConfig.customFields?.repositoryUrl as string;
   return (
     <header className={clsx("hero hero--primary", styles.heroBanner)}>
       <div className="container">
@@ -34,7 +35,7 @@ function HomepageHeader(): React.JSX.Element {
           </Link>
           <Link
             className="button button--outline button--secondary button--lg"
-            href="https://github.com/adam-rms/adam-rms"
+            href={repositoryUrl}
           >
             GitHub
           </Link>

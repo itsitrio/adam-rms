@@ -38,7 +38,7 @@ services:
       timeout: 5s
       retries: 12
   adamrms:
-    image: ghcr.io/adam-rms/adam-rms:latest
+    image: ghcr.io/itsitrio/adam-rms:latest
     restart: unless-stopped
     depends_on:
       db:
@@ -157,4 +157,4 @@ A server that is only reachable on your own network still needs HTTPS for camera
 - **Health**: the image has a health check, so `docker compose ps` shows the `adamrms` container as `healthy` once it is answering requests and can reach the database.
 - **Start-up**: the container waits up to 60 seconds for the database (set `DB_WAIT_SECONDS` to change this), then applies any database migrations. If the database can't be reached or a migration fails, the container stops with the reason in its log, rather than serving a half-upgraded site.
 - **Backups**: back up the database (for example `docker compose exec db sh -c 'mysqldump -u root -p"$MYSQL_ROOT_PASSWORD" adamrms' > backup.sql`) and the `adamrms_files` volume. Take a backup before every upgrade, as migrations change the database.
-- **Upgrades**: `docker compose pull && docker compose up -d`. To choose when you move between versions, replace `latest` with a [release number](https://github.com/adam-rms/adam-rms/releases).
+- **Upgrades**: `docker compose pull && docker compose up -d`. To choose when you move between versions, replace `latest` with a [release number](https://github.com/itsitrio/adam-rms/releases).
