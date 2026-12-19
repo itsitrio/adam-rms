@@ -371,6 +371,9 @@
                 </div>
             </div>
             {% endif %}
+            {% for asset in searchResults.ASSETS %}
+                {% include 'twigIncludes/assetSearchModals.twig' %}
+            {% endfor %}
             <div class="card-footer">
                 <div class="card-tools float-right">
                 {% if searchResults.PAGINATION['TOTAL-PAGES'] > 1 %}
