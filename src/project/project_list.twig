@@ -39,8 +39,8 @@
                 </div>
             {% endif %}
         </div>
-        <div class="card-body p-0">
-            <table class="table table-striped projects">
+        <div class="card-body p-0 table-responsive">
+            <table class="table table-striped projects table-stack">
                 <thead>
                 <tr>
                     <th style="width: 1%">
@@ -81,10 +81,10 @@
                         </tr>
                     {% endif %}
                     <tr>
-                        <td>
-                            <a href="{{ CONFIG.ROOTURL }}/project/?id={{ project.projects_id }}">#{{ project.projects_id }}</a>
+                        <td class="stack-title">
+                            <a href="{{ CONFIG.ROOTURL }}/project/?id={{ project.projects_id }}" class="stack-link">#{{ project.projects_id }}</a>
                         </td>
-                        <td>
+                        <td class="stack-title">
                             <a>
                                 {{ project.projects_name }}
                             </a>
@@ -93,17 +93,17 @@
                                 {{project.projects_dates_use_start|localDate("datetime")}} - {{project.projects_dates_use_end|localDate("datetime")}}
                             </small>
                         </td>
-                        <td>
+                        <td class="stack-hide">
                             {{ project.projectsTypes_name }}
                         </td>
-                        <td>
+                        <td class="stack-meta">
                             {% if project.projectsTypes_config_client == 1 %}
                             <a href="?client={{ project.clients_id }}">
                                 {{ project.clients_name }}
                             </a>
                             {% endif %}
                         </td>
-                        <td>
+                        <td class="stack-hide">
                             <ul class="list-inline">
                                 <li class="list-inline-item">
                                     <a href="{{ CONFIG.ROOTURL }}/user.php?id={{ project.projects_manager }}" title="{{project.users_name1 ~ " " ~ project.users_name2 ~ " (" ~ project.users_email ~ ")" }}">
@@ -112,19 +112,19 @@
                                 </li>
                             </ul>
                         </td>
-                        <td>
+                        <td class="stack-hide">
                             {% if project.projectsTypes_config_finance == 1 %}
                             {{ (project.finance.projectsFinanceCache_grandTotal|moneyPositive ? project.finance.projectsFinanceCache_grandTotal|money(USERDATA.instance['instances_config_currency']) : '') }}
                             {% endif %}
                         </td>
-                        <td>
+                        <td class="stack-hide">
                             {% if project.projectsTypes_config_finance == 1 %}
                             {{ project.finance.projectsFinanceCache_paymentsReceived|money(USERDATA.instance['instances_config_currency']) }}
                             {% endif %}
                         </td>
-                        <td class="project_progress">
-                            {{ project.projectsStatuses_name }}<br/>
-                            <small>
+                        <td class="project_progress stack-meta">
+                            {{ project.projectsStatuses_name }}<br class="stack-hide"/>
+                            <small class="stack-hide">
                                 {{ project.projectsStatuses_description }}
                             </small>
                         </td>
@@ -133,10 +133,10 @@
                         <tr>
                         {% for subProject in project.subProjects  %}
                             <tr>
-                                <td>
-                                    ↳<a href="{{ CONFIG.ROOTURL }}/project/?id={{ subProject.projects_id }}">#{{ subProject.projects_id }}</a>
+                                <td class="stack-title">
+                                    ↳<a href="{{ CONFIG.ROOTURL }}/project/?id={{ subProject.projects_id }}" class="stack-link">#{{ subProject.projects_id }}</a>
                                 </td>
-                                <td>
+                                <td class="stack-title">
                                     <a>
                                         {{ subProject.projects_name }}
                                     </a>
@@ -145,19 +145,19 @@
                                         {{subProject.projects_dates_use_start|localDate("datetime")}} - {{subProject.projects_dates_use_end|localDate("datetime")}}
                                     </small>
                                 </td>
-                                <td>
+                                <td class="stack-hide">
                                     {{ subProject.projectsTypes_name }}
                                     <br>
                                     (Subproject)
                                 </td>
-                                <td>
+                                <td class="stack-meta">
                                     {% if subProject.projectsTypes_config_client == 1 %}
                                         <a href="?client={{ subProject.clients_id }}">
                                             {{ subProject.clients_name }}
                                         </a>
                                     {% endif %}
                                 </td>
-                                <td>
+                                <td class="stack-hide">
                                     <ul class="list-inline">
                                         <li class="list-inline-item">
                                             <a href="{{ CONFIG.ROOTURL }}/user.php?id={{ subProject.projects_manager }}" title="{{subProject.users_name1 ~ " " ~ subProject.users_name2 ~ " (" ~ subProject.users_email ~ ")" }}">
@@ -166,19 +166,19 @@
                                         </li>
                                     </ul>
                                 </td>
-                                <td>
+                                <td class="stack-hide">
                                     {% if subProject.projectsTypes_config_finance == 1 %}
                                         {{ (subProject.finance.projectsFinanceCache_grandTotal|moneyPositive ? subProject.finance.projectsFinanceCache_grandTotal|money(USERDATA.instance['instances_config_currency']) : '') }}
                                     {% endif %}
                                 </td>
-                                <td>
+                                <td class="stack-hide">
                                     {% if subProject.projectsTypes_config_finance == 1 %}
                                         {{ subProject.finance.projectsFinanceCache_paymentsReceived|money(USERDATA.instance['instances_config_currency']) }}
                                     {% endif %}
                                 </td>
-                                <td class="project_progress">
-                                    {{ subProject.projectsStatuses_name }}<br/>
-                                    <small>
+                                <td class="project_progress stack-meta">
+                                    {{ subProject.projectsStatuses_name }}<br class="stack-hide"/>
+                                    <small class="stack-hide">
                                         {{ subProject.projectsStatuses_description }}
                                     </small>
                                 </td>

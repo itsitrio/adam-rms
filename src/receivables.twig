@@ -30,7 +30,7 @@
                 {% endif %}
             </div>
             <div class="card-body table-responsive p-0">
-                <table class="table table-striped mb-0">
+                <table class="table table-striped mb-0 table-stack">
                     <thead>
                     <tr>
                         <th>Project</th>
@@ -46,20 +46,20 @@
                     <tbody>
                     {% for project in receivables[state] %}
                         <tr>
-                            <td><a href="{{ CONFIG.ROOTURL }}/project/?id={{ project.projects_id }}">{{ project.projects_name }}</a></td>
-                            <td>{% if project.clients_id %}<a href="{{ CONFIG.ROOTURL }}/clients.php?q={{ project.clients_name|url_encode }}">{{ project.clients_name }}</a>{% endif %}</td>
-                            <td><span class="badge" data-user-colour style="background-color: {{ project.projectsStatuses_backgroundColour }}; color: {{ project.projectsStatuses_foregroundColour }};">{{ project.projectsStatuses_name }}</span></td>
-                            <td>{{ project.projects_dates_deliver_end ? project.projects_dates_deliver_end|localDate("date") : "" }}</td>
-                            <td>
+                            <td class="stack-title"><a href="{{ CONFIG.ROOTURL }}/project/?id={{ project.projects_id }}" class="stack-link">{{ project.projects_name }}</a></td>
+                            <td class="stack-meta">{% if project.clients_id %}<a href="{{ CONFIG.ROOTURL }}/clients.php?q={{ project.clients_name|url_encode }}">{{ project.clients_name }}</a>{% endif %}</td>
+                            <td class="stack-hide"><span class="badge" data-user-colour style="background-color: {{ project.projectsStatuses_backgroundColour }}; color: {{ project.projectsStatuses_foregroundColour }};">{{ project.projectsStatuses_name }}</span></td>
+                            <td class="stack-hide">{{ project.projects_dates_deliver_end ? project.projects_dates_deliver_end|localDate("date") : "" }}</td>
+                            <td class="stack-meta"{% if project.dueDate %} data-label="Due"{% endif %}>
                                 {{ project.dueDate ? project.dueDate|localDate("date") : "" }}
                                 {% if project.daysPastDue > 0 %}<br/><small class="text-danger">{{ project.daysPastDue }} day{{ project.daysPastDue != 1 ? "s" }} overdue</small>{% endif %}
                             </td>
                             {% if project.balance %}
-                                <td class="text-right">{{ project.balance.total|money }}</td>
-                                <td class="text-right">{{ project.balance.received|money }}</td>
-                                <td class="text-right"><b>{{ project.balance.outstanding|money }}</b></td>
+                                <td class="text-right stack-hide">{{ project.balance.total|money }}</td>
+                                <td class="text-right stack-hide">{{ project.balance.received|money }}</td>
+                                <td class="text-right stack-end"><b>{{ project.balance.outstanding|money }}</b></td>
                             {% else %}
-                                <td colspan="3" class="text-right text-muted">Not calculated yet</td>
+                                <td colspan="3" class="text-right text-muted stack-end">Not calculated yet</td>
                             {% endif %}
                         </tr>
                     {% endfor %}

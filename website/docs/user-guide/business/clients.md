@@ -25,6 +25,8 @@ The list is in alphabetical order, 20 clients to a page.
 | **Total Paid** | Payments received on the client's projects |
 | **To Pay** | What the client still owes |
 
+On a phone, each client is one item: the name with the map, edit and archive buttons beside it, and the phone number, email and amount to pay underneath. Tap the item to see the client's projects.
+
 The **Search clients** box above the list finds clients by name, address, email, website, phone number or notes. The tick boxes under it change what's shown, as soon as you tick one (on a phone, tap **Filters** to see them, then **Show results**):
 
 - **Include future projects** counts projects that haven't ended yet in the totals. By default only projects that have ended are counted.

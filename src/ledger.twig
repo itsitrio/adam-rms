@@ -25,7 +25,7 @@
                 </div>
                 <div class="card-body table-responsive p-0">
                     {% if payments|length > 0 %}
-                        <table class="table table-head-fixed table-striped" border="0" style="overflow-x: scroll;">
+                        <table class="table table-head-fixed table-striped table-stack" border="0" style="overflow-x: scroll;">
                             <thead>
                             <tr>
                                 <th>Reference</th>
@@ -43,15 +43,15 @@
                             <tbody>
                             {% for payment in payments %}
                                 <tr>
-                                    <td>{{ payment.payments_reference }}</td>
-                                    <td>{{ payment.payments_date|localDate("datetimeSeconds") }}</td>
-                                    <td><a href="{{ CONFIG.ROOTURL }}/clients.php?q={{ payment.clients_name }}">{{ payment.clients_name }}</a></td>
-                                    <td>{{ payment.payments_method }}</td>
+                                    <td class="stack-meta">{{ payment.payments_reference }}</td>
+                                    <td class="stack-meta">{{ payment.payments_date|localDate("datetimeSeconds") }}</td>
+                                    <td class="stack-meta"><a href="{{ CONFIG.ROOTURL }}/clients.php?q={{ payment.clients_name }}">{{ payment.clients_name }}</a></td>
+                                    <td class="stack-meta">{{ payment.payments_method }}</td>
                                     <td>{{ payment.payments_comment|nl2br }}</td>
-                                    <td>{{ payment.payments_amount|money(USERDATA.instance['instances_config_currency']) }}</td>
-                                    <td><a href="{{ CONFIG.ROOTURL }}/project/?id={{ payment.projects_id }}">{{ payment.projects_name }}</a></td>
+                                    <td class="stack-end">{{ payment.payments_amount|money(USERDATA.instance['instances_config_currency']) }}</td>
+                                    <td class="stack-title"><a href="{{ CONFIG.ROOTURL }}/project/?id={{ payment.projects_id }}" class="stack-link">{{ payment.projects_name }}</a></td>
                                     {% if CONFIG.FILES_ENABLED == "Enabled" and USERDATA.instance.instances_storageEnabled == 1 and "PROJECTS:PROJECT_PAYMENTS:VIEW:FILE_ATTACHMENTS"|instancePermissions %}
-                                        <td>
+                                        <td class="stack-end">
                                         <button data-toggle="modal" data-target="#filesModal{{ payment.payments_id }}" type="button" class="btn btn-outline-secondary btn-sm">{{ (payment.files|length > 0 ? payment.files|length ~ '&nbsp;' : '')|raw }}<i class="fas fa-paperclip" style="display:inline;"></i>
                                         </button>
                                         </td>
