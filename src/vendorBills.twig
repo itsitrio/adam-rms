@@ -61,7 +61,7 @@
                     <tbody>
                     {% for bill in bills %}
                         <tr data-bill="{{ bill.vendorBills_id }}">
-                            {% if pay %}<td class="stack-title" style="width: 1%;">{% if bill.vendorBills_status in constant("VENDOR_BILL_PAYABLE") %}<input type="checkbox" class="vendorBillTick" value="{{ bill.vendorBills_id }}" data-payee="{{ bill.payee }}" aria-label="Pay bill {{ bill.vendorBills_number }}">{% endif %}</td>{% endif %}
+                            {% if pay %}<td class="stack-title" style="width: 1%; min-width: 1.75rem;">{% if bill.vendorBills_status in constant("VENDOR_BILL_PAYABLE") %}<input type="checkbox" class="vendorBillTick" value="{{ bill.vendorBills_id }}" data-payee="{{ bill.payee }}" aria-label="Pay bill {{ bill.vendorBills_number }}">{% endif %}</td>{% endif %}
                             <td class="stack-title"><a href="{{ CONFIG.ROOTURL }}/vendorBill.php?id={{ bill.vendorBills_id }}" class="stack-link">{{ bill.vendorBills_number }}</a></td>
                             <td class="stack-title">{% if bill.vendors_id and "VENDORS:VIEW"|instancePermissions %}<a href="{{ CONFIG.ROOTURL }}/vendor.php?id={{ bill.vendors_id }}">{{ bill.vendorBills_payeeName }}</a>{% else %}{{ bill.vendorBills_payeeName }}{% endif %}</td>
                             <td class="stack-meta"><span class="badge badge-{{ bill.status.badge }}">{{ bill.status.name }}</span></td>

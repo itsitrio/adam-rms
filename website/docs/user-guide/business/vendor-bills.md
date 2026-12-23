@@ -12,17 +12,17 @@ Open the list from **Vendor Bills**, under **BUSINESS** in the side menu. Seeing
 
 ## The list
 
-The **Bills** tab lists every bill, newest first. Search by its number or who it's from, and filter by status, when it's due, vendor or project (on a phone, tap **Filters** first). **Open** shows everything still to be paid, whatever its status.
+The **Bills** tab lists every bill, newest first. Search by its number or who it's from, and filter by status, when it's due, vendor or project (on a phone, tap **Filters** first). The status **Anything owed** shows everything still to be paid.
 
 **Received, not billed** lists the purchase orders with more received than their vendors have billed you for, and how much. **Bill** starts a bill for one.
 
 **Payments** lists what you've paid, and the credits vendors have given you.
 
-The download button beside the search box saves what's listed as a spreadsheet (CSV). On the **Payments** tab it saves the payments.
+**Export** saves what's listed as a spreadsheet (CSV): bills, or on the **Payments** tab, payments.
 
 ## Entering a bill {#entering}
 
-1. Click **+** beside the search box, or **Add** on a purchase order's **Vendor's invoices** card, which fills in most of it.
+1. Click **New bill**, or **Add a bill** on a purchase order's **Vendor's invoices** card, which fills in most of it.
 2. Choose who it's **From**: a vendor, a team member, or a name you type.
 3. Enter its number, date and **Total**, and the sales tax and shipping included in it if it lists them.
 4. Check the **Terms**. They start as the purchase order's or the vendor's. Terms such as "Net 30" or "Due in 15 days" work out when it's **Due**; for others, enter the date yourself.
@@ -100,7 +100,7 @@ A credit lowers what you owe. It doesn't lower what a project cost.
 
 ### Voiding a payment {#voiding}
 
-If a check is lost or something was entered wrong, click **Void** beside the payment and say why. Everything it paid is owed again. It stays in the list, crossed out.
+If a check is lost or something was entered wrong, click **Void** beside the payment and say why. Everything it paid is owed again. It stays in the list, marked **Void**.
 
 ## Missing paperwork {#paperwork}
 

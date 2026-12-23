@@ -171,9 +171,9 @@ Reopen a closed purchase order to receive, return or reverse anything on it.
 
 ## The vendor's invoices {#vendor-invoices}
 
-When the vendor sends an invoice, click **Add** on the **Vendor's invoices** card. It starts a [vendor bill](./vendor-bills) for what was received and hasn't been billed yet. The card lists every bill that covers this purchase order, with its status. You need permission to view vendor bills to see it.
+When the vendor sends an invoice, click **Add a bill** on the **Vendor's invoices** card. It starts a [vendor bill](./vendor-bills) for what was received and hasn't been billed yet. The card lists every bill that covers this purchase order, with its status. You need permission to view vendor bills to see it.
 
-Above them you see how much has been billed of what was received, and whether they match. What was received is the actual cost of the lines, plus sales tax and shipping. A sales tax percentage is of what has come; a typed sales tax amount and the shipping count in full.
+Below them you see how much has been billed of what was received, and whether they match. What was received is the actual cost of the lines, plus sales tax and shipping. A sales tax percentage is of what has come; a typed sales tax amount and the shipping count in full.
 
 When everything has been received, billed and paid, and nothing rented is still out, the card offers to close the purchase order. Your business can have that [done automatically](./document-settings#vendor-bill-settings).
 

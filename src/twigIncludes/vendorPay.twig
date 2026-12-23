@@ -110,7 +110,7 @@ $(document).ready(function () {
         rows.empty();
         $("#vendorPayBills").toggle(one.bills.length > 0);
         $.each(one.bills, function (i, bill) {
-            var row = $('<tr><td class="stack-title" style="width: 1%;"><input type="checkbox" class="payTick"></td><td class="stack-title payNumber"></td><td class="stack-meta"></td><td class="text-md-right" data-label="Owed"></td><td data-label="Discount"><input type="text" inputmode="decimal" class="form-control form-control-sm payDiscount"></td><td data-label="Pay"><input type="text" inputmode="decimal" class="form-control form-control-sm payAmount"></td></tr>').data("bill", bill);
+            var row = $('<tr><td class="stack-title" style="width: 1%; min-width: 1.75rem;"><input type="checkbox" class="payTick"></td><td class="stack-title payNumber"></td><td class="stack-meta"></td><td class="text-md-right" data-label="Owed"></td><td data-label="Discount"><input type="text" inputmode="decimal" class="form-control form-control-sm payDiscount"></td><td data-label="Pay"><input type="text" inputmode="decimal" class="form-control form-control-sm payAmount"></td></tr>').data("bill", bill);
             row.find(".payTick").prop("checked", !ticked || ticked.indexOf(bill.id) !== -1).attr("aria-label", "Pay bill " + bill.number);
             row.find(".payDiscount").attr("aria-label", "Discount on bill " + bill.number);
             row.find(".payAmount").attr("aria-label", "Amount for bill " + bill.number);
