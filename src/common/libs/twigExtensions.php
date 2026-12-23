@@ -303,6 +303,14 @@ $TWIG->addFunction(new \Twig\TwigFunction('serverMenu', function () {
 $TWIG->addFunction(new \Twig\TwigFunction('businessAddresses', function () {
     return businessAddresses();
 }));
+//The address to link a website someone has typed in to, or null if it isn't one and should be shown as plain text. A
+//bare domain (example.com/shop) gets https://
+$TWIG->addFilter(new \Twig\TwigFilter('websiteURL', function ($website) {
+    $website = trim((string) $website);
+    if (preg_match('#^https?://[^\s/]#i', $website)) return $website;
+    if (preg_match('~^[\p{L}\p{N}-]+(\.[\p{L}\p{N}-]+)*\.\p{L}[\p{L}\p{N}-]+(:\d+)?([/?#]\S*)?$~u', $website)) return "https://" . $website;
+    return null;
+}));
 //A string as a JavaScript string literal, quotes included, that reads the same in the page's source
 $TWIG->addFilter(new \Twig\TwigFilter('jsString', function ($string) {
     return json_encode((string) $string, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE);
