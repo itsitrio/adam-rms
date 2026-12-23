@@ -1,0 +1,94 @@
+{# On a purchase order made from a project's lines: whether it differs from them, and the vendors' quotes to choose between. purchaseSourceLine() works its lines in the form #}
+{% set projectUrl = CONFIG.ROOTURL ~ "/project/?id=" ~ po.projects_id %}
+{% if sources.differences|length > 0 %}
+<div class="alert alert-warning" id="poDiffers">
+    <h5 class="alert-heading">The project has changed since this was issued</h5>
+    <ul class="mb-2">{% for line in sources.differences %}<li>{{ line }}</li>{% endfor %}</ul>
+    {% if canEditPrinted %}
+    <button type="button" class="btn btn-sm btn-dark" id="poUpdateFromLines">Update PO</button> <span>This makes revision {{ po.purchaseOrders_revision + 1 }}.</span>
+    {% elseif not po.status.editable %}Reopen this purchase order to update it.
+    {% else %}Someone who can issue purchase orders can update it.{% endif %}
+</div>
+{% endif %}
+{% if sources.quote or sources.alternatives|length > 0 %}
+<div class="card" id="poQuotes">
+    <div class="card-header">
+        <h3 class="card-title">{% if sources.quote == "open" %}Quote to compare{% elseif sources.quote == "alternative" %}Alternative quote{% else %}Other quotes{% endif %}</h3>
+        <div class="card-tools">
+            {% if sources.quote and canChoose|default(false) %}<button type="button" class="btn btn-primary btn-sm" id="poChoose">Choose this quote</button>{% endif %}
+            {% if sources.quote is null and sources.others|length > 0 and "PURCHASE_ORDERS:EDIT"|instancePermissions %}<button type="button" class="btn btn-outline-danger btn-sm" id="poCancelOthers">Cancel the other quotes</button>{% endif %}
+        </div>
+    </div>
+    <div class="card-body p-0">
+        <p class="mx-3 mt-3 mb-2">
+            {% if sources.quote == "open" %}Nobody has been chosen for these lines yet, so the project still has its own estimate of what they cost. Enter what this vendor quoted under Lines, and save.
+            {% elseif sources.quote == "alternative" %}Another quote was chosen for the project. This one is kept for reference and isn't counted in the project's costs.
+            {% else %}These are for some of the same project lines. They aren't counted in the project's costs.{% endif %}
+        </p>
+        {% if sources.alternatives|length > 0 %}
+        <table class="table table-sm table-stack mb-0">
+            <thead><tr><th>Number</th><th>For</th><th>Status</th><th class="text-right">Total</th></tr></thead>
+            <tbody>
+            {% for other in sources.alternatives %}
+                <tr>
+                    <td class="stack-title"><a href="{{ CONFIG.ROOTURL }}/purchaseOrder.php?id={{ other.purchaseOrder.purchaseOrders_id }}" class="stack-link">{{ other.purchaseOrder.numberPrinted }}</a></td>
+                    <td class="stack-title">{{ other.purchaseOrder.purchaseOrders_payeeName }}</td>
+                    <td class="stack-meta"><span class="badge badge-{{ other.purchaseOrder.status.badge }}">{{ other.purchaseOrder.status.name }}</span></td>
+                    <td class="stack-end text-right">{{ other.totals.total|money }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+<script>
+var purchaseSourceLabels = {{ sources.labels|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP') b-or constant('JSON_FORCE_OBJECT'))|raw }};
+// A line made from one of the project's: what comes from there is changed there. A vendor's quote is typed here, once for all the source's lines
+function purchaseSourceLine(row, line, canEdit) {
+    var crew = line.source.indexOf("crew:") === 0;
+    var fields = crew ? ["quantity", "description", "unit", "timeQuantity", "rate", "start", "end"] : ["quantity", "description", "rate"];
+    $.each(fields, function (i, field) { row.find("[data-field=" + field + "]").prop("readonly", true); });
+    var first = $("#poLines .poLine").filter(function () { return $(this).attr("data-source") === line.source; }).length < 1;
+    row.attr("data-source", line.source);
+    if (!first) return;
+    var label = purchaseSourceLabels[line.source];
+    var note = $('<p class="small text-muted mb-1 poSource"><i class="fas fa-link"></i> </p>');
+    if (label) note.append("From the project: ", $("<a>").attr("href", "{{ projectUrl|escape('js') }}" + (crew ? "#crew-view" : "#payments-view")).text(label));
+    else note.append("From a line that has been removed from the project");
+    row.prepend(note);
+    if (!line.quote) return;
+    var unit = crew && line.unit !== "flat" ? "per " + (line.part === "meal" ? "hour" : line.unit) : (crew ? "in total" : "each");
+    var id = "poQuote" + line.id;
+    var input = $('<input type="text" inputmode="decimal" class="form-control form-control-sm" data-field="quote">').attr("id", id).val(line.quote.rate).prop("readonly", !canEdit);
+    input.on("input", function () {
+        if (line.part === "line" || line.part === "regular") row.find("[data-field=rate]").val(this.value); // Overtime is worked out from it when it's saved
+    });
+    note.after($('<div class="form-row"><div class="form-group col-sm-6 col-md-3"></div></div>').children().append($("<label>").attr("for", id).text("Quoted " + unit + ", {{ moneySymbol()|escape('js') }}"), input).end());
+}
+$(document).ready(function () {
+    var id = {{ po.purchaseOrders_id }};
+    $("#poUpdateFromLines").click(function () {
+        $(this).prop("disabled", true);
+        ajaxcall("purchaseOrders/updateFromLines.php", {purchaseOrders_id: id}, function () { location.reload(); });
+    });
+    function choose(cancelOthers) {
+        ajaxcall("purchaseOrders/chooseQuote.php", {purchaseOrders_id: id, cancelOthers: cancelOthers ? 1 : 0}, function () { location.reload(); }, false);
+    }
+    $("#poChoose").click(function () {
+        bootbox.dialog({
+            title: "Choose this quote?",
+            message: "What {{ po.purchaseOrders_payeeName|escape('html')|escape('js') }} quoted becomes what these lines cost on the project, and they become the vendor for them. A crew price that is a markup on the cost changes with it. Other prices stay as they are.",
+            buttons: {
+                back: {label: "Back", className: "btn-default"},
+                keep: {label: "Choose, keep the others", className: "btn-default", callback: function () { choose(false); }},
+                cancel: {label: "Choose, cancel the others", className: "btn-primary", callback: function () { choose(true); }}
+            }
+        });
+    });
+    $("#poCancelOthers").click(function () {
+        bootbox.confirm("Cancel {{ sources.others|join(', ')|escape('html')|escape('js') }}?", function (yes) { if (yes) choose(true); });
+    });
+});
+</script>

@@ -1,0 +1,18 @@
+{# In the add and edit forms for crew and finance lines, given an id "prefix": who supplies it, and on the add form ("mutedName") whether it starts muted #}
+{% if "VENDORS:VIEW"|instancePermissions %}
+<div class="form-group col-12">
+    <label for="{{ prefix }}-vendor">Vendor</label>
+    <select class="form-control purchaseVendor" id="{{ prefix }}-vendor" name="vendors_id"><option value=""></option></select>
+    <small class="form-text text-muted">{{ vendorHint }}</small>
+</div>
+{% endif %}
+{% if mutedName and canMuteLines %}
+<div class="form-group col-12 purchaseStartMuted">
+    <div class="custom-control custom-checkbox">
+        <input type="hidden" name="{{ mutedName }}" value="0">
+        <input class="custom-control-input" type="checkbox" id="{{ prefix }}-muted" name="{{ mutedName }}" value="1" {{ documentSettingsStored().startMuted ? 'checked' }}>
+        <label class="custom-control-label" for="{{ prefix }}-muted">Start muted</label>
+        <small class="form-text text-muted">Keeps it on the project to plan and buy, but off the client's documents and totals until you unmute it.</small>
+    </div>
+</div>
+{% endif %}

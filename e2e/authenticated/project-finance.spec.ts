@@ -120,6 +120,17 @@ test("a project's finances add up, and its running totals keep up, through every
     await expectFinances(asA, a, project, now);
   });
 
+  await test.step("a line muted, given a vendor and a new cost while it is, and unmuted", async () => {
+    const mute = (muted: number) => ok(api("/api/projects/setMuted.php", { projects_id: project, sources: JSON.stringify([`payment:${payments["sub-hire"]}`]), muted }), "muting a line");
+    await mute(1);
+    await expectFinances(asA, a, project, { ...now, subHire: 0, grandTotal: now.grandTotal - 700 });
+    await ok(api("/api/projects/editPayment.php", { formData: formData({ payments_id: payments["sub-hire"], payments_amount: "7.00", vendors_id: a.vendorId }) }), "choosing a vendor");
+    await ok(api("/api/projects/changePaymentCost.php", { payments_id: payments["sub-hire"], payments_cost: "6.00" }), "changing the cost");
+    await expectFinances(asA, a, project, { ...now, subHire: 0, grandTotal: now.grandTotal - 700 });
+    await mute(0);
+    await expectFinances(asA, a, project, now);
+  });
+
   await test.step("a payment deleted", async () => {
     await ok(api("/api/projects/deletePayment.php", { payments_id: payments["sales"] }), "deleting a payment");
     now = { ...now, sales: 0, grandTotal: 4500 };

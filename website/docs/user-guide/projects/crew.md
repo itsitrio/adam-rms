@@ -29,6 +29,12 @@ People with an account are also notified when their role's name changes.
 
 With the **Projects - Project Crew: Edit - Crew Ranks** permission, drag a line by its handle to put the crew in order, such as by seniority.
 
+### Vendors, purchase orders and muted crew
+
+If a company supplies someone, choose it as their **Vendor**. A purchase order for them is then made out to the company instead of to them. Leave it empty for freelancers: their name is enough.
+
+Tick crew to [make purchase orders](../business/purchase-orders#from-lines) for what they cost, or to **Mute** them. Muted crew stay on the project but aren't on the client's quotes and invoices or in their totals. See [Muted lines](./finance#muted).
+
 ## Charging the client for crew {#pricing}
 
 Give someone a price and they go on the quote: AnthroRMS adds a line for them to the **Staff** list on the [Finance tab](./finance), and to the project's totals. The line follows them, so there's nothing to keep up to date by hand. Change their hours or price and it changes; remove their price, or the person, and it goes.

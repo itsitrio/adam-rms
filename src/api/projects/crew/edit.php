@@ -42,6 +42,11 @@ else {
         $DBLIB->where("crewAssignments_id", $assignment['crewAssignments_id']);
         if (!($DBLIB->update("crewAssignments", ["crewAssignments_role" => $_POST['crewAssignments_role']]))) finish(false, ["code"=> "ROLE_UPDATE_FAIL", "message" => "Failed to update role"]);
     }
+    if (isset($_POST['vendors_id'])) {
+        $vendor = purchaseSourceVendor($_POST['vendors_id'], $current['vendors_id'], "crew:" . $assignment['crewAssignments_id']);
+        $DBLIB->where("crewAssignments_id", $assignment['crewAssignments_id']);
+        if (!$DBLIB->update("crewAssignments", ["vendors_id" => $vendor])) finish(false, ["code" => "VENDOR_UPDATE_FAIL", "message" => "Failed to update who supplies them"]);
+    }
     if (isset($_POST['crewAssignments_comment'])) {
         $DBLIB->where("crewAssignments_id", $assignment['crewAssignments_id']);
         if (!($DBLIB->update("crewAssignments", ["crewAssignments_comment" => $_POST['crewAssignments_comment']]))) finish(false, ["code"=> "COMMENT_UPDATE_FAIL", "message" => "Failed to update comment"]); 
@@ -106,6 +111,7 @@ Only the parameters sent are changed; an empty one is cleared. A price adds a St
  *         @OA\Schema(
  *             type="string"), 
  *         ), 
+ *     @OA\Parameter(name="vendors_id", in="query", description="The vendor who supplies them, if they aren't paid themselves. It can't be changed while they are on a purchase order", required="false", @OA\Schema(type="number")),
  *     @OA\Parameter(name="crewAssignments_comment", in="query", description="Comment", required="false", @OA\Schema(type="string")),
  *     @OA\Parameter(name="crewAssignments_start", in="query", description="When they start", required="false", @OA\Schema(type="string")),
  *     @OA\Parameter(name="crewAssignments_end", in="query", description="When they finish", required="false", @OA\Schema(type="string")),

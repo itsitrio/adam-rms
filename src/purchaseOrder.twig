@@ -20,6 +20,7 @@
     #poForm:not([data-type=labor]) .poFor-labor, #poForm:not([data-type=goods]) .poFor-goods { display: none; }
     #poTotals td { padding: .25rem .5rem; }
 </style>
+{% if sources.labels|default([])|length > 0 %}{% include 'twigIncludes/purchaseOrderSources.twig' %}{% endif %}
 <form id="poForm" data-type="{{ po.purchaseOrders_type }}" autocomplete="off">
     <div class="card">
         <div class="card-header">
@@ -275,6 +276,8 @@
         id: line.purchaseOrderLines_id, quantity: line.purchaseOrderLines_quantity + 0, description: line.purchaseOrderLines_description, notes: line.purchaseOrderLines_notes, unit: line.purchaseOrderLines_unit,
         timeQuantity: line.purchaseOrderLines_timeQuantity is null ? null : line.purchaseOrderLines_timeQuantity + 0, rate: line.purchaseOrderLines_rate|moneyDecimal,
         start: line.purchaseOrderLines_start ? line.purchaseOrderLines_start|date("Y-m-d\\TH:i"), end: line.purchaseOrderLines_end ? line.purchaseOrderLines_end|date("Y-m-d\\TH:i"), partNumber: line.purchaseOrderLines_partNumber,
+        source: line.purchaseOrderLines_sourceType in ["crew", "payment"] ? line.purchaseOrderLines_sourceType ~ ":" ~ line.purchaseOrderLines_sourceId, part: line.purchaseOrderLines_sourcePart,
+        quote: line.purchaseOrderLines_prevailing ? null : {rate: line.purchaseOrderLines_quotedRate|moneyDecimal},
         subrows: line.subrows|map(subrow => {id: subrow.purchaseOrderLines_id, description: subrow.purchaseOrderLines_description})
     }]) %}
 {% endfor %}
@@ -294,6 +297,7 @@ $(document).ready(function () {
         if (line) $.each(line, function (field, value) { row.find("[data-field=" + field + "]").val(value === null ? "" : value); });
         row.find("[data-field]").each(function () { $(this).attr("aria-label", $(this).prev("label").text()); });
         $("#poLines").append(row);
+        if (line && line.source) purchaseSourceLine(row, line, canEditPrinted);
         $.each(line ? line.subrows : [], function (i, subrow) { addSubrow(row, subrow); });
         return row;
     }
@@ -310,7 +314,12 @@ $(document).ready(function () {
     $("#poAddLine").click(function () { addLine().find("[data-field=description]").focus(); changed(); });
     $("#poLines").on("click", ".poAddSubrow", function () { addSubrow($(this).closest(".poLine")).focus(); })
         .on("click", ".poRemoveSubrow", function () { $(this).closest(".poSubrow").remove(); changed(); })
-        .on("click", ".poRemove", function () { $(this).closest(".poLine").remove(); changed(); })
+        .on("click", ".poRemove", function () {
+            var row = $(this).closest(".poLine"), source = row.attr("data-source");
+            //All the lines that come from one of the project's go together
+            (source ? $("#poLines .poLine").filter(function () { return $(this).attr("data-source") === source; }) : row).remove();
+            changed();
+        })
         .on("click", ".poMove", function () {
             var row = $(this).closest(".poLine");
             if ($(this).data("by") < 0) row.prev().before(row);

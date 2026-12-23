@@ -302,6 +302,10 @@ const writeCases: WriteCase[] = [
   { endpoint: "/api/purchaseOrders/lines.php", params: (t) => ({ purchaseOrders_id: t.purchaseOrderId, lines: JSON.stringify([{ description: "Line by e2e" }]) }) },
   { endpoint: "/api/purchaseOrders/status.php", params: (t) => ({ purchaseOrders_id: t.purchaseOrderId, status: "issued" }) },
   { endpoint: "/api/purchaseOrders/delete.php", params: (t) => ({ purchaseOrders_id: t.purchaseOrderId }) },
+  { endpoint: "/api/purchaseOrders/createFromLines.php", params: (t) => ({ projects_id: t.projectId, sources: JSON.stringify([`crew:${t.crewAssignmentId}`]), payee: "Payee by e2e" }) },
+  { endpoint: "/api/purchaseOrders/chooseQuote.php", params: (t) => ({ purchaseOrders_id: t.purchaseOrderId }), control: false },
+  { endpoint: "/api/purchaseOrders/updateFromLines.php", params: (t) => ({ purchaseOrders_id: t.purchaseOrderId }), control: false },
+  { endpoint: "/api/projects/setMuted.php", params: (t) => ({ projects_id: t.projectId, sources: JSON.stringify([`crew:${t.crewAssignmentId}`]), muted: "1" }) },
   // Vendors
   { endpoint: "/api/vendors/edit.php", params: (t) => ({ vendors_id: t.vendorId, vendors_name: "Renamed by e2e" }) },
   { endpoint: "/api/vendors/archive.php", params: (t) => ({ vendors_id: t.vendorId }) },
@@ -401,6 +405,8 @@ const linkCases: LinkCase[] = [
   { endpoint: "/api/projects/new.php", params: (t, a) => ({ projects_name: "New by e2e", projects_manager: a.users.full.id, projectsType_id: t.projectTypeId }), linked: (b, a) => ["SELECT COUNT(*) n FROM projects WHERE instances_id = ? AND projectsTypes_id = ?", [a.instanceId, b.projectTypeId]] },
   { endpoint: "/api/projects/crew/assign.php", params: (t, a) => ({ formData: formData({ projects_id: a.projectId, crewAssignments_role: "e2e role" }), users: [t.users.limited.id] }), linked: (b, a) => ["SELECT COUNT(*) n FROM crewAssignments WHERE projects_id = ? AND users_userid = ? AND crewAssignments_deleted = 0", [a.projectId, b.users.limited.id]] },
   { endpoint: "/api/projects/crew/assign.php", label: "rate card role", params: (t, a) => ({ formData: formData({ projects_id: a.projectId, crewAssignments_role: "e2e role", crewAssignments_comment: "", crewRates_id: t.crewRateId, crewAssignments_quantity: 8 }), users: ["e2e person"] }), linked: (b, a) => ["SELECT COUNT(*) n FROM crewAssignments WHERE projects_id = ? AND (crewRates_id = ? OR crewAssignments_price = 3000) AND crewAssignments_deleted = 0", [a.projectId, b.crewRateId]] },
+  { endpoint: "/api/projects/crew/edit.php", label: "vendor", params: (t, a) => ({ crewAssignments_id: a.crewAssignmentId, vendors_id: t.vendorId }), linked: (b, a) => ["SELECT COUNT(*) n FROM crewAssignments WHERE crewAssignments_id = ? AND vendors_id = ?", [a.crewAssignmentId, b.vendorId]] },
+  { endpoint: "/api/purchaseOrders/createFromLines.php", label: "crew", params: (t, a) => ({ projects_id: a.projectId, sources: JSON.stringify([`crew:${t.crewAssignmentId}`]), payee: "Payee by e2e" }), linked: (b) => ["SELECT COUNT(*) n FROM purchaseOrderLines WHERE purchaseOrderLines_sourceType = 'crew' AND purchaseOrderLines_sourceId = ? AND purchaseOrderLines_deleted = 0", [b.crewAssignmentId]] },
   { endpoint: "/api/projects/crew/edit.php", label: "rate card role", params: (t, a) => ({ crewAssignments_id: a.crewAssignmentId, crewRates_id: t.crewRateId }), linked: (b, a) => ["SELECT COUNT(*) n FROM crewAssignments WHERE crewAssignments_id = ? AND crewRates_id = ?", [a.crewAssignmentId, b.crewRateId]] },
   // Assets are shared only between businesses the user belongs to, and A's user isn't in B
   { endpoint: "/api/projects/assets/assign.php", params: (t, a) => ({ projects_id: a.projectId, assets_id: t === a ? a.spareAssetId : t.assetId }), linked: (b, a) => ["SELECT COUNT(*) n FROM assetsAssignments WHERE projects_id = ? AND assets_id = ? AND assetsAssignments_deleted = 0", [a.projectId, b.assetId]] },

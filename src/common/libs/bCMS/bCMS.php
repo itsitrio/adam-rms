@@ -897,8 +897,8 @@ const DOCUMENT_LABELS = [
 //How long each label can be, where it isn't DOCUMENT_LABEL_LENGTH
 const DOCUMENT_LABEL_LENGTH = 50;
 const DOCUMENT_LABEL_LENGTHS = ["estimateNote" => 300];
-//Tick box settings, and what they are unless the business chooses otherwise. The names are those printed on quotes and invoices (crewDocuments.php)
-const DOCUMENT_SWITCHES = ["firstPage" => false, "showCrewNames" => false, "showSupplierNames" => true, "poConfirmLink" => false, "vendorPaperwork" => false];
+//Tick box settings, and what they are unless the business chooses otherwise. The names are those printed on quotes and invoices (crewDocuments.php), and startMuted is for new crew and finance lines (purchaseOrderSources.php)
+const DOCUMENT_SWITCHES = ["firstPage" => false, "showCrewNames" => false, "showSupplierNames" => true, "startMuted" => false, "poConfirmLink" => false, "vendorPaperwork" => false];
 //Free text settings and how long each can be. Those ending _ are one for each type of document
 const DOCUMENT_TEXTS = ["headerText" => 100, "footerText" => 100, "deliveryNoteFooter" => 5000, "poTerms" => 5000, "poSignature" => 50, "poVendorSignature" => 50, "poEmailSubject" => 200, "poEmailMessage" => 5000, "poQuoteEmailSubject" => 200, "poQuoteEmailMessage" => 5000];
 //What the emails that send a purchase order say if the business hasn't written its own (see purchaseOrderEmailDraft())

@@ -326,8 +326,9 @@ function tenant(string $letter): array {
     $db->prepare("UPDATE instances SET instances_config_overtime = NULL WHERE instances_id = ?")->execute([$instance]);
     $t['crewAssignmentId'] = upsert("crewAssignments", "crewAssignments_id", ["projects_id" => $t['projectId'], "users_userid" => $manager], [
         "crewAssignments_role" => "$marker crew role", "crewAssignments_comment" => "$marker crew comment", "crewAssignments_deleted" => 0,
-        "crewAssignments_personName" => null, "crewAssignments_rank" => 1, "crewRates_id" => null,
+        "crewAssignments_personName" => null, "crewAssignments_rank" => 1, "crewRates_id" => null, "vendors_id" => null, "crewAssignments_muted" => 0,
     ], $remembered['crewAssignmentId'] ?? null);
+    $db->prepare("DELETE FROM purchaseOrderLines WHERE purchaseOrderLines_sourceType = 'crew' AND purchaseOrderLines_sourceId = ?")->execute([$t['crewAssignmentId']]); //From purchase orders tests made for them
     $t['vacantRoleId'] = upsert("projectsVacantRoles", "projectsVacantRoles_id", ["projects_id" => $t['projectId'], "projectsVacantRoles_description" => "$marker vacancy description"], [
         "projectsVacantRoles_name" => "$marker vacancy", "projectsVacantRoles_deleted" => 0, "projectsVacantRoles_open" => 1,
         "projectsVacantRoles_showPublic" => 0, "projectsVacantRoles_added" => "2024-01-01 00:00:00", "projectsVacantRoles_deadline" => null,

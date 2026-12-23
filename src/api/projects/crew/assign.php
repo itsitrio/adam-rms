@@ -25,13 +25,15 @@ if (isset($pricing['error'])) finish(false, $pricing['error']);
 $onDocuments = crewDocumentFieldsFromInput($array, crewMoneyAccess($project['projectsTypes_config_finance'] == 1));
 if (isset($onDocuments['error'])) finish(false, $onDocuments['error']);
 
+$extra = ["vendors_id" => purchaseSourceVendor($array['vendors_id'] ?? "", null), "crewAssignments_muted" => purchaseSourceStartsMuted(crewMoneyAccess($project['projectsTypes_config_finance'] == 1)['setPrice'] ? ($array['crewAssignments_muted'] ?? null) : null)];
+
 $added = [];
 foreach ($_POST['users'] as $user) {
     $data = [
         "projects_id" => $project["projects_id"],
         "crewAssignments_comment" => $array["crewAssignments_comment"],
         "crewAssignments_role" => $array["crewAssignments_role"]
-    ] + $pricing['update'] + $onDocuments['update'];
+    ] + $extra + $pricing['update'] + $onDocuments['update'];
     if (is_numeric($user)) {
         //Find the user
         $DBLIB->where("users.users_userid", $user);
@@ -133,6 +135,8 @@ Everyone added in one call gets the same details. Each person with a price gets 
  *                 type="string", 
  *                 description="undefined",
  *             ),
+ *             @OA\Property(property="vendors_id", type="number", description="The vendor who supplies them, if they aren't paid themselves"),
+ *             @OA\Property(property="crewAssignments_muted", type="string", description="1 to leave them off the client's documents and totals for now, 0 not to. The business's document settings decide if it isn't sent"),
  *             @OA\Property(property="crewAssignments_start", type="string", description="When they start (optional)"),
  *             @OA\Property(property="crewAssignments_end", type="string", description="When they finish (optional)"),
  *             @OA\Property(property="crewAssignments_quantity", type="string", description="How many hours or days, e.g. 7.5"),

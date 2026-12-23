@@ -4492,6 +4492,13 @@ paths:
           schema:
             type: boolean
         -
+          name: startMuted
+          in: query
+          description: 'Whether new crew and finance lines start muted: true or false'
+          required: 'false'
+          schema:
+            type: boolean
+        -
           name: deliveryNoteFooter
           in: query
           description: 'Text for the end of a delivery note'
@@ -8327,6 +8334,12 @@ paths:
               crewAssignments_role:
                 description: undefined
                 type: string
+              vendors_id:
+                description: "The vendor who supplies them, if they aren't paid themselves"
+                type: number
+              crewAssignments_muted:
+                description: "1 to leave them off the client's documents and totals for now, 0 not to. The business's document settings decide if it isn't sent"
+                type: string
               crewAssignments_start:
                 description: 'When they start (optional)'
                 type: string
@@ -8575,6 +8588,13 @@ paths:
           required: 'false'
           schema:
             type: string
+        -
+          name: vendors_id
+          in: query
+          description: "The vendor who supplies them, if they aren't paid themselves. It can't be changed while they are on a purchase order"
+          required: 'false'
+          schema:
+            type: number
         -
           name: crewAssignments_comment
           in: query
@@ -9543,6 +9563,44 @@ paths:
                 type: object
         '404':
           description: 'Permission Error'
+  /projects/setMuted.php:
+    post:
+      tags:
+        - projects
+      summary: 'Mute Lines'
+      description: "Mute a project's crew and finance lines, or stop. A muted line stays on the project but isn't on quotes or invoices or in what the client is charged. What it costs counts once there is a purchase order for it.\nRequires Instance Permission PROJECTS:PROJECT_PAYMENTS:CREATE, and PROJECTS:PROJECT_CREW:EDIT for crew"
+      operationId: setLinesMuted
+      parameters:
+        -
+          name: projects_id
+          in: query
+          description: "The project's ID"
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: sources
+          in: query
+          description: 'A JSON list of project lines: crew:ID for a crew assignment and payment:ID for a sales, subrental or staff line. All on this project'
+          required: 'true'
+          schema:
+            type: string
+        -
+          name: muted
+          in: query
+          description: '1 to mute them, 0 to stop'
+          required: 'true'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
+        '404':
+          description: 'Permission Error'
   /projects/unArchive.php:
     post:
       tags:
@@ -9566,6 +9624,102 @@ paths:
               schema:
                 properties:
                   result: { description: 'Whether the request was successful', type: boolean }
+                type: object
+        '404':
+          description: 'Permission Error'
+  /purchaseOrders/chooseQuote.php:
+    post:
+      tags:
+        - purchaseOrders
+      summary: 'Choose Quote'
+      description: "Choose a vendor's quote for the project's lines. What they quoted and who they are is copied to the lines, and the other quotes stay as alternatives, or are cancelled with cancelOthers. It can be called again to cancel them later.\nRequires Instance Permissions PURCHASE_ORDERS:EDIT, PROJECTS:PROJECT_PAYMENTS:CREATE and FINANCE:PAYMENTS_LEDGER:VIEW, and PROJECTS:PROJECT_CREW:EDIT for crew"
+      operationId: choosePurchaseOrderQuote
+      parameters:
+        -
+          name: purchaseOrders_id
+          in: query
+          description: 'The ID of the purchase order with the quote'
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: sources
+          in: query
+          description: "A JSON list of the project lines to choose it for, as in createFromLines.php. All of its quotes if it isn't sent"
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: cancelOthers
+          in: query
+          description: '1 to cancel the purchase orders that are now only alternative quotes'
+          required: 'false'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
+                  response: { properties: { chosen: { description: 'How many lines it was chosen for', type: integer }, cancelled: { description: 'Numbers of the purchase orders that were cancelled', type: array, items: { type: string } } }, type: object }
+                type: object
+        '404':
+          description: 'Permission Error'
+  /purchaseOrders/createFromLines.php:
+    post:
+      tags:
+        - purchaseOrders
+      summary: 'Create Purchase Orders From Project Lines'
+      description: "Make draft purchase orders from a project's crew and finance lines: one for each vendor or person and type. Or, with quoteFrom, ask several vendors to quote for the same lines.\nRequires Instance Permissions PURCHASE_ORDERS:CREATE, PROJECTS:VIEW, PROJECTS:PROJECT_PAYMENTS:VIEW and FINANCE:PAYMENTS_LEDGER:VIEW, and PROJECTS:PROJECT_CREW:VIEW for crew"
+      operationId: createPurchaseOrdersFromLines
+      parameters:
+        -
+          name: projects_id
+          in: query
+          description: "The project's ID"
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: sources
+          in: query
+          description: 'A JSON list of project lines: crew:ID for a crew assignment and payment:ID for a sales, subrental or staff line. All on this project'
+          required: 'true'
+          schema:
+            type: string
+        -
+          name: type
+          in: query
+          description: 'service or goods, for sales and staff lines. Crew are always on a labor purchase order and subrentals on a subrental one'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: payee
+          in: query
+          description: "Who the lines that don't say who supplies them are for: vendor:ID, or a name"
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: quoteFrom
+          in: query
+          description: 'A JSON list of who to ask for a quote, each vendor:ID or a name'
+          required: 'false'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
+                  response: { properties: { purchaseOrders: { description: 'Those made: purchaseOrders_id, number, payee and type of each', type: array, items: { type: object } } }, type: object }
                 type: object
         '404':
           description: 'Permission Error'
@@ -9792,7 +9946,7 @@ paths:
         -
           name: lines
           in: query
-          description: 'A JSON list of its lines, in order: [{id, quantity, description, notes, unit, timeQuantity, rate, start, end, partNumber, subrows: [{id, description}]}]. rate is an amount such as 45.00, timeQuantity multiplies it, and subrows are notes under the line. Leave out id for a new line'
+          description: "A JSON list of its lines, in order: [{id, quantity, description, notes, unit, timeQuantity, rate, start, end, partNumber, quote, subrows: [{id, description}]}]. rate is an amount such as 45.00, timeQuantity multiplies it, and subrows are notes under the line. Leave out id for a new line. What a line made from one of the project's says can't be changed here, except for quote: what the vendor quoted for one unit, on a line that is one of several quotes"
           required: 'true'
           schema:
             type: string
@@ -10182,6 +10336,33 @@ paths:
                 properties:
                   result: { description: 'Whether the request was successful', type: boolean }
                   response: { properties: { id: { description: "The stored file's ID", type: integer }, url: { description: 'Where to download it', type: string } }, type: object }
+                type: object
+        '404':
+          description: 'Permission Error'
+  /purchaseOrders/updateFromLines.php:
+    post:
+      tags:
+        - purchaseOrders
+      summary: 'Update Purchase Order From Project Lines'
+      description: "Bring an issued purchase order up to date with the project lines it was made from, as a new revision. Before it is issued it follows them by itself.\nRequires Instance Permissions PURCHASE_ORDERS:EDIT and PURCHASE_ORDERS:ISSUE"
+      operationId: updatePurchaseOrderFromLines
+      parameters:
+        -
+          name: purchaseOrders_id
+          in: query
+          description: "The purchase order's ID"
+          required: 'true'
+          schema:
+            type: number
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
+                  response: { properties: { changed: { description: 'Names of what changed', type: array, items: { type: string } }, revised: { description: 'Whether this made a new revision', type: boolean }, revision: { description: 'Its revision now', type: integer } }, type: object }
                 type: object
         '404':
           description: 'Permission Error'

@@ -10,7 +10,7 @@ if (!$purchaseOrder) die($TWIG->render('404.twig', $PAGEDATA));
 $PAGEDATA['purchaseOrder'] = $purchaseOrder;
 //One that only asks for a quote mustn't look like an order
 $PAGEDATA['TITLE'] = $purchaseOrder['purchaseOrders_status'] == "quoteRequested" ? "Request for Quote" : $purchaseOrder['type']['title'];
-$PAGEDATA['lines'] = purchaseOrderLines($purchaseOrder['purchaseOrders_id']);
+$PAGEDATA['lines'] = purchaseOrderLinesPrinted(purchaseOrderLines($purchaseOrder['purchaseOrders_id']));
 $PAGEDATA['totals'] = purchaseOrderTotalsFor($purchaseOrder, $PAGEDATA['lines']);
 
 $PAGEDATA['DOCUMENTS'] = documentSettings();

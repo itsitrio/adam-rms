@@ -1,0 +1,2 @@
+{# The box to choose a crew or finance line with, for purchaseOrderFromLines.twig. "key" is the line, as purchaseOrderProjectLines() has it #}
+{% if (canPurchaseLines or canMuteLines) and purchaseLines[key] is defined %}<input type="checkbox" class="purchaseLineCheck align-middle" data-line="{{ key }}" aria-label="Select {{ purchaseLines[key].name }}{{ purchaseLines[key].who ? ", " ~ purchaseLines[key].who }}"> {% endif %}

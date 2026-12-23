@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/crewPricing.php';
+require_once __DIR__ . '/purchaseOrderSources.php';
 
 /**
  * Weekly overtime: how many of each hourly crew assignment's hours fall past its weekly threshold, given the same
@@ -93,7 +94,8 @@ function crewWeekEntries(string $person, array $week): array
 
 /**
  * Works out the weekly overtime of everyone's weeks that $changes touch, then brings the Staff lines and running totals of
- * every assignment it changed up to date, on whichever projects they're on. Goes between
+ * every assignment it changed up to date, on whichever projects they're on, and the lines of purchase orders for them
+ * that haven't been issued. Goes between
  * crewWeeksBegin() and crewWeeksCommit().
  *
  * $changes are assignments' rows as they were and as they are now, of which it uses who they're for and when they start.
@@ -137,6 +139,7 @@ function crewWeeksSync(array $changes, array $syncIds = [], $removedId = null): 
         foreach ($ids as $id) if (!crewPaymentSync($id, $cacher, $id == $removedId)) return false;
         if (!$cacher->save()) return false;
     }
+    purchaseOrderSourcesSync(array_map(fn($id) => "crew:" . $id, array_merge(...array_values($projects))));
     return true;
 }
 

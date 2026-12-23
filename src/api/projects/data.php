@@ -2,6 +2,7 @@
 if (basename(__FILE__) == basename($_SERVER["SCRIPT_FILENAME"])) require_once __DIR__ . '/../apiHeadSecure.php'; //Only if it wasn't included from somewhere else
 require_once __DIR__ . '/../../common/libs/bCMS/projectFinance.php';
 require_once __DIR__ . '/../../common/libs/bCMS/crewPricing.php';
+require_once __DIR__ . '/../../common/libs/bCMS/purchaseOrderSources.php';
 use Money\Currencies\ISOCurrencies;
 use Money\Currency;
 use Money\Money;
@@ -246,6 +247,11 @@ function projectFinancials($project) {
         if ($key) {
             $payment['payments_amount'] = new Money($payment['payments_amount'], new Currency($AUTH->data['instance']['instances_config_currency']));
             $payment['payments_amountTotal'] = $payment['payments_amount']->multiply($payment['payments_quantity']);
+            if ($payment['payments_muted'] == 1) {
+                //Not in the ledger or the total, so it isn't on any document or in anything the client is charged
+                $return['payments'][$key]['muted'][] = $payment;
+                continue;
+            }
             $return['payments'][$key]['total'] = $payment['payments_amountTotal']->add($return['payments'][$key]['total']);
             $return['payments'][$key]['ledger'][] = $payment;
         } else throw new Exception("Unknown payment type found");
@@ -552,13 +558,19 @@ $PAGEDATA['project']['crewAssignments'] = $DBLIB->get("crewAssignments", null, [
 //What crew cost and are charged at, for those who can see it, and what it all comes to
 $crewAccess = crewMoneyAccess($PAGEDATA['project']['projectsTypes_config_finance'] == 1);
 $crewTotals = ["price" => 0, "cost" => 0, "withoutCost" => 0];
+//Someone muted isn't charged for, and only costs anything once there's a purchase order for them
+$notPurchased = [];
+foreach ($PAGEDATA['project']['crewAssignments'] as $crew) if ($crew['crewAssignments_muted'] == 1) $notPurchased[] = "crew:" . $crew['crewAssignments_id'];
+foreach ($PAGEDATA['FINANCIALS']['payments'] as $payments) if (is_array($payments)) foreach ($payments['muted'] ?? [] as $payment) $notPurchased[] = "payment:" . $payment['payments_id'];
+$notPurchased = array_diff($notPurchased, purchaseOrderSourcesPurchased($notPurchased));
 foreach ($PAGEDATA['project']['crewAssignments'] as $key => $crew) {
     $breakdown = crewAssignmentBreakdown($crew);
     $price = $breakdown['priceTotal'];
     $cost = $breakdown['costTotal'];
-    $crewTotals['price'] += $price ?? 0;
-    $crewTotals['cost'] += $cost ?? 0;
-    if ($price !== null and $cost === null) $crewTotals['withoutCost']++;
+    $isMuted = $crew['crewAssignments_muted'] == 1;
+    if (!$isMuted) $crewTotals['price'] += $price ?? 0;
+    if (!in_array("crew:" . $crew['crewAssignments_id'], $notPurchased, true)) $crewTotals['cost'] += $cost ?? 0;
+    if ($price !== null and $cost === null and !$isMuted) $crewTotals['withoutCost']++;
     $crew = crewHideMoney($crew, $crewAccess);
     if ($crewAccess['seePrice']) $crew['priceTotal'] = $price;
     //The lines that make the totals up. Someone who can't see costs only gets what's charged
@@ -569,6 +581,14 @@ foreach ($PAGEDATA['project']['crewAssignments'] as $key => $crew) {
 $PAGEDATA['project']['crewMoney'] = $crewAccess;
 if ($crewAccess['seePrice']) $PAGEDATA['project']['crewTotals'] = ["price" => $crewTotals['price']];
 if ($crewAccess['seeCost']) $PAGEDATA['project']['crewTotals'] = $crewTotals + ["margin" => $crewTotals['price'] - $crewTotals['cost']];
+//What the lines on the Finance tab cost, with all the crew
+if ($crewAccess['seeCost']) {
+    $PAGEDATA['FINANCIALS']['costs'] = new Money($crewTotals['cost'], new Currency($AUTH->data['instance']['instances_config_currency']));
+    foreach (["sales", "subHire", "staff"] as $key) foreach (array_merge($PAGEDATA['FINANCIALS']['payments'][$key]['ledger'], $PAGEDATA['FINANCIALS']['payments'][$key]['muted'] ?? []) as $payment) {
+        if ($payment['crewAssignments_id'] !== null or $payment['payments_cost'] === null or in_array("payment:" . $payment['payments_id'], $notPurchased, true)) continue;
+        $PAGEDATA['FINANCIALS']['costs'] = $PAGEDATA['FINANCIALS']['costs']->add((new Money($payment['payments_cost'], new Currency($AUTH->data['instance']['instances_config_currency'])))->multiply($payment['payments_quantity']));
+    }
+}
 
 //Files
 $PAGEDATA['files'] = $bCMS->s3List(7, $PAGEDATA['project']['projects_id']);
@@ -591,7 +611,7 @@ $DATA = [
 ]; //Data that's safe to return to the app
 
 //A crew member's Staff line gives their price away, in its amount and its description
-if (!$crewAccess['seePrice']) $DATA['FINANCIALS']['payments']['staff']['ledger'] = array_values(array_filter($DATA['FINANCIALS']['payments']['staff']['ledger'], function ($payment) { return $payment['crewAssignments_id'] === null; }));
+if (!$crewAccess['seePrice']) foreach (array_intersect(["ledger", "muted"], array_keys($DATA['FINANCIALS']['payments']['staff'])) as $list) $DATA['FINANCIALS']['payments']['staff'][$list] = array_values(array_filter($DATA['FINANCIALS']['payments']['staff'][$list], function ($payment) { return $payment['crewAssignments_id'] === null; }));
 
 if (basename(__FILE__) == basename($_SERVER["SCRIPT_FILENAME"])) finish(true, null, $DATA);
 

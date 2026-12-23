@@ -58,7 +58,7 @@ Requires Instance Permission PURCHASE_ORDERS:EDIT",
  *     @OA\Parameter(
  *         name="lines",
  *         in="query",
- *         description="A JSON list of its lines, in order: [{id, quantity, description, notes, unit, timeQuantity, rate, start, end, partNumber, subrows: [{id, description}]}]. rate is an amount such as 45.00, timeQuantity multiplies it, and subrows are notes under the line. Leave out id for a new line",
+ *         description="A JSON list of its lines, in order: [{id, quantity, description, notes, unit, timeQuantity, rate, start, end, partNumber, quote, subrows: [{id, description}]}]. rate is an amount such as 45.00, timeQuantity multiplies it, and subrows are notes under the line. Leave out id for a new line. What a line made from one of the project's says can't be changed here, except for quote: what the vendor quoted for one unit, on a line that is one of several quotes",
  *         required="true",
  *         @OA\Schema(
  *             type="string"),

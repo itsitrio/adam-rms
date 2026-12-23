@@ -1,0 +1,15 @@
+{# What a crew or finance line shows about buying it: whether it's muted, its vendor, and its purchase order or the quotes for it. "key" is the line, as purchaseOrderProjectLines() has it #}
+{% set line = purchaseLines[key] ?? null %}
+{% if line %}
+{% if line.muted %} <span class="badge badge-secondary" title="Not on the client's documents or in what they're charged">Muted</span>{% endif %}
+{% if line.vendors_id and line.payee %}<small class="d-block text-muted">Vendor: {{ line.payee.label }}</small>{% endif %}
+{% if line.purchaseOrder %}
+    <small class="d-block purchaseLinePo"><a href="{{ CONFIG.ROOTURL }}/purchaseOrder.php?id={{ line.purchaseOrder.purchaseOrders_id }}">{{ line.purchaseOrder.number }}</a> <span class="badge badge-{{ line.purchaseOrder.status.badge }}">{{ line.purchaseOrder.status.name }}</span>
+    {%- if line.differs %} <span class="badge badge-warning">Differs from PO {{ line.purchaseOrder.number }}</span>
+        {%- if "PURCHASE_ORDERS:ISSUE"|instancePermissions and "PURCHASE_ORDERS:EDIT"|instancePermissions and line.purchaseOrder.status.editable %} <button type="button" class="btn btn-link btn-sm p-0 align-baseline purchaseLineUpdate" data-purchase-order="{{ line.purchaseOrder.purchaseOrders_id }}" data-number="{{ line.purchaseOrder.number }}">Update PO</button>{% endif %}
+    {%- endif %}</small>
+{% endif %}
+{% if line.quotes|length > 0 %}
+    <small class="d-block text-muted purchaseLineQuotes">{{ line.purchaseOrder ? "Other quotes" : "Quotes" }}: {% for quote in line.quotes %}<a href="{{ CONFIG.ROOTURL }}/purchaseOrder.php?id={{ quote.purchaseOrder.purchaseOrders_id }}">{{ quote.purchaseOrder.purchaseOrders_payeeName }}</a>{% if quote.rate is not null %} ({{ quote.rate|money }}){% endif %}{{ loop.last ? "" : ", " }}{% endfor %}</small>
+{% endif %}
+{% endif %}

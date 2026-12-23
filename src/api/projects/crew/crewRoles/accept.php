@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../../../apiHeadSecure.php';
+require_once __DIR__ . '/../../../../common/libs/bCMS/purchaseOrderSources.php';
 
 if (!$AUTH->instancePermissionCheck("PROJECTS:PROJECT_CREW:EDIT:CREW_RECRUITMENT")) die("404"); //The permission the applications page needs: applying for a role doesn't let you decide applications
 
@@ -22,6 +23,7 @@ $insert = $DBLIB->insert("crewAssignments", [
     "projects_id" => $application["projects_id"],
     "users_userid" => $application['users_userid'],
     "crewAssignments_role" => $application['projectsVacantRoles_name'],
+    "crewAssignments_muted" => purchaseSourceStartsMuted(null),
     "projectsVacantRolesApplications_id" => $application['projectsVacantRolesApplications_id']
 ]);
 if (!$insert) finish(false, ["message"=>"Could not assign this user to the role"]);

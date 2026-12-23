@@ -63,6 +63,8 @@ Some assets only matter for picking and checking, not to the client, such as cas
 
 You can do either or both. A line that's hidden but still charged is included in the quote's totals without being listed, which is useful when its cost is part of what it comes with.
 
+Crew and finance lines have one switch for both: [mute them](./finance#muted).
+
 ### Published line item names
 
 Sometimes you want to promise the client something that does the job without saying exactly which piece of equipment they'll get. Give an asset a published line item name on its page, such as "Wireless Microphone System", and a project can show it by that name instead of its make, model, tag and custom fields.
@@ -95,4 +97,4 @@ The **File Attachments** card keeps files with the project, such as drawings, ri
 
 ## Purchase orders
 
-The **Purchase orders** card lists the [purchase orders](../business/purchase-orders) for the project, with their statuses and totals. **New PO** starts another one for it. You need permission to view purchase orders to see the card.
+The **Purchase orders** card lists the [purchase orders](../business/purchase-orders) for the project, with their statuses and totals. **New PO** starts another one for it, and **From project lines** [makes them](../business/purchase-orders#from-lines) from its crew and finance lines. You need permission to view purchase orders to see the card.

@@ -501,7 +501,8 @@ function crewRateSummary($assignment)
  * deleted when the price or the assignment goes ($remove). Adjusts $cacher, which the caller saves.
  *
  * Quantities are whole numbers in payments, so the line is a single unit whose amount is the total. The person's name is
- * never put on the line, as it's printed on the client's documents. Returns whether it worked.
+ * never put on the line, as it's printed on the client's documents. It is muted if the assignment is, and then isn't in
+ * the running totals. Returns whether it worked.
  */
 function crewPaymentSync($assignmentId, $cacher, $remove = false)
 {
@@ -513,7 +514,7 @@ function crewPaymentSync($assignmentId, $cacher, $remove = false)
     if ($assignment['payments_id'] !== null) {
         $DBLIB->where("payments_id", $assignment['payments_id']);
         $DBLIB->where("payments_deleted", 0);
-        $line = $DBLIB->getOne("payments", ["payments_id", "payments_amount", "payments_cost", "payments_quantity", "payments_comment", "payments_date"]);
+        $line = $DBLIB->getOne("payments", ["payments_id", "payments_amount", "payments_cost", "payments_quantity", "payments_comment", "payments_date", "payments_muted"]);
     }
     $currency = new Currency($AUTH->data['instance']['instances_config_currency']);
 
@@ -521,7 +522,7 @@ function crewPaymentSync($assignmentId, $cacher, $remove = false)
         if ($line) {
             $DBLIB->where("payments_id", $line['payments_id']);
             if (!$DBLIB->update("payments", ["payments_deleted" => 1])) return false;
-            $cacher->adjustPayment(4, (new Money($line['payments_amount'], $currency))->multiply($line['payments_quantity']), true);
+            if (!$line['payments_muted']) $cacher->adjustPayment(4, (new Money($line['payments_amount'], $currency))->multiply($line['payments_quantity']), true);
             $bCMS->auditLog("DELETE", "payments", $line['payments_id'], $AUTH->data['users_userid'], null, $assignment['projects_id'], $line['payments_id']);
         }
         if ($assignment['payments_id'] !== null) {
@@ -537,6 +538,7 @@ function crewPaymentSync($assignmentId, $cacher, $remove = false)
         "payments_amount" => $breakdown['priceTotal'],
         "payments_cost" => $breakdown['costTotal'],
         "payments_quantity" => 1,
+        "payments_muted" => $assignment['crewAssignments_muted'],
         "payments_comment" => mb_substr(trim((string) $assignment['crewAssignments_role']) ?: "Crew", 0, 500 - mb_strlen($summary)) . $summary, //The column fits 500 characters
         "payments_date" => $assignment['crewAssignments_start'] ?? ($line ? $line['payments_date'] : date("Y-m-d H:i:s")),
     ];
@@ -545,7 +547,7 @@ function crewPaymentSync($assignmentId, $cacher, $remove = false)
         if (count($changes) < 1) return true;
         $DBLIB->where("payments_id", $line['payments_id']);
         if (!$DBLIB->update("payments", $changes)) return false;
-        $cacher->adjustPayment(4, (new Money($line['payments_amount'], $currency))->multiply($line['payments_quantity']), true);
+        if (!$line['payments_muted']) $cacher->adjustPayment(4, (new Money($line['payments_amount'], $currency))->multiply($line['payments_quantity']), true);
         $bCMS->auditLog("UPDATE", "payments", json_encode($changes), $AUTH->data['users_userid'], null, $assignment['projects_id'], $line['payments_id']);
     } else {
         $paymentId = $DBLIB->insert("payments", $data + ["payments_type" => 4, "projects_id" => $assignment['projects_id']]);
@@ -554,7 +556,7 @@ function crewPaymentSync($assignmentId, $cacher, $remove = false)
         if (!$DBLIB->update("crewAssignments", ["payments_id" => $paymentId])) return false;
         $bCMS->auditLog("INSERT", "payments", $paymentId, $AUTH->data['users_userid'], null, $assignment['projects_id'], $paymentId);
     }
-    $cacher->adjustPayment(4, new Money($data['payments_amount'], $currency), false);
+    if (!$data['payments_muted']) $cacher->adjustPayment(4, new Money($data['payments_amount'], $currency), false);
     return true;
 }
 

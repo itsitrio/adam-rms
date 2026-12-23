@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../apiHeadSecure.php';
 require_once __DIR__ . '/../../common/libs/reports/moneyInput.php';
 require_once __DIR__ . '/../../common/libs/bCMS/crewPricing.php';
+require_once __DIR__ . '/../../common/libs/bCMS/purchaseOrderSources.php';
 
 use Money\Currencies\ISOCurrencies;
 use Money\Parser\DecimalMoneyParser;
@@ -22,9 +23,12 @@ if ($payment['payments_type'] == 1) finish(false, ["code" => "PARAM-ERROR", "mes
 
 $cost = moneyInputParse($_POST['payments_cost'], $AUTH->data['instance']['instances_config_currency']);
 if ($cost === false) finish(false, ["code" => "PARAM-ERROR", "message" => "The cost must be an amount, like 250.00"]);
+$DBLIB->startTransaction(); //A purchase order for the line follows it
 $DBLIB->where("payments_id", $payment['payments_id']);
 if (!$DBLIB->update("payments", ["payments_cost" => $cost])) finish(false, ["code" => "UPDATE-FAIL", "message" => "Could not save the cost"]);
 $bCMS->auditLog("CHANGE-COST", "payments", "Set the cost of line " . $payment['payments_id'] . " to " . ($cost === null ? "nothing" : $cost), $AUTH->data['users_userid'], null, $payment['projects_id'], $payment['payments_id']);
+purchaseOrderSourcesSync(["payment:" . $payment['payments_id']]);
+$DBLIB->commit();
 finish(true);
 
 /** @OA\Post(

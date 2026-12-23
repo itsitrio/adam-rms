@@ -33,6 +33,45 @@ The details of who it's for are kept on the purchase order as they were when you
 
 **Ship to, or venue** is where the goods go or the work is. Use **Copy from** to fill it in from your own addresses or [locations](./locations). A new purchase order for a project starts with the project's venue. **Internal notes** are never printed.
 
+## From a project's lines {#from-lines}
+
+You don't need to type a line twice. The crew and finance lines on a project already say what you're buying and what it costs, so make the purchase order from them.
+
+1. On the project's **Crew** or **Finance** tab, tick the crew, sales, staff or subrental lines you want. The buttons appear at the bottom of the page.
+2. Click **Create purchase order**. Or click **From project lines** on the **Purchase orders** card and tick them there.
+3. If a line doesn't say who it's from, choose a vendor or type a name. If you ticked sales or staff lines, choose whether they're **Goods** or **A service**.
+4. Check what will be made, then click **Create**.
+
+You get a draft for each person or company, and for each type. Crew go on a labor purchase order made out to them, or to the vendor chosen on their entry. A name you typed in works as it is: you don't need to add a vendor or a team member for it.
+
+The purchase order has what the lines **cost** you. It never has what the client pays. Regular time, overtime, weekly overtime and meal penalties are separate lines, and crew who are the same are printed as one line with a quantity. A person's comment isn't copied, in case it's private: add a row under the line for anything they should see.
+
+You need permission to create purchase orders and to see what the lines cost.
+
+### Keeping up with the project
+
+Each line shows its purchase order's number and status on the project. A line can be on one purchase order at a time, not counting [quotes](#quotes).
+
+- **Until it's issued**, the purchase order follows the project. Change someone's hours, a cost or a quantity and its line changes too. Take a line off the project and it comes off the purchase order.
+- **Once it's issued**, it's never changed for you. Both the project and the purchase order say that they differ. Click **Update PO** to make a [revision](#revisions) that matches the project, which needs permission to issue purchase orders.
+
+On the purchase order, the quantity, description, time and rate of a line from a project can't be edited: click its link to change it on the project. Its notes and part number, the rows under it, and any other lines you add are the purchase order's own, and are kept.
+
+Changing who the purchase order is for changes it on the project's lines as well. Cancelling or deleting the purchase order, or deleting a line from it, frees the project's lines for another.
+
+### Comparing quotes {#quotes}
+
+To get prices from several vendors for the same lines:
+
+1. Tick the lines and click **Request quotes**.
+2. Choose the vendors to ask, or type their names, then click **Request quotes**. Each gets a purchase order with the status **Quote requested**. It doesn't have your own costs on it.
+3. When a vendor replies, open theirs and type what they **Quoted** for each line, then save.
+4. Open the one you want and click **Choose this quote**. Then choose whether to keep the others or cancel them.
+
+Choosing a quote copies its cost and vendor to the project's lines. A crew price that's a markup follows the new cost, as it does when you edit the cost yourself; other client prices stay as they are. Until you choose one, the project uses the cost you'd put in yourself.
+
+The others are kept, marked **Alternative quote**, and don't count toward what the project costs. You can change your mind until the chosen one is issued. A quote that hasn't been chosen can't be issued.
+
 ## Lines {#lines}
 
 Click **Add line** for each thing you're ordering. The arrows move a line up or down, and the bin deletes it.

@@ -21,7 +21,7 @@
                 {% set canRank = "PROJECTS:PROJECT_CREW:EDIT:CREW_RANKS"|instancePermissions %}
                 {% set canEdit = "PROJECTS:PROJECT_CREW:EDIT"|instancePermissions %}
                 {# The money columns only appear once someone has a cost or price #}
-                {% set showPrice = project.crewMoney.seePrice and (project.crewTotals.price > 0 or project.crewTotals.cost|default(0) > 0) %}
+                {% set showPrice = project.crewMoney.seePrice and project.crewAssignments|filter(crew => crew.priceTotal|default(0) > 0 or crew.costTotal|default(0) > 0)|length > 0 %}
                 {% set showCost = showPrice and project.crewMoney.seeCost %}
                 <div class="table-responsive">
                 <table class="table table-stack mb-0" id="crewTable">
@@ -42,9 +42,10 @@
                     {% for crew in project.crewAssignments %}
                         {% set name = crew.users_name1 ? crew.users_name1 ~ " " ~ crew.users_name2 : crew.crewAssignments_personName %}
                         {% set perUnit = crew.crewAssignments_rateUnit in ["hour", "day", "week"] ? "/" ~ crew.crewAssignments_rateUnit : "" %}
-                        <tr data-assignment="{{ crew.crewAssignments_id }}">
+                        {% set lineKey = "crew:" ~ crew.crewAssignments_id %}
+                        <tr data-assignment="{{ crew.crewAssignments_id }}"{{ crew.crewAssignments_muted ? ' class="purchaseMuted"'|raw }}>
                             {% if canRank %}<td class="handle stack-hide text-nowrap" style="cursor: move;" title="Drag to change the order"><i class="fas fa-ellipsis-v"></i> <i class="fas fa-ellipsis-v"></i></td>{% endif %}
-                            <td class="stack-title">{{ crew.crewAssignments_role }}{% if crew.crewAssignments_comment|length > 0 %}<small class="text-muted d-block" style="white-space: pre-line;">{{ crew.crewAssignments_comment }}</small>{% endif %}</td>
+                            <td class="stack-title">{% include 'project/twigIncludes/purchaseLineCheck.twig' with {'key': lineKey} %}{{ crew.crewAssignments_role }}{% if crew.crewAssignments_comment|length > 0 %}<small class="text-muted d-block" style="white-space: pre-line;">{{ crew.crewAssignments_comment }}</small>{% endif %}{% include 'project/twigIncludes/purchaseLineTags.twig' with {'key': lineKey} %}</td>
                             <td class="stack-meta">
                                 {% if crew.users_userid is null and crew.crewAssignments_personName is null %}
                                     <span class="badge badge-danger">Vacant</span>
@@ -96,7 +97,7 @@
                     {% if showPrice %}
                     <tbody>
                         <tr id="crewTotals" class="font-weight-bold" style="border-top: 1px solid var(--theme-border);">
-                            <td colspan="{{ canRank ? 5 : 4 }}" class="stack-title">Total{% if project.crewTotals.withoutCost|default(0) > 0 %} <small class="text-muted">{{ project.crewTotals.withoutCost }} priced without a cost, so the margin is less than this</small>{% endif %}</td>
+                            <td colspan="{{ canRank ? 5 : 4 }}" class="stack-title">Total{% if project.crewTotals.withoutCost|default(0) > 0 %} <small class="text-muted">{{ project.crewTotals.withoutCost }} priced without a cost, so the margin is less than this</small>{% endif %}{% if project.crewAssignments|filter(crew => crew.crewAssignments_muted)|length > 0 %} <small class="text-muted">Muted crew aren't in the price{{ showCost ? ", and what they cost is counted once they're on a purchase order" }}</small>{% endif %}</td>
                             {% if showCost %}<td class="text-md-right" data-label="Cost"><span>{{ project.crewTotals.cost|money }}</span></td>{% endif %}
                             <td class="text-md-right" data-label="Price"><span>{{ project.crewTotals.price|money }}</span></td>
                             {% if showCost %}<td class="text-md-right" data-label="Margin"><span>{{ project.crewTotals.margin|money }}</span></td>{% endif %}

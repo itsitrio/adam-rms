@@ -38,6 +38,23 @@ Staff lines marked **From Crew** belong to people on the [Crew tab](./crew#prici
 
 Quotes and invoices list Staff together, without the supplier's name.
 
+**Vendor** is who you're buying the line from, chosen from your [vendors](../business/vendors). It's optional, and the client doesn't see it. Tick lines to [make purchase orders from them](../business/purchase-orders#from-lines); each line then shows its purchase order's number and status.
+
+If you can see costs, what all these lines and the crew cost you is under the overview.
+
+### Muted lines {#muted}
+
+Mute a line to keep it on the project for planning and buying, but off everything the client gets. Tick **Start muted** when you add it, or tick lines in the list and click **Mute** or **Unmute**. Crew can be muted in the same way on the [Crew tab](./crew).
+
+A muted line is gray, with a **Muted** tag:
+
+- **Its price never counts.** It isn't on quotes, invoices or other client documents, or in the project's totals, what the client owes, or the reports' income.
+- **Its cost counts once you're buying it**, when it's on a purchase order that isn't cancelled. A quote you haven't chosen doesn't count.
+
+A note under the overview says how many lines are muted. Your business can have [new lines start muted](../business/document-settings#start-muted). Payments received can't be muted.
+
+For assets, use [Hide from quotes & invoices](./documents#hiding-lines-from-quotes-and-invoices) instead.
+
 ## Recording a payment
 
 When the client pays:

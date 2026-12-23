@@ -3,6 +3,7 @@
     <div class="card-header">
         <h3 class="card-title">Purchase orders</h3>
         <div class="card-tools">
+            {% if canPurchaseLines and purchaseLines|length > 0 %}<button type="button" class="btn btn-default btn-sm purchaseFromLines"><i class="fas fa-list"></i> From project lines</button>{% endif %}
             {% if "PURCHASE_ORDERS:CREATE"|instancePermissions %}<a href="{{ CONFIG.ROOTURL }}/purchaseOrder.php?project={{ project.projects_id }}" class="btn btn-default btn-sm"><i class="fas fa-plus"></i> New PO</a>{% endif %}
         </div>
     </div>
@@ -16,7 +17,7 @@
                     <td class="stack-title"><a href="{{ CONFIG.ROOTURL }}/purchaseOrder.php?id={{ purchaseOrder.purchaseOrders_id }}" class="stack-link">{{ purchaseOrder.numberPrinted }}</a></td>
                     <td class="stack-title">{{ purchaseOrder.purchaseOrders_payeeName }}</td>
                     <td class="stack-meta">{{ purchaseOrder.type.name }}</td>
-                    <td class="stack-meta"><span class="badge badge-{{ purchaseOrder.status.badge }}">{{ purchaseOrder.status.name }}</span></td>
+                    <td class="stack-meta"><span class="badge badge-{{ purchaseOrder.status.badge }}">{{ purchaseOrder.status.name }}</span>{% include 'twigIncludes/purchaseOrderQuoteBadge.twig' %}</td>
                     <td class="stack-meta"{% if purchaseOrder.purchaseOrders_requiredDate %} data-label="Required by"{% endif %}>{{ purchaseOrder.purchaseOrders_requiredDate|localDate("date") }}</td>
                     <td class="stack-end text-right">{{ purchaseOrder.totals.total|money }}</td>
                 </tr>

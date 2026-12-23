@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../apiHeadSecure.php';
 require_once __DIR__ . '/../../common/libs/bCMS/projectFinance.php';
 require_once __DIR__ . '/../../common/libs/bCMS/crewPricing.php';
+require_once __DIR__ . '/../../common/libs/bCMS/purchaseOrderSources.php';
 use Money\Currency;
 use Money\Money;
 use Money\Currencies\ISOCurrencies;
@@ -23,7 +24,7 @@ $DBLIB->where("projects.instances_id", $AUTH->data['instance']['instances_id']);
 $DBLIB->where("projects.projects_deleted", 0);
 $DBLIB->where("payments.payments_deleted", 0);
 $DBLIB->where("payments.payments_id", intval($array['payments_id']));
-$payment = $DBLIB->getOne("payments", ["payments.payments_id", "payments.projects_id", "payments.payments_type", "payments.payments_amount", "payments.payments_quantity"]);
+$payment = $DBLIB->getOne("payments", ["payments.payments_id", "payments.projects_id", "payments.payments_type", "payments.payments_amount", "payments.payments_quantity", "payments.payments_muted", "payments.vendors_id", "payments.payments_supplier"]);
 if (!$payment) finish(false, ["code" => "PARAM-ERROR", "message" => "Could not find the line"]);
 crewRefuseOwnedPayment($payment['payments_id']);
 
@@ -48,6 +49,12 @@ if ($payment['payments_type'] == 1) {
     if (!ctype_digit($quantity)) finish(false, ["code" => "PARAM-ERROR", "message" => "The quantity must be a whole number"]);
     $update['payments_quantity'] = intval($quantity);
     if (isset($array['payments_supplier'])) $update['payments_supplier'] = $array['payments_supplier'];
+    if (isset($array['vendors_id'])) $update['vendors_id'] = purchaseSourceVendor($array['vendors_id'], $payment['vendors_id'], "payment:" . $payment['payments_id']);
+    //A purchase order made out to the supplier's name is for them until it's changed there
+    if ($payment['vendors_id'] === null and isset($update['payments_supplier']) and trim($update['payments_supplier']) !== trim((string) $payment['payments_supplier'])) {
+        $purchaseOrder = purchaseOrderOfSource("payment:" . $payment['payments_id']);
+        if ($purchaseOrder and !$purchaseOrder['vendors_id']) finish(false, ["code" => "ON-PURCHASE-ORDER", "message" => "This line is on " . $purchaseOrder['number'] . " for " . $purchaseOrder['purchaseOrders_payeeName'] . ". To change its supplier, change who the purchase order is for"]);
+    }
     //What one unit costs the business - only changed by someone who can see it
     if (isset($array['payments_cost']) and $AUTH->instancePermissionCheck("FINANCE:PAYMENTS_LEDGER:VIEW")) {
         $cost = trim($array['payments_cost']);
@@ -61,19 +68,25 @@ if ($payment['payments_type'] == 1) {
 
 $projectFinanceCacher = new projectFinanceCacher($payment['projects_id']);
 
+//The line, the running totals and any purchase order for it are saved together or not at all. Ending the request before then undoes it
+$DBLIB->startTransaction();
 $DBLIB->where("payments_id", $payment['payments_id']);
 if (!$DBLIB->update("payments", $update)) finish(false, ["code" => "UPDATE-FAIL", "message" => "Could not save the line"]);
 
 //Take the old total off the project's running totals and put the new one on
 $oldTotal = (new Money($payment['payments_amount'], new Currency($currency)))->multiply($payment['payments_quantity']);
 $newTotal = (new Money($update['payments_amount'], new Currency($currency)))->multiply($update['payments_quantity']);
-$projectFinanceCacher->adjustPayment($payment['payments_type'], $oldTotal, true);
-$projectFinanceCacher->adjustPayment($payment['payments_type'], $newTotal, false);
+if (!$payment['payments_muted']) {
+    $projectFinanceCacher->adjustPayment($payment['payments_type'], $oldTotal, true);
+    $projectFinanceCacher->adjustPayment($payment['payments_type'], $newTotal, false);
+}
 
 $bCMS->auditLog("UPDATE", "payments", json_encode($update), $AUTH->data['users_userid'], null, $payment['projects_id'], $payment['payments_id']);
 
-if ($projectFinanceCacher->save()) finish(true);
-else finish(false, ["message" => "Finance Cacher Save failed"]);
+if (!$projectFinanceCacher->save()) finish(false, ["message" => "Finance Cacher Save failed"]);
+purchaseOrderSourcesSync(["payment:" . $payment['payments_id']]);
+$DBLIB->commit();
+finish(true);
 
 /** @OA\Post(
  *     path="/projects/editPayment.php",

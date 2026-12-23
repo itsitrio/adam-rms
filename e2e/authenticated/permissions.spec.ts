@@ -124,6 +124,8 @@ const writeCases: ApiCase[] = [
   { endpoint: "/api/purchaseOrders/lines.php", permission: "PURCHASE_ORDERS:EDIT", params: (a) => ({ purchaseOrders_id: a.purchaseOrderId, lines: JSON.stringify([{ description: "Line by e2e" }]) }) },
   { endpoint: "/api/purchaseOrders/status.php", permission: "PURCHASE_ORDERS:EDIT", params: (a) => ({ purchaseOrders_id: a.purchaseOrderId, status: "tentative" }) },
   { endpoint: "/api/purchaseOrders/status.php", permission: "PURCHASE_ORDERS:ISSUE", params: (a) => ({ purchaseOrders_id: a.purchaseOrderId, status: "issued" }) },
+  { endpoint: "/api/purchaseOrders/createFromLines.php", permission: "PURCHASE_ORDERS:CREATE", params: (a) => ({ projects_id: a.projectId, sources: JSON.stringify([`crew:${a.crewAssignmentId}`]), payee: "Payee by e2e" }) },
+  { endpoint: "/api/projects/setMuted.php", permission: "PROJECTS:PROJECT_CREW:EDIT", params: (a) => ({ projects_id: a.projectId, sources: JSON.stringify([`crew:${a.crewAssignmentId}`]), muted: "1" }) },
   { endpoint: "/api/purchaseOrders/delete.php", permission: "PURCHASE_ORDERS:DELETE", params: (a) => ({ purchaseOrders_id: a.purchaseOrderId }) },
   // Vendors
   { endpoint: "/api/vendors/new.php", permission: "VENDORS:CREATE", params: () => ({ vendors_name: "New by e2e" }) },

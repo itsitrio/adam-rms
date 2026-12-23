@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../apiHeadSecure.php';
 require_once __DIR__ . '/../../common/libs/bCMS/projectFinance.php';
+require_once __DIR__ . '/../../common/libs/bCMS/purchaseOrderSources.php';
 require_once __DIR__ . '/../../common/libs/reports/moneyInput.php';
 use Money\Currency;
 use Money\Money;
@@ -23,6 +24,10 @@ if (isset($array['payments_cost']) and $array['payments_type'] != 1) {
     $array['payments_cost'] = moneyInputParse($array['payments_cost'], $AUTH->data['instance']['instances_config_currency']);
     if ($array['payments_cost'] === false) finish(false, ["code" => "PARAM-ERROR", "message" => "The cost must be an amount, like 250.00"]);
 } else $array['payments_cost'] = null;
+//Who supplies it, and whether it's kept off the client's documents and totals for now. Neither is for payments received
+$isLine = isset(PURCHASE_SOURCE_PAYMENT_TYPES[$array['payments_type'] ?? ""]);
+$array['vendors_id'] = $isLine ? purchaseSourceVendor($array['vendors_id'] ?? "", null) : null;
+$array['payments_muted'] = $isLine ? purchaseSourceStartsMuted($array['payments_muted'] ?? null) : 0;
 
 
 
@@ -38,7 +43,7 @@ if (!$insert) finish(false);
 
 $paymentAmount = new Money($array['payments_amount'], new Currency($AUTH->data['instance']['instances_config_currency']));
 $paymentAmount = $paymentAmount->multiply($array['payments_quantity']);
-$projectFinanceCacher->adjustPayment($array['payments_type'],$paymentAmount,false);
+if (!$array['payments_muted']) $projectFinanceCacher->adjustPayment($array['payments_type'],$paymentAmount,false);
 
 $bCMS->auditLog("INSERT", "payments", $insert, $AUTH->data['users_userid'],null, $project['projects_id']);
 

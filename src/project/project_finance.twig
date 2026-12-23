@@ -86,6 +86,7 @@
 						</td>
 					</tr>
 				</table>
+				{% include 'project/twigIncludes/purchaseTotals.twig' %}
 			</div>
 			<div class="card-footer">
 				<div class="btn-group float-right">
@@ -221,7 +222,7 @@
 </div>
 <div class="row">
 	<div class="col-lg-6 col-md-6 col-sm-12">
-		{% if FINANCIALS.payments.sales.ledger %}
+		{% if FINANCIALS.payments.sales.ledger or FINANCIALS.payments.sales.muted|default([]) %}
 			<div class="card">
 				<div class="card-header">
 					<h3 class="card-title">Sales</h3>
@@ -239,7 +240,7 @@
 						</thead>
 						<tbody>
 							{% set currentSupplier = "" %}
-							{% for payment in FINANCIALS.payments.sales.ledger %}
+							{% for payment in FINANCIALS.payments.sales.ledger|merge(FINANCIALS.payments.sales.muted|default([]))|sort((a, b) => a.payments_supplier <=> b.payments_supplier) %}
 								{% if currentSupplier != payment.payments_supplier %}
 									{% set currentSupplier = payment.payments_supplier %}
 									{% if payment.payments_supplier != "" %}
@@ -250,13 +251,15 @@
 										</tr>
 									{% endif %}
 								{% endif %}
-								<tr>
-									<td style="width: 10px;">{{ payment.payments_quantity }}x</td>
+								{% set lineKey = payment.crewAssignments_id ? "crew:" ~ payment.crewAssignments_id : "payment:" ~ payment.payments_id %}
+								<tr{{ payment.payments_muted ? ' class="purchaseMuted"'|raw }}>
+									<td style="width: 10px;" class="text-nowrap">{% include 'project/twigIncludes/purchaseLineCheck.twig' with {'key': lineKey} %}{{ payment.payments_quantity }}x</td>
 									<td>{{ payment.payments_comment|nl2br }}
 										{% if "FINANCE:PAYMENTS_LEDGER:VIEW"|instancePermissions %}
 											<br/><small class="text-muted paymentCost" id="paymentCost{{ payment.payments_id }}">{% if payment.payments_cost is not null %}Our cost: {{ payment.payments_cost|money }} each{% else %}No cost recorded{% endif %}</small>
 											{% if "PROJECTS:PROJECT_PAYMENTS:CREATE"|instancePermissions %}<a href="#" class="small paymentCostButton" data-paymentid="{{ payment.payments_id }}" data-cost="{{ payment.payments_cost is not null ? payment.payments_cost|moneyDecimal : '' }}">change</a>{% endif %}
 										{% endif %}
+										{% include 'project/twigIncludes/purchaseLineTags.twig' with {'key': lineKey} %}
 									</td>
 									<td style="width:100px;">{{ payment.payments_amount|money }}</td>
 									<td style="width:100px;text-align: right;">{{ payment.payments_amountTotal|money }}</td>
@@ -283,7 +286,7 @@
 				</div>
 			</div>
 		{% endif %}
-		{% if FINANCIALS.payments.subHire.ledger %}
+		{% if FINANCIALS.payments.subHire.ledger or FINANCIALS.payments.subHire.muted|default([]) %}
 			<div class="card">
 				<div class="card-header">
 					<h3 class="card-title">{{ subrentalLabel('Subrentals') }}</h3>
@@ -301,7 +304,7 @@
 						</thead>
 						<tbody>
 							{% set currentSupplier = "" %}
-							{% for payment in FINANCIALS.payments.subHire.ledger %}
+							{% for payment in FINANCIALS.payments.subHire.ledger|merge(FINANCIALS.payments.subHire.muted|default([]))|sort((a, b) => a.payments_supplier <=> b.payments_supplier) %}
 								{% if currentSupplier != payment.payments_supplier %}
 									{% set currentSupplier = payment.payments_supplier %}
 									{% if payment.payments_supplier != "" %}
@@ -312,13 +315,15 @@
 										</tr>
 									{% endif %}
 								{% endif %}
-								<tr>
-									<td style="width: 10px;">{{ payment.payments_quantity }}x</td>
+								{% set lineKey = payment.crewAssignments_id ? "crew:" ~ payment.crewAssignments_id : "payment:" ~ payment.payments_id %}
+								<tr{{ payment.payments_muted ? ' class="purchaseMuted"'|raw }}>
+									<td style="width: 10px;" class="text-nowrap">{% include 'project/twigIncludes/purchaseLineCheck.twig' with {'key': lineKey} %}{{ payment.payments_quantity }}x</td>
 									<td>{{ payment.payments_comment|nl2br }}
 										{% if "FINANCE:PAYMENTS_LEDGER:VIEW"|instancePermissions %}
 											<br/><small class="text-muted paymentCost" id="paymentCost{{ payment.payments_id }}">{% if payment.payments_cost is not null %}Our cost: {{ payment.payments_cost|money }} each{% else %}No cost recorded{% endif %}</small>
 											{% if "PROJECTS:PROJECT_PAYMENTS:CREATE"|instancePermissions %}<a href="#" class="small paymentCostButton" data-paymentid="{{ payment.payments_id }}" data-cost="{{ payment.payments_cost is not null ? payment.payments_cost|moneyDecimal : '' }}">change</a>{% endif %}
 										{% endif %}
+										{% include 'project/twigIncludes/purchaseLineTags.twig' with {'key': lineKey} %}
 									</td>
 									<td style="width:100px;">{{ payment.payments_amount|money }}</td>
 									<td style="width:100px;text-align: right;">{{ payment.payments_amountTotal|money }}</td>
@@ -345,7 +350,7 @@
 				</div>
 			</div>
 		{% endif %}
-		{% if FINANCIALS.payments.staff.ledger %}
+		{% if FINANCIALS.payments.staff.ledger or FINANCIALS.payments.staff.muted|default([]) %}
 			<div class="card">
 				<div class="card-header">
 					<h3 class="card-title">Staff</h3>
@@ -363,15 +368,17 @@
 							</tr>
 						</thead>
 						<tbody>
-							{% for payment in FINANCIALS.payments.staff.ledger %}
-								<tr>
-									<td style="width: 10px;">{{ payment.payments_quantity }}x</td>
+							{% for payment in FINANCIALS.payments.staff.ledger|merge(FINANCIALS.payments.staff.muted|default([]))|sort((a, b) => a.payments_supplier <=> b.payments_supplier) %}
+								{% set lineKey = payment.crewAssignments_id ? "crew:" ~ payment.crewAssignments_id : "payment:" ~ payment.payments_id %}
+								<tr{{ payment.payments_muted ? ' class="purchaseMuted"'|raw }}>
+									<td style="width: 10px;" class="text-nowrap">{% include 'project/twigIncludes/purchaseLineCheck.twig' with {'key': lineKey} %}{{ payment.payments_quantity }}x</td>
 									<td>{{ payment.payments_supplier|nbsp}}</td>
 									<td>{{ payment.payments_comment|nl2br }}{% if payment.crewAssignments_id %} <span class="badge badge-info">From Crew</span>{% endif %}
 										{% if "FINANCE:PAYMENTS_LEDGER:VIEW"|instancePermissions %}
 											<br/><small class="text-muted paymentCost" id="paymentCost{{ payment.payments_id }}">{% if payment.payments_cost is not null %}Our cost: {{ payment.payments_cost|money }} each{% else %}No cost recorded{% endif %}</small>
 											{% if not payment.crewAssignments_id and "PROJECTS:PROJECT_PAYMENTS:CREATE"|instancePermissions %}<a href="#" class="small paymentCostButton" data-paymentid="{{ payment.payments_id }}" data-cost="{{ payment.payments_cost is not null ? payment.payments_cost|moneyDecimal : '' }}">change</a>{% endif %}
 										{% endif %}
+										{% include 'project/twigIncludes/purchaseLineTags.twig' with {'key': lineKey} %}
 									</td>
 									<td style="width:100px;">{{ payment.payments_amount|money }}</td>
 									<td style="width:100px;text-align: right;">{{ payment.payments_amountTotal|money }}</td>
