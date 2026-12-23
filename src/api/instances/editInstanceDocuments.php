@@ -94,6 +94,22 @@ Requires Instance Permission BUSINESS:BUSINESS_SETTINGS:EDIT
  *             type="string"), 
  *         ), 
  *     @OA\Parameter(
+ *         name="poEmailMessage",
+ *         in="query",
+ *         description="What the email that sends a purchase order says, with placeholders such as {number}. Also poEmailSubject and, for a request for a quote, poQuoteEmailSubject and poQuoteEmailMessage. Empty for the default",
+ *         required="false", 
+ *         @OA\Schema(
+ *             type="string"), 
+ *         ), 
+ *     @OA\Parameter(
+ *         name="poConfirmLink",
+ *         in="query",
+ *         description="Whether that email has a link where the vendor can confirm the purchase order without logging in",
+ *         required="false", 
+ *         @OA\Schema(
+ *             type="boolean"), 
+ *         ), 
+ *     @OA\Parameter(
  *         name="name_invoice",
  *         in="query",
  *         description="What invoices are called (also name_quote and name_deliveryNote). Empty for the default",

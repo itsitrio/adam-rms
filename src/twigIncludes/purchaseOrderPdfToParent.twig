@@ -1,0 +1,6 @@
+{# On purchaseOrderPdf.php: gives the PDF to the page this one is in a hidden frame of (twigIncludes/purchaseOrderSend.twig) #}
+        try {
+            pdfMake.createPdf(docDefinition).getBlob(function (blob) { window.parent.postMessage({ purchaseOrderPdf: blob }, location.origin); });
+        } catch (err) {
+            window.parent.postMessage({ purchaseOrderPdfError: err.message }, location.origin);
+        }

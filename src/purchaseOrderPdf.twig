@@ -9,7 +9,7 @@
         {% set labels = DOCUMENTS.labels %}
         {% set po = purchaseOrder %}
         {% set kind = po.purchaseOrders_type %}
-        {% set title = po.type.title %}
+        {% set title = TITLE %}
         {% set business = USERDATA.instance.instances_name %}
         {% include 'project/twigIncludes/pdfBlocks.twig' %}
         var docDefinition = {
@@ -119,10 +119,14 @@
             compress: true
         };
         {% set name = po.numberPrinted ~ " - " ~ po.purchaseOrders_payeeName %}
+        {% if SEND %}
+        {% include 'twigIncludes/purchaseOrderPdfToParent.twig' %}
+        {% else %}
         {% include 'project/twigIncludes/pdfOutput.twig' with {
             draftName: name, storedName: name,
             uploadTo: "purchaseOrders/storePdf.php", uploadFields: {documents_id: po.documents_id, purchaseOrders_id: po.purchaseOrders_id}
         } %}
+        {% endif %}
     });
     </script>
 </head>

@@ -3,9 +3,9 @@ sidebar_position: 20
 title: Emails
 ---
 
-AnthroRMS sends emails for password resets, email address verification, the mobile app's login links and the notifications people choose on their account page. It can send them through any SMTP server, or through the API of Sendgrid, Mailgun, Postmark or Cloudflare.
+AnthroRMS sends emails for password resets, email address verification, the mobile app's login links, the notifications people choose on their account page, and [purchase orders](../user-guide/business/purchase-orders#sending) sent to vendors. It can send them through any SMTP server, or through the API of Sendgrid, Mailgun, Postmark or Cloudflare.
 
-Until email is set up, AnthroRMS sends nothing, and new users don't have to verify their email address.
+Until email is set up, AnthroRMS sends nothing, and new users don't have to verify their email address. Purchase orders can't be sent from their pages, which say so.
 
 ## Turning email on
 
@@ -19,6 +19,14 @@ To check it works, log out, type your email address on the login page and click 
 If an email can't be sent, the page that sent it carries on, and the reason is written to the server's error log (`docker logs` for the Docker image).
 
 The **Email Footer** setting is added to the bottom of every email, and the **Email logo** on the [Branding](./branding) page is shown at the top.
+
+### Emails to vendors
+
+An email that sends a purchase order comes from your from address, but shows the business's name instead of the site's name and logo, and replies go to the user who sent it. It has the PDF attached, up to 10MB, so your provider needs to accept messages of that size (about 14MB once encoded). The user is shown the reason if it can't be sent.
+
+Your server's PHP limits apply to the PDF too: `upload_max_filesize` and `post_max_size`.
+
+A business can choose to add a link where the vendor confirms the purchase order. It opens `/public/purchaseOrder.php` on your site, so that address has to be reachable from outside your network if businesses use it.
 
 ## SMTP
 

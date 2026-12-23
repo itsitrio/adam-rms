@@ -109,6 +109,7 @@ Choose which emails AnthroRMS sends you, then choose **Save** at the top of the 
 | **Asset Groups Watching** | An asset added to or removed from a group you watch, or assigned to or removed from a project |
 | **Business - Users** | Someone joined the business with a signup code |
 | **Project** | Applications for crew vacancies on projects you manage, and updates on vacancies you applied for |
+| **Purchase Orders** | A vendor confirmed or declined a purchase order you sent |
 
 The **Account** and **Project** emails can't be turned off.
 

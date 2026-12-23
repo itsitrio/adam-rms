@@ -895,9 +895,16 @@ const DOCUMENT_LABELS = [
 const DOCUMENT_LABEL_LENGTH = 50;
 const DOCUMENT_LABEL_LENGTHS = ["estimateNote" => 300];
 //Tick box settings, and what they are unless the business chooses otherwise. The names are those printed on quotes and invoices (crewDocuments.php)
-const DOCUMENT_SWITCHES = ["firstPage" => false, "showCrewNames" => false, "showSupplierNames" => true];
+const DOCUMENT_SWITCHES = ["firstPage" => false, "showCrewNames" => false, "showSupplierNames" => true, "poConfirmLink" => false];
 //Free text settings and how long each can be. Those ending _ are one for each type of document
-const DOCUMENT_TEXTS = ["headerText" => 100, "footerText" => 100, "deliveryNoteFooter" => 5000, "poTerms" => 5000, "poSignature" => 50, "poVendorSignature" => 50];
+const DOCUMENT_TEXTS = ["headerText" => 100, "footerText" => 100, "deliveryNoteFooter" => 5000, "poTerms" => 5000, "poSignature" => 50, "poVendorSignature" => 50, "poEmailSubject" => 200, "poEmailMessage" => 5000, "poQuoteEmailSubject" => 200, "poQuoteEmailMessage" => 5000];
+//What the emails that send a purchase order say if the business hasn't written its own (see purchaseOrderEmailDraft())
+const DOCUMENT_EMAIL_DEFAULTS = [
+  "poEmailSubject" => "{document} {number} from {business}",
+  "poEmailMessage" => "Hello {contact},\n\nPlease find attached {document} {number}.\n\nProject: {project}\nRequired by: {requiredBy}\nTotal: {total}\n\nIf anything isn't right, please reply to this email.\n\nThank you,\n{sender}\n{business}",
+  "poQuoteEmailSubject" => "Request for quote {number} from {business}",
+  "poQuoteEmailMessage" => "Hello {contact},\n\nCould you please quote for what is listed in the attached document? This is not an order.\n\nProject: {project}\nRequired by: {requiredBy}\n\nPlease reply to this email with your prices and availability.\n\nThank you,\n{sender}\n{business}",
+];
 const DOCUMENT_TEXTS_BY_TYPE = ["names" => 50, "intro" => 2000, "signature" => 50, "reference" => 50, "cover" => 30000];
 /**
  * Tick box defaults as stored, keeping only real options with true/false values
