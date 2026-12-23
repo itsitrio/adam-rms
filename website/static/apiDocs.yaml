@@ -4527,6 +4527,20 @@ paths:
           schema:
             type: boolean
         -
+          name: billToleranceAmount
+          in: query
+          description: "How much more than what was received a vendor's bill can be before it is pointed out, as a decimal. Also billTolerancePercent: whichever is more counts"
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: billsAutoApprove
+          in: query
+          description: "Whether vendor bills that match what was ordered and received are approved automatically. Also billsNotOwnApproval (bills can't be approved by who entered them), billsBlockPaperwork (vendors with missing paperwork can't be paid) and poAutoClose (purchase orders close when they are received, billed and paid)"
+          required: 'false'
+          schema:
+            type: boolean
+        -
           name: name_invoice
           in: query
           description: 'What invoices are called (also name_quote, name_deliveryNote, name_changeOrder and name_callSheet). Empty for the default'
@@ -10193,89 +10207,6 @@ paths:
                 type: object
         '404':
           description: 'Permission Error'
-  /purchaseOrders/invoices/delete.php:
-    post:
-      tags:
-        - purchaseOrders
-      summary: "Delete a Vendor's Invoice"
-      description: "Take a vendor's invoice, and its file, off a purchase order\nRequires Instance Permission PURCHASE_ORDERS:EDIT"
-      operationId: deletePurchaseOrderInvoice
-      parameters:
-        -
-          name: purchaseOrderInvoices_id
-          in: query
-          description: 'The invoice'
-          required: 'true'
-          schema:
-            type: number
-      responses:
-        '200':
-          description: Success
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SimpleResponse'
-        '404':
-          description: 'Permission Error'
-  /purchaseOrders/invoices/save.php:
-    post:
-      tags:
-        - purchaseOrders
-      summary: "Save a Vendor's Invoice"
-      description: "Note an invoice a vendor sent for a purchase order, or change one. A file can be sent as multipart/form-data in the field file; it takes the place of the one there was\nRequires Instance Permission PURCHASE_ORDERS:EDIT"
-      operationId: savePurchaseOrderInvoice
-      parameters:
-        -
-          name: purchaseOrders_id
-          in: query
-          description: 'The purchase order to add it to'
-          required: 'false'
-          schema:
-            type: number
-        -
-          name: purchaseOrderInvoices_id
-          in: query
-          description: 'The invoice to change, instead of adding one'
-          required: 'false'
-          schema:
-            type: number
-        -
-          name: number
-          in: query
-          description: "The vendor's number for it"
-          required: 'true'
-          schema:
-            type: string
-        -
-          name: date
-          in: query
-          description: 'Its date, as YYYY-MM-DD'
-          required: 'true'
-          schema:
-            type: string
-        -
-          name: amount
-          in: query
-          description: 'Its total, as a decimal'
-          required: 'true'
-          schema:
-            type: string
-        -
-          name: note
-          in: query
-          description: 'A note'
-          required: 'false'
-          schema:
-            type: string
-      responses:
-        '200':
-          description: Success
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SimpleResponse'
-        '404':
-          description: 'Permission Error'
   /purchaseOrders/lines.php:
     post:
       tags:
@@ -11669,6 +11600,397 @@ paths:
                 properties:
                   result: { description: 'Whether the request was successful', type: boolean }
                 type: object
+  /vendorBills/addFile.php:
+    post:
+      tags:
+        - vendorBills
+      summary: 'Add a File to a Vendor Bill'
+      description: "Send the file as multipart/form-data in the field file: a PDF, a picture or a Word document\nRequires Instance Permission VENDOR_BILLS:EDIT"
+      operationId: addVendorBillFile
+      parameters:
+        -
+          name: vendorBills_id
+          in: query
+          description: 'The bill'
+          required: 'true'
+          schema:
+            type: number
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
+        '404':
+          description: 'Permission Error'
+  /vendorBills/applyCredit.php:
+    post:
+      tags:
+        - vendorBills
+      summary: 'Use a Vendor Credit'
+      description: "Use what is left of a vendor's credit, or of a payment that was for too much, on that vendor's approved bills\nRequires Instance Permission VENDOR_BILLS:PAY"
+      operationId: applyVendorCredit
+      parameters:
+        -
+          name: vendorPayments_id
+          in: query
+          description: 'The credit or payment'
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: bills
+          in: query
+          description: 'A JSON list of {bill: ID, amount}'
+          required: 'true'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
+        '404':
+          description: 'Permission Error'
+  /vendorBills/credit.php:
+    post:
+      tags:
+        - vendorBills
+      summary: 'Record a Vendor Credit'
+      description: "Record a credit that a vendor gave, to use on its bills with applyCredit.php\nRequires Instance Permission VENDOR_BILLS:PAY"
+      operationId: recordVendorCredit
+      parameters:
+        -
+          name: vendors_id
+          in: query
+          description: "The vendor. Or payeeUser (a user's ID) or payeeName, for someone who isn't a vendor"
+          required: 'false'
+          schema:
+            type: number
+        -
+          name: date
+          in: query
+          description: 'As YYYY-MM-DD'
+          required: 'true'
+          schema:
+            type: string
+        -
+          name: amount
+          in: query
+          description: 'As a decimal'
+          required: 'true'
+          schema:
+            type: string
+        -
+          name: reference
+          in: query
+          description: "The credit note's number"
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: note
+          in: query
+          description: 'A note'
+          required: 'false'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
+        '404':
+          description: 'Permission Error'
+  /vendorBills/deleteFile.php:
+    post:
+      tags:
+        - vendorBills
+      summary: 'Delete a File from a Vendor Bill'
+      description: "Delete one of a bill's files\nRequires Instance Permission VENDOR_BILLS:EDIT"
+      operationId: deleteVendorBillFile
+      parameters:
+        -
+          name: vendorBills_id
+          in: query
+          description: 'The bill'
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: s3files_id
+          in: query
+          description: 'The file'
+          required: 'true'
+          schema:
+            type: number
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
+        '404':
+          description: 'Permission Error'
+  /vendorBills/orders.php:
+    post:
+      tags:
+        - vendorBills
+      summary: 'Purchase Orders to Bill'
+      description: "The issued purchase orders for a vendor, that a bill from it can be for, with what has been received and billed on each. Amounts are in minor units\nRequires Instance Permission PURCHASE_ORDERS:VIEW, and VENDOR_BILLS:CREATE or VENDOR_BILLS:EDIT"
+      operationId: listVendorBillOrders
+      parameters:
+        -
+          name: vendors_id
+          in: query
+          description: "The vendor. Or payeeUser (a user's ID) or payeeName, for someone who isn't a vendor"
+          required: 'false'
+          schema:
+            type: number
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
+        '404':
+          description: 'Permission Error'
+  /vendorBills/pay.php:
+    post:
+      tags:
+        - vendorBills
+      summary: 'Pay Vendor Bills'
+      description: "Record a payment to a vendor, for one or more of its approved bills. Nothing is sent to a bank. What is left over after the bills is credit, to use on a later one. Without bills, all of it is\nRequires Instance Permission VENDOR_BILLS:PAY"
+      operationId: payVendorBills
+      parameters:
+        -
+          name: bills
+          in: query
+          description: 'What goes to each bill: a JSON list of {bill: ID, amount, discount: taken off as well for paying early}'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: vendors_id
+          in: query
+          description: "The vendor. Or payeeUser (a user's ID) or payeeName, for someone who isn't a vendor"
+          required: 'false'
+          schema:
+            type: number
+        -
+          name: date
+          in: query
+          description: 'As YYYY-MM-DD'
+          required: 'true'
+          schema:
+            type: string
+        -
+          name: amount
+          in: query
+          description: 'The whole payment, as a decimal'
+          required: 'true'
+          schema:
+            type: string
+        -
+          name: method
+          in: query
+          description: 'Such as Check, ACH, Card or Cash'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: reference
+          in: query
+          description: 'Such as the check number'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: note
+          in: query
+          description: 'A note'
+          required: 'false'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
+        '404':
+          description: 'Permission Error'
+  /vendorBills/save.php:
+    post:
+      tags:
+        - vendorBills
+      summary: 'Save a Vendor Bill'
+      description: "Enter a bill from a vendor, or change one that hasn't been approved. When changing one, only what is sent changes. The note and due date can be changed later too. A file can be sent as multipart/form-data in the field file. Warnings say what doesn't match its purchase orders, and whether it looks like another bill. The same number from the same vendor is refused\nRequires Instance Permission VENDOR_BILLS:CREATE, or VENDOR_BILLS:EDIT to change one"
+      operationId: saveVendorBill
+      parameters:
+        -
+          name: vendorBills_id
+          in: query
+          description: 'The bill to change, instead of adding one'
+          required: 'false'
+          schema:
+            type: number
+        -
+          name: vendors_id
+          in: query
+          description: "The vendor. Or payeeUser (a user's ID) or payeeName, for someone who isn't a vendor"
+          required: 'false'
+          schema:
+            type: number
+        -
+          name: number
+          in: query
+          description: "The vendor's number for it"
+          required: 'true'
+          schema:
+            type: string
+        -
+          name: date
+          in: query
+          description: 'Its date, as YYYY-MM-DD'
+          required: 'true'
+          schema:
+            type: string
+        -
+          name: amount
+          in: query
+          description: 'Its total, as a decimal'
+          required: 'true'
+          schema:
+            type: string
+        -
+          name: tax
+          in: query
+          description: "How much of the total is sales tax, if the lines don't have it in them. Also shipping"
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: terms
+          in: query
+          description: "Such as Net 30. The purchase order's or the vendor's if it isn't sent"
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: dueDate
+          in: query
+          description: 'As YYYY-MM-DD. Worked out from the terms if it is empty'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: note
+          in: query
+          description: 'A note'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: lines
+          in: query
+          description: "What it is for: a JSON list of {purchaseOrder: ID, receiptLine: optionally the ID of the line of a receipt, quantity, amount} or, for an expense, {description, amount, project: optional ID, addsCost: false if one of the project's own lines already has its cost}. With only one line, the amount can be left out"
+          required: 'true'
+          schema:
+            type: string
+        -
+          name: submit
+          in: query
+          description: '1 to submit it for approval too'
+          required: 'false'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
+        '404':
+          description: 'Permission Error'
+  /vendorBills/status.php:
+    post:
+      tags:
+        - vendorBills
+      summary: "Change a Vendor Bill's Status"
+      description: "Submit a bill for approval, approve it, take back its approval, dispute it, resolve a dispute or void it. A bill with anything paid on it can't be voided until its payments are. Bills are never deleted\nRequires Instance Permission VENDOR_BILLS:EDIT, or VENDOR_BILLS:APPROVE to approve one, or to take back, put back or void what has been approved"
+      operationId: changeVendorBillStatus
+      parameters:
+        -
+          name: vendorBills_id
+          in: query
+          description: 'The bill'
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: action
+          in: query
+          description: 'submit, approve, sendBack (to draft), unapprove, dispute, resolve or void'
+          required: 'true'
+          schema:
+            type: string
+        -
+          name: reason
+          in: query
+          description: 'Why. Needed for dispute and void'
+          required: 'false'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
+        '404':
+          description: 'Permission Error'
+  /vendorBills/voidPayment.php:
+    post:
+      tags:
+        - vendorBills
+      summary: 'Void a Vendor Payment'
+      description: "Void a payment to a vendor, or a credit from one. What it paid is owed again. It stays in the history\nRequires Instance Permission VENDOR_BILLS:PAY"
+      operationId: voidVendorPayment
+      parameters:
+        -
+          name: vendorPayments_id
+          in: query
+          description: 'The payment or credit'
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: reason
+          in: query
+          description: Why
+          required: 'true'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
+        '404':
+          description: 'Permission Error'
   /vendors/archive.php:
     post:
       tags:
