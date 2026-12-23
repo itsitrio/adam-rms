@@ -10,13 +10,15 @@ $DBLIB->where("projects.instances_id", $AUTH->data['instance']['instances_id']);
 $DBLIB->where("projects.projects_deleted", 0);
 $DBLIB->join("projects", "payments.projects_id=projects.projects_id", "LEFT");
 $DBLIB->where("payments.payments_id", $_POST['payments_id']);
+$DBLIB->where("payments.payments_deleted", 0);
 $project = $DBLIB->getone("payments", ["payments.payments_id", "payments.projects_id","payments_type","payments_amount","payments_quantity"]);
 if (!$project) finish(false);
 $projectFinanceCacher = new projectFinanceCacher($project['projects_id']);
 
 $DBLIB->where("payments_id", $project['payments_id']);
+$DBLIB->where("payments_deleted", 0);
 $update = $DBLIB->update("payments", ["payments_deleted" => 1]);
-if (!$update) finish(false);
+if (!$update or $DBLIB->count < 1) finish(false); //Deleted by another request in the meantime, which has already taken it off the running totals
 
 
 $paymentAmount = new Money($project['payments_amount'], new Currency($AUTH->data['instance']['instances_config_currency']));

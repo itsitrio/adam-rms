@@ -123,6 +123,9 @@ test("a project's finances add up, and its running totals keep up, through every
     await ok(api("/api/projects/deletePayment.php", { payments_id: payments["sales"] }), "deleting a payment");
     now = { ...now, sales: 0, grandTotal: 4500 };
     await expectFinances(asA, a, project, now);
+    // Deleting it again (a double click, or a second window) used to take it off the running totals a second time
+    expect((await api("/api/projects/deletePayment.php", { payments_id: payments["sales"] })).json).toMatchObject({ result: false });
+    await expectFinances(asA, a, project, now);
   });
 
   await test.step("the first asset's own day rate changed to £20.00: the project keeps the rate it was added at", async () => {
