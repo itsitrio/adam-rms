@@ -1,0 +1,41 @@
+{#
+ Under who a purchase order is for, on its page: a link to the vendor, an offer to use the vendor record of a team member
+ (or the other way round), and required paperwork that is missing or has expired. None of it stops anything. `payee` is
+ what vendorPayee() gives for the one it opens with; api/vendors/payee.php gives it for one that is chosen.
+#}
+<div id="poPayeeInfo" class="small mt-1">
+    <div id="poPayeePaperwork" class="text-danger" style="display: none;"><i class="fas fa-exclamation-triangle"></i> <span></span></div>
+    <a id="poPayeeVendor" href="#" style="display: none;"></a>
+    <button type="button" class="btn btn-default btn-sm" id="poPayeeSwitch" style="display: none;"></button>
+</div>
+<script>
+$(document).ready(function () {
+    var info = null, asked = 0;
+    var editable = {{ canEditPrinted ? 'true' : 'false' }}, active = {{ purchaseOrder.status is not defined or purchaseOrder.status.editable ? 'true' : 'false' }};
+    var selects = { vendor: $("#poVendor"), user: $("#poUser") };
+    function show(found) {
+        info = found;
+        var kind = $("#poPayeeKind").val(), vendor = found && found.vendor, other = found && found[kind === "vendor" ? "user" : "vendor"];
+        $("#poPayeePaperwork").toggle(!!found && active && found.paperwork.length > 0).find("span").text(found ? "Paperwork: " + found.paperwork.join(", ") : "");
+        $("#poPayeeVendor").toggle(!!vendor && kind === "vendor").text(vendor ? "Open " + vendor.vendors_name : "").attr("href", vendor ? "{{ CONFIG.ROOTURL }}/vendor.php?id=" + vendor.vendors_id : "#");
+        $("#poPayeeSwitch").toggle(!!other && editable).text(!other ? "" : kind === "vendor" ? "Use team member " + other.name + " instead" : "Use vendor record " + other.vendors_name);
+    }
+    function look() {
+        var kind = $("#poPayeeKind").val(), chosen = selects[kind] && selects[kind].val(), question = ++asked;
+        show(null);
+        if (!chosen) return;
+        $.post("{{ CONFIG.ROOTURL }}/api/vendors/payee.php", kind === "vendor" ? { vendors_id: chosen } : { users_userid: chosen }, function (result) {
+            if (question === asked && result && result.result) show(result.response);
+        }, "json");
+    }
+    $("#poPayeeSwitch").click(function () {
+        var toVendor = $("#poPayeeKind").val() !== "vendor", vendor = info.vendor, user = info.user;
+        //As choosing them by hand does: the details are emptied, and copied from the record when it is saved
+        selects[toVendor ? "vendor" : "user"].empty().append(new Option(toVendor ? vendor.vendors_name : user.name, toVendor ? vendor.vendors_id : user.users_userid, true, true)).trigger("change.select2");
+        $("#poPayeeKind").val(toVendor ? "vendor" : "user").trigger("change");
+        if (toVendor && vendor.vendors_terms) $("#purchaseOrders_terms").val(vendor.vendors_terms);
+    });
+    show({{ (payee ?? null)|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP'))|raw }});
+    $("#poVendor, #poUser, #poPayeeKind").on("change", look);
+});
+</script>

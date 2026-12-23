@@ -55,7 +55,7 @@ Who the project is for and where its equipment goes. These pickers need the **Pr
 - **Event brand**: the brand the event is run under, if the client has several. The list has the client's brands and your shared ones. **(manage)** opens the client's brands, and **New shared brand** adds one that any client can use.
 - **Deliver to the venue**: turn this on to deliver to the project's venue. Documents then print the venue's address as the ship-to address.
 - **Ship to (if not the client)**: a different client to deliver to, such as the production company working for your client. With **Deliver to the venue** on, this is called **On behalf of**: the delivery goes to the venue on behalf of this client (or of the project's client if you leave it as **Same as the client**).
-- **Carrier**: the transport company, chosen from clients marked as carriers.
+- **Carrier**: the transport company, chosen from the [clients](../business/clients) and [vendors](../business/vendors#carriers) marked as carriers.
 - **Waybill / tracking reference**: the carrier's reference for the delivery.
 - **Our address (printed on documents)**: shown only when your business has addresses besides its main one. Choose which of your addresses the project is run from; quotes, invoices and delivery notes print it as yours.
 

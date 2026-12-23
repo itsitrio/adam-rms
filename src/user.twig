@@ -65,6 +65,11 @@
                             <b>Projects Managed</b> <a href="#projects" data-toggle="tab"
                                     class="float-right">{{ user.projectManagement|length }}</a>
                         </li>
+                        {% if vendor is defined and vendor %}
+                        <li class="list-group-item" id="userVendor">
+                            <b>Paid via vendor</b> <a href="{{ CONFIG.ROOTURL }}/vendor.php?id={{ vendor.vendors_id }}" class="float-right">{{ vendor.vendors_name }}</a>
+                        </li>
+                        {% endif %}
                         {% if user.users_social_facebook != "" %}
                         <li class="list-group-item">
                             <b>Facebook</b> <a href="https://www.facebook.com/{{ user.users_social_facebook }}"

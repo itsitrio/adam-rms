@@ -75,7 +75,7 @@
                             {% for purchaseOrder in purchaseOrders %}
                                 <tr data-purchase-order-id="{{ purchaseOrder.purchaseOrders_id }}">
                                     <td class="stack-title"><a href="{{ CONFIG.ROOTURL }}/purchaseOrder.php?id={{ purchaseOrder.purchaseOrders_id }}" class="stack-link">{{ purchaseOrder.numberPrinted }}</a></td>
-                                    <td class="stack-title">{{ purchaseOrder.purchaseOrders_payeeName }}</td>
+                                    <td class="stack-title">{% if purchaseOrder.vendors_id and "VENDORS:VIEW"|instancePermissions %}<a href="{{ CONFIG.ROOTURL }}/vendor.php?id={{ purchaseOrder.vendors_id }}">{{ purchaseOrder.purchaseOrders_payeeName }}</a>{% else %}{{ purchaseOrder.purchaseOrders_payeeName }}{% endif %}</td>
                                     <td class="stack-meta">{{ purchaseOrder.type.name }}</td>
                                     <td class="stack-meta"><span class="badge badge-{{ purchaseOrder.status.badge }}">{{ purchaseOrder.status.name }}</span></td>
                                     <td class="stack-meta">{{ purchaseOrder.projects_name }}</td>

@@ -58,7 +58,7 @@ function endpoints() {
 function realValue(param: string, a: Tenant): string | number {
   const ids: Record<string, number | string> = {
     instances_id: a.instanceId, projects_id: a.projectId, assets_id: a.spareAssetId, assetTypes_id: a.assetTypeId,
-    clients_id: a.clientId, vendors_id: a.vendorId, purchaseOrders_id: a.purchaseOrderId, documents_id: a.purchaseOrderDocumentId, clientsBrands_id: a.clientBrandId, locations_id: a.locationId, manufacturers_id: a.manufacturerId, assetCategories_id: a.categoryId,
+    clients_id: a.clientId, vendors_id: a.vendorId, vendorPaperwork_id: a.vendorPaperworkId, vendorPaperwork_type: "w9", purchaseOrders_id: a.purchaseOrderId, documents_id: a.purchaseOrderDocumentId, clientsBrands_id: a.clientBrandId, locations_id: a.locationId, manufacturers_id: a.manufacturerId, assetCategories_id: a.categoryId,
     assetCategoriesGroups_id: a.categoryGroupId, assetGroups_id: a.assetGroupId, assetsAssignments_id: a.assignmentId,
     maintenanceJobs_id: a.maintenanceJobId, maintenanceJobsMessages_id: a.maintenanceMessageId, cmsPages_id: a.cmsPageId,
     modules_id: a.moduleId, modulesSteps_id: a.moduleStepId, payments_id: a.paymentId, expenses_id: a.expenseId, liabilities_id: a.liabilityId, liabilityTransactions_id: a.liabilityTransactionId, crewAssignments_id: a.crewAssignmentId,
@@ -133,6 +133,7 @@ test.describe("logged in as business A's full user", () => {
     test(`api/${file} doesn't paste its parameters into SQL`, async ({ playwright, seeded, tenants: { a } }) => {
       // Waits 10 seconds after each code that isn't valid, which every probe of it is
       if (file === "instances/addUserFromCode.php") test.slow();
+      if (file.startsWith("vendors/paperwork/")) dbQuery("UPDATE instances SET instances_config_documents = '{\"vendorPaperwork\":true}' WHERE instances_id = ?", [a.instanceId]);
       const context = await playwright.request.newContext({ baseURL: BASE_URL });
       const session = await newSession(context, seeded.a.users.full.email, seeded.password);
       const broken: string[] = [];
@@ -148,6 +149,7 @@ test.describe("logged in as business A's full user", () => {
       });
       if (SQL_ERROR.test(named.body)) broken.push(`a field named ${PAYLOAD_NAME}: ${named.body.match(/[^\n]*(SQL syntax|Unknown column)[^\n]*/)?.[0]}`);
       await context.dispose();
+      if (file.startsWith("vendors/paperwork/")) dbQuery("UPDATE instances SET instances_config_documents = NULL WHERE instances_id = ?", [a.instanceId]);
       expect(broken).toEqual([]);
     });
   }

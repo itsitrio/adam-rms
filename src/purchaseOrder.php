@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/common/headSecure.php';
 require_once __DIR__ . '/common/libs/bCMS/purchaseOrders.php';
+require_once __DIR__ . '/common/libs/bCMS/vendorPaperwork.php';
 //One purchase order, or without an id, a new one: for a project, a vendor or of a type if those are given
 
 if (!$AUTH->instancePermissionCheck("PURCHASE_ORDERS:VIEW")) die($TWIG->render('404.twig', $PAGEDATA));
@@ -48,6 +49,8 @@ if (isset($_GET['id'])) {
     $PAGEDATA['canEdit'] = $PAGEDATA['canEditPrinted'] = true;
 }
 $PAGEDATA['purchaseOrder'] = $purchaseOrder;
+//The vendor or user that is the same person as who it is for, and what is wrong with their paperwork (twigIncludes/purchaseOrderPayee.twig)
+if ($AUTH->instancePermissionCheck("VENDORS:VIEW")) $PAGEDATA['payee'] = vendorPayee($purchaseOrder['vendors_id'], $purchaseOrder['purchaseOrders_payeeUser']);
 
 //Where the ship-to can be copied from: the business's locations and its own addresses
 $PAGEDATA['locations'] = [];

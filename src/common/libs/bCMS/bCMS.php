@@ -393,6 +393,9 @@ class bCMS
     $requireInstance = !in_array($file['s3files_meta_type'], [2, 5, 9, 10, 15, 16, 17]);
     $secure = !in_array($file['s3files_meta_type'], [2, 5, 10, 15, 16, 17]);
 
+    //Vendors' paperwork (type 24) includes tax forms, so it needs its own permission, and a share link never opens it
+    if ($file['s3files_meta_type'] == 24 and (!$AUTH->login or $file["instances_id"] != $AUTH->data['instance']['instances_id'] or !$AUTH->instancePermissionCheck("VENDORS:PAPERWORK:VIEW"))) return false;
+
     //File has been shared publicly, and the key matches? An unshared file has no share key, so never accept one for it
     if ($shareKey and !empty($file['s3files_shareKey']) and is_string($shareKey) and hash_equals(hash('sha256', $file['s3files_shareKey'] . "|" . $file['s3files_id']), $shareKey)) $secure = false;
 
@@ -893,6 +896,8 @@ const DOCUMENT_LABELS = [
 //Free text settings and how long each can be. Those ending _ are one for each type of document
 const DOCUMENT_TEXTS = ["headerText" => 100, "footerText" => 100, "deliveryNoteFooter" => 5000, "poTerms" => 5000, "poSignature" => 50, "poVendorSignature" => 50];
 const DOCUMENT_TEXTS_BY_TYPE = ["names" => 50, "intro" => 2000, "signature" => 50, "reference" => 50, "cover" => 30000];
+//The paperwork a business can keep for its vendors (vendorPaperwork.php): each type's name, and what warnings about it call it. All but "other" can be required
+const VENDOR_PAPERWORK_TYPES = ["w9" => ["W-9", "W-9"], "insurance" => ["Certificate of insurance", "Insurance"], "contract" => ["Contract or MSA", "Contract"], "other" => ["Other", "Other"]];
 /**
  * Tick box defaults as stored, keeping only real options with true/false values
  */
@@ -956,6 +961,9 @@ function documentSettingsNormalise($stored)
   //Where invoices say to mail payments: nowhere (""), the main address ("main") or one of the business's other addresses, by its id
   $settings['mailPaymentsTo'] = "";
   if (($stored['mailPaymentsTo'] ?? null) === "main" or (is_int($stored['mailPaymentsTo'] ?? null) and $stored['mailPaymentsTo'] > 0)) $settings['mailPaymentsTo'] = $stored['mailPaymentsTo'];
+  //Whether vendors' paperwork is kept, and which types purchase orders warn about if they are missing
+  $settings['vendorPaperwork'] = ($stored['vendorPaperwork'] ?? false) === true;
+  $settings['vendorPaperworkRequired'] = array_values(array_intersect(array_diff(array_keys(VENDOR_PAPERWORK_TYPES), ["other"]), is_array($stored['vendorPaperworkRequired'] ?? null) ? $stored['vendorPaperworkRequired'] : []));
   $settings['defaults'] = documentDefaultsNormalise($stored['defaults'] ?? null);
   return $settings;
 }
@@ -976,6 +984,13 @@ function documentSettingsFromInput($settings, $input)
     $settings[$key] = $input[$key];
   }
   if (isset($input['firstPage'])) $settings['firstPage'] = ($input['firstPage'] === "true" or $input['firstPage'] === "1");
+  if (isset($input['vendorPaperwork'])) $settings['vendorPaperwork'] = ($input['vendorPaperwork'] === "true" or $input['vendorPaperwork'] === "1");
+  if (isset($input['vendorPaperworkRequired']) and is_string($input['vendorPaperworkRequired'])) {
+    //Sent as the types, separated by commas, which can be none
+    $required = array_filter(explode(",", $input['vendorPaperworkRequired']), fn($type) => $type !== "");
+    if (count(array_diff($required, array_diff(array_keys(VENDOR_PAPERWORK_TYPES), ["other"]))) > 0) return "Required vendor paperwork not recognized";
+    $settings['vendorPaperworkRequired'] = documentSettingsNormalise(["vendorPaperworkRequired" => $required])['vendorPaperworkRequired'];
+  }
   foreach (DOCUMENT_TEXTS as $key => $limit) {
     if ($text($key, $limit) !== null) $settings[$key] = $text($key, $limit);
   }
@@ -1008,6 +1023,22 @@ function documentSettingsFromInput($settings, $input)
     }
   }
   return $settings;
+}
+/**
+ * A project's carrier: a client or a vendor of the current business, its details named as a client's whichever it is.
+ * Null if it has none, or it has been deleted.
+ */
+function projectCarrier($project)
+{
+  global $DBLIB, $AUTH;
+  foreach (["clients" => $project['carrierClients_id'] ?? null, "vendors" => $project['carrierVendors_id'] ?? null] as $table => $id) {
+    if (!$id) continue;
+    $DBLIB->where($table . "_id", $id);
+    $DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
+    $DBLIB->where($table . "_deleted", 0);
+    return $DBLIB->getone($table, array_map(fn($field) => $table . "_" . $field . " AS clients_" . $field, ["name", "address", "website", "email", "phone"])) ?: null;
+  }
+  return null;
 }
 /**
  * The parties to print at the top of a document of this type for this project, in order, as the business has chosen:
@@ -1054,7 +1085,7 @@ function documentParties($project, $type, $settings)
         $isClient = true;
       }
     }
-    else $found = $client($project['carrierClients_id'] ?? null);
+    else $found = projectCarrier($project);
     if ($found) $parties[] = ["key" => $party, "isClient" => $isClient, "name" => $found['clients_name'], "onBehalfOf" => null, "address" => $found['clients_address'], "website" => $found['clients_website'], "email" => $found['clients_email'], "phone" => $found['clients_phone']];
   }
   foreach ($parties as &$printed) $printed['label'] = (count($parties) > 1 and $printed['key'] != "billTo") ? ($settings['labels'][$printed['key']] ?? DOCUMENT_PARTIES[$printed['key']]) : "";

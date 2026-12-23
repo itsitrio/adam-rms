@@ -86,6 +86,13 @@ The **Purchase orders** tab has:
 - **Number prefixes** for each type of purchase order: "LPO-" for labor, "SPO-" for subrentals, "SVPO-" for services and "PO-" for goods to start with. Changing one affects purchase orders made from then on.
 - **Terms and instructions**: printed at the end of every purchase order, such as where to send invoices. It can be [formatted](#formatting-the-text) like the other text.
 - **Signature lines**: the labels of a line for your business and one for the vendor to sign and date. Leave one empty to leave it out.
+- **Track vendor paperwork**: see below.
+
+### Vendor paperwork {#vendor-paperwork}
+
+Tick **Track vendor paperwork** to keep W-9s, certificates of insurance and contracts on each [vendor's page](./vendors#paperwork). It's off to start with. Turning it off again hides the paperwork, but doesn't delete it.
+
+Under **Required from every vendor**, choose any that a vendor should always have given you. Purchase orders for a vendor without one show a warning, but can still be issued. None are required to start with.
 
 ## Document numbers {#numbers}
 
