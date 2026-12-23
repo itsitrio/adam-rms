@@ -8,7 +8,7 @@ import { dbQuery, expect, formData, type Params, type Session, succeeded, test, 
 
 /**
  * Receiving purchase orders (src/common/libs/bCMS/purchaseOrderReceiving.php): receipts and their reversal, the time crew
- * really worked, goods becoming assets, rented gear going back, and the vendors' invoices.
+ * really worked, goods becoming assets, rented gear going back, and their files. The vendors' bills are in vendor-bills.spec.ts.
  */
 
 const DATES = { start: "2036-11-03 09:00:00", end: "2036-11-04 18:00:00" };
@@ -266,28 +266,20 @@ test("rented gear is out until it's returned to the vendor", async ({ asA, tenan
   await refused(asA, "purchaseOrders/returnToVendor", receipt(goods, [{ line: lines(goods)[0].purchaseOrderLines_id, quantity: "1" }]), /Only a subrental/);
 });
 
-test("the vendor's invoices are compared with what was received, and their files are kept private", async ({ asA, asLimitedA, tenants: { a } }) => {
+test("packing slips and vendors' bills are kept private", async ({ asA, asLimitedA, tenants: { a } }) => {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), "adamrms-e2e-po-receiving-"));
   dbQuery("REPLACE INTO config (config_key, config_value) VALUES ('FILES_ENABLED', 'Enabled'), ('FILES_STORAGE_DRIVER', 'Local'), ('FILES_LOCAL_PATH', ?)", [folder]);
   try {
     const id = await issued(asA, "goods", [{ description: "Tape", quantity: "10", rate: "10" }], { vendors_id: a.vendorId });
-    await ok(asA, "purchaseOrders/edit", { purchaseOrders_id: id, purchaseOrders_taxRate: "10", purchaseOrders_shipping: "5" });
     const file = { name: "slip.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 slip") };
     const came = await asA.upload("/api/purchaseOrders/receive.php", { purchaseOrders_id: id, date: TODAY, lines: JSON.stringify([{ line: lines(id)[0].purchaseOrderLines_id, quantity: "8" }]), file });
     expect(came.json, came.body.slice(0, 300)).toMatchObject({ result: true, response: { warnings: [] } });
-    const invoice = { purchaseOrders_id: id, number: "INV-77", date: TODAY, amount: "93.00" };
-    for (const [change, message] of [[{ number: "" }, /invoice's number/], [{ date: "x" }, /invoice's date/], [{ amount: "-1" }, /invoice's total/]] as [Params, RegExp][]) await refused(asA, "purchaseOrders/invoices/save", { ...invoice, ...change }, message);
-    const saved = await asA.upload("/api/purchaseOrders/invoices/save.php", { ...invoice, file });
-    expect(saved.json, saved.body.slice(0, 300)).toMatchObject({ result: true, response: { warnings: [] } });
-    const invoiceId = saved.json.response.purchaseOrderInvoices_id;
-    expect(await page(asA, id)).toContain(">Matches<"); // 8 x £10, 10% and £5
-    await refused(asA, "purchaseOrders/invoices/save", { ...invoice, number: "inv-77" }, /already on this purchase order/);
-    await ok(asA, "purchaseOrders/invoices/save", { ...invoice, purchaseOrderInvoices_id: invoiceId, amount: "100" });
-    expect(await page(asA, id)).toContain("Differs by £7.00");
-    expect((await asA.page(`/vendor.php?id=${a.vendorId}`)).body).toContain("INV-77");
+    const bill = await asA.upload("/api/vendorBills/save.php", { vendors_id: a.vendorId, number: `INV-${id}`, date: TODAY, amount: "80", lines: JSON.stringify([{ purchaseOrder: id }]), file });
+    expect(bill.json, bill.body.slice(0, 300)).toMatchObject({ result: true, response: { warnings: [], status: "draft" } });
+    const billId = bill.json.response.vendorBills_id;
 
     const files = dbQuery<Line>("SELECT * FROM s3files WHERE instances_id = ? AND s3files_meta_type IN (25, 26) ORDER BY s3files_id DESC LIMIT 2", [a.instanceId]);
-    expect(files.map((row) => [row.s3files_meta_type, row.s3files_meta_subType])).toEqual([[26, invoiceId], [25, came.json.response.purchaseOrderReceipts_id]]);
+    expect(files.map((row) => [row.s3files_meta_type, row.s3files_meta_subType])).toEqual([[26, billId], [25, came.json.response.purchaseOrderReceipts_id]]);
     const opens = async (session: Session, fileId: number) => succeeded(await session.api("/api/file/index.php", { f: fileId }));
     for (const row of files) {
       expect(await opens(asA, row.s3files_id)).toBe(true);
@@ -298,12 +290,22 @@ test("the vendor's invoices are compared with what was received, and their files
       dbQuery("UPDATE s3files SET s3files_shareKey = 'e2e-share-key' WHERE s3files_id = ?", [row.s3files_id]);
       expect(succeeded(await asLimitedA.api("/api/file/index.php", { f: row.s3files_id, key: "e2e-share-key" }))).toBe(false);
     }
-    await ok(asA, "purchaseOrders/invoices/delete", { purchaseOrderInvoices_id: invoiceId });
-    expect(await page(asA, id)).not.toContain('id="poInvoiceMatch"');
+    // Someone who can see purchase orders but not bills can open the packing slip only
+    const actions = dbQuery<Line>("SELECT instancePositions_actions FROM instancePositions WHERE instancePositions_id = ?", [a.positions.limited])[0].instancePositions_actions;
+    dbQuery("UPDATE instancePositions SET instancePositions_actions = CONCAT(instancePositions_actions, ',PURCHASE_ORDERS:VIEW') WHERE instancePositions_id = ?", [a.positions.limited]);
+    expect(await opens(asLimitedA, files[1].s3files_id)).toBe(true);
+    expect(await opens(asLimitedA, files[0].s3files_id)).toBe(false);
+    expect(await page(asLimitedA, id)).not.toContain('id="poInvoices"');
+    dbQuery("UPDATE instancePositions SET instancePositions_actions = ? WHERE instancePositions_id = ?", [actions, a.positions.limited]);
+
+    expect((await asA.upload("/api/vendorBills/addFile.php", { vendorBills_id: billId, file })).json).toMatchObject({ result: true });
+    await ok(asA, "vendorBills/deleteFile", { vendorBills_id: billId, s3files_id: files[0].s3files_id });
     expect(await opens(asA, files[0].s3files_id)).toBe(false);
+    expect((await asA.page(`/vendorBill.php?id=${billId}`)).body.match(/class="[^"]*billFileDelete/g)).toHaveLength(1);
   } finally {
     dbQuery(`DELETE FROM config WHERE config_key IN (${CONFIG_KEYS.map(() => "?").join(",")})`, CONFIG_KEYS);
     dbQuery("DELETE FROM s3files WHERE s3files_storage = 'Local'");
+    dbQuery("UPDATE vendorBills SET vendorBills_deleted = 1 WHERE instances_id = ? AND vendorBills_id NOT IN (?, ?)", [a.instanceId, a.vendorBillId, a.approvedBillId]);
     fs.rmSync(folder, { recursive: true, force: true });
   }
 });

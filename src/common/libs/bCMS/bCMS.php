@@ -398,8 +398,8 @@ class bCMS
     //Vendors' paperwork (type 24) includes tax forms, so it needs its own permission, and a share link never opens it
     if ($file['s3files_meta_type'] == 24 and (!$AUTH->login or $file["instances_id"] != $AUTH->data['instance']['instances_id'] or !$AUTH->instancePermissionCheck("VENDORS:PAPERWORK:VIEW"))) return false;
 
-    //Packing slips, timesheets and vendors' invoices (types 25 and 26) show what the business pays, and a share link never opens them either
-    if (in_array($file['s3files_meta_type'], [25, 26]) and (!$AUTH->login or $file["instances_id"] != $AUTH->data['instance']['instances_id'] or !$AUTH->instancePermissionCheck("PURCHASE_ORDERS:VIEW"))) return false;
+    //Packing slips and timesheets (type 25) and vendors' bills (type 26) show what the business pays, and a share link never opens them either
+    if (in_array($file['s3files_meta_type'], [25, 26]) and (!$AUTH->login or $file["instances_id"] != $AUTH->data['instance']['instances_id'] or !$AUTH->instancePermissionCheck($file['s3files_meta_type'] == 25 ? "PURCHASE_ORDERS:VIEW" : "VENDOR_BILLS:VIEW"))) return false;
 
     //File has been shared publicly, and the key matches? An unshared file has no share key, so never accept one for it
     if ($shareKey and !empty($file['s3files_shareKey']) and is_string($shareKey) and hash_equals(hash('sha256', $file['s3files_shareKey'] . "|" . $file['s3files_id']), $shareKey)) $secure = false;
@@ -914,7 +914,9 @@ const DOCUMENT_LABELS = [
 const DOCUMENT_LABEL_LENGTH = 50;
 const DOCUMENT_LABEL_LENGTHS = ["estimateNote" => 300, "supersedes" => 200];
 //Tick box settings, and what they are unless the business chooses otherwise. The names are those printed on quotes and invoices (crewDocuments.php), and startMuted is for new crew and finance lines (purchaseOrderSources.php)
-const DOCUMENT_SWITCHES = ["firstPage" => false, "showCrewNames" => false, "showSupplierNames" => true, "startMuted" => false, "poConfirmLink" => false, "vendorPaperwork" => false];
+const DOCUMENT_SWITCHES = ["firstPage" => false, "showCrewNames" => false, "showSupplierNames" => true, "startMuted" => false, "poConfirmLink" => false, "vendorPaperwork" => false,
+  //For vendor bills (vendorBills.php)
+  "poAutoClose" => false, "billsAutoApprove" => false, "billsNotOwnApproval" => false, "billsBlockPaperwork" => false];
 //Free text settings and how long each can be. Those ending _ are one for each type of document
 const DOCUMENT_TEXTS = ["headerText" => 100, "footerText" => 100, "deliveryNoteFooter" => 5000, "changeOrderTerms" => 5000, "callSheetFooter" => 5000, "poTerms" => 5000, "poSignature" => 50, "poVendorSignature" => 50, "poEmailSubject" => 200, "poEmailMessage" => 5000, "poQuoteEmailSubject" => 200, "poQuoteEmailMessage" => 5000];
 //What the emails that send a purchase order say if the business hasn't written its own (see purchaseOrderEmailDraft())
@@ -993,6 +995,9 @@ function documentSettingsNormalise($stored)
   if (($stored['mailPaymentsTo'] ?? null) === "main" or (is_int($stored['mailPaymentsTo'] ?? null) and $stored['mailPaymentsTo'] > 0)) $settings['mailPaymentsTo'] = $stored['mailPaymentsTo'];
   //Which types of vendor paperwork purchase orders warn about if they are missing
   $settings['vendorPaperworkRequired'] = array_values(array_intersect(array_diff(array_keys(VENDOR_PAPERWORK_TYPES), ["other"]), is_array($stored['vendorPaperworkRequired'] ?? null) ? $stored['vendorPaperworkRequired'] : []));
+  //How far a vendor's bill can be from what was received before that is pointed out: an amount in minor units and a percentage, whichever is more
+  $settings['billToleranceAmount'] = is_int($stored['billToleranceAmount'] ?? null) ? max(0, $stored['billToleranceAmount']) : 0;
+  $settings['billTolerancePercent'] = is_numeric($stored['billTolerancePercent'] ?? null) ? max(0, min(100, floatval($stored['billTolerancePercent']))) : 0.0;
   $settings['defaults'] = documentDefaultsNormalise($stored['defaults'] ?? null);
   return $settings;
 }
@@ -1018,6 +1023,18 @@ function documentSettingsFromInput($settings, $input)
     $required = array_filter(explode(",", $input['vendorPaperworkRequired']), fn($type) => $type !== "");
     if (count(array_diff($required, array_diff(array_keys(VENDOR_PAPERWORK_TYPES), ["other"]))) > 0) return "Required vendor paperwork not recognized";
     $settings['vendorPaperworkRequired'] = documentSettingsNormalise(["vendorPaperworkRequired" => $required])['vendorPaperworkRequired'];
+  }
+  if (isset($input['billToleranceAmount'])) {
+    require_once __DIR__ . '/../reports/moneyInput.php';
+    global $AUTH;
+    $amount = moneyInputParse($input['billToleranceAmount'], $AUTH->data['instance']['instances_config_currency']);
+    if ($amount === false or $amount > 100000000000) return "The amount a bill can differ by isn't an amount";
+    $settings['billToleranceAmount'] = intval($amount);
+  }
+  if (isset($input['billTolerancePercent'])) {
+    $percent = is_string($input['billTolerancePercent']) ? trim($input['billTolerancePercent']) : false;
+    if ($percent !== "" and (!is_numeric($percent) or $percent < 0 or $percent > 100)) return "The percentage a bill can differ by has to be between 0 and 100";
+    $settings['billTolerancePercent'] = round(floatval($percent), 3);
   }
   foreach (DOCUMENT_TEXTS as $key => $limit) {
     if ($text($key, $limit) !== null) $settings[$key] = $text($key, $limit);

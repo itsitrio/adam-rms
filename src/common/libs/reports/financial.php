@@ -13,7 +13,7 @@ function reportPnlFigures(ReportContext $ctx, $start, $end)
     $projects = reportRevenueProjects($ctx, $start, $end);
     $z = $ctx->zero();
     $f = ["equipmentGross" => $z, "discounts" => $z, "equipment" => $z, "sales" => $z, "subHire" => $z, "staff" => $z, "revenue" => $z,
-        "salesCost" => $z, "subHireCost" => $z, "staffCost" => $z, "directCosts" => $z, "uncostedLines" => 0, "uncostedRevenue" => $z,
+        "salesCost" => $z, "subHireCost" => $z, "staffCost" => $z, "billCost" => $z, "directCosts" => $z, "uncostedLines" => 0, "uncostedRevenue" => $z,
         "repairs" => $z, "depreciation" => $z, "disposals" => $z, "overheads" => [], "overheadsTotal" => $z, "projects" => 0];
     $calculated = [];
     foreach ($projects as $project) {
@@ -35,7 +35,8 @@ function reportPnlFigures(ReportContext $ctx, $start, $end)
     }
     //Crew the business pays for but doesn't charge the client for
     foreach (reportUnchargedCrewCosts($ctx, $calculated) as $cost) $f['staffCost'] = $f['staffCost']->add($cost);
-    $f['directCosts'] = $f['salesCost']->add($f['subHireCost'], $f['staffCost']);
+    foreach (reportVendorBillCosts($ctx, $calculated) as $cost) $f['billCost'] = $f['billCost']->add($cost);
+    $f['directCosts'] = $f['salesCost']->add($f['subHireCost'], $f['staffCost'], $f['billCost']);
     $f['grossMargin'] = $f['revenue']->subtract($f['directCosts']);
 
     foreach (reportMaintenanceJobs($ctx) as $job) {
@@ -121,6 +122,10 @@ function reportProfitAndLoss(ReportContext $ctx)
     $line("Cost of sales", "salesCost", null, 1);
     $line(subrentalLabel() . " from suppliers", "subHireCost", null, 1);
     $line("Crew and staff", "staffCost", null, 1);
+    foreach ($periods as $figures) if (!$figures['billCost']->isZero()) {
+        $line("Project expenses on vendor bills", "billCost", null, 1);
+        break;
+    }
     $line("Total direct costs", "directCosts", "subtotal");
     $line("Gross margin", "grossMargin", "total");
     $percent("Gross margin %", "grossMargin", "revenue");
@@ -197,6 +202,10 @@ function reportProjectProfitability(ReportContext $ctx)
         $costs[$id] = $costs[$id] ?? ["cost" => $ctx->zero(), "uncosted" => 0];
         $costs[$id]['cost'] = $costs[$id]['cost']->add($cost);
     }
+    foreach (reportVendorBillCosts($ctx, array_keys($calculated)) as $id => $cost) {
+        $costs[$id] = $costs[$id] ?? ["cost" => $ctx->zero(), "uncosted" => 0];
+        $costs[$id]['cost'] = $costs[$id]['cost']->add($cost);
+    }
     $rows = [];
     $losses = 0;
     foreach ($calculated as $project) {
@@ -223,7 +232,7 @@ function reportProjectProfitability(ReportContext $ctx)
         ],
         "sections" => [["id" => "projects", "title" => "Projects", "columns" => $columns, "rows" => $rows, "totals" => $totals]],
         "warnings" => $totals['uncosted'] > 0 ? [$totals['uncosted'] . " line" . ($totals['uncosted'] == 1 ? " has" : "s have") . " no cost recorded, so " . ($totals['uncosted'] == 1 ? "its" : "their") . " cost counts as nothing and those projects' margins are overstated."] : [],
-        "notes" => ["Margin is revenue less the cost of each project's sales, " . subrentalLabel("subrental") . " and staff lines, and of crew who aren't charged for. Equipment you own has no direct cost - see the profit & loss for depreciation and repairs."],
+        "notes" => ["Margin is revenue less the cost of each project's sales, " . subrentalLabel("subrental") . " and staff lines, of crew who aren't charged for, and of expenses on vendor bills. Equipment you own has no direct cost - see the profit & loss for depreciation and repairs."],
         "uncalculated" => reportUncalculated($projects),
     ];
 }

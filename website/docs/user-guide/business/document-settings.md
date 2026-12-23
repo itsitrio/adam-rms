@@ -13,7 +13,7 @@ The settings are on eight tabs:
 - **Look & layout**: what every document shares
 - **Invoice**, **Quote** and **Delivery note**: what each one says
 - **Change order** and **Call sheet**: the same for those
-- **Purchase orders**: their number prefixes, terms, signature lines and emails
+- **Purchase orders**: their number prefixes, terms, signature lines and emails, and how vendors' bills are checked
 - **Wording**: the words printed on all of them
 
 One **Save** at the bottom saves every tab.
@@ -106,12 +106,23 @@ The **Purchase orders** tab has:
 - **Terms and instructions**: printed at the end of every purchase order, such as where to send invoices. It can be [formatted](#formatting-the-text) like the other text.
 - **Signature lines**: the labels of a line for your business and one for the vendor to sign and date. Leave one empty to leave it out.
 - **Track vendor paperwork**: see below.
+- **Vendor bills**: how the bills vendors send you are [checked](#vendor-bill-settings).
 
 ### Vendor paperwork {#vendor-paperwork}
 
 Tick **Track vendor paperwork** to keep W-9s, certificates of insurance and contracts on each [vendor's page](./vendors#paperwork). It's off to start with. Turning it off again hides the paperwork, but doesn't delete it.
 
 Under **Required from every vendor**, choose any that a vendor should always have given you. Purchase orders for a vendor without one show a warning, but can still be issued. None are required to start with.
+
+### Vendor bills {#vendor-bill-settings}
+
+- **Point out a bill that is more than what was received by over**: an amount, a percentage or both. If you enter both, whichever comes to more is allowed. Empty to start with, so [any difference](./vendor-bills#match) is pointed out.
+- **Approve bills that match automatically**: a submitted bill is approved if all of it is for purchase orders and nothing about it is pointed out.
+- **Bills can't be approved by who entered them**: nor by whoever last changed their amounts or lines. Leave this off if only one person looks after bills.
+- **Don't allow payments to vendors with missing paperwork**: recording a payment is refused until everything required is in and hasn't expired. It only matters while you track vendor paperwork.
+- **Close finished purchase orders automatically**: when everything on one has been received, billed and paid. Voiding a payment later doesn't open it again.
+
+These are all off to start with.
 
 ### Emails {#purchase-order-emails}
 

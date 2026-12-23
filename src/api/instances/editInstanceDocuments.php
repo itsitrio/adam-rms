@@ -117,6 +117,8 @@ Requires Instance Permission BUSINESS:BUSINESS_SETTINGS:EDIT
  *         @OA\Schema(
  *             type="boolean"), 
  *         ), 
+ *     @OA\Parameter(name="billToleranceAmount", in="query", description="How much more than what was received a vendor's bill can be before it is pointed out, as a decimal. Also billTolerancePercent: whichever is more counts", required="false", @OA\Schema(type="string")),
+ *     @OA\Parameter(name="billsAutoApprove", in="query", description="Whether vendor bills that match what was ordered and received are approved automatically. Also billsNotOwnApproval (bills can't be approved by who entered them), billsBlockPaperwork (vendors with missing paperwork can't be paid) and poAutoClose (purchase orders close when they are received, billed and paid)", required="false", @OA\Schema(type="boolean")),
  *     @OA\Parameter(
  *         name="name_invoice",
  *         in="query",

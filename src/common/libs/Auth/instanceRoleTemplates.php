@@ -34,6 +34,7 @@ $instanceRoleTemplates = [
       'CLIENTS:VIEW', 'CLIENTS:CREATE', 'CLIENTS:EDIT',
       'VENDORS:VIEW', 'VENDORS:CREATE', 'VENDORS:EDIT', 'VENDORS:PAPERWORK:VIEW', 'VENDORS:PAPERWORK:EDIT',
       'PURCHASE_ORDERS:VIEW', 'PURCHASE_ORDERS:CREATE', 'PURCHASE_ORDERS:EDIT', 'PURCHASE_ORDERS:RECEIVE',
+      'VENDOR_BILLS:VIEW', 'VENDOR_BILLS:CREATE', 'VENDOR_BILLS:EDIT',
       'LOCATIONS:VIEW', 'LOCATIONS:CREATE', 'LOCATIONS:EDIT', 'LOCATIONS:LOCATION_BARCODES:VIEW',
       'LOCATIONS:LOCATION_FILE_ATTACHMENTS:VIEW', 'LOCATIONS:LOCATION_FILE_ATTACHMENTS:CREATE',
       'MAINTENANCE_JOBS:VIEW',
@@ -76,7 +77,7 @@ $instanceRoleTemplates = [
   ],
   'finance' => [
     'name' => 'Finance',
-    'description' => 'Payments, prices and discounts, expenses, liabilities, the ledger and reports (revenue, costs and profit), plus clients, vendors and purchase orders.',
+    'description' => 'Payments, prices and discounts, expenses, liabilities, the ledger and reports (revenue, costs and profit), plus clients, vendors, purchase orders and vendor bills.',
     'actions' => [
       'PROJECTS:VIEW', 'PROJECTS:EDIT:INVOICE_NOTES', 'PROJECTS:EDIT:PAYMENT_COLLECTION',
       'PROJECTS:PROJECT_PAYMENTS:VIEW', 'PROJECTS:PROJECT_PAYMENTS:CREATE', 'PROJECTS:PROJECT_PAYMENTS:DELETE',
@@ -88,6 +89,7 @@ $instanceRoleTemplates = [
       'CLIENTS:VIEW', 'CLIENTS:CREATE', 'CLIENTS:EDIT',
       'VENDORS:VIEW', 'VENDORS:CREATE', 'VENDORS:EDIT', 'VENDORS:PAPERWORK:VIEW', 'VENDORS:PAPERWORK:EDIT',
       'PURCHASE_ORDERS:VIEW', 'PURCHASE_ORDERS:CREATE', 'PURCHASE_ORDERS:EDIT', 'PURCHASE_ORDERS:RECEIVE', 'PURCHASE_ORDERS:ISSUE', 'PURCHASE_ORDERS:DELETE',
+      'VENDOR_BILLS:VIEW', 'VENDOR_BILLS:CREATE', 'VENDOR_BILLS:EDIT', 'VENDOR_BILLS:APPROVE', 'VENDOR_BILLS:PAY',
       'BUSINESS:BUSINESS_STATS:VIEW',
     ],
   ],

@@ -38,7 +38,7 @@ The button with an arrow beside the pencil has everything else you can do with a
 
 ## A vendor's page {#vendor-page}
 
-Click a vendor's name to open their page. It shows their details, the client or team member they're linked to, their [paperwork](#paperwork) if your business keeps it, and their latest [purchase orders](./purchase-orders) with the status and total of each. Above them is how many you still have [to receive](./purchase-orders#receiving), or have rented gear to return. Their latest invoices are listed too. **New PO** starts a purchase order for them. You need permission to view purchase orders to see those.
+Click a vendor's name to open their page. It shows their details, the client or team member they're linked to, their [paperwork](#paperwork) if your business keeps it, and their latest [purchase orders](./purchase-orders) with the status and total of each. Above them is how many you still have [to receive](./purchase-orders#receiving), or have rented gear to return. Their latest [bills](./vendor-bills) and payments are listed too, with what you owe them and any credit you have with them. **New PO** starts a purchase order for them. You need permission to view purchase orders, and vendor bills, to see those.
 
 The buttons at the top edit or archive the vendor, and link them to a client or a team member.
 
@@ -66,7 +66,7 @@ Don't type tax ID numbers into the notes. The form you upload is the record.
 
 The vendor's page and the list of vendors show a warning from 30 days before something expires. If you have several of the same kind, only the one that's valid longest counts, so just add the new certificate when a vendor renews their insurance.
 
-Your business can also choose what it requires from every vendor. The vendor's page and their purchase orders then warn you if it's missing, or has expired. A warning never stops you from issuing a purchase order.
+Your business can also choose what it requires from every vendor. The vendor's page and their purchase orders then warn you if it's missing, or has expired. A warning never stops you from issuing a purchase order. You're also warned when approving or paying their [bills](./vendor-bills#paperwork), and your business can choose to stop payments.
 
 Tax forms are private, so seeing paperwork and changing it each need their own [permission](./permissions-reference#vendors). Anyone who can view vendors sees the warnings, but not the paperwork itself.
 
@@ -113,4 +113,5 @@ Turning sync on or off needs permission to edit both clients and vendors.
 
 - [Clients](./clients), who you rent equipment to
 - [Purchase orders](./purchase-orders), what you've ordered from them
+- [Vendor bills](./vendor-bills), what they've asked you to pay
 - [Permissions reference](./permissions-reference#vendors)

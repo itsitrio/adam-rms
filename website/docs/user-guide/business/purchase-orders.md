@@ -171,11 +171,13 @@ Reopen a closed purchase order to receive, return or reverse anything on it.
 
 ## The vendor's invoices {#vendor-invoices}
 
-When the vendor sends an invoice, click **Add** on the **Vendor's invoices** card and enter its number, date and total, with a file if you have one. A purchase order can have several. You need permission to edit purchase orders.
+When the vendor sends an invoice, click **Add** on the **Vendor's invoices** card. It starts a [vendor bill](./vendor-bills) for what was received and hasn't been billed yet. The card lists every bill that covers this purchase order, with its status. You need permission to view vendor bills to see it.
 
-Below them you see whether they match what was received or how much they differ by. What was received is the actual cost of the lines, plus sales tax and shipping. A sales tax percentage is of what has come; a typed sales tax amount and the shipping count in full.
+Above them you see how much has been billed of what was received, and whether they match. What was received is the actual cost of the lines, plus sales tax and shipping. A sales tax percentage is of what has come; a typed sales tax amount and the shipping count in full.
 
-This is only a record. It doesn't approve or pay anything.
+When everything has been received, billed and paid, and nothing rented is still out, the card offers to close the purchase order. Your business can have that [done automatically](./document-settings#vendor-bill-settings).
+
+A purchase order with bills can't be canceled until they're void.
 
 ## Changing an issued purchase order {#revisions}
 
@@ -233,5 +235,6 @@ You can delete one that was never issued, or that has been cancelled. Its number
 ## Related pages
 
 - [Vendors](./vendors), who you buy from
+- [Vendor bills](./vendor-bills), what they ask you to pay
 - [Document settings](./document-settings)
 - [Permissions reference](./permissions-reference#purchase-orders)

@@ -24,14 +24,15 @@ if ($argv[1] !== "snapshot") exit("Unknown command\n");
 $instance = (int) $argv[2];
 $byInstance = ["instancePositions", "clients", "clientsBrands", "instancesAddresses", "crewRates", "locations", "manufacturers", "assetCategoriesGroups", "assetCategories", "assetTypes",
     "assetGroups", "assets", "projectsTypes", "projectsStatuses", "assetsAssignmentsStatus", "projects", "maintenanceJobs",
-    "maintenanceJobsStatuses", "assetHolds", "assetsMovements", "cmsPages", "modules", "signupCodes", "s3files", "usersPersonas", "expenses", "liabilities", "dashboardLayouts", "documents", "vendors", "purchaseOrders"];
+    "maintenanceJobsStatuses", "assetHolds", "assetsMovements", "cmsPages", "modules", "signupCodes", "s3files", "usersPersonas", "expenses", "liabilities", "dashboardLayouts", "documents", "vendors", "purchaseOrders", "vendorBills", "vendorPayments"];
 $children = [ // table => SQL picking the rows that belong to the business through a parent row
     "assetsBarcodes" => "assets_id IN (SELECT assets_id FROM assets WHERE instances_id = ?)",
     "vendorPaperwork" => "vendors_id IN (SELECT vendors_id FROM vendors WHERE instances_id = ?)",
     "purchaseOrderLines" => "purchaseOrders_id IN (SELECT purchaseOrders_id FROM purchaseOrders WHERE instances_id = ?)",
     "purchaseOrderReceipts" => "purchaseOrders_id IN (SELECT purchaseOrders_id FROM purchaseOrders WHERE instances_id = ?)",
     "purchaseOrderReceiptLines" => "purchaseOrderReceipts_id IN (SELECT purchaseOrderReceipts_id FROM purchaseOrderReceipts JOIN purchaseOrders USING (purchaseOrders_id) WHERE instances_id = ?)",
-    "purchaseOrderInvoices" => "purchaseOrders_id IN (SELECT purchaseOrders_id FROM purchaseOrders WHERE instances_id = ?)",
+    "vendorBillLines" => "vendorBills_id IN (SELECT vendorBills_id FROM vendorBills WHERE instances_id = ?)",
+    "vendorPaymentAllocations" => "vendorPayments_id IN (SELECT vendorPayments_id FROM vendorPayments WHERE instances_id = ?)",
     "purchaseOrderEmails" => "purchaseOrders_id IN (SELECT purchaseOrders_id FROM purchaseOrders WHERE instances_id = ?)",
     "assetsBarcodesScans" => "assetsBarcodes_id IN (SELECT assetsBarcodes_id FROM assetsBarcodes JOIN assets USING (assets_id) WHERE instances_id = ?)",
     "assetsAssignments" => "projects_id IN (SELECT projects_id FROM projects WHERE instances_id = ?)",

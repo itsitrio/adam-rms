@@ -1,9 +1,11 @@
-{# Under the Finance tab's totals: what the lines cost, and what muted lines have been left out #}
+{# Under the Finance tab's totals: what the lines cost, what has been bought and billed for the project (vendorBillsOfProject()), and what muted lines have been left out #}
 {% set muted = [] %}
 {% for key in ["sales", "subHire", "staff"] %}{% set muted = muted|merge(FINANCIALS.payments[key].muted|default([])) %}{% endfor %}
-{% if FINANCIALS.costs is defined or muted|length > 0 %}
+{% set hasBills = projectBills is defined and projectBills.committed + projectBills.billed > 0 %}
+{% if FINANCIALS.costs is defined or muted|length > 0 or hasBills %}
 <div class="px-3 py-2 small text-muted border-top" id="purchaseTotals">
-    {% if FINANCIALS.costs is defined %}<div>Sales, staff, {{ subrentalLabel("subrentals") }} and crew cost you <b id="purchaseCosts">{{ FINANCIALS.costs|money }}</b></div>{% endif %}
+    {% if FINANCIALS.costs is defined %}<div>Sales, staff, {{ subrentalLabel("subrentals") }} and crew cost you <b id="purchaseCosts">{{ FINANCIALS.costs|money }}</b>{% if not FINANCIALS.billCosts.isZero %}, with <span id="purchaseBillCosts">{{ FINANCIALS.billCosts|money }}</span> of expenses on vendor bills{% endif %}</div>{% endif %}
+    {% if hasBills %}<div id="purchaseBilled">Purchase orders come to <b>{{ projectBills.committed|money }}</b>. Vendors have billed <a href="{{ CONFIG.ROOTURL }}/vendorBills.php?project={{ project.projects_id }}">{{ projectBills.billed|money }}</a> and been paid <b>{{ projectBills.paid|money }}</b>.</div>{% endif %}
     {% if muted|length > 0 %}<div>{{ muted|length }} muted line{{ muted|length == 1 ? " isn't" : "s aren't" }} in what the client is charged.{% if FINANCIALS.costs is defined %} What a muted line costs is counted once it's on a purchase order.{% endif %}</div>{% endif %}
 </div>
 {% endif %}
