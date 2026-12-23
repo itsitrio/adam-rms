@@ -2,7 +2,7 @@
 if (basename(__FILE__) == basename($_SERVER["SCRIPT_FILENAME"])) require_once __DIR__ . '/../apiHeadSecure.php'; //Only if it wasn't included from somewhere else
 require_once __DIR__ . '/../../common/libs/bCMS/projectFinance.php';
 require_once __DIR__ . '/../../common/libs/bCMS/crewPricing.php';
-require_once __DIR__ . '/../../common/libs/bCMS/purchaseOrderSources.php';
+require_once __DIR__ . '/../../common/libs/bCMS/vendorBills.php';
 use Money\Currencies\ISOCurrencies;
 use Money\Currency;
 use Money\Money;
@@ -588,6 +588,9 @@ if ($crewAccess['seeCost']) {
         if ($payment['crewAssignments_id'] !== null or $payment['payments_cost'] === null or in_array("payment:" . $payment['payments_id'], $notPurchased, true)) continue;
         $PAGEDATA['FINANCIALS']['costs'] = $PAGEDATA['FINANCIALS']['costs']->add((new Money($payment['payments_cost'], new Currency($AUTH->data['instance']['instances_config_currency'])))->multiply($payment['payments_quantity']));
     }
+    //Expenses on vendors' bills that aren't on one of those lines
+    $PAGEDATA['FINANCIALS']['billCosts'] = new Money(vendorBillsProjectCosts([$PAGEDATA['project']['projects_id']])[$PAGEDATA['project']['projects_id']] ?? 0, new Currency($AUTH->data['instance']['instances_config_currency']));
+    $PAGEDATA['FINANCIALS']['costs'] = $PAGEDATA['FINANCIALS']['costs']->add($PAGEDATA['FINANCIALS']['billCosts']);
 }
 
 //Files

@@ -342,10 +342,24 @@ function tenant(string $letter): array {
     ], $remembered['purchaseOrderReceiptId'] ?? null);
     upsert("purchaseOrderReceiptLines", "purchaseOrderReceiptLines_id", ["purchaseOrderReceipts_id" => $t['purchaseOrderReceiptId'], "purchaseOrderLines_id" => $t['subrentalLineId']], ["purchaseOrderReceiptLines_quantity" => 2]);
     $db->prepare("DELETE FROM purchaseOrderReceipts WHERE purchaseOrders_id = ? AND purchaseOrderReceipts_id != ?")->execute([$t['subrentalOrderId'], $t['purchaseOrderReceiptId']]);
-    $t['purchaseOrderInvoiceId'] = upsert("purchaseOrderInvoices", "purchaseOrderInvoices_id", ["purchaseOrders_id" => $t['subrentalOrderId'], "purchaseOrderInvoices_number" => "$marker invoice"], [
-        "purchaseOrderInvoices_date" => "2024-01-03", "purchaseOrderInvoices_amount" => 2000, "purchaseOrderInvoices_note" => "$marker invoice note", "users_userid" => $manager, "purchaseOrderInvoices_created" => "2024-01-03 00:00:00", "purchaseOrderInvoices_deleted" => 0,
-    ], $remembered['purchaseOrderInvoiceId'] ?? null);
-    $db->prepare("DELETE FROM purchaseOrderInvoices WHERE purchaseOrders_id = ? AND purchaseOrderInvoices_id != ?")->execute([$t['subrentalOrderId'], $t['purchaseOrderInvoiceId']]);
+    // The vendor's bill for what came, one that is approved and isn't for a purchase order, and a credit from the same vendor
+    foreach (["vendorBillId" => ["invoice", "awaiting", 2000, $t['subrentalOrderId']], "approvedBillId" => ["repair bill", "approved", 1500, null]] as $key => [$name, $status, $amount, $order]) {
+        $t[$key] = upsert("vendorBills", "vendorBills_id", ["instances_id" => $instance, "vendorBills_number" => "$marker $name"], [
+            "vendors_id" => null, "vendorBills_payeeUser" => null, "vendorBills_payeeName" => "$marker rental house", "vendorBills_status" => $status, "vendorBills_statusReason" => null, "vendorBills_date" => "2024-01-03", "vendorBills_dueDate" => "2024-02-02",
+            "vendorBills_terms" => "Net 30", "vendorBills_amount" => $amount, "vendorBills_tax" => null, "vendorBills_shipping" => null, "vendorBills_note" => "$marker invoice note", "users_userid" => $manager, "vendorBills_changedBy" => $manager,
+            "vendorBills_approved" => $status == "approved" ? "2024-01-04 00:00:00" : null, "vendorBills_approvedBy" => $status == "approved" ? $manager : null, "vendorBills_created" => "2024-01-03 00:00:00", "vendorBills_deleted" => 0,
+        ], $remembered[$key] ?? null);
+        $db->prepare("DELETE FROM vendorBillLines WHERE vendorBills_id = ?")->execute([$t[$key]]);
+        $db->prepare("INSERT INTO vendorBillLines (vendorBills_id, purchaseOrders_id, vendorBillLines_description, vendorBillLines_amount, vendorBillLines_total) VALUES (?, ?, ?, ?, ?)")->execute([$t[$key], $order, "$marker bill line", $amount, $amount]);
+    }
+    // So that tests can use the same numbers again
+    $db->prepare("UPDATE vendorBills SET vendorBills_deleted = 1 WHERE instances_id = ? AND vendorBills_id NOT IN (?, ?)")->execute([$instance, $t['vendorBillId'], $t['approvedBillId']]);
+    $t['vendorCreditId'] = upsert("vendorPayments", "vendorPayments_id", ["instances_id" => $instance, "vendorPayments_reference" => "$marker credit note"], [
+        "vendorPayments_type" => "credit", "vendorPayments_payeeName" => "$marker rental house", "vendorPayments_date" => "2024-01-05", "vendorPayments_amount" => 500, "vendorPayments_note" => "$marker credit", "users_userid" => $manager, "vendorPayments_created" => "2024-01-05 00:00:00",
+        "vendorPayments_deleted" => 0, "vendorPayments_voided" => null, "vendorPayments_voidedBy" => null, "vendorPayments_voidedReason" => null,
+    ], $remembered['vendorCreditId'] ?? null);
+    $db->prepare("DELETE FROM vendorPayments WHERE instances_id = ? AND vendorPayments_payeeName = ? AND vendorPayments_id != ?")->execute([$instance, "$marker rental house", $t['vendorCreditId']]);
+    $db->prepare("DELETE FROM vendorPaymentAllocations WHERE vendorPayments_id = ?")->execute([$t['vendorCreditId']]);
 
     $t['quoteSectionId'] = upsert("projectsQuoteSections", "projectsQuoteSections_id", ["projects_id" => $t['projectId'], "projectsQuoteSections_name" => "$marker quote section"], [
         "projectsQuoteSections_rank" => 1, "projectsQuoteSections_deleted" => 0,

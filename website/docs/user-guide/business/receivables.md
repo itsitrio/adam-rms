@@ -51,5 +51,6 @@ A project's figures are worked out when it's opened. A project that has never be
 ## Related pages
 
 - [Payments](./ledger), every payment received
+- [Payables](./payables), what you owe your vendors
 - [Reports](./reports): **Aged debtors** and **Collections & write-offs** look at the same money in more detail
 - The dashboard's **Money owed** widget shows the total owed and overdue

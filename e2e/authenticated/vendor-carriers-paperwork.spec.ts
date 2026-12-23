@@ -116,7 +116,10 @@ test("paperwork is off until the business turns it on", async ({ asA, asLimitedA
   expect(succeeded(await asA.api("/api/vendors/paperwork/save.php", add))).toBe(false);
   expect(succeeded(await asA.api("/api/vendors/paperwork/delete.php", { vendorPaperwork_id: a.vendorPaperworkId }))).toBe(false);
   expect(snapshot(a.instanceId)).toEqual(before);
-  expect(mentions(await asA.page(`/vendor.php?id=${a.vendorId}`), "paperwork")).toBe(false);
+  // In what it says: the script that pays bills has a place for a warning about it
+  const says = (await asA.page(`/vendor.php?id=${a.vendorId}`)).body.replace(/<script[\s\S]*?<\/script>/g, "").replace(/<[^>]+>/g, "");
+  expect(says).toContain(`${a.marker} vendor`);
+  expect(says).not.toMatch(/paperwork/i);
 
   expect(succeeded(await asA.api("/api/instances/editInstanceDocuments.php", { vendorPaperworkRequired: "w9,other" }))).toBe(false);
   await turnOn(asA);

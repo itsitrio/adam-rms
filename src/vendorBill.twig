@@ -1,0 +1,368 @@
+{% extends "assets/template.twig" %}
+{% block content %}
+{% set isNew = bill.vendorBills_id is not defined %}
+{% set payeeKind = bill.vendorBills_payeeUser and not bill.vendors_id ? "user" : (bill.vendors_id or (bill.vendorBills_payeeName == "" and "VENDORS:VIEW"|instancePermissions) ? "vendor" : "name") %}
+{% set money = canEditMoney ? "" : "disabled" %}
+{% set accept %}{% for extension in constant('VENDOR_PAPERWORK_EXTENSIONS') %}{{ loop.first ? "" : "," }}.{{ extension }}{% endfor %}{% endset %}
+<style>
+    #billLines .billLine { border-top: 1px solid var(--theme-border, #dee2e6); padding: .75rem 0; }
+    #billLines .billLine:first-child { border-top: 0; }
+    #billLines label { font-size: .75rem; margin-bottom: 0; }
+    #billLines .form-group { margin-bottom: .5rem; }
+</style>
+<form id="billForm" autocomplete="off" data-bill="{{ isNew ? "" : bill.vendorBills_id }}">
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">{% if isNew %}New vendor bill{% else %}Bill <b id="billNumber">{{ bill.vendorBills_number }}</b> from {{ bill.vendorBills_payeeName }} <span class="badge badge-{{ bill.status.badge }}" id="billStatus">{{ bill.status.name }}</span>{% if bill.daysOverdue > 0 %} <span class="badge badge-danger">Overdue</span>{% endif %}{% endif %}</h3>
+            <div class="card-tools"><a href="{{ CONFIG.ROOTURL }}/vendorBills.php" class="btn btn-default btn-sm">All bills</a></div>
+        </div>
+        {% if not isNew %}
+        <div class="card-body pb-0">
+            <div class="form-page-buttons mt-0" id="billActions">
+                {% if pay and bill.vendorBills_status in constant("VENDOR_BILL_PAYABLE") %}
+                    <button type="button" class="btn btn-sm btn-primary" id="billPay" data-pay-payee="{{ bill.payee }}" data-pay-bill="{{ bill.vendorBills_id }}"><i class="fas fa-money-check-alt"></i> Record payment</button>
+                    {% if pay.payees[bill.payee].credits|default([])|length > 0 %}<button type="button" class="btn btn-sm btn-default" id="billUseCredit"><i class="fas fa-tags"></i> Use credit</button>{% endif %}
+                {% endif %}
+                {% for action, details in actions %}
+                    <button type="button" class="btn btn-sm {{ action in ['submit', 'approve'] ? 'btn-primary' : (action == 'void' ? 'btn-outline-danger' : 'btn-default') }} billAction" data-action="{{ action }}" data-ask="{{ details[2] ? 1 : 0 }}"{% if action == "approve" and own %} disabled{% endif %}>{{ details[1] }}</button>
+                {% endfor %}
+                {% if pay %}<button type="button" class="btn btn-sm btn-default" id="vendorCreditOpen"><i class="fas fa-undo-alt"></i> Record a credit</button>{% endif %}
+            </div>
+            {% if bill.vendorBills_statusReason and bill.vendorBills_status in ["disputed", "void"] %}<p class="mt-2 mb-0" id="billReason"><b>{{ bill.status.name }}:</b> {{ bill.vendorBills_statusReason }}</p>{% endif %}
+            {% if own %}<p class="small text-muted mt-2 mb-0" id="billOwn">{{ own }}.</p>{% endif %}
+            {% if paperwork|length > 0 %}<p class="small text-danger mt-2 mb-0" id="billPaperwork"><i class="fas fa-exclamation-triangle" aria-hidden="true"></i> Paperwork: {{ paperwork|join(", ") }}</p>{% endif %}
+            {% if discountOffer is defined and discountOffer.amount > 0 %}<p class="small mt-2 mb-0" id="billDiscount"><i class="fas fa-percentage" aria-hidden="true"></i> {{ discountOffer.amount|money }} off if it's paid by {{ discountOffer.until|localDate("date") }}</p>{% endif %}
+            <p class="small text-muted mt-2 mb-0">Entered by {{ bill.enteredByName ?: "someone" }} {{ bill.vendorBills_created|localDate("date") }}{% if bill.vendorBills_approved %}. Approved {{ bill.vendorBills_approvedBy ? "by " ~ bill.approvedByName : "automatically" }} {{ bill.vendorBills_approved|localDate("date") }}{% endif %}</p>
+        </div>
+        {% endif %}
+        <div class="card-body">
+            <div class="form-row">
+                <div class="form-group col-md-6">
+                    <label for="billPayeeKind">From</label>
+                    <div class="input-group flex-nowrap">
+                        <div class="input-group-prepend">
+                            <select class="form-control" id="billPayeeKind" aria-label="Who it is from" style="width: auto;" {{ money }}>
+                                {% if "VENDORS:VIEW"|instancePermissions or payeeKind == "vendor" %}<option value="vendor" {{ payeeKind == "vendor" ? 'selected' }}>Vendor</option>{% endif %}
+                                <option value="user" {{ payeeKind == "user" ? 'selected' }}>Team member</option>
+                                <option value="name" {{ payeeKind == "name" ? 'selected' }}>Other name</option>
+                            </select>
+                        </div>
+                        <div class="flex-grow-1 billPayee" data-kind="vendor" style="min-width: 0;"><select class="form-control" id="billVendor" aria-label="Vendor" {{ money }}>{% if bill.vendors_id %}<option value="{{ bill.vendors_id }}" selected>{{ bill.vendorBills_payeeName }}</option>{% endif %}</select></div>
+                        <div class="flex-grow-1 billPayee" data-kind="user" style="min-width: 0;"><select class="form-control" id="billUser" aria-label="Team member" {{ money }}>{% if payeeKind == "user" %}<option value="{{ bill.vendorBills_payeeUser }}" selected>{{ bill.vendorBills_payeeName }}</option>{% endif %}</select></div>
+                        <input type="text" class="form-control billPayee" data-kind="name" id="billName" aria-label="Name" maxlength="500" placeholder="A name, without adding a vendor" value="{{ payeeKind == "name" ? bill.vendorBills_payeeName }}" {{ money }}>
+                    </div>
+                </div>
+                <div class="form-group col-md-6"><label for="billNumberInput">Bill number</label><input type="text" class="form-control" name="number" id="billNumberInput" maxlength="200" value="{{ bill.vendorBills_number }}" required {{ money }}></div>
+                <div class="form-group col-md-4"><label for="billDate">Bill date</label><input type="date" class="form-control" name="date" id="billDate" value="{{ bill.vendorBills_date }}" required {{ money }}></div>
+                <div class="form-group col-md-4"><label for="billTerms">Terms</label><input type="text" class="form-control" name="terms" id="billTerms" maxlength="200" placeholder="Net 30" value="{{ bill.vendorBills_terms }}" {{ money }}></div>
+                <div class="form-group col-md-4"><label for="billDueDate">Due date</label><input type="date" class="form-control" name="dueDate" id="billDueDate" value="{{ bill.vendorBills_dueDate }}" {{ canEdit ? '' : 'disabled' }}><small class="form-text text-muted">Leave empty to work it out from the terms.</small></div>
+                <div class="form-group col-md-4"><label for="billAmount">Total, {{ moneySymbol() }}</label><input type="text" inputmode="decimal" class="form-control" name="amount" id="billAmount" value="{{ bill.vendorBills_amount|moneyDecimal }}" required {{ money }}></div>
+                <div class="form-group col-6 col-md-4"><label for="billTax">Sales tax included</label><input type="text" inputmode="decimal" class="form-control" name="tax" id="billTax" placeholder="0" value="{{ bill.vendorBills_tax|moneyDecimal }}" {{ money }}></div>
+                <div class="form-group col-6 col-md-4"><label for="billShipping">Shipping included</label><input type="text" inputmode="decimal" class="form-control" name="shipping" id="billShipping" placeholder="0" value="{{ bill.vendorBills_shipping|moneyDecimal }}" {{ money }}></div>
+                <div class="form-group col-12"><label for="billNote">Note</label><textarea class="form-control" name="note" id="billNote" rows="2" maxlength="5000" {{ canEdit ? '' : 'disabled' }}>{{ bill.vendorBills_note }}</textarea></div>
+                {% if isNew and filesStored %}<div class="form-group col-12 mb-0"><label for="billFile">The bill</label><input type="file" class="form-control-file" name="file" id="billFile" accept="{{ accept }}"></div>{% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="card" id="billFor">
+        <div class="card-header"><h3 class="card-title">What it's for</h3></div>
+        {% if canEditMoney %}
+        <div class="card-body">
+            <div id="billLines"></div>
+            {% if "PURCHASE_ORDERS:VIEW"|instancePermissions %}<button type="button" class="btn btn-default btn-sm" id="billAddOrder"><i class="fas fa-plus"></i> Purchase order</button>{% endif %}
+            <button type="button" class="btn btn-default btn-sm" id="billAddExpense"><i class="fas fa-plus"></i> Expense</button>
+            <p class="mt-2 mb-0" id="billLeft" role="status"></p>
+        </div>
+        {% else %}
+        <div class="card-body p-0">
+            <table class="table table-sm table-stack mb-0">
+                <thead><tr><th>For</th><th>Project</th><th class="text-right">Amount</th><th class="text-right">With tax and shipping</th></tr></thead>
+                <tbody>
+                {% for line in lines %}
+                    <tr>
+                        <td class="stack-title">{% if line.purchaseOrders_id %}{% if "PURCHASE_ORDERS:VIEW"|instancePermissions %}<a href="{{ CONFIG.ROOTURL }}/purchaseOrder.php?id={{ line.purchaseOrders_id }}">{{ line.number }}</a>{% else %}{{ line.number }}{% endif %} {% endif %}{{ line.vendorBillLines_description }}</td>
+                        <td class="stack-meta">{{ line.projects_name }}{% if line.projects_id and not line.vendorBillLines_addsCost %} <small class="text-muted">(already on the project)</small>{% endif %}</td>
+                        <td class="text-md-right" data-label="Amount">{{ line.vendorBillLines_amount|money }}</td>
+                        <td class="text-md-right" data-label="With tax and shipping">{{ line.vendorBillLines_total|money }}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+        {% if canEdit %}
+        <div class="card-footer">
+            {% if isNew or bill.vendorBills_status == "draft" %}
+                <button type="submit" class="btn btn-primary" id="billSubmit" value="1">{{ isNew ? "Submit for approval" : "Save and submit for approval" }}</button>
+                <button type="submit" class="btn btn-default" id="billSave" value="">Save as a draft</button>
+            {% else %}<button type="submit" class="btn btn-primary" id="billSave" value="">Save</button>{% endif %}
+        </div>
+        {% endif %}
+    </div>
+</form>
+{% if not isNew %}
+{% if match.orders|length > 0 or match.problems|length > 0 %}
+<div class="card" id="billMatch">
+    <div class="card-header"><h3 class="card-title">Ordered, received and billed</h3><div class="card-tools">{% if match.matches %}<span class="badge badge-success">Matches</span>{% elseif match.problems|length > 0 %}<span class="badge badge-warning">Check this</span>{% endif %}</div></div>
+    <div class="card-body p-0">
+        {% if match.orders|length > 0 %}
+        <table class="table table-sm table-stack mb-0">
+            <thead><tr><th>Purchase order</th><th class="text-right">Ordered</th><th class="text-right">Received</th><th class="text-right">Other bills</th><th class="text-right">This bill</th><th class="text-right">Received, not billed</th></tr></thead>
+            <tbody>
+            {% for id, order in match.orders %}
+                <tr data-order="{{ id }}">
+                    <td class="stack-title">{% if "PURCHASE_ORDERS:VIEW"|instancePermissions %}<a href="{{ CONFIG.ROOTURL }}/purchaseOrder.php?id={{ id }}">{{ order.purchaseOrder.numberPrinted }}</a>{% else %}{{ order.purchaseOrder.numberPrinted }}{% endif %} <span class="badge badge-{{ order.purchaseOrder.status.badge }}">{{ order.purchaseOrder.status.name }}</span></td>
+                    <td class="text-md-right" data-label="Ordered">{{ order.ordered|money }}</td>
+                    <td class="text-md-right" data-label="Received">{{ order.received|money }}</td>
+                    <td class="text-md-right" data-label="Other bills">{{ order.before|money }}</td>
+                    <td class="text-md-right" data-label="This bill"><b>{{ order.now|money }}</b></td>
+                    <td class="text-md-right" data-label="Received, not billed">{{ max(0, order.received - order.billed)|money }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% endif %}
+        {% if match.problems|length > 0 %}<ul class="list-unstyled m-3" id="billProblems">{% for problem in match.problems %}<li data-problem="{{ problem.type }}"><i class="fas fa-exclamation-triangle text-warning" aria-hidden="true"></i> {{ problem.text }}</li>{% endfor %}</ul>{% endif %}
+    </div>
+</div>
+{% endif %}
+<div class="row">
+    <div class="col-lg-6">
+        <div class="card" id="billPayments">
+            <div class="card-header"><h3 class="card-title">Payments</h3><div class="card-tools"><b id="billBalance">{{ bill.balance|money }}</b> owed</div></div>
+            <div class="card-body p-0">{% if payments|length > 0 %}{% include 'twigIncludes/vendorPaymentsTable.twig' with {forBill: bill.vendorBills_id} %}{% else %}<p class="text-muted m-3">None yet</p>{% endif %}</div>
+        </div>
+        <div class="card" id="billFiles">
+            <div class="card-header"><h3 class="card-title">Files</h3></div>
+            <ul class="list-group list-group-flush">
+            {% for file in files %}
+                <li class="list-group-item py-2 d-flex justify-content-between align-items-center"><span>{{ file.s3files_name }} <small class="text-muted">{{ file.s3files_extension|upper }}, {{ file.s3files_meta_uploaded|localDate("date") }}</small></span>
+                    <span class="text-nowrap"><a href="{{ file.s3files_id|s3URL }}" target="_blank" class="btn btn-default btn-sm" title="Open" aria-label="Open the file of {{ file.s3files_meta_uploaded|localDate('date') }}"><i class="fas fa-paperclip"></i></a>
+                    {% if canEdit %}<button type="button" class="btn btn-danger btn-sm billFileDelete" data-id="{{ file.s3files_id }}" title="Delete" aria-label="Delete the file of {{ file.s3files_meta_uploaded|localDate('date') }}"><i class="fas fa-trash"></i></button>{% endif %}</span></li>
+            {% else %}<li class="list-group-item text-muted">None yet</li>{% endfor %}
+            </ul>
+            {% if filesStored and canEdit %}<div class="card-footer"><form id="billFileForm" class="d-flex flex-wrap align-items-center" style="gap: .5rem;"><input type="hidden" name="vendorBills_id" value="{{ bill.vendorBills_id }}"><input type="file" name="file" accept="{{ accept }}" aria-label="File to add" required><button type="submit" class="btn btn-default btn-sm">Add file</button></form></div>{% endif %}
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card" id="billHistory">
+            <div class="card-header"><h3 class="card-title">History</h3></div>
+            <ul class="list-group list-group-flush">
+                {% for event in history %}<li class="list-group-item py-2">{{ event.auditLog_actionData }}<br/><small class="text-muted">{{ event.auditLog_timestamp|localDate("datetime") }}{% if event.users_name1 or event.users_name2 %}, {{ (event.users_name1 ~ " " ~ event.users_name2)|trim }}{% endif %}</small></li>{% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+{% if pay and pay.payees[bill.payee].credits|default([])|length > 0 and bill.vendorBills_status in constant("VENDOR_BILL_PAYABLE") %}
+<div class="modal fade" id="billCreditModal" role="dialog" aria-labelledby="billCreditTitle">
+    <div class="modal-dialog">
+        <form class="modal-content" id="billCreditForm" autocomplete="off">
+            <div class="modal-header"><h4 class="modal-title" id="billCreditTitle">Use credit on this bill</h4><button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button></div>
+            <div class="modal-body">
+                <div class="form-group"><label for="billCredit">Credit</label><select class="form-control" id="billCredit" name="vendorPayments_id">{% for credit in pay.payees[bill.payee].credits %}<option value="{{ credit.id }}" data-amount="{{ min(credit.left, bill.balance)|moneyDecimal }}">{{ credit.name }}, {{ credit.left|money }} left</option>{% endfor %}</select></div>
+                <div class="form-group mb-0"><label for="billCreditAmount">Amount to use, {{ moneySymbol() }}</label><input type="text" inputmode="decimal" class="form-control" id="billCreditAmount" required><small class="form-text text-muted">{{ bill.balance|money }} is owed.</small></div>
+            </div>
+            <div class="modal-footer justify-content-between"><button type="button" class="btn btn-default" data-dismiss="modal">Close</button><button type="submit" class="btn btn-primary">Use credit</button></div>
+        </form>
+    </div>
+</div>
+{% endif %}
+{% endif %}
+{% include 'twigIncludes/vendorPay.twig' %}
+<template id="billOrderTemplate">
+    <div class="billLine" data-kind="order">
+        <div class="form-row">
+            <div class="form-group col-md-4"><label>Purchase order</label><select class="form-control form-control-sm" data-field="purchaseOrder"><option value="">Choose...</option></select><small class="form-text text-muted" data-note></small></div>
+            <div class="form-group col-md-4"><label>Received</label><select class="form-control form-control-sm" data-field="receiptLine"><option value="">All of it</option></select></div>
+            <div class="form-group col-4 col-md-1"><label>Quantity</label><input type="text" inputmode="decimal" class="form-control form-control-sm" data-field="quantity"></div>
+            <div class="form-group col-6 col-md-2"><label>Amount before tax</label><input type="text" inputmode="decimal" class="form-control form-control-sm billLineAmount" data-field="amount"></div>
+            <div class="form-group col-2 col-md-1 text-right"><button type="button" class="btn btn-default btn-sm mt-3 billRemove" title="Delete line" aria-label="Delete line"><i class="fas fa-times"></i></button></div>
+        </div>
+    </div>
+</template>
+<template id="billExpenseTemplate">
+    <div class="billLine" data-kind="expense">
+        <div class="form-row">
+            <div class="form-group col-md-4"><label>Expense</label><input type="text" class="form-control form-control-sm" maxlength="500" data-field="description" placeholder="Such as: Truck repair"></div>
+            <div class="form-group col-md-5"><label>Project</label><select class="form-control form-control-sm" data-field="project"><option value="">None</option>{% for project in projects %}<option value="{{ project.projects_id }}">{{ project.projects_name }}</option>{% endfor %}</select>
+                <div class="form-check small billAddsCost" style="display: none;"><label class="font-weight-normal" style="font-size: inherit;"><input type="checkbox" class="form-check-input" data-field="addsCost" checked> Add it to what the project costs. Untick if a line on the project already has this cost.</label></div></div>
+            <div class="form-group col-10 col-md-2"><label>Amount before tax</label><input type="text" inputmode="decimal" class="form-control form-control-sm billLineAmount" data-field="amount"></div>
+            <div class="form-group col-2 col-md-1 text-right"><button type="button" class="btn btn-default btn-sm mt-3 billRemove" title="Delete line" aria-label="Delete line"><i class="fas fa-times"></i></button></div>
+        </div>
+    </div>
+</template>
+{% set linesForPage = lines|map(line => {purchaseOrder: line.purchaseOrders_id, receiptLine: line.purchaseOrderReceiptLines_id, project: line.projects_id, addsCost: line.vendorBillLines_addsCost == 1, description: line.vendorBillLines_description, quantity: line.vendorBillLines_quantity is null ? null : line.vendorBillLines_quantity + 0, amount: line.vendorBillLines_amount|moneyDecimal}) %}
+<script>
+$(document).ready(function () {
+    var id = {{ isNew ? 'null' : bill.vendorBills_id }}, form = $("#billForm"), dirty = false;
+    var canEditMoney = {{ canEditMoney ? 'true' : 'false' }}, orders = {{ orders|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP'))|raw }};
+    var money = new Intl.NumberFormat({{ locale|jsString }}, { style: "currency", currency: {{ USERDATA.instance.instances_config_currency|jsString }} });
+    var places = money.resolvedOptions().maximumFractionDigits, minor = Math.pow(10, places);
+    function read(input) { return Math.round((parseFloat(String(input.val() || "").replace(/,/g, "")) || 0) * minor); }
+    function write(amount) { return (amount / minor).toFixed(places); }
+    function show(amount) { return money.format(amount / minor); }
+
+    //Who it's from
+    function payee() {
+        var kind = $("#billPayeeKind").val();
+        return { vendors_id: kind === "vendor" ? $("#billVendor").val() || "" : "", payeeUser: kind === "user" ? $("#billUser").val() || "" : "", payeeName: kind === "name" ? $.trim($("#billName").val()) : "" };
+    }
+    function hasPayee() { var from = payee(); return !!(from.vendors_id || from.payeeUser || from.payeeName); }
+    function showPayee() { $(".billPayee").each(function () { $(this).toggle($(this).data("kind") === $("#billPayeeKind").val()); }); }
+    var asked = 0;
+    function payeeChanged() {
+        showPayee();
+        var question = ++asked;
+        orders = [];
+        $("#billLines [data-kind=order]").remove();
+        sum();
+        if (!hasPayee() || !$("#billAddOrder").length) return;
+        vendorBillPost("orders.php", payee(), function (found) {
+            if (question !== asked) return;
+            orders = found.orders;
+            if (found.terms && !$("#billTerms").val()) $("#billTerms").val(found.terms);
+            if (!$("#billLines").children().length) addLine(orders.length ? "order" : "expense");
+        });
+    }
+    function picker(select, url, item, placeholder) {
+        select.select2({
+            theme: "bootstrap4", width: "100%", placeholder: placeholder,
+            ajax: {
+                url: "{{ CONFIG.ROOTURL }}/api/" + url, dataType: "json", type: "POST", delay: 250,
+                data: function (params) { return { term: params.term || "" }; },
+                processResults: function (data) { return { results: $.map((data && data.result && data.response) || [], item) }; }
+            }
+        });
+    }
+    picker($("#billVendor"), "vendors/search.php", function (vendor) { return { id: vendor.vendors_id, text: vendor.vendors_name }; }, "Choose a vendor");
+    picker($("#billUser"), "maintenance/searchUser.php", function (user) { return { id: user.users_userid, text: $.trim((user.users_name1 || "") + " " + (user.users_name2 || "")) }; }, "Choose a team member");
+    showPayee();
+    $("#billPayeeKind, #billVendor, #billUser, #billName").on("change", payeeChanged);
+
+    //What it's for
+    function orderOf(row) {
+        var chosen = row.find("[data-field=purchaseOrder]").val();
+        return $.grep(orders, function (order) { return String(order.id) === chosen; })[0];
+    }
+    function showOrder(row) {
+        var order = orderOf(row), receipts = row.find("[data-field=receiptLine]");
+        receipts.find("option:not(:first)").remove();
+        row.find("[data-note]").text(order ? "Ordered " + show(order.ordered) + ", received " + show(order.received.total) + ", billed " + show(order.billed) : "");
+        $.each(order ? order.receiptLines : [], function (i, line) { receipts.append(new Option(line.description + ", " + line.quantity + " on " + line.date + ", " + show(line.amount), line.id)); });
+    }
+    function addLine(kind, line) {
+        var row = $(document.getElementById(kind === "order" ? "billOrderTemplate" : "billExpenseTemplate").content.cloneNode(true)).children();
+        if (kind === "order") {
+            $.each(orders, function (i, order) { row.find("[data-field=purchaseOrder]").append(new Option(order.number + (order.project ? ", " + order.project : ""), order.id)); });
+            if (line) row.find("[data-field=purchaseOrder]").val(line.purchaseOrder);
+            showOrder(row);
+        }
+        if (line) $.each(line, function (field, value) {
+            var input = row.find("[data-field=" + field + "]");
+            if (input.is(":checkbox")) input.prop("checked", value);
+            else if (field !== "purchaseOrder") input.val(value === null ? "" : value);
+        });
+        row.find(".billAddsCost").toggle(!!row.find("[data-field=project]").val());
+        row.find("[data-field]").each(function () { if (!$(this).is(":checkbox")) $(this).attr("aria-label", $(this).prev("label").text()); });
+        $("#billLines").append(row);
+        sum();
+        return row;
+    }
+    function sum() {
+        var rows = $("#billLines").children(), total = read($("#billTax")) + read($("#billShipping")), left;
+        rows.find(".billLineAmount").each(function () { total += read($(this)); }).attr("placeholder", rows.length === 1 ? "The rest" : "0");
+        left = read($("#billAmount")) - total;
+        var only = rows.length === 1 && !$.trim(rows.find(".billLineAmount").val());
+        $("#billLeft").toggleClass("text-danger", left !== 0 && !only).text(rows.length === 0 || only || left === 0 ? "" : left > 0 ? show(left) + " of the bill isn't on a line yet." : "The lines, tax and shipping come to " + show(-left) + " more than the bill.");
+    }
+    //What is left to bill on a purchase order, or one line of a receipt of it. The first one fills in the whole bill, with its tax and shipping
+    function fill(row) {
+        var order = orderOf(row), receiptLine = row.find("[data-field=receiptLine]").val();
+        if (!order) return;
+        if (receiptLine) {
+            var line = $.grep(order.receiptLines, function (line) { return String(line.id) === receiptLine; })[0];
+            row.find("[data-field=quantity]").val(line.quantity);
+            row.find("[data-field=amount]").val(write(Math.max(0, line.amount - line.billed)));
+        } else {
+            if (!$.trim($("#billAmount").val()) && $("#billLines").children().length === 1) {
+                var due = Math.max(0, order.received.total - order.billed);
+                if (due) $("#billAmount").val(write(due));
+                if (due && !order.billed) {
+                    if (order.received.tax) $("#billTax").val(write(order.received.tax));
+                    if (order.received.shipping) $("#billShipping").val(write(order.received.shipping));
+                }
+            } else row.find("[data-field=amount]").val(write(Math.max(0, order.received.subtotal - order.billed)));
+        }
+    }
+    $("#billLines").on("change", "[data-field=purchaseOrder]", function () {
+        var row = $(this).closest(".billLine"), order = orderOf(row);
+        showOrder(row);
+        fill(row);
+        if (order && order.terms && !$("#billTerms").val()) $("#billTerms").val(order.terms);
+    }).on("change", "[data-field=receiptLine]", function () { fill($(this).closest(".billLine")); })
+        .on("change", "[data-field=project]", function () { $(this).closest(".billLine").find(".billAddsCost").toggle(!!this.value); })
+        .on("click", ".billRemove", function () { $(this).closest(".billLine").remove(); dirty = true; sum(); });
+    form.on("input change", "input, select, textarea", function () { dirty = true; sum(); });
+    $("#billAddOrder").click(function () {
+        if (!hasPayee()) return bootbox.alert("Choose who the bill is from first.");
+        if (!orders.length) return bootbox.alert("There are no issued purchase orders for them. Add an expense instead.");
+        addLine("order").find("[data-field=purchaseOrder]").focus();
+    });
+    $("#billAddExpense").click(function () { addLine("expense").find("[data-field=description]").focus(); });
+    if (canEditMoney) {
+        $.each({{ linesForPage|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP'))|raw }}, function (i, line) { addLine(line.purchaseOrder ? "order" : "expense", line); });
+        {% if startWith is defined %}addLine("order", { purchaseOrder: {{ startWith }} }).find("[data-field=purchaseOrder]").trigger("change");
+        dirty = false;
+        {% elseif isNew %}if (hasPayee()) addLine(orders.length ? "order" : "expense");{% endif %}
+    }
+
+    var submit = "";
+    form.find("[type=submit]").click(function () { submit = this.value; });
+    form.on("submit", function (e) {
+        e.preventDefault();
+        var data = new FormData(this), buttons = form.find("[type=submit]");
+        if (id !== null) data.append("vendorBills_id", id);
+        if (canEditMoney) {
+            if (!hasPayee()) return bootbox.alert("Choose who the bill is from.");
+            $.each(payee(), function (field, value) { data.append(field, value); });
+            data.append("lines", JSON.stringify($("#billLines").children().map(function () {
+                var line = {};
+                $(this).find("[data-field]").each(function () { line[$(this).data("field")] = $(this).is(":checkbox") ? this.checked : $(this).val(); });
+                return line;
+            }).get()));
+            data.append("submit", submit);
+        }
+        buttons.prop("disabled", true);
+        vendorBillPost("save.php", data, function (saved) {
+            function open() { location.href = "{{ CONFIG.ROOTURL }}/vendorBill.php?id=" + saved.vendorBills_id; }
+            dirty = false;
+            if (!saved.warnings.length) return open();
+            bootbox.alert($("<div>").text("Saved. " + saved.warnings.join(". ") + ".").html(), open);
+        }, function () { buttons.prop("disabled", false); });
+    });
+    {% if not isNew %}
+    $(".billAction").click(function () {
+        if (dirty) return bootbox.alert("Save your changes first.");
+        var action = $(this).data("action"), name = $.trim($(this).text());
+        function go(reason) { vendorBillPost("status.php", { vendorBills_id: id, action: action, reason: reason }, function () { location.reload(); }); }
+        if (Number($(this).data("ask"))) return vendorBillAsk(name + " this bill?", action === "void" ? "It stays in the history but nothing is owed on it any more, and it can't be brought back. Say why." : "It can't be paid until the dispute is resolved. Say what's wrong.", go);
+        var problems = {{ match.problems|map(problem => problem.text)|merge(paperwork)|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP'))|raw }};
+        if (action !== "approve" || !problems.length) return go("");
+        bootbox.confirm($("<div>").append($("<p>").text("Approve this bill anyway?"), $("<ul>").append($.map(problems, function (problem) { return $("<li>").text(problem)[0]; }))).html(), function (yes) { if (yes) go(""); });
+    });
+    $("#billFileForm").on("submit", function (e) { e.preventDefault(); vendorBillPost("addFile.php", new FormData(this)); });
+    $(".billFileDelete").click(function () {
+        var file = $(this).data("id");
+        bootbox.confirm("Delete this file?", function (yes) { if (yes) vendorBillPost("deleteFile.php", { vendorBills_id: id, s3files_id: file }); });
+    });
+    function creditAmount() { $("#billCreditAmount").val($("#billCredit option:selected").attr("data-amount")); }
+    $("#billCredit").on("change", creditAmount);
+    $("#billUseCredit").click(function () { creditAmount(); $("#billCreditModal").modal("show"); });
+    $("#billCreditForm").on("submit", function (e) {
+        e.preventDefault();
+        vendorBillPost("applyCredit.php", { vendorPayments_id: $("#billCredit").val(), bills: JSON.stringify([{ bill: id, amount: $("#billCreditAmount").val() }]) }, function () { location.reload(); });
+    });
+    {% endif %}
+});
+</script>
+{% endblock %}

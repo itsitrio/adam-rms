@@ -633,7 +633,7 @@ ignoreURLs: ['searchUser.php'] // Ignore user searches
 										</li>
 									{% endif %}
 									{% set settingsGroups = settingsMenu() %}
-									{% if "CLIENTS:VIEW"|instancePermissions or "PROJECTS:VIEW"|instancePermissions or "VENDORS:VIEW"|instancePermissions or "PURCHASE_ORDERS:VIEW"|instancePermissions or "FINANCE:PAYMENTS_LEDGER:VIEW"|instancePermissions or "FINANCE:REPORTS:VIEW"|instancePermissions or "REPORTS:VIEW"|instancePermissions or "FINANCE:EXPENSES:VIEW"|instancePermissions or "FINANCE:LIABILITIES:VIEW"|instancePermissions or "BUSINESS:BUSINESS_STATS:VIEW"|instancePermissions or settingsGroups|length > 0 %}
+									{% if "CLIENTS:VIEW"|instancePermissions or "PROJECTS:VIEW"|instancePermissions or "VENDORS:VIEW"|instancePermissions or "PURCHASE_ORDERS:VIEW"|instancePermissions or "VENDOR_BILLS:VIEW"|instancePermissions or "FINANCE:PAYMENTS_LEDGER:VIEW"|instancePermissions or "FINANCE:REPORTS:VIEW"|instancePermissions or "REPORTS:VIEW"|instancePermissions or "FINANCE:EXPENSES:VIEW"|instancePermissions or "FINANCE:LIABILITIES:VIEW"|instancePermissions or "BUSINESS:BUSINESS_STATS:VIEW"|instancePermissions or settingsGroups|length > 0 %}
 										<li class="nav-header">BUSINESS</li>
 									{% endif %}
 									{% if "CLIENTS:VIEW"|instancePermissions %}
@@ -665,6 +665,20 @@ ignoreURLs: ['searchUser.php'] // Ignore user searches
 											<a href="{{ CONFIG.ROOTURL }}/documents.php" class="nav-link">
 												<i class="nav-icon fas fa-folder-open"></i>
 												<p>Documents</p>
+											</a>
+										</li>
+									{% endif %}
+									{% if "VENDOR_BILLS:VIEW"|instancePermissions %}
+										<li class="nav-item">
+											<a href="{{ CONFIG.ROOTURL }}/vendorBills.php" class="nav-link">
+												<i class="nav-icon fas fa-receipt"></i>
+												<p>Vendor Bills</p>
+											</a>
+										</li>
+										<li class="nav-item">
+											<a href="{{ CONFIG.ROOTURL }}/payables.php" class="nav-link">
+												<i class="nav-icon fas fa-money-check-alt"></i>
+												<p>Payables</p>
 											</a>
 										</li>
 									{% endif %}

@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/../apiHeadSecure.php';
-require_once __DIR__ . '/../../common/libs/bCMS/purchaseOrderReceiving.php';
+require_once __DIR__ . '/../../common/libs/bCMS/vendorBills.php';
 
 if (!$AUTH->instancePermissionCheck("PURCHASE_ORDERS:RECEIVE")) die("404");
 $purchaseOrder = purchaseOrderById($_POST['purchaseOrders_id'] ?? null);
@@ -8,6 +8,7 @@ if (!$purchaseOrder) die("404");
 
 $returned = purchaseOrderReturn($purchaseOrder['purchaseOrders_id'], purchaseOrderReceiptFromPost());
 if (is_string($returned)) finish(false, ["code" => "PARAM-ERROR", "message" => $returned]);
+vendorBillsCloseOrders([$purchaseOrder['purchaseOrders_id']]);
 finish(true, null, ["purchaseOrderReceipts_id" => $returned['id']]);
 
 /** @OA\Post(

@@ -1,0 +1,131 @@
+{% extends "assets/template.twig" %}
+
+{% block content %}
+    {% set filterNames = view == "bills" ? {status: "Status", due: "Due", vendor: "Vendor", project: "Project"} : {vendor: "Vendor"} %}
+    {% set chips = [] %}
+    {% for filter, name in filterNames %}
+        {% if filters[filter] != "" %}{% set chips = chips|merge([{label: name ~ ": " ~ (choices[filter][filters[filter]] ?? "Unknown"), name: filter}]) %}{% endif %}
+    {% endfor %}
+    <div class="card card-primary card-outline card-outline-tabs">
+        <div class="card-header p-0 border-bottom-0">
+            <ul class="nav nav-tabs" id="vendorBillViews">
+                {% for key, name in views %}<li class="nav-item"><a class="nav-link {{ key == view ? 'active' }}" href="?view={{ key }}{{ filters.vendor != "" ? "&vendor=" ~ filters.vendor|url_encode }}"{% if key == view %} aria-current="page"{% endif %}>{{ name }}</a></li>{% endfor %}
+            </ul>
+        </div>
+        <div class="card-body pb-2">
+            <form method="GET" id="vendorBillSearchForm">
+                <input type="hidden" name="view" value="{{ view }}">
+                <div class="d-flex flex-wrap" style="gap: .5rem;">
+                    {% if view == "bills" %}
+                    <div class="searchBox input-group flex-grow-1" style="width: auto;">
+                        <input type="search" name="q" class="form-control" placeholder="Search by number or vendor" aria-label="Search vendor bills" value="{{ filters.q }}" enterkeyhint="search" />
+                        <div class="input-group-append"><button type="submit" class="btn btn-default" title="Search" aria-label="Search"><i class="fa fa-search"></i></button></div>
+                    </div>
+                    {% endif %}
+                    {% if "VENDOR_BILLS:CREATE"|instancePermissions %}<a href="{{ CONFIG.ROOTURL }}/vendorBill.php{{ filters.vendor != "" ? "?vendor=" ~ filters.vendor|url_encode }}" class="btn btn-primary" id="newVendorBill"><i class="fas fa-plus"></i> New bill</a>{% endif %}
+                    {% if view != "unbilled" %}<a href="{{ CONFIG.ROOTURL }}/vendorBillsExport.php?{{ (filters|merge({type: view}))|url_encode }}" class="btn btn-default" id="exportVendorBills"><i class="fas fa-file-csv"></i> Export</a>{% endif %}
+                </div>
+                <div class="card filterSheet filterSheet-inline" id="vendorBillFilterSheet" aria-labelledby="vendorBillFilterSheetTitle">
+                    <div class="filterSheet-handle" aria-hidden="true"></div>
+                    <div class="card-header">
+                        <h3 class="card-title" id="vendorBillFilterSheetTitle">Filters</h3>
+                        <div class="card-tools"><button type="button" class="btn btn-tool filterSheet-close" aria-label="Close filters"><i class="fas fa-times"></i></button></div>
+                    </div>
+                    <div class="card-body">
+                        <div class="form-row">
+                            {% for filter, name in filterNames %}
+                            <div class="form-group {{ view == 'bills' ? 'col-md' : 'col-md-4' }} mb-2">
+                                <label class="small mb-0" for="vendorBills_{{ filter }}">{{ name }}</label>
+                                <select class="form-control form-control-sm vendorBillFilter" name="{{ filter }}" id="vendorBills_{{ filter }}">
+                                    <option value="">Any</option>
+                                    {% for value, choice in choices[filter] %}<option value="{{ value }}" {{ filters[filter] == value ~ "" ? "selected" }}>{{ choice }}</option>{% endfor %}
+                                </select>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="card-footer"><button type="submit" class="btn btn-primary btn-block">Show results</button></div>
+                </div>
+                <div class="filterChips" aria-label="Filters in use">
+                    <button type="button" class="btn btn-primary btn-sm filterChip filterChip-toggle" data-filter-sheet-open="vendorBillFilterSheet" aria-controls="vendorBillFilterSheet" aria-expanded="false" aria-haspopup="dialog"><i class="fas fa-sliders-h mr-1" aria-hidden="true"></i>Filters{{ chips|length > 0 ? ' · ' ~ chips|length : '' }}</button>
+                    {% for chip in chips %}
+                        <button type="button" class="btn btn-default btn-sm filterChip" data-filter-clear="{{ chip.name }}" aria-label="Remove filter: {{ chip.label }}">{{ chip.label }}<i class="fas fa-times ml-2" aria-hidden="true"></i></button>
+                    {% endfor %}
+                </div>
+            </form>
+        </div>
+        <div class="card-body table-responsive p-0">
+            {% if view == "bills" and bills|length > 0 %}
+                <table class="table table-striped table-stack mb-0" id="vendorBillsTable">
+                    <thead><tr>{% if pay %}<th><span class="sr-only">Pay</span></th>{% endif %}<th>Number</th><th>Vendor</th><th>Status</th><th>For</th><th>Date</th><th>Due</th><th class="text-right">Total</th><th class="text-right">Owed</th></tr></thead>
+                    <tbody>
+                    {% for bill in bills %}
+                        <tr data-bill="{{ bill.vendorBills_id }}">
+                            {% if pay %}<td class="stack-title" style="width: 1%; min-width: 1.75rem;">{% if bill.vendorBills_status in constant("VENDOR_BILL_PAYABLE") %}<input type="checkbox" class="vendorBillTick" value="{{ bill.vendorBills_id }}" data-payee="{{ bill.payee }}" aria-label="Pay bill {{ bill.vendorBills_number }}">{% endif %}</td>{% endif %}
+                            <td class="stack-title"><a href="{{ CONFIG.ROOTURL }}/vendorBill.php?id={{ bill.vendorBills_id }}" class="stack-link">{{ bill.vendorBills_number }}</a></td>
+                            <td class="stack-title">{% if bill.vendors_id and "VENDORS:VIEW"|instancePermissions %}<a href="{{ CONFIG.ROOTURL }}/vendor.php?id={{ bill.vendors_id }}">{{ bill.vendorBills_payeeName }}</a>{% else %}{{ bill.vendorBills_payeeName }}{% endif %}</td>
+                            <td class="stack-meta"><span class="badge badge-{{ bill.status.badge }}">{{ bill.status.name }}</span></td>
+                            <td class="stack-meta">{% for line in bill.lines|slice(0, 3) %}{{ loop.first ? "" : ", " }}{{ line.purchaseOrders_id ? line.number : line.vendorBillLines_description }}{% endfor %}{% if bill.lines|length > 3 %} and {{ bill.lines|length - 3 }} more{% endif %}</td>
+                            <td class="stack-meta">{{ bill.vendorBills_date|localDate("date") }}</td>
+                            <td class="stack-meta"{% if bill.vendorBills_dueDate %} data-label="Due"{% endif %}><span>{{ bill.vendorBills_dueDate|localDate("date") }}{% if bill.daysOverdue > 0 %} <span class="badge badge-danger">{{ bill.daysOverdue }} day{{ bill.daysOverdue == 1 ? "" : "s" }} overdue</span>{% endif %}</span></td>
+                            <td class="stack-meta text-md-right" data-label="Total">{{ bill.vendorBills_amount|money }}</td>
+                            <td class="stack-end text-right"><b>{{ bill.balance|money }}</b></td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            {% elseif view == "unbilled" and unbilled|length > 0 %}
+                <p class="text-muted mx-3">Purchase orders that something has come on, where the vendor's bills are for less than what came.</p>
+                <table class="table table-striped table-stack mb-0" id="unbilledTable">
+                    <thead><tr><th>Purchase order</th><th>Vendor</th><th>Project</th><th class="text-right">Received</th><th class="text-right">Billed</th><th class="text-right">Not billed</th><th></th></tr></thead>
+                    <tbody>
+                    {% for purchaseOrder in unbilled %}
+                        <tr data-purchase-order-id="{{ purchaseOrder.purchaseOrders_id }}">
+                            <td class="stack-title"><a href="{{ CONFIG.ROOTURL }}/purchaseOrder.php?id={{ purchaseOrder.purchaseOrders_id }}">{{ purchaseOrder.numberPrinted }}</a></td>
+                            <td class="stack-title">{{ purchaseOrder.purchaseOrders_payeeName }}</td>
+                            <td class="stack-meta">{{ purchaseOrder.projects_name }}</td>
+                            <td class="text-md-right" data-label="Received">{{ purchaseOrder.figures.received.total|money }}</td>
+                            <td class="text-md-right" data-label="Billed">{{ purchaseOrder.figures.billed|money }}</td>
+                            <td class="text-md-right" data-label="Not billed"><b>{{ purchaseOrder.unbilled|money }}</b></td>
+                            <td class="stack-end text-right">{% if "VENDOR_BILLS:CREATE"|instancePermissions %}<a href="{{ CONFIG.ROOTURL }}/vendorBill.php?purchaseOrder={{ purchaseOrder.purchaseOrders_id }}" class="btn btn-default btn-sm"><i class="fas fa-plus"></i> Bill</a>{% endif %}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            {% elseif view == "payments" and payments|length > 0 %}
+                {% include 'twigIncludes/vendorPaymentsTable.twig' with {showPayee: true} %}
+                {% if payments|length >= 200 %}<p class="text-muted m-3">These are the latest 200. Export them to see all of them.</p>{% endif %}
+            {% else %}
+                <center><p style="margin: 10px;"><i>{{ view == "unbilled" ? "Everything that has been received has been billed" : (filters.q != "" or chips|length > 0 ? "No results" : "None yet") }}</i>{% if filters.q != "" or chips|length > 0 %}<br/><a href="?view={{ view }}">Remove any filters</a>{% endif %}</p></center>
+            {% endif %}
+        </div>
+        {% if view == "bills" and pay and bills|filter(bill => bill.vendorBills_status in constant("VENDOR_BILL_PAYABLE"))|length > 0 %}
+        <div class="card-footer"><button type="button" class="btn btn-primary" id="payTicked" disabled><i class="fas fa-money-check-alt"></i> Pay ticked bills</button> <small class="text-muted ml-2" id="payTickedNote">Tick approved bills from one vendor to pay them together.</small></div>
+        {% endif %}
+        {% if pagination.total|default(0) > 1 %}
+        <div class="card-footer clearfix">
+            <ul class="pagination pagination-sm m-0 float-right">
+                {% if pagination.page > 1 %}<li class="page-item"><a class="page-link" href="?{{ {page: (pagination.page - 1)}|modifyGet }}">&laquo;</a></li>{% endif %}
+                {% for i in range(max(1, pagination.page - 2), max(1, min(pagination.total, pagination.page + 2))) %}
+                    <li class="page-item{{ i == pagination.page ? ' active' }}"><a class="page-link" href="?{{ {page: i}|modifyGet }}">{{ i }}</a></li>
+                {% endfor %}
+                {% if pagination.page < pagination.total %}<li class="page-item"><a class="page-link" href="?{{ {page: (pagination.page + 1)}|modifyGet }}">&raquo;</a></li>{% endif %}
+            </ul>
+        </div>
+        {% endif %}
+    </div>
+    {% include 'twigIncludes/vendorPay.twig' %}
+    <script src="{{ CONFIG.ROOTURL }}/static-assets/js/searchFilters.js"></script>
+    <script>
+        $(".vendorBillFilter").on("change", function () {
+            if (window.matchMedia("(min-width: 768px)").matches) this.form.submit();
+        });
+        function tickedBills() { return $(".vendorBillTick:checked"); }
+        $(".vendorBillTick").on("change", function () {
+            var payees = $.unique(tickedBills().map(function () { return $(this).attr("data-payee"); }).get());
+            $("#payTicked").prop("disabled", payees.length !== 1);
+            $("#payTickedNote").text(payees.length > 1 ? "These are from different vendors. Pay each vendor's bills on their own." : "Tick approved bills from one vendor to pay them together.");
+        });
+        $("#payTicked").click(function () { vendorPayOpen(tickedBills().attr("data-payee"), tickedBills().map(function () { return Number(this.value); }).get()); });
+    </script>
+{% endblock %}

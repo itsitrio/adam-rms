@@ -1,0 +1,26 @@
+{# Payments to vendors and credits from them: `payments` from vendorPaymentRows(). `showPayee` adds who each is to. `forBill` is a bill's ID, to show only what went to it. Needs vendorPay.twig on the page to void one #}
+{% set canVoid = "VENDOR_BILLS:PAY"|instancePermissions %}
+<table class="table {{ showPayee|default(false) ? 'table-striped' : 'table-sm' }} table-stack mb-0 vendorPayments">
+    <thead><tr><th>Date</th>{% if showPayee|default(false) %}<th>Vendor</th>{% endif %}<th>How</th>{% if not forBill|default(null) %}<th>For</th>{% endif %}<th class="text-right">Amount</th><th></th></tr></thead>
+    <tbody>
+    {% for payment in payments %}
+        {% set voided = payment.vendorPayments_deleted == 1 %}
+        <tr data-payment="{{ payment.vendorPayments_id }}"{% if voided %} class="text-muted"{% endif %}>
+            <td class="stack-title"><span{{ voided ? ' style="text-decoration: line-through;"'|raw }}>{{ payment.vendorPayments_date|localDate("date") }}</span>{% if voided %} <span class="badge badge-dark">Void</span>{% elseif payment.vendorPayments_type == "credit" %} <span class="badge badge-info">Credit</span>{% endif %}</td>
+            {% if showPayee|default(false) %}<td class="stack-title">{% if payment.vendors_id and "VENDORS:VIEW"|instancePermissions %}<a href="{{ CONFIG.ROOTURL }}/vendor.php?id={{ payment.vendors_id }}">{{ payment.vendorPayments_payeeName }}</a>{% else %}{{ payment.vendorPayments_payeeName }}{% endif %}</td>{% endif %}
+            <td class="stack-meta"><span>{{ payment.vendorPayments_method }} {{ payment.vendorPayments_reference }}{% if payment.vendorPayments_note %}<br/><small class="text-muted">{{ payment.vendorPayments_note }}</small>{% endif %}{% if voided %}<br/><small>Voided {{ payment.vendorPayments_voided|localDate("date") }}{% if payment.voidedByName %} by {{ payment.voidedByName }}{% endif %}: {{ payment.vendorPayments_voidedReason }}</small>{% endif %}</span></td>
+            {% if not forBill|default(null) %}<td class="stack-meta"><span>{% for bill in payment.bills %}{{ loop.first ? "" : ", " }}<a href="{{ CONFIG.ROOTURL }}/vendorBill.php?id={{ bill.vendorBills_id }}">{{ bill.vendorBills_number }}</a>{% endfor %}{% if payment.unapplied > 0 %} <span class="badge badge-warning">{{ payment.unapplied|money }} to use</span>{% endif %}</span></td>{% endif %}
+            <td class="text-md-right" data-label="Amount"><span>
+                {%- if forBill|default(null) %}
+                    {%- set here = payment.bills|filter(bill => bill.vendorBills_id == forBill) %}
+                    {{- here|reduce((sum, bill) => sum + bill.vendorPaymentAllocations_amount, 0)|money }}
+                    {%- set discount = here|reduce((sum, bill) => sum + bill.vendorPaymentAllocations_discount, 0) %}
+                {%- else %}{{ payment.vendorPayments_amount|money }}{% set discount = payment.discount %}{% endif %}
+                {%- if discount > 0 %}<br/><small class="text-muted">and {{ discount|money }} off for paying early</small>{% endif -%}
+                {%- if forBill|default(null) and payment.bills|length > 1 %}<br/><small class="text-muted">of {{ payment.vendorPayments_amount|money }}</small>{% endif -%}
+            </span></td>
+            <td class="stack-end text-right">{% if canVoid and not voided %}<button type="button" class="btn btn-default btn-sm vendorPaymentVoid" data-id="{{ payment.vendorPayments_id }}" data-bills="{{ payment.bills|length }}" aria-label="Void the {{ payment.vendorPayments_type }} of {{ payment.vendorPayments_date|localDate('date') }}">Void</button>{% endif %}</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>

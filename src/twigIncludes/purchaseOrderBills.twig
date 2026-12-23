@@ -1,0 +1,36 @@
+{# The vendor's bills for a purchase order, and how they compare with what was received (vendorBillsOfOrders()) #}
+<div class="card" id="poInvoices">
+    <div class="card-header">
+        <h3 class="card-title">Vendor's invoices</h3>
+        {% if "VENDOR_BILLS:CREATE"|instancePermissions %}<div class="card-tools"><a href="{{ CONFIG.ROOTURL }}/vendorBill.php?purchaseOrder={{ po.purchaseOrders_id }}" class="btn btn-default btn-sm" id="poAddBill"><i class="fas fa-plus"></i> Add a bill</a></div>{% endif %}
+    </div>
+    <div class="card-body p-0">
+        {% if bills|length > 0 %}
+        <table class="table table-sm table-stack mb-0">
+            <thead><tr><th>Bill</th><th>Date</th><th>Status</th><th class="text-right">For this PO</th></tr></thead>
+            <tbody>
+            {% for bill in bills %}
+                <tr data-bill="{{ bill.vendorBills_id }}">
+                    <td class="stack-title"><a href="{{ CONFIG.ROOTURL }}/vendorBill.php?id={{ bill.vendorBills_id }}" class="stack-link">{{ bill.vendorBills_number }}</a></td>
+                    <td class="stack-meta">{{ bill.vendorBills_date|localDate("date") }}</td>
+                    <td class="stack-meta"><span class="badge badge-{{ bill.status.badge }}">{{ bill.status.name }}</span></td>
+                    <td class="stack-end text-right">{{ bill.lines|filter(line => line.purchaseOrders_id == po.purchaseOrders_id)|reduce((sum, line) => sum + line.vendorBillLines_total, 0)|money }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% endif %}
+        <p class="m-3" id="poInvoiceMatch">
+            {% set received = billing.received.total %}
+            {% if billing.billed == 0 and received == 0 %}<span class="text-muted">Nothing has been received or billed yet.</span>
+            {% else %}
+                {% if received == 0 %}<span class="badge badge-warning">Nothing received</span>
+                {% elseif billing.billed > received + billing.tolerance %}<span class="badge badge-warning">Billed too much</span>
+                {% elseif billing.billed + billing.tolerance >= received %}<span class="badge badge-success">Matches</span>
+                {% else %}<span class="badge badge-info">{{ (received - billing.billed)|money }} not billed</span>{% endif %}
+                Billed {{ billing.billed|money }} of {{ received|money }} received{% if billing.paid > 0 %}, and paid {{ billing.paid|money }}{% endif %}.
+            {% endif %}
+        </p>
+        {% if billing.done and next.closed is defined %}<p class="mx-3 mb-3" id="poOfferClose">Everything has been received, billed and paid. <button type="button" class="btn btn-default btn-sm poStatusButton" data-status="closed" data-name="Closed">Close this purchase order</button></p>{% endif %}
+    </div>
+</div>

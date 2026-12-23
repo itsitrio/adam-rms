@@ -322,6 +322,7 @@
                                 <small class="form-text text-muted">Adds a link to the email of an issued purchase order. It opens a page, without logging in, that shows that purchase order and lets the vendor confirm it or ask for a change. Anyone who has the link can use it. It works for 60 days, or until the purchase order is revised or cancelled. Turning this off stops every link.</small>
                             </div>
                             {% include "instances/configuration/vendorPaperworkSettings.twig" %}
+                            {% include "instances/configuration/vendorBillSettings.twig" %}
                         </div>
                         <div class="tab-pane fade" id="documentsPane_wording" role="tabpanel" aria-labelledby="documentsTab_wording">
                             <p class="text-muted">Change any of the words printed on the documents. Leave one empty to keep it as it is.</p>

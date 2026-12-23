@@ -85,27 +85,44 @@
         {% endif %}
     </div>
 </div>
-{% if invoices|length > 0 %}
-<div class="card" id="vendorInvoices">
-    <div class="card-header"><h3 class="card-title">Latest invoices from them</h3></div>
+{% endif %}
+{% if bills is defined %}
+<div class="card" id="vendorBills">
+    <div class="card-header">
+        <h3 class="card-title">Bills and payments</h3>
+        <div class="card-tools">
+            {% if moreBills %}<a href="{{ CONFIG.ROOTURL }}/vendorBills.php?vendor={{ vendor.vendors_id }}" class="btn btn-default btn-sm">See all</a>{% endif %}
+            {% if "VENDOR_BILLS:CREATE"|instancePermissions %}<a href="{{ CONFIG.ROOTURL }}/vendorBill.php?vendor={{ vendor.vendors_id }}" class="btn btn-default btn-sm"><i class="fas fa-plus"></i> New bill</a>{% endif %}
+            {% if pay %}<button type="button" class="btn btn-default btn-sm" data-pay-payee="{{ payee }}">Record payment</button> <button type="button" class="btn btn-default btn-sm" id="vendorCreditOpen">Record a credit</button>{% endif %}
+        </div>
+    </div>
     <div class="card-body table-responsive p-0">
+        <p class="m-3" id="vendorBalance"><b>{{ payables.total|money }}</b> owed
+            {%- set overdue = payables.total - payables.aging.current %}
+            {%- if overdue > 0 %}, <span class="text-danger">{{ overdue|money }} of it overdue</span>{% endif %}
+            {%- if payables.disputed > 0 %}, {{ payables.disputed|money }} disputed{% endif %}
+            {%- if payables.credit > 0 %}. <span class="badge badge-info">{{ payables.credit|money }} of credit to use</span>{% endif %}</p>
+        {% if bills|length > 0 %}
         <table class="table table-striped table-stack mb-0">
-            <thead><tr><th>Number</th><th>Date</th><th>Purchase order</th><th class="text-right">Total</th><th></th></tr></thead>
+            <thead><tr><th>Bill</th><th>Status</th><th>Date</th><th>Due</th><th class="text-right">Total</th><th class="text-right">Owed</th></tr></thead>
             <tbody>
-            {% for invoice in invoices %}
+            {% for bill in bills %}
                 <tr>
-                    <td class="stack-title">{{ invoice.purchaseOrderInvoices_number }}</td>
-                    <td class="stack-meta">{{ invoice.purchaseOrderInvoices_date|localDate("date") }}</td>
-                    <td class="stack-meta"><a href="{{ CONFIG.ROOTURL }}/purchaseOrder.php?id={{ invoice.purchaseOrders_id }}">{{ invoice.number }}</a></td>
-                    <td class="text-md-right" data-label="Total">{{ invoice.purchaseOrderInvoices_amount|money }}</td>
-                    <td class="stack-end text-right">{% for file in invoice.files %}<a href="{{ file.s3files_id|s3URL }}" target="_blank" class="btn btn-default btn-sm" title="Open the file" aria-label="Open the file of invoice {{ invoice.purchaseOrderInvoices_number }}"><i class="fas fa-paperclip"></i></a>{% endfor %}</td>
+                    <td class="stack-title"><a href="{{ CONFIG.ROOTURL }}/vendorBill.php?id={{ bill.vendorBills_id }}" class="stack-link">{{ bill.vendorBills_number }}</a></td>
+                    <td class="stack-meta"><span class="badge badge-{{ bill.status.badge }}">{{ bill.status.name }}</span></td>
+                    <td class="stack-meta">{{ bill.vendorBills_date|localDate("date") }}</td>
+                    <td class="stack-meta"{% if bill.vendorBills_dueDate %} data-label="Due"{% endif %}><span>{{ bill.vendorBills_dueDate|localDate("date") }}{% if bill.daysOverdue > 0 %} <span class="badge badge-danger">Overdue</span>{% endif %}</span></td>
+                    <td class="stack-meta text-md-right" data-label="Total">{{ bill.vendorBills_amount|money }}</td>
+                    <td class="stack-end text-right">{{ bill.balance|money }}</td>
                 </tr>
             {% endfor %}
             </tbody>
         </table>
+        {% endif %}
+        {% if payments|length > 0 %}<h6 class="mx-3 mt-3">Payments and credits</h6>{% include 'twigIncludes/vendorPaymentsTable.twig' %}{% endif %}
     </div>
 </div>
-{% endif %}
+{% include 'twigIncludes/vendorPay.twig' %}
 {% endif %}
 {% include "twigIncludes/vendorEdit.twig" %}
 {% if canLink or canCopy %}{% include "twigIncludes/vendorClientLink.twig" with {side: "vendor"} %}{% endif %}

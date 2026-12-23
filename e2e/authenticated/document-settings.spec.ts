@@ -252,7 +252,7 @@ test("the settings page has a tab for each part, one Save for all of it, and a p
     // Always signed for, and with no cover page; a call sheet has no number either, and isn't addressed to anyone
     expect(fields.changeOrder).toEqual(own("changeOrder", "changeOrderTerms").slice(0, -1));
     expect(fields.callSheet).toEqual(["name_callSheet", "signature_callSheet", "intro_callSheet", "callSheetFooter"]);
-    expect(fields.purchaseOrder).toEqual(["prefix_poLabor", "prefix_poSubrental", "prefix_poService", "prefix_poGoods", "poTerms", "poSignature", "poVendorSignature", "poEmailSubject", "poEmailMessage", "poQuoteEmailSubject", "poQuoteEmailMessage", "poConfirmLink", "vendorPaperwork", "vendorPaperworkRequired", "vendorPaperworkRequired_w9", "vendorPaperworkRequired_insurance", "vendorPaperworkRequired_contract"]);
+    expect(fields.purchaseOrder).toEqual(["prefix_poLabor", "prefix_poSubrental", "prefix_poService", "prefix_poGoods", "poTerms", "poSignature", "poVendorSignature", "poEmailSubject", "poEmailMessage", "poQuoteEmailSubject", "poQuoteEmailMessage", "poConfirmLink", "vendorPaperwork", "vendorPaperworkRequired", "vendorPaperworkRequired_w9", "vendorPaperworkRequired_insurance", "vendorPaperworkRequired_contract", "billToleranceAmount", "billTolerancePercent", "billsAutoApprove", "billsNotOwnApproval", "billsBlockPaperwork", "poAutoClose"]);
     expect(fields.wording.length).toBeGreaterThan(10);
     expect(fields.wording.filter((name) => !name.startsWith("label_"))).toEqual([]);
     // "Mail payments to" is the Invoice tab's alone

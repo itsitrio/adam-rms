@@ -2,8 +2,8 @@
 require_once __DIR__ . '/common/headSecure.php';
 require_once __DIR__ . '/common/libs/bCMS/purchaseOrders.php';
 require_once __DIR__ . '/common/libs/bCMS/vendorPaperwork.php';
-require_once __DIR__ . '/common/libs/bCMS/purchaseOrderInvoices.php';
-//One vendor: its details, who it is linked to, its purchase orders and its paperwork
+require_once __DIR__ . '/common/libs/bCMS/vendorBills.php';
+//One vendor: its details, who it is linked to, its purchase orders, bills and payments, and its paperwork
 
 if (!$AUTH->instancePermissionCheck("VENDORS:VIEW")) die($TWIG->render('404.twig', $PAGEDATA));
 $vendor = vendorById($_GET['id'] ?? null);
@@ -22,7 +22,17 @@ if ($AUTH->instancePermissionCheck("PURCHASE_ORDERS:VIEW")) {
     //However old they are, unlike the list of the latest
     $PAGEDATA['waiting'] = [];
     foreach (["toReceive", "toReturn", "overdue"] as $show) $PAGEDATA['waiting'][$show] = purchaseOrdersList(["vendor" => $vendor['vendors_id'], "show" => $show], 1, 1)['pages'];
-    $PAGEDATA['invoices'] = purchaseOrderInvoices($vendor['vendors_id'], "vendors_id", 10);
+}
+if ($AUTH->instancePermissionCheck("VENDOR_BILLS:VIEW")) {
+    $payee = "vendor:" . $vendor['vendors_id'];
+    $list = vendorBillsList(["vendor" => $vendor['vendors_id']], 1, 10);
+    $PAGEDATA['bills'] = $list['bills'];
+    $PAGEDATA['moreBills'] = $list['pages'] > 1;
+    $PAGEDATA['payments'] = vendorPaymentRows("vendorPayments.vendors_id = ?", [$vendor['vendors_id']], 10);
+    $PAGEDATA['payables'] = vendorPayables($payee);
+    $PAGEDATA['payee'] = $payee;
+    $PAGEDATA['pay'] = vendorPayDialog($payee);
+    $PAGEDATA['payTo'] = vendorPayTo(["vendors_id" => $vendor['vendors_id'], "vendors_payeeName" => $vendor['vendors_name']], "vendors");
 }
 
 $PAGEDATA['paperworkOn'] = vendorPaperworkOn();

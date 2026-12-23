@@ -64,11 +64,14 @@ export type Tenant = {
   purchaseOrderId: number;
   purchaseOrderDocumentId: number;
   purchaseOrderLineId: number;
-  /** A subrental with 2 of 5 received, its line, its receipt and its invoice */
+  /** A subrental with 2 of 5 received, its line and its receipt */
   subrentalOrderId: number;
   subrentalLineId: number;
   purchaseOrderReceiptId: number;
-  purchaseOrderInvoiceId: number;
+  /** A bill for what came on that, awaiting approval; an approved one for £15 that is an expense; and a £5 credit, all from the same vendor */
+  vendorBillId: number;
+  approvedBillId: number;
+  vendorCreditId: number;
   /** A stored quote for the project that says nothing and hasn't been accepted */
   quoteDocumentId: number;
   invoiceDocumentId: number;

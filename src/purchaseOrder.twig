@@ -184,7 +184,7 @@
 {% if receiving is defined %}{% include 'twigIncludes/purchaseOrderReceiving.twig' %}{% endif %}
 <div class="row">
     <div class="col-lg-6">
-        {% if invoices is defined %}{% include 'twigIncludes/purchaseOrderInvoices.twig' %}{% endif %}
+        {% if billing is defined %}{% include 'twigIncludes/purchaseOrderBills.twig' %}{% endif %}
         <div class="card" id="poDocuments">
             <div class="card-header"><h3 class="card-title">Documents</h3></div>
             <div class="card-body p-0">
@@ -454,7 +454,7 @@ $(document).ready(function () {
         if (dirty) bootbox.alert("Save your changes first.");
         return dirty;
     }
-    window.poSaveFirst = saveFirst; //For the forms of twigIncludes/purchaseOrderReceiving.twig and purchaseOrderInvoices.twig
+    window.poSaveFirst = saveFirst; //For the forms of twigIncludes/purchaseOrderReceiving.twig
     $(".poPdf").click(function (e) { if (saveFirst()) e.preventDefault(); });
     var status;
     $(".poStatusButton").click(function () {

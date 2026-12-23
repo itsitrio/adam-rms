@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/../apiHeadSecure.php';
-require_once __DIR__ . '/../../common/libs/bCMS/purchaseOrderReceiving.php';
+require_once __DIR__ . '/../../common/libs/bCMS/vendorBills.php';
 
 if (!$AUTH->instancePermissionCheck("PURCHASE_ORDERS:RECEIVE")) die("404");
 $purchaseOrder = purchaseOrderById($_POST['purchaseOrders_id'] ?? null);
@@ -11,6 +11,7 @@ $upload = purchaseOrderFileFromPost();
 $received = purchaseOrderReceive($purchaseOrder['purchaseOrders_id'], $receipt);
 if (is_string($received)) finish(false, ["code" => "PARAM-ERROR", "message" => $received]);
 if ($upload and !purchaseOrderStoreFile($upload, PURCHASE_ORDER_RECEIPT_FILE_TYPE, $received['id'], "Receipt for " . $purchaseOrder['number'])) $received['warnings'][] = "The receipt was saved, but its file couldn't be stored";
+vendorBillsCloseOrders([$purchaseOrder['purchaseOrders_id']]); //If its bills came first
 finish(true, null, ["purchaseOrderReceipts_id" => $received['id'], "status" => purchaseOrderById($purchaseOrder['purchaseOrders_id'])['purchaseOrders_status'], "assets" => $received['assets'], "warnings" => $received['warnings']]);
 
 /** @OA\Post(

@@ -1,0 +1,26 @@
+{# How vendors' bills are checked, on the Purchase orders tab of the document settings. `stored` is documentSettingsStored() #}
+<h6 class="documentsHeading text-muted text-uppercase font-weight-bold mt-4">Vendor bills</h6>
+<div class="form-group mb-3" id="vendorBillTolerance">
+    <label class="mb-1" for="billToleranceAmount">Point out a bill that is more than what was received by over</label>
+    <div class="form-row align-items-center">
+        <div class="col-auto"><div class="input-group"><div class="input-group-prepend"><span class="input-group-text">{{ moneySymbol() }}</span></div><input type="text" inputmode="decimal" class="form-control" style="width: 7rem;" name="billToleranceAmount" id="billToleranceAmount" value="{{ stored.billToleranceAmount|moneyDecimal }}"></div></div>
+        <div class="col-auto">or</div>
+        <div class="col-auto"><div class="input-group"><input type="text" inputmode="decimal" class="form-control" style="width: 5rem;" name="billTolerancePercent" value="{{ stored.billTolerancePercent }}" aria-label="Percentage"><div class="input-group-append"><span class="input-group-text">%</span></div></div></div>
+    </div>
+    <small class="form-text text-muted">Whichever comes to more. Bills are compared with what their purchase orders say was ordered and received.</small>
+</div>
+{% for switch, text in {
+    billsAutoApprove: ["Approve bills that match automatically", "Only when the bill is for purchase orders and nothing about it is pointed out. Anything else still waits for someone to approve it."],
+    billsNotOwnApproval: ["Bills can't be approved by who entered them", "Nor by whoever last changed what they are for or how much."],
+    billsBlockPaperwork: ["Don't allow payments to vendors with missing paperwork", "Only with vendor paperwork tracked above, for what you require of every vendor. When this is off, recording a payment only warns you."],
+    poAutoClose: ["Close finished purchase orders automatically", "When everything has been received, billed and paid, and nothing rented is still out. When this is off, the purchase order offers to close."]
+} %}
+<div class="form-group mb-2">
+    <input type="hidden" name="{{ switch }}" value="false">
+    <div class="form-check">
+        <input class="form-check-input" type="checkbox" name="{{ switch }}" value="true" id="vendorBills_{{ switch }}" {{ stored[switch] ? 'checked' }}>
+        <label class="form-check-label" for="vendorBills_{{ switch }}">{{ text[0] }}</label>
+    </div>
+    <small class="form-text text-muted">{{ text[1] }}</small>
+</div>
+{% endfor %}

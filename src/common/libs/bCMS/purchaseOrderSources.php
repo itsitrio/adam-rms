@@ -343,7 +343,9 @@ function purchaseOrderFollowSources(int $id, array $keys, array $sources, ?int $
 function purchaseOrderAmount(int $amount): string
 {
     global $AUTH;
-    return apiMoney(new Money($amount, new Currency($AUTH->data['instance']['instances_config_currency'])));
+    //As apiMoney(), which pages don't have
+    $money = new Money($amount, new Currency($AUTH->data['instance']['instances_config_currency']));
+    return (new \Money\Formatter\IntlMoneyFormatter(new NumberFormatter(moneyLocale($money->getCurrency()->getCode()), NumberFormatter::CURRENCY), new \Money\Currencies\ISOCurrencies()))->format($money);
 }
 
 /**
