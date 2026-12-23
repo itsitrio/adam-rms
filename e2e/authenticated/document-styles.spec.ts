@@ -6,7 +6,7 @@ import { cacheCdn } from "../cdn";
 import { BASE_URL } from "../env";
 import { login } from "../fixtures";
 import { assign, newAsset, newProject } from "../projects";
-import { dbQuery, expect, newSession, type Params, type Session, succeeded, type Tenant, test } from "../tenants";
+import { dbQuery, expect, formData, newSession, type Params, type Session, succeeded, type Tenant, test } from "../tenants";
 
 /**
  * Document numbers (src/common/libs/Documents/DocumentNumbers.php): one counter per business, a number per project and
@@ -14,7 +14,7 @@ import { dbQuery, expect, newSession, type Params, type Session, succeeded, type
  * src/project/twigIncludes/pdfBlocks.twig), which print the number; the Current layout is covered by the other document specs.
  */
 
-type Type = "quote" | "invoice" | "deliveryNote";
+type Type = "quote" | "invoice" | "deliveryNote" | "changeOrder" | "callSheet";
 const CONFIG_KEYS = ["FILES_ENABLED", "FILES_STORAGE_DRIVER", "FILES_LOCAL_PATH"];
 let folder: string;
 function files(enabled: boolean) {
@@ -173,6 +173,19 @@ async function fullProject(session: Session, t: Tenant) {
   return { id, tags: dbQuery<{ tag: string }>("SELECT assets_tag tag FROM assets WHERE assets_id IN (?, ?) ORDER BY assets_id", assets).map((asset) => asset.tag) };
 }
 
+/** The definition is captured as it's handed to pdfmake, which changes it while making the PDF */
+function capturePdf() {
+  let pdfMake: any;
+  Object.defineProperty(window, "pdfMake", { configurable: true, get: () => pdfMake, set: (value) => {
+    const createPdf = value.createPdf;
+    value.createPdf = (definition: any, ...rest: any[]) => {
+      (window as any).pdfContent = JSON.stringify(definition.content);
+      return createPdf.call(value, definition, ...rest);
+    };
+    pdfMake = value;
+  } });
+}
+
 /** Everything printed by the PDF a page makes, in order, with | between pieces - once pdfmake has made the PDF without an error */
 async function printed(page: Page, address: string) {
   await page.goto(address, { waitUntil: "load" });
@@ -193,18 +206,7 @@ test("quotes, invoices and delivery notes can be made in each of the boxed layou
   const { id, tags } = await fullProject(asA, a);
   await cacheCdn(page.context());
   await login(page, a.users.full.email, password);
-  // The definition is captured as it's handed to pdfmake, which changes it while making the PDF
-  await page.addInitScript(() => {
-    let pdfMake: any;
-    Object.defineProperty(window, "pdfMake", { configurable: true, get: () => pdfMake, set: (value) => {
-      const createPdf = value.createPdf;
-      value.createPdf = (definition: any, ...rest: any[]) => {
-        (window as any).pdfContent = JSON.stringify(definition.content);
-        return createPdf.call(value, definition, ...rest);
-      };
-      pdfMake = value;
-    } });
-  });
+  await page.addInitScript(capturePdf);
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("dialog", async (dialog) => { errors.push(dialog.message()); await dialog.dismiss(); });
@@ -288,6 +290,31 @@ test("quotes, invoices and delivery notes can be made in each of the boxed layou
   await page.getByRole("button", { name: "Create Quote", exact: true }).click();
   await expect(page.locator('#pdfGenerateModal input[name="paymentsReceived"]')).toBeChecked();
   expect(errors).toEqual([]);
+});
+
+test("change orders and call sheets can be made in every layout", async ({ page, asA, tenants: { a, password } }) => {
+  const { id } = await fullProject(asA, a);
+  await generate(asA, id, "quote");
+  expect((await asA.api("/api/projects/documents/setStatus.php", { documents_id: documents(id, "quote")[0].id, status: "accepted", date: "2037-01-01", name: "Client" })).json).toMatchObject({ result: true });
+  dbQuery("UPDATE payments SET payments_quantity = 5 WHERE projects_id = ? AND payments_type = 2", [id]);
+  expect((await asA.api("/api/projects/crew/assign.php", { formData: formData({ projects_id: id, crewAssignments_role: "Rigger", crewAssignments_start: "2037-04-05T09:00", crewAssignments_end: "2037-04-05T17:00" }), users: ["Crew One"] })).json).toMatchObject({ result: true });
+  await cacheCdn(page.context());
+  await login(page, a.users.full.email, password);
+  await page.addInitScript(capturePdf);
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  const text: Record<string, string> = {};
+  for (const layout of ["ruled", "current", "accent", "soft"]) {
+    await settings(asA, { layout });
+    for (const type of ["changeOrder", "callSheet"] as const) {
+      const made = await printed(page, url(id, type, "&preview=1&vacancies=on"));
+      expect(made, `${layout} ${type}`).toBe(text[type] ??= made);
+    }
+  }
+  expect(errors).toEqual([]);
+  for (const piece of ["|Change Order Number: CO-####|", "|4 to 5|Gaffer tape|", "|£10.00|£12.50|+£2.50|", "|Previous Contract Total|£95.00|Net Change|+£2.50|Revised Contract Total|£97.50|Approved by|Date"]) expect(text.changeOrder).toContain(piece);
+  expect(text.callSheet).toContain("|Rigger|Crew One");
+  expect(text.callSheet).not.toContain("£");
 });
 
 test("a business's own wording for subrentals is used on the Finance tab, documents and reports", async ({ asA, tenants: { a } }) => {

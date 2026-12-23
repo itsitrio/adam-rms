@@ -201,6 +201,10 @@ $TWIG->addFilter(new \Twig\TwigFilter('money', function ($variable,$currency = f
     $moneyFormatter = new IntlMoneyFormatter($numberFormatter, $currencies);
     return $moneyFormatter->format($variable);
 }));
+//A difference in minor units, with its sign: +£10.00
+$TWIG->addFilter(new \Twig\TwigFilter('moneyChange', function ($amount) {
+    return moneyChange((int) $amount);
+}));
 $TWIG->addFilter(new \Twig\TwigFilter('moneyDecimal', function ($variable,$currency = false) {
     global $AUTH;
     if ($variable === null) return null;

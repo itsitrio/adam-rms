@@ -235,7 +235,7 @@ test("the settings page has a tab for each part, one Save for all of it, and a p
     await page.goto("/instances/configuration/invoices.php#quote", { waitUntil: "domcontentloaded" });
     await expect(page.locator("#documentsPane_quote")).toBeVisible();
     await expect(page.locator("#documentsTabs .nav-link.active")).toHaveText("Quote");
-    await expect(page.locator("#documentsTabs .nav-link")).toHaveText(["Look & layout", "Invoice", "Quote", "Delivery note", "Purchase orders", "Wording"]);
+    await expect(page.locator("#documentsTabs .nav-link")).toHaveText(["Look & layout", "Invoice", "Quote", "Delivery note", "Change order", "Call sheet", "Purchase orders", "Wording"]);
 
     // What each tab holds: the fields shared by every document on the first, each document's own on its tab
     const fields = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll("#documentSettings .tab-pane")].map((pane) => [
@@ -249,6 +249,9 @@ test("the settings page has a tab for each part, one Save for all of it, and a p
     expect(fields.invoice).toEqual(own("invoice", "instances_termsAndPayment", ["mailPaymentsTo"]));
     expect(fields.quote).toEqual(own("quote", "instances_quoteTerms", ["startMuted"]));
     expect(fields.deliveryNote).toEqual(own("deliveryNote", "deliveryNoteFooter"));
+    // Always signed for, and with no cover page; a call sheet has no number either, and isn't addressed to anyone
+    expect(fields.changeOrder).toEqual(own("changeOrder", "changeOrderTerms").slice(0, -1));
+    expect(fields.callSheet).toEqual(["name_callSheet", "signature_callSheet", "intro_callSheet", "callSheetFooter"]);
     expect(fields.purchaseOrder).toEqual(["prefix_poLabor", "prefix_poSubrental", "prefix_poService", "prefix_poGoods", "poTerms", "poSignature", "poVendorSignature", "poEmailSubject", "poEmailMessage", "poQuoteEmailSubject", "poQuoteEmailMessage", "poConfirmLink", "vendorPaperwork", "vendorPaperworkRequired", "vendorPaperworkRequired_w9", "vendorPaperworkRequired_insurance", "vendorPaperworkRequired_contract"]);
     expect(fields.wording.length).toBeGreaterThan(10);
     expect(fields.wording.filter((name) => !name.startsWith("label_"))).toEqual([]);
@@ -256,7 +259,7 @@ test("the settings page has a tab for each part, one Save for all of it, and a p
     await expect(page.locator('#documentSettings [name="mailPaymentsTo"]')).toHaveCount(1);
 
     // The formatting help, once in the page, shows under the box whose link was clicked
-    await expect(page.locator(".documentsFormattingLink")).toHaveCount(10);
+    await expect(page.locator(".documentsFormattingLink")).toHaveCount(14);
     await page.locator("#documentsPane_quote .documentsFormattingLink").first().click();
     await expect(page.locator("#documentsPane_quote .form-group").filter({ has: page.locator("#documentsIntro_quote") }).locator("#documentsFormattingHelp")).toBeVisible();
 
@@ -308,7 +311,7 @@ test("the settings page has a tab for each part, one Save for all of it, and a p
     // Nothing else changed: the other footer is as it was, and so is the rest of the business
     const after = instance();
     expect(after.instances_quoteTerms).toBe("E2E footer saved with the rest");
-    expect(JSON.parse(after.instances_config_documents as string).names).toEqual({ invoice: "", quote: "E2E Estimate", deliveryNote: "" });
+    expect(JSON.parse(after.instances_config_documents as string).names).toEqual({ invoice: "", quote: "E2E Estimate", deliveryNote: "", changeOrder: "", callSheet: "" });
     const rest = (row: Record<string, unknown>) => ({ ...row, instances_quoteTerms: null, instances_config_documents: null });
     expect(rest(after)).toEqual(rest(before));
   } finally {

@@ -10,7 +10,7 @@
         var coverPages = {{ GET['coverPage'] ? 1 + COVERTEXT|filter(node => node.pageBreak is defined)|length : 0 }};
         {% set boxed = DOCUMENTS.layout != 'current' %}
         {% if boxed %}{% include 'project/twigIncludes/pdfBlocks.twig' %}{% endif %}
-        {% set projectTemplate = 'project/twigIncludes/' ~ (boxed ? 'pdfProjectBoxed.twig' : 'pdfProject.twig') %}
+        {% set projectTemplate = 'project/twigIncludes/' ~ ({changeOrder: 'pdfChangeOrder.twig', callSheet: 'pdfCallSheet.twig'}[documentType] ?? (boxed ? 'pdfProjectBoxed.twig' : 'pdfProject.twig')) %}
         var docDefinition = {
             content: [
                 {% if GET['coverPage'] %}
@@ -67,7 +67,7 @@
         {% include 'project/twigIncludes/pdfOutput.twig' with {
             draftName: name ~ "Draft " ~ GET['fileType'], storedName: name ~ GET['fileType'] ~ " " ~ DOCUMENTNUMBERPRINTED,
             uploadTo: "s3files/uploadProjectInvoice.php",
-            uploadFields: {type: GET['type'], fileNumber: fileNumber, documents_id: DOCUMENTNUMBER.documents_id ?? '', id: project['projects_id']}
+            uploadFields: {type: GET['type'], fileNumber: fileNumber, documents_id: DOCUMENTNUMBER.documents_id ?? '', snapshot: SNAPSHOTHASH, same: SAMEREVISION ? '1' : '', id: project['projects_id']}
         } %}
     });
     </script>

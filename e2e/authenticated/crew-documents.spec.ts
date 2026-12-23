@@ -1,6 +1,6 @@
-import vm from "vm";
 import type { Locator } from "@playwright/test";
 import { cacheCdn } from "../cdn";
+import { printed as printedDocument } from "../documents";
 import { login } from "../fixtures";
 import { newProject } from "../projects";
 import { openTab } from "../tabs";
@@ -34,34 +34,7 @@ const settings = async (session: Session, values: Params) =>
   expect((await session.api("/api/instances/editInstanceDocuments.php", values)).json, JSON.stringify(values)).toMatchObject({ result: true });
 const crewRow = (id: number) => dbQuery<Record<string, unknown>>("SELECT * FROM crewAssignments WHERE crewAssignments_id = ?", [id])[0];
 
-/** The rows of text of a document's tables, and its other text, by running the script that makes the PDF without making one */
-async function printed(session: Session, project: number, type: string, options = ALL) {
-  const page = await session.page(`/project/projectInvoice.php?id=${project}&type=${type}${options}`);
-  expect(page.status).toBe(200);
-  const script = [...page.body.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((match) => match[1]).find((code) => code.includes("docDefinition"))!;
-  let definition: any;
-  vm.runInNewContext(script, {
-    window: { addEventListener: (_: string, run: () => void) => run() }, alert: (message: string) => { throw new Error(message); },
-    pdfMake: { createPdf: (made: any) => { definition = made; return { download: () => {}, getBlob: () => {} }; } },
-  });
-  const text = (node: any): string => {
-    if (node === null || node === undefined) return "";
-    if (Array.isArray(node)) return node.map(text).filter(Boolean).join(" ");
-    if (typeof node === "object") return [node.text, node.stack, node.columns, node.table?.body].map(text).filter(Boolean).join(" ");
-    return String(node);
-  };
-  const rows: string[] = [];
-  const walk = (node: any) => {
-    if (Array.isArray(node)) node.forEach(walk);
-    else if (node && typeof node === "object") {
-      // As one line for each row, without the tables that only lay the page out
-      for (const row of node.table?.body ?? []) rows.push(row.map(text).filter(Boolean).join(" | "));
-      Object.values(node).forEach(walk);
-    }
-  };
-  walk(definition.content);
-  return { rows, text: text(definition.content) };
-}
+const printed = (session: Session, project: number, type: string, options = ALL) => printedDocument(session, project, type, options);
 /** The document's staff lines, and what's under them */
 const staff = async (...args: Parameters<typeof printed>) => (await printed(...args)).rows.filter((row) => /Stagehand|Crew One|Crew Two|Crew Three|Crew Four|hours \||Meal/.test(row) && !row.includes("Total")).map((row) => row.replace(/^1 \| /, "").replace(/^(\d+) \| /, "$1x | "));
 

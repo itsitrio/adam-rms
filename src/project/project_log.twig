@@ -5,7 +5,7 @@
             <div class="timeline">
                 {% set currentDate = '' %}
                 {% for event in project.auditLog %}
-                    {% if event.auditLog_actionType in ['QUICKCOMMENT', 'INSERT', 'ARCHIVE','UNARCHIVE','CHANGE-MANAGER','CHANGE-MANAGER-PERSONA','UPDATE-NAME','UPDATE-STATUS','CHANGE-DATE','CHANGE-DATE-FINANCE','UPDATE-DESCRIPTION','CHANGE-CLIENT','WENT-OUT-SKIPPED-DISPATCH','STAYED-IN-SKIPPED-DISPATCH','SIGN-OFF-HOLD'] %}
+                    {% if event.auditLog_actionType in ['QUICKCOMMENT', 'INSERT', 'ARCHIVE','UNARCHIVE','CHANGE-MANAGER','CHANGE-MANAGER-PERSONA','UPDATE-NAME','UPDATE-STATUS','CHANGE-DATE','CHANGE-DATE-FINANCE','UPDATE-DESCRIPTION','CHANGE-CLIENT','WENT-OUT-SKIPPED-DISPATCH','STAYED-IN-SKIPPED-DISPATCH','SIGN-OFF-HOLD','DOCUMENT-STATUS'] %}
                         {% if event.auditLog_timestamp|date("Y-m-d") != currentDate %}
                             <div class="time-label">
                                 <span class="bg-red">{{ event.auditLog_timestamp|localDate("weekdayDate") }}</span>
@@ -37,7 +37,7 @@
                                         said gear that skipped being sent out stayed in the warehouse
                                     {% elseif event.auditLog_actionType == "SIGN-OFF-HOLD" %}
                                         signed off sending out gear that was on hold
-                                    {% elseif event.auditLog_actionType in ['CHANGE-MANAGER','CHANGE-MANAGER-PERSONA','UPDATE-NAME','UPDATE-STATUS','CHANGE-CLIENT'] %}
+                                    {% elseif event.auditLog_actionType in ['DOCUMENT-STATUS','CHANGE-MANAGER','CHANGE-MANAGER-PERSONA','UPDATE-NAME','UPDATE-STATUS','CHANGE-CLIENT'] %}
                                         {{ event.auditLog_actionData }}
                                     {% else %}
                                         edited the project
@@ -45,7 +45,7 @@
                                 </h3>
                                 {% if event.auditLog_actionType == "QUICKCOMMENT" %}
                                     <div class="timeline-body">{{ event.auditLog_actionData|raw }}</div>
-                                {% elseif event.auditLog_actionType in ['INSERT', 'ARCHIVE','UNARCHIVE','CHANGE-MANAGER','CHANGE-MANAGER-PERSONA','UPDATE-NAME','UPDATE-STATUS','CHANGE-CLIENT'] %}
+                                {% elseif event.auditLog_actionType in ['DOCUMENT-STATUS','INSERT', 'ARCHIVE','UNARCHIVE','CHANGE-MANAGER','CHANGE-MANAGER-PERSONA','UPDATE-NAME','UPDATE-STATUS','CHANGE-CLIENT'] %}
                                     {# Blank #}
                                 {% else %}
                                     <div class="timeline-body" style="font-style: italic;">{{event.auditLog_actionData|nl2br }}</div>

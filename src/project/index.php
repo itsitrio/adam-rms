@@ -15,6 +15,14 @@ if (count($PAGEDATA['project']['subProjects']) > 0) {
     $PAGEDATA['SUBPROJECTS_SUMMARY'] = projectsSummary(array_merge([["project" => $PAGEDATA['project'], "FINANCIALS" => $PAGEDATA['FINANCIALS']]], $PAGEDATA['SUBPROJECTS']));
 }
 
+//The quotes, change orders and what the client has agreed to, and the call sheets, for the Documents tab
+$PAGEDATA['contract'] = projectContractForPage($PAGEDATA['project'], $PAGEDATA['FINANCIALS'], $PAGEDATA['SUBPROJECTS'] ?? []);
+if ($AUTH->instancePermissionCheck("PROJECTS:PROJECT_CREW:VIEW")) {
+    require_once __DIR__ . '/../common/libs/Documents/callSheet.php';
+    $PAGEDATA['callSheetDays'] = array_map("strval", array_keys(callSheetDays($PAGEDATA['project']['crewAssignments'])));
+    $PAGEDATA['callSheets'] = $bCMS->s3List(CALL_SHEET_FILE_TYPE, $PAGEDATA['project']['projects_id'], 's3files_meta_uploaded', 'DESC');
+}
+
 //Payment collection, for the Finance tab - worked out from the live finances rather than the cache
 $PAGEDATA['COLLECTION'] = ["dueDate" => projectPaymentDueDate($PAGEDATA['project'], $AUTH->data['instance']['instances_config_paymentDueDays'])];
 $PAGEDATA['COLLECTION']['state'] = projectCollectionState($PAGEDATA['project'], $PAGEDATA['FINANCIALS']['payments']['total'], $PAGEDATA['COLLECTION']['dueDate']);

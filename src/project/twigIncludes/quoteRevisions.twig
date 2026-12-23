@@ -1,0 +1,94 @@
+{# The Documents tab's quotes: the contract they add up to, each revision and change order, and any other PDFs (contract is from projectContractForPage()) #}
+{% set seePrices = "PROJECTS:PROJECT_PAYMENTS:VIEW"|instancePermissions and project.projectsTypes_config_finance == 1 %}
+{% set canAccept = seePrices and "PROJECTS:PROJECT_PAYMENTS:CREATE"|instancePermissions %}
+{% set statuses = constant('CHANGE_ORDER_STATUSES') %}
+{% set quoteName = documentName('quote', 'Quote') %}
+{% set changeOrderName = documentName('changeOrder', 'Change Order') %}
+{% set listed = contract.quotes|merge(contract.changeOrders)|map(document => document.s3files_id) %}
+<div class="card" id="projectQuotes">
+	<div class="card-header">
+		<h3 class="card-title">{{ quoteName }}s</h3>
+		{% if quotes %}
+			<div class="card-tools">
+				<a data-toggle="modal" data-target="#projectQuotesModal" type="button" class="btn btn-tool">
+					<i class="fas fa-external-link-alt"></i>
+				</a>
+			</div>
+		{% endif %}
+	</div>
+	{% if contract.trail and seePrices %}
+		<div class="card-body border-bottom" id="contractTrail">
+			<div class="font-weight-bold">Contract</div>
+			{% for document in contract.trail %}
+				{% if not loop.first %}<i class="fas fa-arrow-right text-muted mx-1"></i><span class="sr-only">then</span>{% endif %}
+				<span class="d-inline-block" title="Accepted by {{ document.documents_acceptedName }} on {{ document.documents_acceptedDate|localDate }}">{{ document.printed }} accepted{% if document.delta is not null %} ({{ document.delta|moneyChange }}){% elseif document.documents_total is not null %} ({{ document.documents_total|money }}){% endif %}</span>
+			{% endfor %}
+			{% if contract.total is not null %}<div>Current contract total: <b id="contractTotal">{{ contract.total|money }}</b></div>{% endif %}
+			{% if contract.unissued is null %}
+				<div class="text-muted small">This {{ quoteName|lower }} is from before {{ quoteName|lower }}s kept what they said, so change orders can't be made from it. Generate a new revision and mark that as accepted instead.</div>
+			{% elseif contract.unissued.count > 0 %}
+				<div class="mt-2" id="contractUnissued">
+					<span class="badge badge-warning">Unissued changes: {{ contract.unissued.delta|moneyChange }}</span>
+					<button type="button" class="btn btn-link btn-sm p-0 mx-2 align-baseline quoteCompare" data-from="{{ contract.tip.documents_id }}" data-to="current">What changed</button>
+					{% if contract.canChange %}<button type="button" class="btn btn-default btn-sm" data-toggle="modal" data-target="#changeOrderModal">{{ contract.open ? "Revise " ~ contract.open.printed : "Create " ~ changeOrderName|lower }}</button>{% endif %}
+				</div>
+			{% else %}
+				<div class="text-muted small" id="contractUnissued">The project matches the contract.</div>
+			{% endif %}
+		</div>
+	{% endif %}
+	<div class="card-body p-0">
+		<ul class="todo-list">
+			{% for document in contract.changeOrders|merge(contract.quotes)|sort((a, b) => [b.documents_number, b.documents_revision] <=> [a.documents_number, a.documents_revision]) %}
+				{% set isQuote = document.documents_type == 'quote' %}
+				{% if isQuote or seePrices %}
+				{% set previous = contract[isQuote ? 'quotes' : 'changeOrders']|filter(other => other.documents_number == document.documents_number and other.documents_revision < document.documents_revision and other.hasSnapshot)|first %}
+				{% if not isQuote %}{% set previous = {documents_id: document.documents_basedOn} %}{% endif %}
+				<li data-document="{{ document.documents_id }}">
+					<span class="handle"><i class="fa {{ isQuote ? 'fa-file-pdf' : 'fa-exchange-alt' }}" title="{{ isQuote ? quoteName : changeOrderName }}"></i></span>
+					<span class="text">{{ document.printed }}</span>
+					{% if document.documents_status %}<span class="badge badge-{{ statuses[document.documents_status].badge }}">{{ statuses[document.documents_status].name }}</span>{% endif %}
+					{% if seePrices and document.documents_total is not null %}<span class="ml-2">{{ document.documents_total|money }}</span>{% endif %}
+					<div class="tools" style="display: inline-block;">
+						{% if document.s3files_id %}<a href="{{ document.s3files_id|s3URL }}" style="color: var(--theme-input-text, #495057);" target="_blank" title="Download File"><i class="fas fa-cloud-download-alt"></i></a>{% endif %}
+					</div>
+					<div class="small text-muted">
+						{{ document.documents_created|localDate("datetime") }}{% if document.users_name1 %} by {{ document.users_name1 ~ " " ~ document.users_name2 }}{% endif %}{% if document.s3files_name %} - {{ document.s3files_name }}{% endif %}
+						{% if document.documents_status == 'accepted' and seePrices %}<div>Accepted by {{ document.documents_acceptedName }} on {{ document.documents_acceptedDate|localDate }}{% if document.documents_acceptedNote %}: {{ document.documents_acceptedNote }}{% endif %}</div>{% endif %}
+					</div>
+					<div class="small">
+						{% if seePrices and document.hasSnapshot and previous and previous.documents_id %}<button type="button" class="btn btn-link btn-sm p-0 mr-2 quoteCompare" data-from="{{ previous.documents_id }}" data-to="{{ document.documents_id }}">What changed</button>{% endif %}
+						{% if canAccept %}
+							{% if document.documents_status == 'accepted' %}
+								<button type="button" class="btn btn-link btn-sm p-0 mr-2 documentStatus" data-status="{{ isQuote ? '' : 'sent' }}">Take back acceptance</button>
+							{% else %}
+								<button type="button" class="btn btn-link btn-sm p-0 mr-2 documentAccept" data-name="{{ document.printed }}">Mark as accepted</button>
+								{% if not isQuote %}{% for status, details in statuses|filter((details, status) => status != 'accepted' and status != document.documents_status) %}
+									<button type="button" class="btn btn-link btn-sm p-0 mr-2 documentStatus" data-status="{{ status }}">Mark as {{ details.name|lower }}</button>
+								{% endfor %}{% endif %}
+							{% endif %}
+						{% endif %}
+					</div>
+				</li>
+				{% endif %}
+			{% endfor %}
+			{% for file in quotes|filter(file => file.s3files_id not in listed) %}
+				<li>
+					<span class="handle"><i class="fa {{ file.s3files_extension|fontAwesomeFile }}"></i></span>
+					<span class="text">{{ file.s3files_name }} - {{ file.s3files_meta_uploaded|localDate("datetime") }}</span>
+					<small class="text-muted">Earlier copy</small>
+					<div class="tools">
+						<a href="{{ file.s3files_id|s3URL }}" style="color: var(--theme-input-text, #495057);" target="_blank" title="Download File"><i class="fas fa-cloud-download-alt"></i></a>
+					</div>
+				</li>
+			{% endfor %}
+		</ul>
+	</div>
+	<div class="card-footer">
+		<div class="btn-group float-right">
+			<button type="button" class="btn btn-default" data-toggle="modal" data-target="#pdfGenerateModal" data-quote="true">
+				Create {{ quoteName }}
+			</button>
+		</div>
+	</div>
+</div>

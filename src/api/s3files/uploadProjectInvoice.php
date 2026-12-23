@@ -24,22 +24,44 @@ if (isset($_FILES['file'])) {
             $s3Path = "uploads/PROJECT_DELIVERY_NOTES";
             $fileType = 22;
             break;
+        case 'changeOrder':
+            if (!$AUTH->instancePermissionCheck("PROJECTS:PROJECT_PAYMENTS:VIEW")) finish(false, ["code" => "AUTH-ERROR", "message" => "No auth for action"]);
+            if (empty($_POST['documents_id'])) finish(false, ["code" => "PARAM-ERROR", "message" => "A change order needs its number"]);
+            $filenamePrefix = "change-order";
+            $s3Path = "uploads/PROJECT_CHANGE_ORDERS";
+            $fileType = CHANGE_ORDER_FILE_TYPE;
+            break;
+        case 'callSheet':
+            if (!$AUTH->instancePermissionCheck("PROJECTS:PROJECT_CREW:VIEW")) finish(false, ["code" => "AUTH-ERROR", "message" => "No auth for action"]);
+            $filenamePrefix = "call-sheet";
+            $s3Path = "uploads/PROJECT_CALL_SHEETS";
+            $fileType = CALL_SHEET_FILE_TYPE;
+            break;
         default:
             break;
     }
 
     //The number the document was given when it was made (DocumentNumbers::take). Without one it is stored without a number
     $document = null;
-    if (isset($_POST['documents_id']) and $_POST['documents_id'] !== "") {
-        $documentType = [20 => "invoice", 21 => "quote", 22 => "deliveryNote"][$fileType];
-        $document = ctype_digit((string) $_POST['documents_id']) ? DocumentNumbers::store($_POST['documents_id'], $documentType, $_POST['id']) : null;
+    $sameRevision = false;
+    if (isset($_POST['documents_id']) and $_POST['documents_id'] !== "" and $fileType !== CALL_SHEET_FILE_TYPE) {
+        //What the PDF says must be what is on record for its number, which generating it again in another tab changes
+        if (!empty($_POST['snapshot']) and ctype_digit((string) $_POST['documents_id']) and !hash_equals(documentSnapshotHash((int) $_POST['documents_id']), (string) $_POST['snapshot'])) finish(false, ["code" => "PARAM-ERROR", "message" => "This document has been generated again since. Generate it once more"]);
+        $documentType = [20 => "invoice", 21 => "quote", 22 => "deliveryNote", CHANGE_ORDER_FILE_TYPE => "changeOrder"][$fileType];
+        if (!empty($_POST['same']) and $documentType == "quote") {
+            //A new copy of the newest revision, which says the same. The one the client accepted is kept
+            $latest = projectContract((int) $_POST['id'])['latest'];
+            if (!$latest or $latest['documents_id'] != $_POST['documents_id'] or $latest['documents_status'] == "accepted" or empty($_POST['snapshot'])) finish(false, ["code" => "PARAM-ERROR", "message" => "This revision can't be generated again. Make a new revision instead"]);
+            $document = $latest;
+            $sameRevision = true;
+        } else $document = ctype_digit((string) $_POST['documents_id']) ? DocumentNumbers::store($_POST['documents_id'], $documentType, $_POST['id']) : null;
         if (!$document) finish(false, ["code" => "PARAM-ERROR", "message" => "A copy with this document number has already been stored. Generate the document again"]);
     }
     $version = "v" . $bCMS->sanitizeString($_POST['fileNumber']);
 
     $id = storeGeneratedPdf($_FILES['file'], $s3Path, $filenamePrefix, $fileType, $_POST['id'], $document ? DocumentNumbers::printed($document) . " - " . $version : $version);
     if (is_string($id)) {
-        if ($document) DocumentNumbers::release($document);
+        if ($document and !$sameRevision) DocumentNumbers::release($document);
         finish(false, ["code" => null, "message" => $id]);
     }
     if ($document) DocumentNumbers::setFile($document, $id);
@@ -80,7 +102,7 @@ Requires Instance Permission PROJECTS:VIEW
  *     @OA\Parameter(
  *         name="type",
  *         in="query",
- *         description="What type of file is this - invoice, quote or delivery note?",
+ *         description="What type of file is this - invoice, quote, deliveryNote, changeOrder (requires Instance Permission PROJECTS:PROJECT_PAYMENTS:VIEW) or callSheet (requires Instance Permission PROJECTS:PROJECT_CREW:VIEW)?",
  *         required="true", 
  *         @OA\Schema(
  *             type="string"), 
@@ -95,6 +117,22 @@ Requires Instance Permission PROJECTS:VIEW
  *         name="documents_id",
  *         in="query",
  *         description="The reservation of the number printed on the document, made when project/projectInvoice.php built it. Leave out for a document without a number",
+ *         required="false", 
+ *         @OA\Schema(
+ *             type="number"), 
+ *         ), 
+ *     @OA\Parameter(
+ *         name="snapshot",
+ *         in="query",
+ *         description="For a quote or change order, the hash of what it says, from project/projectInvoice.php. Refused if that isn't what is on record for its number",
+ *         required="false", 
+ *         @OA\Schema(
+ *             type="string"), 
+ *         ), 
+ *     @OA\Parameter(
+ *         name="same",
+ *         in="query",
+ *         description="1 to replace the PDF of the project's newest quote revision, rather than confirming a new number",
  *         required="false", 
  *         @OA\Schema(
  *             type="number"), 

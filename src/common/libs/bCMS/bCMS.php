@@ -181,7 +181,7 @@ class bCMS
   function s3SubTypeIsInInstance($typeid, $subtype)
   { //Files are listed by type and subtype (the record they're attached to) whatever business uploaded them, so an uploaded file may only be attached to the current business's records
     global $DBLIB, $AUTH;
-    if (!is_numeric($typeid) or !in_array((int) $typeid, [2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22])) return false; //Only the file types AnthroRMS uses (see the files docs)
+    if (!is_numeric($typeid) or !in_array((int) $typeid, [2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, CHANGE_ORDER_FILE_TYPE, CALL_SHEET_FILE_TYPE])) return false; //Only the file types AnthroRMS uses (see the files docs)
     if ($subtype === null or $subtype === "") return true; //Not attached to anything
     if (!is_numeric($subtype)) return false;
     $instanceId = $AUTH->data['instance']['instances_id'];
@@ -202,6 +202,8 @@ class bCMS
       20 => ["projects", "projects_id", "projects.instances_id = ?"],
       21 => ["projects", "projects_id", "projects.instances_id = ?"],
       22 => ["projects", "projects_id", "projects.instances_id = ?"],
+      CHANGE_ORDER_FILE_TYPE => ["projects", "projects_id", "projects.instances_id = ?"],
+      CALL_SHEET_FILE_TYPE => ["projects", "projects_id", "projects.instances_id = ?"],
     ];
     if (!isset($records[$typeid])) return false; //Unknown types can't be attached to anything
     [$table, $idColumn, $inBusiness] = $records[$typeid];
@@ -401,6 +403,9 @@ class bCMS
 
     if ($secure and !$GLOBALS['AUTH']->login) return false;
     elseif ($secure and $requireInstance and $file["instances_id"] != $AUTH->data['instance']['instances_id']) return false;
+    //Change orders are all prices, and call sheets are the project's crew
+    elseif ($secure and $file['s3files_meta_type'] == CHANGE_ORDER_FILE_TYPE and !$AUTH->instancePermissionCheck("PROJECTS:PROJECT_PAYMENTS:VIEW")) return false;
+    elseif ($secure and $file['s3files_meta_type'] == CALL_SHEET_FILE_TYPE and !$AUTH->instancePermissionCheck("PROJECTS:PROJECT_CREW:VIEW")) return false;
     //Purchase orders show what the business pays, so their PDFs (type 23) need the permission to see them
     elseif ($secure and $file['s3files_meta_type'] == 23 and !$AUTH->instancePermissionCheck("PURCHASE_ORDERS:VIEW")) return false;
 
@@ -859,19 +864,21 @@ function moneyLocale($currency = null)
   if ($currency === null and isset($AUTH) and $AUTH->login and $AUTH->data['instance']) $currency = $AUTH->data['instance']['instances_config_currency'];
   return ["USD" => "en_US", "CAD" => "en_CA", "AUD" => "en_AU", "NZD" => "en_NZ"][$currency] ?? "en_GB";
 }
-const DOCUMENT_TYPES = ["invoice", "quote", "deliveryNote"];
+const DOCUMENT_TYPES = ["invoice", "quote", "deliveryNote", "changeOrder", "callSheet"];
+//What each type is called unless the business chooses otherwise
+const DOCUMENT_NAMES = ["invoice" => "Invoice", "quote" => "Quotation", "deliveryNote" => "Delivery Note", "changeOrder" => "Change Order", "callSheet" => "Call Sheet"];
 //What is put before the number of each type of numbered document unless the business chooses otherwise (see DocumentNumbers). A type added here gets a prefix setting, prefix_<type>
-const DOCUMENT_PREFIXES = ["invoice" => "INV-", "quote" => "Q-", "deliveryNote" => "DN-", "poLabor" => "LPO-", "poSubrental" => "SPO-", "poService" => "SVPO-", "poGoods" => "PO-"];
+const DOCUMENT_PREFIXES = ["invoice" => "INV-", "quote" => "Q-", "deliveryNote" => "DN-", "changeOrder" => "CO-", "poLabor" => "LPO-", "poSubrental" => "SPO-", "poService" => "SVPO-", "poGoods" => "PO-"];
 const DOCUMENT_PREFIX_LENGTH = 20;
 //How documents are laid out: as they always were ("current"), or with boxed tables in one of three styles (project/twigIncludes/pdfBlocks.twig)
 const DOCUMENT_LAYOUTS = ["current" => "Current", "ruled" => "Ruled", "accent" => "Accent", "soft" => "Soft"];
 //The contact details printed at the top - the client's (each party printed) and the business's own. They were one option, "addresses", until they were split
 const DOCUMENT_ADDRESS_OPTIONS = ["clientAddress", "clientEmail", "clientPhone", "clientWebsite", "ourAddress", "ourEmail", "ourPhone", "ourWebsite"];
 //The tick boxes on the generate PDF form that defaults can be saved for
-const DOCUMENT_OPTIONS = ["instancelogo", ...DOCUMENT_ADDRESS_OPTIONS, "pmdetails", "totalmass", "totalvalue", "venue", "invoiceNotes", "assets", "showAll", "flagsBlocks", "checkboxes", "comments", "masses", "publishedNames", "mergePublishedNames", "finance", "prices", "discounts", "rateBreakdown", "subHires", "sales", "staff", "groupCrew", "paymentTerms", "dueDate", "paymentStamp", "paymentsReceived", "coverPage"];
+const DOCUMENT_OPTIONS = ["instancelogo", ...DOCUMENT_ADDRESS_OPTIONS, "pmdetails", "totalmass", "totalvalue", "venue", "invoiceNotes", "assets", "showAll", "flagsBlocks", "checkboxes", "comments", "masses", "publishedNames", "mergePublishedNames", "finance", "prices", "discounts", "rateBreakdown", "subHires", "sales", "staff", "groupCrew", "paymentTerms", "dueDate", "paymentStamp", "paymentsReceived", "coverPage", "revisionNote"];
 //The parties a document can print at the top left, and which a business prints on each type of document unless it chooses otherwise
 const DOCUMENT_PARTIES = ["billTo" => "Bill to", "shipTo" => "Ship to", "carrier" => "Carrier"];
-const DOCUMENT_PARTY_DEFAULTS = ["invoice" => ["billTo"], "quote" => ["billTo"], "deliveryNote" => ["shipTo", "carrier"]];
+const DOCUMENT_PARTY_DEFAULTS = ["invoice" => ["billTo"], "quote" => ["billTo"], "deliveryNote" => ["shipTo", "carrier"], "changeOrder" => ["billTo"], "callSheet" => []];
 //"" in either list follows the business's region (src/common/libs/Regions/regions.php)
 const DOCUMENT_DATE_FORMATS = ["", "j M Y", "M j, Y", "d/m/Y", "m/d/Y", "d.m.Y", "d-m-Y", "Y-m-d"];
 const DOCUMENT_TIME_FORMATS = ["", "h:ia", "g:i A", "H:i"];
@@ -886,6 +893,12 @@ const DOCUMENT_LABELS = [
   "stampPaid" => "Paid", "stampCredit" => "In Credit", "stampNoBalance" => "No Balance Due", "stampPartPaid" => "Part Paid", "stampOverdue" => "Overdue", "stampPaidOn" => "Paid on", "stampCreditOf" => "Credit of",
   "mailPaymentsTo" => "Mail payments to",
   "estimate" => "Estimate", "estimateNote" => "Lines marked Estimate are our best estimate; you will be billed for actual hours worked.",
+  "supersedes" => "Revision {revision} - supersedes Revision {previous} dated {date}",
+  //Only on change orders
+  "changeTo" => "Changes to", "addedLines" => "Added", "removedLines" => "Removed", "changedLines" => "Changed", "otherAdjustments" => "Other adjustments", "wasPrice" => "Was", "nowPrice" => "Now", "change" => "Change",
+  "netChange" => "Net Change", "previousTotal" => "Previous Contract Total", "revisedTotal" => "Revised Contract Total", "approvedBy" => "Approved by",
+  //Only on call sheets
+  "callTime" => "Call Time", "role" => "Role", "person" => "Name", "phone" => "Phone", "openRole" => "Open", "timeToConfirm" => "Time to be confirmed", "contacts" => "Contacts",
   //Only on the boxed layouts
   "client" => "Client", "billTo" => "Bill To", "deliverTo" => "Deliver To", "number" => "Number", "accountManager" => "Account Manager", "status" => "Status", "terms" => "Terms",
   "quantity" => "Qty", "description" => "Description", "assetTags" => "Asset Tags", "weight" => "Weight", "priceExtended" => "Price Extended", "totalWeight" => "Total Weight",
@@ -896,11 +909,11 @@ const DOCUMENT_LABELS = [
 ];
 //How long each label can be, where it isn't DOCUMENT_LABEL_LENGTH
 const DOCUMENT_LABEL_LENGTH = 50;
-const DOCUMENT_LABEL_LENGTHS = ["estimateNote" => 300];
+const DOCUMENT_LABEL_LENGTHS = ["estimateNote" => 300, "supersedes" => 200];
 //Tick box settings, and what they are unless the business chooses otherwise. The names are those printed on quotes and invoices (crewDocuments.php), and startMuted is for new crew and finance lines (purchaseOrderSources.php)
 const DOCUMENT_SWITCHES = ["firstPage" => false, "showCrewNames" => false, "showSupplierNames" => true, "startMuted" => false, "poConfirmLink" => false, "vendorPaperwork" => false];
 //Free text settings and how long each can be. Those ending _ are one for each type of document
-const DOCUMENT_TEXTS = ["headerText" => 100, "footerText" => 100, "deliveryNoteFooter" => 5000, "poTerms" => 5000, "poSignature" => 50, "poVendorSignature" => 50, "poEmailSubject" => 200, "poEmailMessage" => 5000, "poQuoteEmailSubject" => 200, "poQuoteEmailMessage" => 5000];
+const DOCUMENT_TEXTS = ["headerText" => 100, "footerText" => 100, "deliveryNoteFooter" => 5000, "changeOrderTerms" => 5000, "callSheetFooter" => 5000, "poTerms" => 5000, "poSignature" => 50, "poVendorSignature" => 50, "poEmailSubject" => 200, "poEmailMessage" => 5000, "poQuoteEmailSubject" => 200, "poQuoteEmailMessage" => 5000];
 //What the emails that send a purchase order say if the business hasn't written its own (see purchaseOrderEmailDraft())
 const DOCUMENT_EMAIL_DEFAULTS = [
   "poEmailSubject" => "{document} {number} from {business}",
