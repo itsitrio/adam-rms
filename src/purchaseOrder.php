@@ -4,7 +4,8 @@ require_once __DIR__ . '/common/libs/bCMS/purchaseOrders.php';
 require_once __DIR__ . '/common/libs/bCMS/vendorPaperwork.php';
 require_once __DIR__ . '/common/libs/bCMS/purchaseOrderEmails.php';
 require_once __DIR__ . '/common/libs/bCMS/vendorBills.php';
-//One purchase order, or without an id, a new one: for a project, a vendor or of a type if those are given
+require_once __DIR__ . '/common/libs/bCMS/purchaseOrderTemplates.php';
+//One purchase order, or without an id, a new one: from a template, or for a project, a vendor or of a type, if those are given
 
 if (!$AUTH->instancePermissionCheck("PURCHASE_ORDERS:VIEW")) die($TWIG->render('404.twig', $PAGEDATA));
 $instanceId = $AUTH->data['instance']['instances_id'];
@@ -49,6 +50,7 @@ if (isset($_GET['id'])) {
             $PAGEDATA['billing'] += ["tolerance" => vendorBillTolerance($PAGEDATA['billing']['received']['total']), "done" => vendorBillOrderDone($purchaseOrder, $PAGEDATA['billing'])];
         }
     }
+    $PAGEDATA['firstDate'] = purchaseOrderFirstDate($purchaseOrder, $PAGEDATA['lines']); //For duplicating it
     $PAGEDATA['history'] = purchaseOrderHistory($id);
     $PAGEDATA['revisions'] = purchaseOrderRevisions($id);
     $PAGEDATA['files'] = $bCMS->s3List(PURCHASE_ORDER_FILE_TYPE, $id, 's3files_meta_uploaded', 'DESC');
@@ -67,6 +69,13 @@ if (isset($_GET['id'])) {
     if (isset($_GET['project']) and is_string($_GET['project']) and in_array($_GET['project'], array_column($PAGEDATA['projects'], "projects_id"))) $purchaseOrder['projects_id'] = $_GET['project'];
     if (isset($_GET['vendor']) and $AUTH->instancePermissionCheck("VENDORS:VIEW") and vendorById($_GET['vendor'])) $purchaseOrder = array_replace($purchaseOrder, purchaseOrderPayee($_GET['vendor'], null, null));
     $PAGEDATA['lines'] = [];
+    if (isset($_GET['template'])) {
+        $template = purchaseOrderTemplateById($_GET['template']);
+        if (!$template) die($TWIG->render('404.twig', $PAGEDATA));
+        ["fields" => $fields, "lines" => $PAGEDATA['lines']] = purchaseOrderFromTemplate($template);
+        $purchaseOrder = array_replace($purchaseOrder, $fields);
+        $PAGEDATA['templateName'] = $template['purchaseOrderTemplates_name'];
+    }
     $PAGEDATA['canEdit'] = $PAGEDATA['canEditPrinted'] = true;
 }
 $PAGEDATA['purchaseOrder'] = $purchaseOrder;

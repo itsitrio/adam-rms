@@ -106,6 +106,10 @@ If a check is lost or something was entered wrong, click **Void** beside the pay
 
 If your business requires [paperwork](./vendors#paperwork) from vendors, you're warned when approving or paying a bill from one whose W-9 or insurance is missing or has expired. Your business can choose to [stop payments](./document-settings#vendor-bill-settings) to them until it's in.
 
+## For your accounting software {#accounting}
+
+The [accounting export](./reports#accounting-export) has bills and payments, and your invoices, as a CSV file to import.
+
 ## Related pages
 
 - [Payables](./payables), what you owe and when

@@ -138,7 +138,7 @@ function reportProjects(ReportContext $ctx)
         "projects.projects_dates_deliver_start", "projects.projects_dates_deliver_end", "projects.projects_dates_use_start", "projects.projects_dates_use_end", "projects.projects_paymentDueDate", "projects.projects_invoiceDueDate", "projects.projects_collectionStatus",
         "projects.clients_id", "clients.clients_name", "projects.projects_manager", "users.users_name1", "users.users_name2",
         "projects.projectsTypes_id", "projectsTypes.projectsTypes_name", "projectsTypes.projectsTypes_config_finance",
-        "projectsStatuses.projectsStatuses_name", "projectsStatuses.projectsStatuses_pipelineStage",
+        "projects.projectsStatuses_id", "projectsStatuses.projectsStatuses_name", "projectsStatuses.projectsStatuses_pipelineStage",
     ]);
 
     //The most recent finance cache of each project, which is the one the rest of the app reads

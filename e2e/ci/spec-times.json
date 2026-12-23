@@ -59,6 +59,7 @@
   "authenticated/published-names.spec.ts": 5,
   "authenticated/purchase-order-emails.spec.ts": 17,
   "authenticated/purchase-orders.spec.ts": 35,
+  "authenticated/purchasing-reports.spec.ts": 20,
   "authenticated/quote-revisions.spec.ts": 15,
   "authenticated/quotes.spec.ts": 16,
   "authenticated/rate-breakdown.spec.ts": 1,

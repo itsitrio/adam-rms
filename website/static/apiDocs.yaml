@@ -4527,6 +4527,20 @@ paths:
           schema:
             type: boolean
         -
+          name: budgetAlertPercent
+          in: query
+          description: "How far over its plan a project's cost can go before it is flagged, as a percentage. Also poDraftDays: how many days old a draft purchase order is before the dashboard counts it"
+          required: 'false'
+          schema:
+            type: number
+        -
+          name: account_laborCost
+          in: query
+          description: 'The account code for labor in the accounting export. One for each category: account_equipmentRevenue, account_salesRevenue, account_subrentalRevenue, account_laborRevenue, account_deposits, account_paymentsReceived, account_laborCost, account_subrentalCost, account_serviceCost, account_goodsCost, account_expenses, account_salesTax, account_shipping, account_vendorPayments, account_vendorCredits and account_vendorDiscounts'
+          required: 'false'
+          schema:
+            type: string
+        -
           name: billToleranceAmount
           in: query
           description: "How much more than what was received a vendor's bill can be before it is pointed out, as a decimal. Also billTolerancePercent: whichever is more counts"
@@ -10026,6 +10040,71 @@ paths:
                 $ref: '#/components/schemas/SimpleResponse'
         '404':
           description: 'Permission Error'
+  /purchaseOrders/deleteTemplate.php:
+    post:
+      tags:
+        - purchaseOrders
+      summary: 'Delete Purchase Order Template'
+      description: "Delete a purchase order template. The purchase orders made from it stay\nRequires Instance Permission PURCHASE_ORDERS:EDIT"
+      operationId: deletePurchaseOrderTemplate
+      parameters:
+        -
+          name: purchaseOrderTemplates_id
+          in: query
+          description: "The template's ID"
+          required: 'true'
+          schema:
+            type: number
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
+        '404':
+          description: 'Permission Error'
+  /purchaseOrders/duplicate.php:
+    post:
+      tags:
+        - purchaseOrders
+      summary: 'Duplicate Purchase Order'
+      description: "Make a new draft, with the next number, that is for the same vendor and has the same lines, terms, tax, shipping and notes to the vendor. Its receipts, bills, internal notes and links to a project's lines aren't copied\nRequires Instance Permissions PURCHASE_ORDERS:VIEW and PURCHASE_ORDERS:CREATE"
+      operationId: duplicatePurchaseOrder
+      parameters:
+        -
+          name: purchaseOrders_id
+          in: query
+          description: 'The ID of the purchase order to copy'
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: projects_id
+          in: query
+          description: "The project the new one is for, or empty for none. Choosing one needs PROJECTS:VIEW. Its lines aren't put on the project"
+          required: 'false'
+          schema:
+            type: number
+        -
+          name: firstDate
+          in: query
+          description: 'Moves the dates it is required by and its lines have, so that the first is on this one. Without it they are left out'
+          required: 'false'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
+                  response: { properties: { purchaseOrders_id: { description: "The new one's ID", type: integer }, number: { description: 'Its number, such as LPO-1043', type: string } }, type: object }
+                type: object
+        '404':
+          description: 'Permission Error'
   /purchaseOrders/edit.php:
     post:
       tags:
@@ -10205,6 +10284,37 @@ paths:
                   result: { description: 'Whether the request was successful', type: boolean }
                   response: { properties: { changed: { description: 'Names of what changed', type: array, items: { type: string } }, revised: { description: 'Whether this made a new revision', type: boolean }, revision: { description: 'Its revision now', type: integer } }, type: object }
                 type: object
+        '404':
+          description: 'Permission Error'
+  /purchaseOrders/editTemplate.php:
+    post:
+      tags:
+        - purchaseOrders
+      summary: 'Rename Purchase Order Template'
+      description: "Rename a purchase order template\nRequires Instance Permission PURCHASE_ORDERS:EDIT"
+      operationId: editPurchaseOrderTemplate
+      parameters:
+        -
+          name: purchaseOrderTemplates_id
+          in: query
+          description: "The template's ID"
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: name
+          in: query
+          description: 'Its new name'
+          required: 'true'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
         '404':
           description: 'Permission Error'
   /purchaseOrders/lines.php:
@@ -10481,6 +10591,47 @@ paths:
                 properties:
                   result: { description: 'Whether the request was successful', type: boolean }
                   response: { properties: { purchaseOrders_id: { description: 'Its ID', type: integer }, number: { description: 'Its number, such as LPO-1042', type: string } }, type: object }
+                type: object
+        '404':
+          description: 'Permission Error'
+  /purchaseOrders/newTemplate.php:
+    post:
+      tags:
+        - purchaseOrders
+      summary: 'Save Purchase Order as Template'
+      description: "Save what a purchase order says as a template to start new ones from. Its dates, project, internal notes, receipts and bills aren't kept\nRequires Instance Permissions PURCHASE_ORDERS:VIEW and PURCHASE_ORDERS:CREATE"
+      operationId: newPurchaseOrderTemplate
+      parameters:
+        -
+          name: purchaseOrders_id
+          in: query
+          description: "The purchase order's ID"
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: name
+          in: query
+          description: 'What to call the template, up to 200 characters. No other template can have the same name'
+          required: 'true'
+          schema:
+            type: string
+        -
+          name: keepPayee
+          in: query
+          description: 'Whether to keep who it is for. If not, that is chosen for each new purchase order'
+          required: 'false'
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
+                  response: { properties: { purchaseOrderTemplates_id: { description: "The template's ID", type: integer } }, type: object }
                 type: object
         '404':
           description: 'Permission Error'

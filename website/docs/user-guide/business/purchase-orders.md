@@ -12,7 +12,7 @@ Open the list from **Purchase Orders**, under **BUSINESS** in the side menu. You
 
 ## The list
 
-The newest purchase order is first, 20 to a page. Search by number, or by the name or contact of who it's for, and filter by status, type, vendor or project (on a phone, tap **Filters** first). **Receiving** narrows the list to what is still **To receive**, **Subrentals to return** or **Overdue subrentals**. **Outstanding** is what the lines that are still to come cost, before sales tax and shipping. **Sent** beside the status means it has been [emailed](#sending); point at it to see when and to whom. Click a number to open it, or tap anywhere on it on a phone.
+The newest purchase order is first, 20 to a page. Search by number, or by the name or contact of who it's for, and filter by status, type, vendor or project (on a phone, tap **Filters** first). **To do** narrows the list to what is still **To receive**, **Subrentals to return**, **Overdue subrentals** or **Old drafts** (older than the number of days in the [document settings](./document-settings#purchase-orders)). **Outstanding** is what the lines that are still to come cost, before sales tax and shipping. **Sent** beside the status means it has been [emailed](#sending); point at it to see when and to whom. Click a number to open it, or tap anywhere on it on a phone.
 
 To find a purchase order by what its lines say, by date or by total, or to download a list, use the [Documents](./documents) page. A project's purchase orders are also on its [Documents tab](../projects/documents), where **New PO** starts one for that project. A [vendor's page](./vendors#vendor-page) lists theirs.
 
@@ -32,6 +32,23 @@ If the vendor and a team member are [the same person](./vendors#team-member), a 
 The details of who it's for are kept on the purchase order as they were when you chose them. Editing the vendor later doesn't change purchase orders you've already made.
 
 **Ship to, or venue** is where the goods go or the work is. Use **Copy from** to fill it in from your own addresses or [locations](./locations). A new purchase order for a project starts with the project's venue. **Internal notes** are never printed.
+
+## Duplicating one {#duplicating}
+
+**Duplicate**, on a purchase order's page, makes a new draft with the next number. It is for the same vendor and has the same lines, terms, sales tax, shipping, ship-to address and notes to the vendor. What was received and billed, the internal notes, files and emails stay with the first one.
+
+- **Project**: the new one isn't for a project unless you choose one.
+- **Move its dates to start on** moves the date it's required by and its lines' dates by the same number of days, so that the first of them is on the day you choose. Leave it empty to leave the dates out.
+
+Lines that came [from a project's lines](#from-lines) are copied as ordinary lines, which you can change. They don't follow the project, as a project's line can only be on one purchase order. To order a project's own lines, start from the project instead.
+
+You need permission to create purchase orders.
+
+## Templates {#templates}
+
+Save a purchase order you make often as a template: open it, choose **Save as template** and give it a name. It keeps the lines, terms, sales tax, shipping, ship-to address and notes to the vendor, and who it's for unless you untick **Always for**. It doesn't keep dates or a project.
+
+**Templates**, at the top of the list of purchase orders, has your business's templates. **Use** opens a new purchase order filled in from one. Nothing is made until you save it. **Rename** and **Delete** need permission to edit purchase orders. Deleting a template leaves the purchase orders made from it.
 
 ## From a project's lines {#from-lines}
 

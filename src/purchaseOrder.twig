@@ -25,7 +25,7 @@
     <div class="card">
         <div class="card-header">
             <h3 class="card-title">
-                {% if isNew %}New purchase order{% else %}<b id="poNumber">{{ po.numberPrinted }}</b> <span class="badge badge-{{ po.status.badge }}" id="poStatus">{{ po.status.name }}</span>{% endif %}
+                {% if isNew %}New purchase order{% if templateName is defined %} <small class="text-muted">from {{ templateName }}</small>{% endif %}{% else %}<b id="poNumber">{{ po.numberPrinted }}</b> <span class="badge badge-{{ po.status.badge }}" id="poStatus">{{ po.status.name }}</span>{% endif %}
             </h3>
             <div class="card-tools">
                 <a href="{{ CONFIG.ROOTURL }}/purchaseOrders.php" class="btn btn-default btn-sm">All purchase orders</a>
@@ -42,6 +42,8 @@
                 <a class="btn btn-default btn-sm poPdf" href="{{ CONFIG.ROOTURL }}/purchaseOrderPdf.php?id={{ po.purchaseOrders_id }}&preview=1" target="_blank"><i class="far fa-eye"></i> Preview</a>
                 <a class="btn btn-default btn-sm poPdf" id="poGeneratePdf" href="{{ CONFIG.ROOTURL }}/purchaseOrderPdf.php?id={{ po.purchaseOrders_id }}" target="_blank"><i class="fas fa-file-pdf"></i> Generate PDF</a>
                 {% if SEND and not SEND.unavailable %}<button type="button" class="btn btn-default btn-sm poPdf" id="poSend"><i class="fas fa-paper-plane"></i> {{ SEND.label }}</button>{% endif %}
+                {% if "PURCHASE_ORDERS:CREATE"|instancePermissions %}<button type="button" class="btn btn-default btn-sm" id="poDuplicate"><i class="far fa-copy"></i> Duplicate</button>
+                <button type="button" class="btn btn-default btn-sm" id="poSaveTemplate">Save as template</button>{% endif %}
                 {% if "PURCHASE_ORDERS:DELETE"|instancePermissions and not po.status.issued %}<button type="button" class="btn btn-outline-danger btn-sm" id="poDelete"><i class="fas fa-trash"></i> Delete</button>{% endif %}
             </div>
             {% if po.status.issued and po.status.editable %}
@@ -315,7 +317,7 @@ $(document).ready(function () {
         return input;
     }
     $.each({{ linesForPage|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP'))|raw }}, function (i, line) { addLine(line); });
-    if (id === null) addLine();
+    if (id === null && $("#poLines").children().length === 0) addLine();
     function changed() { dirty = true; showTotals(); }
     $("#poAddLine").click(function () { addLine().find("[data-field=description]").focus(); changed(); });
     $("#poLines").on("click", ".poAddSubrow", function () { addSubrow($(this).closest(".poLine")).focus(); })
@@ -475,5 +477,6 @@ $(document).ready(function () {
     {% endif %}
 });
 </script>
+{% if not isNew and "PURCHASE_ORDERS:CREATE"|instancePermissions %}{% include 'twigIncludes/purchaseOrderCopy.twig' %}{% endif %}
 {% if not isNew and SEND and not SEND.unavailable %}{% include 'twigIncludes/purchaseOrderSend.twig' %}{% endif %}
 {% endblock %}

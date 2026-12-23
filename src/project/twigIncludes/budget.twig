@@ -1,0 +1,45 @@
+{# How the project compares with its plan, on the Finance tab. `budget` is one of projectBudgets(), where the figures are explained #}
+{% set names = budgetAreas|merge({total: "Total costs"}) %}
+<div class="card" id="projectBudget">
+    <div class="card-header">
+        <h3 class="card-title">Budget vs actual{% if budget.costs.over %} <span class="badge badge-danger" id="budgetOver">Over plan</span>{% endif %}</h3>
+        {% if "FINANCE:REPORTS:VIEW"|instancePermissions %}
+        <div class="card-tools">
+            <a class="btn btn-sm btn-default" href="{{ CONFIG.ROOTURL }}/reports/report.php?report=budget-vs-actual&project={{ project.projects_id }}" id="budgetReport">Report</a>
+            <a class="btn btn-sm btn-default" href="{{ CONFIG.ROOTURL }}/reports/report.php?report=budget-vs-actual&project={{ project.projects_id }}&format=csv" id="budgetCsv"><i class="fas fa-file-csv" aria-hidden="true"></i> CSV</a>
+        </div>
+        {% endif %}
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+        <table class="table table-sm table-stack mb-0" id="budgetCosts">
+            <thead>
+                <tr><th>Costs</th>{% for name in ["Planned", "Committed", "Received", "Billed", "Paid", "Actual", "Variance"] %}<th class="text-right">{{ name }}</th>{% endfor %}</tr>
+            </thead>
+            <tbody>
+            {% for key, name in names %}
+                {% set figures = key == "total" ? budget.costs : budget.areas[key] %}
+                <tr data-area="{{ key }}"{% if key == "total" %} class="font-weight-bold"{% endif %}>
+                    <td class="stack-title">{{ name }}</td>
+                    {% for figure in ["planned", "committed", "received", "billed", "paid", "actual"] %}<td class="stack-meta text-md-right" data-label="{{ figure|capitalize }}" data-figure="{{ figure }}" data-amount="{{ figures[figure] }}">{{ figures[figure]|money }}</td>{% endfor %}
+                    <td class="stack-end text-right" data-figure="variance" data-amount="{{ figures.variance }}"><span class="{{ figures.over ? 'text-danger' }}">{% if figures.over %}<i class="fas fa-exclamation-triangle" title="Over plan by more than the business allows" aria-label="Over plan"></i> {% endif %}{{ figures.variance > 0 ? "+" }}{{ figures.variance|money }}{% if figures.variancePercent is not null %} ({{ figures.variance > 0 ? "+" }}{{ (figures.variancePercent * 100)|number_format(1) }}%){% endif %}</span></td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        </div>
+        <div class="form-row text-center border-top px-2 py-3" id="budgetRevenue">
+            {% for key, label in {contract: budget.basis ? "Contract" : "Quoted", now: "Project now", invoiced: "Invoiced", received: "Received"} %}
+                <div class="col-6 col-md-2 mb-2"><div class="small text-muted">{{ label }}</div><b data-figure="{{ key }}" data-amount="{{ budget.revenue[key] }}">{{ budget.revenue[key]|money }}</b></div>
+            {% endfor %}
+            {% for key, label in {planned: "Planned margin", actual: "Actual margin"} %}
+                {% set of = key == "planned" ? budget.revenue.contract : budget.revenue.now %}
+                <div class="col-6 col-md-2 mb-2"><div class="small text-muted">{{ label }}</div><b class="{{ budget.margin[key] < 0 ? 'text-danger' }}" data-figure="{{ key }}Margin" data-amount="{{ budget.margin[key] }}">{{ budget.margin[key]|money }}</b>{% if of > 0 %} <span class="small text-muted">{{ (budget.margin[key] / of * 100)|number_format(1) }}%</span>{% endif %}</div>
+            {% endfor %}
+        </div>
+        <div class="px-3 pb-3 small text-muted" id="budgetNotes">
+            {% if budget.costBasis %}Planned costs are what they were expected to be when {{ budget.basis }} was made.{% elseif budget.basis %}{{ budget.basis }} doesn't have what the project was expected to cost then, so planned costs are what its lines are expected to cost now.{% else %}No quote has been accepted, so the plan is the project as it is now.{% endif %}
+            Actual is what the lines cost now, with crew at the time they worked, or what vendors have delivered or billed where that is more. <a href="{{ CONFIG.ROOTURL }}/help/?page=user-guide/business/reports">How each figure is worked out</a>
+        </div>
+    </div>
+</div>

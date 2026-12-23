@@ -133,6 +133,10 @@ const writeCases: ApiCase[] = [
   { endpoint: "/api/purchaseOrders/receive.php", permission: "PURCHASE_ORDERS:RECEIVE", params: (a) => ({ purchaseOrders_id: a.subrentalOrderId, date: "2026-01-02", lines: JSON.stringify([{ line: a.subrentalLineId, quantity: "1" }]) }) },
   { endpoint: "/api/purchaseOrders/returnToVendor.php", permission: "PURCHASE_ORDERS:RECEIVE", params: (a) => ({ purchaseOrders_id: a.subrentalOrderId, date: "2026-01-02", lines: JSON.stringify([{ line: a.subrentalLineId, quantity: "1" }]) }) },
   { endpoint: "/api/purchaseOrders/reverseReceipt.php", permission: "PURCHASE_ORDERS:RECEIVE", params: (a) => ({ purchaseOrderReceipts_id: a.purchaseOrderReceiptId, reason: "Reversed by e2e" }) },
+  { endpoint: "/api/purchaseOrders/duplicate.php", permission: "PURCHASE_ORDERS:CREATE", params: (a) => ({ purchaseOrders_id: a.purchaseOrderId }) },
+  { endpoint: "/api/purchaseOrders/newTemplate.php", permission: "PURCHASE_ORDERS:CREATE", params: (a) => ({ purchaseOrders_id: a.purchaseOrderId, name: "Template by e2e" }) },
+  { endpoint: "/api/purchaseOrders/editTemplate.php", permission: "PURCHASE_ORDERS:EDIT", params: (a) => ({ purchaseOrderTemplates_id: a.purchaseOrderTemplateId, name: "Renamed by e2e" }) },
+  { endpoint: "/api/purchaseOrders/deleteTemplate.php", permission: "PURCHASE_ORDERS:EDIT", params: (a) => ({ purchaseOrderTemplates_id: a.purchaseOrderTemplateId }) },
   { endpoint: "/api/purchaseOrders/delete.php", permission: "PURCHASE_ORDERS:DELETE", params: (a) => ({ purchaseOrders_id: a.purchaseOrderId }) },
   // Vendor bills. More on who can do what to them in vendor-bills.spec.ts
   { endpoint: "/api/vendorBills/save.php", permission: "VENDOR_BILLS:CREATE", params: () => ({ payeeName: "New by e2e", number: "New by e2e", date: "2026-01-02", amount: "5", lines: JSON.stringify([{ description: "Expense by e2e" }]) }) },
@@ -236,6 +240,8 @@ const refusedPages: { file: string; url: string | ((a: Tenant) => string); permi
   { file: "vendorBill.php", url: (a) => `/vendorBill.php?id=${a.vendorBillId}`, permission: "VENDOR_BILLS:VIEW" },
   { file: "payables.php", url: "/payables.php", permission: "VENDOR_BILLS:VIEW" },
   { file: "vendorBillsExport.php", url: "/vendorBillsExport.php?type=bills", permission: "VENDOR_BILLS:VIEW" },
+  { file: "reports/accounting.php", url: "/reports/accounting.php", permission: "FINANCE:REPORTS:VIEW" },
+  ...["budget-vs-actual", "vendor-spend", "1099-candidates"].map((report) => ({ file: `reports/report.php?report=${report}`, url: `/reports/report.php?report=${report}`, permission: "FINANCE:REPORTS:VIEW" })),
   { file: "project/crew/vacancies.php", url: "/project/crew/vacancies.php", permission: "PROJECTS:PROJECT_CREW:VIEW:VIEW_AND_APPLY_FOR_CREW_ROLES" },
 ];
 const NOT_FOUND = "Oops! Page not found.";

@@ -925,6 +925,11 @@ const DOCUMENT_SWITCHES = ["firstPage" => false, "showCrewNames" => false, "show
   "poAutoClose" => false, "billsAutoApprove" => false, "billsNotOwnApproval" => false, "billsBlockPaperwork" => false];
 //Free text settings and how long each can be. Those ending _ are one for each type of document
 const DOCUMENT_TEXTS = ["headerText" => 100, "footerText" => 100, "deliveryNoteFooter" => 5000, "changeOrderTerms" => 5000, "callSheetFooter" => 5000, "poTerms" => 5000, "poSignature" => 50, "poVendorSignature" => 50, "poEmailSubject" => 200, "poEmailMessage" => 5000, "poQuoteEmailSubject" => 200, "poQuoteEmailMessage" => 5000];
+//What an account code can be given for, in the accounting export (reports/accounting.php)
+const ACCOUNT_CODES = ["equipmentRevenue" => "Equipment revenue", "salesRevenue" => "Sales revenue", "subrentalRevenue" => "Subrental revenue", "laborRevenue" => "Labor revenue", "deposits" => "Client deposits", "paymentsReceived" => "Payments received",
+  "laborCost" => "Labor cost", "subrentalCost" => "Subrental cost", "serviceCost" => "Service cost", "goodsCost" => "Goods cost", "expenses" => "Expenses not on a purchase order", "salesTax" => "Sales tax on purchases", "shipping" => "Shipping on purchases",
+  "vendorPayments" => "Payments to vendors", "vendorCredits" => "Vendor credits", "vendorDiscounts" => "Discounts for paying early"];
+const ACCOUNT_CODE_LENGTH = 50;
 //What the emails that send a purchase order say if the business hasn't written its own (see purchaseOrderEmailDraft())
 const DOCUMENT_EMAIL_DEFAULTS = [
   "poEmailSubject" => "{document} {number} from {business}",
@@ -1004,6 +1009,11 @@ function documentSettingsNormalise($stored)
   //How far a vendor's bill can be from what was received before that is pointed out: an amount in minor units and a percentage, whichever is more
   $settings['billToleranceAmount'] = is_int($stored['billToleranceAmount'] ?? null) ? max(0, $stored['billToleranceAmount']) : 0;
   $settings['billTolerancePercent'] = is_numeric($stored['billTolerancePercent'] ?? null) ? max(0, min(100, floatval($stored['billTolerancePercent']))) : 0.0;
+  //How far over its plan a project's cost can go before that is flagged (projectBudget.php), as a percentage, and how many days old a draft purchase order is before the dashboard counts it
+  $settings['budgetAlertPercent'] = is_numeric($stored['budgetAlertPercent'] ?? null) ? max(0, min(1000, floatval($stored['budgetAlertPercent']))) : 10.0;
+  $settings['poDraftDays'] = is_int($stored['poDraftDays'] ?? null) ? max(1, min(365, $stored['poDraftDays'])) : 7;
+  //The account codes that have been given, of ACCOUNT_CODES
+  foreach (ACCOUNT_CODES as $key => $name) $settings['accountCodes'][$key] = is_string($stored['accountCodes'][$key] ?? null) ? $stored['accountCodes'][$key] : "";
   $settings['defaults'] = documentDefaultsNormalise($stored['defaults'] ?? null);
   return $settings;
 }
@@ -1042,6 +1052,16 @@ function documentSettingsFromInput($settings, $input)
     if ($percent !== "" and (!is_numeric($percent) or $percent < 0 or $percent > 100)) return "The percentage a bill can differ by has to be between 0 and 100";
     $settings['billTolerancePercent'] = round(floatval($percent), 3);
   }
+  if (isset($input['budgetAlertPercent'])) {
+    $percent = is_string($input['budgetAlertPercent']) ? trim($input['budgetAlertPercent']) : "";
+    if (!is_numeric($percent) or $percent < 0 or $percent > 1000) return "The percentage a project can go over budget by has to be between 0 and 1000";
+    $settings['budgetAlertPercent'] = round(floatval($percent), 3);
+  }
+  if (isset($input['poDraftDays'])) {
+    if (!is_string($input['poDraftDays']) or !ctype_digit(trim($input['poDraftDays'])) or intval($input['poDraftDays']) < 1 or intval($input['poDraftDays']) > 365) return "The days a purchase order can be a draft for have to be between 1 and 365";
+    $settings['poDraftDays'] = intval($input['poDraftDays']);
+  }
+  foreach (ACCOUNT_CODES as $key => $name) if ($text("account_" . $key, ACCOUNT_CODE_LENGTH) !== null) $settings['accountCodes'][$key] = $text("account_" . $key, ACCOUNT_CODE_LENGTH);
   foreach (DOCUMENT_TEXTS as $key => $limit) {
     if ($text($key, $limit) !== null) $settings[$key] = $text($key, $limit);
   }

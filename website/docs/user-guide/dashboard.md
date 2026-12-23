@@ -23,6 +23,8 @@ These are the widgets you can put on your dashboard. You only see the ones your 
 | **Going out and coming back** | Projects whose kit leaves or returns in the next 7 days |
 | **Needs attention** | Overdue returns, quotes awaiting a reply, and booked kit with open maintenance |
 | **Money owed** | What clients owe and what's overdue, as on the Receivables page |
+| **Purchase orders** | How many purchase orders you're still waiting for, subrentals to give back and overdue, and old drafts |
+| **Vendor bills** | Bills to approve, overdue and due in the next 7 days, and what has been received but not billed, with their amounts |
 | **My shifts and crew vacancies** | Your upcoming crew roles, and vacancies you could apply for |
 | **Assets** | The total value and mass of your assets |
 | **Storage usage** | How much file storage your business has used |
@@ -32,11 +34,13 @@ These are the widgets you can put on your dashboard. You only see the ones your 
 | **My calendar** | The projects you're crew on |
 | **Project calendar** | Every project in your business (see [Calendar](./calendar)) |
 
-The project widgets need permission to view projects, **Money owed** needs permission to view the payments ledger, and **Assets**, **Storage usage**, **Users** and **Maintenance jobs outstanding** need permission to view the business's statistics.
+The project widgets need permission to view projects, **Money owed** needs permission to view the payments ledger, **Purchase orders** and **Vendor bills** need permission to view those, and **Assets**, **Storage usage**, **Users** and **Maintenance jobs outstanding** need permission to view the business's statistics.
 
 **Assets**, **Storage usage**, **Users** and **Maintenance jobs outstanding** are small tiles: a figure with a label under it. Choose a tile to open its page (the assets list, the users list or maintenance jobs), if your role lets you see it.
 
-Until you or your business arrange it, the dashboard shows Assets, Storage usage, Users and Maintenance jobs outstanding in a row, then My maintenance jobs and Project calendar. My calendar isn't on it to start with, but you can add it.
+Until you or your business arrange it, the dashboard shows Assets, Storage usage, Users and Maintenance jobs outstanding in a row, then My maintenance jobs and Project calendar. My calendar isn't on it to start with, but you can add it, like the other widgets.
+
+Each line of the **Purchase orders** and **Vendor bills** widgets opens the list of the same ones.
 
 ## Arrange your dashboard
 

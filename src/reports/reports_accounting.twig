@@ -1,0 +1,41 @@
+{% extends "assets/template.twig" %}
+
+{% block content %}
+    <div class="card" id="accountingExport">
+        <div class="card-header"><h3 class="card-title"><a href="{{ CONFIG.ROOTURL }}/reports/" class="text-muted">Reports</a> &rsaquo; Accounting export</h3></div>
+        <div class="card-body">
+            <p>Invoices, bills and payments as a CSV file, for importing into accounting software. Every line of a document is a row, and the rows with the same <b>Document ID</b> are one document.</p>
+            <p class="text-muted">This is a plain CSV file, not a certified integration with any accounting software. Check what your software expects, try a short period first, and don't import the same period twice.</p>
+            <form method="get" class="form-inline" id="accountingOptions">
+                <input type="hidden" name="format" value="csv">
+                <label class="mr-2" for="accountingPeriod">Period</label>
+                <select name="period" id="accountingPeriod" class="form-control form-control-sm mr-2 mb-2">
+                    {% for key, preset in form.presets %}<option value="{{ key }}" {{ form.period == key ? "selected" }}>{{ preset.label }}</option>{% endfor %}
+                    <option value="custom" {{ form.period == "custom" ? "selected" }}>Custom dates</option>
+                </select>
+                <span id="accountingDates" {% if form.period != "custom" %}style="display: none;"{% endif %}>
+                    <input type="date" name="start" class="form-control form-control-sm mr-1 mb-2" value="{{ form.start }}" aria-label="From">
+                    <span class="mr-1 mb-2">to</span>
+                    <input type="date" name="end" class="form-control form-control-sm mr-2 mb-2" value="{{ form.end }}" aria-label="To">
+                </span>
+                <label class="mr-2" for="accountingKind">What</label>
+                <select name="kind" id="accountingKind" class="form-control form-control-sm mr-3 mb-2">
+                    <option value="">Everything, in one file</option>
+                    {% for key, choice in kinds %}<option value="{{ key }}" {{ kind == key ? "selected" }}>{{ choice.name }}</option>{% endfor %}
+                </select>
+                <button type="submit" class="btn btn-sm btn-primary mb-2"><i class="fas fa-file-csv" aria-hidden="true"></i> Download CSV</button>
+            </form>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-header"><h3 class="card-title">What is in it</h3></div>
+        <div class="card-body">
+            <dl>{% for choice in kinds %}<dt>{{ choice.name }}</dt><dd>{{ choice.description }}</dd>{% endfor %}</dl>
+            <p>Dates are written as 2026-12-31 and amounts as 1234.50, in {{ USERDATA.instance.instances_config_currency }}. The amounts of a document's rows add up to what it comes to.</p>
+            <p class="mb-0" id="accountingCodes">{{ codes|length == 0 ? "No account codes have been set, so the Account code column is empty." : codes|length ~ " of " ~ constant('ACCOUNT_CODES')|length ~ " account codes have been set." }}{% if "BUSINESS:BUSINESS_SETTINGS:VIEW"|instancePermissions %} Set them in <a href="{{ CONFIG.ROOTURL }}/instances/configuration/invoices.php#purchaseOrder">the document settings</a>, under Purchase orders.{% endif %}</p>
+        </div>
+    </div>
+    <script>
+        $("#accountingPeriod").on("change", function () { $("#accountingDates").toggle(this.value === "custom"); });
+    </script>
+{% endblock %}

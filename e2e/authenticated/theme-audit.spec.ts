@@ -416,7 +416,7 @@ test.describe("as business A's full user", () => {
 
     test("widgets: every dashboard widget, and the dashboard's edit mode", async ({ page }) => {
       const widgets = ["inventoryTotal", "storageUsage", "userCount", "maintenanceOutstanding", "myMaintenance", "myCalendar", "projectCalendar",
-        "notice", "quickActions", "todayAgenda", "myProjects", "goingOut", "needsAttention", "moneyOwed", "myShifts"];
+        "notice", "quickActions", "todayAgenda", "myProjects", "goingOut", "needsAttention", "moneyOwed", "purchaseOrdersToDo", "vendorBillsToDo", "myShifts"];
       const saved = await page.request.post("/api/account/widgetLayout.php", { form: { layout: JSON.stringify(widgets.map((widget) => ({ widget, width: "third" }))) } });
       expect(await saved.json()).toMatchObject({ result: true });
       try {

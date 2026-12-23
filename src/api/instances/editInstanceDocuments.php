@@ -117,6 +117,8 @@ Requires Instance Permission BUSINESS:BUSINESS_SETTINGS:EDIT
  *         @OA\Schema(
  *             type="boolean"), 
  *         ), 
+ *     @OA\Parameter(name="budgetAlertPercent", in="query", description="How far over its plan a project's cost can go before it is flagged, as a percentage. Also poDraftDays: how many days old a draft purchase order is before the dashboard counts it", required="false", @OA\Schema(type="number")),
+ *     @OA\Parameter(name="account_laborCost", in="query", description="The account code for labor in the accounting export. One for each category: account_equipmentRevenue, account_salesRevenue, account_subrentalRevenue, account_laborRevenue, account_deposits, account_paymentsReceived, account_laborCost, account_subrentalCost, account_serviceCost, account_goodsCost, account_expenses, account_salesTax, account_shipping, account_vendorPayments, account_vendorCredits and account_vendorDiscounts", required="false", @OA\Schema(type="string")),
  *     @OA\Parameter(name="billToleranceAmount", in="query", description="How much more than what was received a vendor's bill can be before it is pointed out, as a decimal. Also billTolerancePercent: whichever is more counts", required="false", @OA\Schema(type="string")),
  *     @OA\Parameter(name="billsAutoApprove", in="query", description="Whether vendor bills that match what was ordered and received are approved automatically. Also billsNotOwnApproval (bills can't be approved by who entered them), billsBlockPaperwork (vendors with missing paperwork can't be paid) and poAutoClose (purchase orders close when they are received, billed and paid)", required="false", @OA\Schema(type="boolean")),
  *     @OA\Parameter(

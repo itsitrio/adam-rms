@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/common/headSecure.php';
 require_once __DIR__ . '/common/libs/bCMS/purchaseOrderEmails.php';
+require_once __DIR__ . '/common/libs/bCMS/purchaseOrderTemplates.php';
 
 $PAGEDATA['pageConfig'] = ["TITLE" => "Purchase Orders", "BREADCRUMB" => false];
 
@@ -27,5 +28,7 @@ foreach (["vendor" => ["vendors", "vendors_id", "vendors_name"], "project" => ["
 	$DBLIB->orderBy($table . "." . $name, "ASC");
 	$PAGEDATA['choices'][$filter] = array_column($DBLIB->get($table, null, [$table . "." . $id, $table . "." . $name]), $name, $id);
 }
+
+if ($AUTH->instancePermissionCheck("PURCHASE_ORDERS:CREATE") or $AUTH->instancePermissionCheck("PURCHASE_ORDERS:EDIT")) $PAGEDATA['templates'] = purchaseOrderTemplates();
 
 echo $TWIG->render('purchaseOrders.twig', $PAGEDATA);

@@ -1,0 +1,15 @@
+{% set THISWIDGET = WIDGETS.widget('vendorBillsToDo') %}
+<div class="card" id="vendorBillsToDo">
+    <div class="card-header">
+        <h3 class="card-title"><i class="fas fa-receipt mr-1" aria-hidden="true"></i> Vendor bills</h3>
+        <div class="card-tools"><a class="btn btn-tool" href="{{ CONFIG.ROOTURL }}/payables.php">Payables</a></div>
+    </div>
+    <div class="list-group list-group-flush">
+        {% for row in THISWIDGET.ROWS %}
+            <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-center" href="{{ CONFIG.ROOTURL }}/vendorBills.php?{{ row.query }}" data-query="{{ row.query }}">
+                <span>{{ row.name }} <span class="badge badge-{{ row.count > 0 ? row.badge : 'secondary' }} ml-1">{{ row.count }}</span></span>
+                <span class="ml-2 text-nowrap" data-amount="{{ row.amount }}">{{ row.amount|money }}</span>
+            </a>
+        {% endfor %}
+    </div>
+</div>

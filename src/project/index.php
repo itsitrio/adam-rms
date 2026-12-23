@@ -35,7 +35,12 @@ $PAGEDATA['COLLECTION']['statuses'] = PROJECT_COLLECTION_STATUSES;
 if ($AUTH->instancePermissionCheck("PURCHASE_ORDERS:VIEW")) {
     $PAGEDATA['purchaseOrders'] = purchaseOrdersWithQuotes(purchaseOrdersWithTotals(purchaseOrderRows("purchaseOrders.projects_id = ?", [$PAGEDATA['project']['projects_id']])));
 }
-if ($AUTH->instancePermissionCheck("VENDOR_BILLS:VIEW") and $PAGEDATA['project']['crewMoney']['seeCost']) $PAGEDATA['projectBills'] = vendorBillsOfProject($PAGEDATA['project']['projects_id']);
+if ($AUTH->instancePermissionCheck("VENDOR_BILLS:VIEW") and $PAGEDATA['project']['crewMoney']['seeCost']) {
+    require_once __DIR__ . '/../common/libs/bCMS/projectBudget.php';
+    $PAGEDATA['projectBills'] = vendorBillsOfProject($PAGEDATA['project']['projects_id']);
+    $PAGEDATA['budget'] = projectBudgets([$PAGEDATA['project']['projects_id'] => intval($PAGEDATA['FINANCIALS']['payments']['subTotal']->getAmount())])[$PAGEDATA['project']['projects_id']];
+    $PAGEDATA['budgetAreas'] = budgetAreaNames();
+}
 //Each crew and finance line's vendor and purchase orders, and what the user can do with them
 $PAGEDATA['purchaseLines'] = array_filter(purchaseOrderProjectLines($PAGEDATA['project']['projects_id'], $PAGEDATA['project']['crewMoney']['seeCost']), fn($line) => $line['type'] == "crew" ? $AUTH->instancePermissionCheck("PROJECTS:PROJECT_CREW:VIEW") : $PAGEDATA['project']['crewMoney']['seePrice']);
 if (!$AUTH->instancePermissionCheck("PURCHASE_ORDERS:VIEW")) $PAGEDATA['purchaseLines'] = array_map(fn($line) => array_replace($line, ["purchaseOrder" => null, "differs" => false, "quotes" => []]), $PAGEDATA['purchaseLines']);

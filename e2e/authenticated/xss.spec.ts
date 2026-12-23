@@ -37,6 +37,7 @@ const FIELDS: Field[] = [
   f("purchaseOrderLines", "purchaseOrderLines_id", "purchaseOrderLines_description", (a) => a.purchaseOrderLineId),
   f("purchaseOrderLines", "purchaseOrderLines_id", "purchaseOrderLines_notes", (a) => a.purchaseOrderLineId),
   f("purchaseOrderLines", "purchaseOrderLines_id", "purchaseOrderLines_description", (a) => a.subrentalLineId),
+  f("purchaseOrderTemplates", "purchaseOrderTemplates_id", "purchaseOrderTemplates_name", (a) => a.purchaseOrderTemplateId),
   f("purchaseOrderReceipts", "purchaseOrderReceipts_id", "purchaseOrderReceipts_note", (a) => a.purchaseOrderReceiptId),
   f("vendorBills", "vendorBills_id", "vendorBills_number", (a) => a.vendorBillId),
   f("vendorBills", "vendorBills_id", "vendorBills_note", (a) => a.vendorBillId),
