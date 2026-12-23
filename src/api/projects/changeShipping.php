@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../apiHeadSecure.php';
+require_once __DIR__ . '/../../common/libs/bCMS/vendors.php';
 
 if (!$AUTH->instancePermissionCheck("PROJECTS:EDIT:CLIENT") or !isset($_POST['projects_id'])) die("404");
 
@@ -9,7 +10,7 @@ $DBLIB->where("projects.projects_id", $_POST['projects_id']);
 $project = $DBLIB->getone("projects", ["projects_id"]);
 if (!$project) die("404");
 
-//Each field that's sent is changed, and an empty value clears it. A ship-to or carrier must be a client of this business; a carrier must be marked as one
+//Each field that's sent is changed, and an empty value clears it. A ship-to must be a client of this business. A carrier can be a client or a vendor, and must be marked as one
 $update = [];
 $described = [];
 foreach (["shipToClients_id" => ["Ship-to", false], "carrierClients_id" => ["Carrier", true]] as $field => [$label, $mustBeCarrier]) {
@@ -28,6 +29,22 @@ foreach (["shipToClients_id" => ["Ship-to", false], "carrierClients_id" => ["Car
     $update["projects." . $field] = $client['clients_id'];
     $described[] = "set the " . $label . " to " . $client['clients_name'];
 }
+//A project has one carrier, so choosing a vendor takes off a client and the other way round, and an empty value for either clears both
+if (isset($_POST['carrierVendors_id'])) {
+    if ($_POST['carrierVendors_id'] !== "") {
+        if (!empty($_POST['carrierClients_id'])) finish(false, ["code" => "PARAM-ERROR", "message" => "Choose a client or a vendor as the carrier, not both"]);
+        $vendor = vendorById($_POST['carrierVendors_id']);
+        if (!$vendor or !$vendor['vendors_isCarrier']) finish(false, ["code" => "PARAM-ERROR", "message" => "Carrier vendor not found (a carrier has to be marked as one on its vendor page)"]);
+        $update["projects.carrierVendors_id"] = $vendor['vendors_id'];
+        $update["projects.carrierClients_id"] = null;
+        $described = array_values(array_diff($described, ["removed the Carrier"]));
+        $described[] = "set the Carrier to " . $vendor['vendors_name'];
+    } elseif (!isset($_POST['carrierClients_id'])) {
+        $update["projects.carrierClients_id"] = null;
+        $described[] = "removed the Carrier";
+    }
+}
+if (array_key_exists("projects.carrierClients_id", $update)) $update += ["projects.carrierVendors_id" => null];
 if (isset($_POST['projects_trackingReference'])) {
     $reference = trim($_POST['projects_trackingReference']);
     if (strlen($reference) > 200) finish(false, ["code" => "PARAM-ERROR", "message" => "The tracking reference is too long"]);
@@ -95,7 +112,15 @@ Requires Instance Permission PROJECTS:EDIT:CLIENT
  *     @OA\Parameter(
  *         name="carrierClients_id",
  *         in="query",
- *         description="Client ID of the carrier, which must be marked as a carrier. Empty to remove.",
+ *         description="Client ID of the carrier, which must be marked as a carrier. It takes the place of a vendor. Empty for no carrier.",
+ *         required="false",
+ *         @OA\Schema(
+ *             type="number"),
+ *         ),
+ *     @OA\Parameter(
+ *         name="carrierVendors_id",
+ *         in="query",
+ *         description="Vendor ID of the carrier, which must be marked as a carrier, if it is a vendor rather than a client. It takes the place of a client. Empty for no carrier.",
  *         required="false",
  *         @OA\Schema(
  *             type="number"),

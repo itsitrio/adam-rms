@@ -153,8 +153,13 @@ function tenant(string $letter): array {
     $t['vendorId'] = upsert("vendors", "vendors_id", ["instances_id" => $instance, "vendors_email" => "vendor-$lower@example.com"], [
         "vendors_name" => "$marker vendor", "vendors_contactName" => "$marker vendor contact", "vendors_notes" => "$marker vendor notes", "vendors_terms" => "Net 30",
         "vendors_phone" => null, "vendors_website" => null, "vendors_address" => null, "vendors_archived" => 0, "vendors_deleted" => 0,
-        "clients_id" => null, "vendors_syncWithClient" => 0,
+        "clients_id" => null, "vendors_syncWithClient" => 0, "vendors_isCarrier" => 0, "users_userid" => null,
     ], $remembered['vendorId'] ?? null);
+    // Only seen once a test turns vendor paperwork on (instances_config_documents)
+    $t['vendorPaperworkId'] = upsert("vendorPaperwork", "vendorPaperwork_id", ["vendors_id" => $t['vendorId'], "vendorPaperwork_notes" => "$marker paperwork notes"], [
+        "vendorPaperwork_type" => "other", "vendorPaperwork_label" => "$marker license", "s3files_id" => null, "vendorPaperwork_received" => "2024-01-02", "vendorPaperwork_expires" => null,
+        "users_userid" => $manager, "vendorPaperwork_created" => "2024-01-02 00:00:00", "vendorPaperwork_deleted" => 0,
+    ], $remembered['vendorPaperworkId'] ?? null);
     // One a test made by copying the client, or linked to it
     $db->prepare("DELETE FROM vendors WHERE instances_id = ? AND vendors_id != ? AND clients_id = ?")->execute([$instance, $t['vendorId'], $t['clientId']]);
     // An address besides the main one, which no project uses until a test chooses it

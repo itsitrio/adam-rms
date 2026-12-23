@@ -2,7 +2,6 @@
 
 {% block content %}
     {% set canEdit = "VENDORS:EDIT"|instancePermissions %}
-    {% set canSync = canEdit and "CLIENTS:EDIT"|instancePermissions %}
     {% set canSeeClients = "CLIENTS:VIEW"|instancePermissions %}
     {% set canLink = canEdit and canSeeClients %}
     {% set canCopy = "CLIENTS:CREATE"|instancePermissions %}
@@ -20,8 +19,7 @@
                     </h3>
                 </div>
                 {% set chips = [] %}
-                {% if vendorId is not null %}{% set chips = chips|merge([{label: "One vendor", name: "id"}]) %}
-                {% elseif showArchived %}{% set chips = chips|merge([{label: "Archived vendors", name: "archive"}]) %}{% endif %}
+                {% if showArchived %}{% set chips = chips|merge([{label: "Archived vendors", name: "archive"}]) %}{% endif %}
                 <div class="card-body pb-2">
                     <form method="GET" id="vendorSearchForm">
                         <div class="searchBox input-group">
@@ -33,7 +31,6 @@
                                 {% endif %}
                             </div>
                         </div>
-                        {% if vendorId is not null %}<input type="hidden" name="id" value="{{ vendorId }}">{% endif %}
                         <div class="card filterSheet filterSheet-inline" id="vendorFilterSheet" aria-labelledby="vendorFilterSheetTitle">
                             <div class="filterSheet-handle" aria-hidden="true"></div>
                             <div class="card-header">
@@ -80,7 +77,12 @@
                             <tbody>
                             {% for vendor in vendors %}
                                 <tr data-vendor-id="{{ vendor.vendors_id }}">
-                                    <td class="stack-title">{{ vendor.vendors_name }}{% if vendor.vendors_archived %} <span class="badge badge-secondary">Archived</span>{% endif %}</td>
+                                    <td class="stack-title">
+                                        <a href="{{ CONFIG.ROOTURL }}/vendor.php?id={{ vendor.vendors_id }}" class="stack-link">{{ vendor.vendors_name }}</a>
+                                        {%- if vendor.vendors_isCarrier %} <span class="badge badge-info">Carrier</span>{% endif %}
+                                        {%- if vendor.vendors_archived %} <span class="badge badge-secondary">Archived</span>{% endif %}
+                                        {%- for warning in paperworkWarnings[vendor.vendors_id] %} <span class="badge badge-{{ warning.level }}">{{ warning.text }}</span>{% endfor %}
+                                    </td>
                                     <td class="stack-end">
                                         {%- if vendor.vendors_address -%}
                                             <a class="btn btn-default btn-sm" href="https://www.google.com/maps/search/?api=1&query={{ vendor.vendors_address|replace({ "\r\n":', ', "\n":', ', "\r":', '})|url_encode }}" target="_blank" title="Google Maps"><i class="fas fa-map-marked-alt"></i></a>
@@ -102,19 +104,27 @@
                                     {% if canEdit or canCopy or canSeePurchaseOrders %}
                                     <td class="stack-end">
                                         <div class="btn-group">
-                                            {% if canSeePurchaseOrders %}
-                                                <a class="btn btn-default btn-sm" href="{{ CONFIG.ROOTURL }}/purchaseOrders.php?vendor={{ vendor.vendors_id }}" title="Purchase orders" aria-label="Purchase orders"><i class="fas fa-file-invoice"></i></a>
-                                            {% endif %}
-                                            {% if canLink or (canCopy and not vendor.clients_id) %}
-                                                <button type="button" class="btn btn-default btn-sm vendorClientLinkButton" title="Copy or link to a client" aria-label="Copy or link to a client" data-id="{{ vendor.vendors_id }}" data-name="{{ vendor.vendors_name }}" data-linked-id="{{ canSeeClients ? vendor.clients_id }}" data-linked-name="{{ canSeeClients ? vendor.clients_name }}" data-sync="{{ vendor.vendors_syncWithClient }}"><i class="fas fa-link"></i></button>
-                                            {% endif %}
                                             {% if canEdit %}
                                                 <button type="button" class="btn btn-default btn-sm vendorEditButton" title="Edit" aria-label="Edit" data-vendor="{{ (canSeeClients ? vendor : vendor|merge({clients_name: null}))|json_encode }}"><i class="fas fa-edit"></i></button>
-                                                {% if not vendor.vendors_archived %}
-                                                    <button type="button" class="btn btn-warning btn-sm vendorArchiveButton" title="Archive" aria-label="Archive" data-id="{{ vendor.vendors_id }}"><i class="fas fa-archive"></i></button>
-                                                {% else %}
-                                                    <button type="button" class="btn btn-success btn-sm vendorUnarchiveButton" title="Restore" aria-label="Restore" data-id="{{ vendor.vendors_id }}"><i class="fas fa-archive"></i></button>
+                                            {% endif %}
+                                            {% if canEdit or canSeePurchaseOrders or (canCopy and not vendor.clients_id) %}
+                                            {# Positioned against the window, so the end of the table doesn't cut the menu off #}
+                                            <button type="button" class="btn btn-default btn-sm dropdown-toggle" data-toggle="dropdown" data-boundary="window" aria-haspopup="true" aria-expanded="false" title="More" aria-label="More"></button>
+                                            <div class="dropdown-menu dropdown-menu-right">
+                                                {% if canSeePurchaseOrders %}
+                                                    <a class="dropdown-item" href="{{ CONFIG.ROOTURL }}/purchaseOrders.php?vendor={{ vendor.vendors_id }}"><i class="fas fa-file-invoice fa-fw"></i> Purchase orders</a>
                                                 {% endif %}
+                                                {% if canLink or (canCopy and not vendor.clients_id) %}
+                                                    <button type="button" class="dropdown-item vendorClientLinkButton" data-id="{{ vendor.vendors_id }}" data-name="{{ vendor.vendors_name }}" data-linked-id="{{ canSeeClients ? vendor.clients_id }}" data-linked-name="{{ canSeeClients ? vendor.clients_name }}" data-sync="{{ vendor.vendors_syncWithClient }}"><i class="fas fa-link fa-fw"></i> Copy or link to a client</button>
+                                                {% endif %}
+                                                {% if canEdit %}
+                                                    {% if not vendor.vendors_archived %}
+                                                        <button type="button" class="dropdown-item vendorArchiveButton" data-id="{{ vendor.vendors_id }}"><i class="fas fa-archive fa-fw"></i> Archive</button>
+                                                    {% else %}
+                                                        <button type="button" class="dropdown-item vendorUnarchiveButton" data-id="{{ vendor.vendors_id }}"><i class="fas fa-archive fa-fw"></i> Restore</button>
+                                                    {% endif %}
+                                                {% endif %}
+                                            </div>
                                             {% endif %}
                                         </div>
                                     </td>
@@ -153,134 +163,7 @@
             </div>
         </div>
     </div>
-    {% if canEdit or "VENDORS:CREATE"|instancePermissions %}
-    <div class="modal fade" id="vendorModal" role="dialog" aria-labelledby="vendorModalTitle">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h4 class="modal-title" id="vendorModalTitle"></h4>
-                    <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
-                </div>
-                <div class="modal-body">
-                    <form id="vendorForm">
-                        {% for field in [
-                            {name: "vendors_name", label: "Name", type: "text", limit: 500},
-                            {name: "vendors_contactName", label: "Contact", type: "text", limit: 200},
-                            {name: "vendors_address", label: "Address", type: "textarea", limit: 500, rows: 4},
-                            {name: "vendors_website", label: "Website", type: "text", limit: 500},
-                            {name: "vendors_phone", label: "Phone", type: "tel", limit: 500},
-                            {name: "vendors_email", label: "Email", type: "text", limit: 500},
-                            {name: "vendors_terms", label: "Terms", type: "text", limit: 200, placeholder: "Net 30"},
-                            {name: "vendors_notes", label: "Notes", type: "textarea", rows: 3},
-                        ] %}
-                        <div class="input-group" style="margin-bottom: 5px;">
-                            <div class="input-group-prepend"><label class="input-group-text" for="{{ field.name }}">{{ field.label }}</label></div>
-                            {% if field.type == "textarea" %}
-                            <textarea class="form-control" rows="{{ field.rows }}" id="{{ field.name }}" name="{{ field.name }}"{% if field.limit is defined %} maxlength="{{ field.limit }}"{% endif %}></textarea>
-                            {% else %}
-                            <input type="{{ field.type }}" class="form-control" id="{{ field.name }}" name="{{ field.name }}" maxlength="{{ field.limit }}"{% if field.placeholder is defined %} placeholder="{{ field.placeholder }}"{% endif %}>
-                            {% endif %}
-                        </div>
-                        {% endfor %}
-                    </form>
-                    <div id="vendorSync">
-                        {% if canSync %}
-                        <div class="form-check">
-                            <input type="checkbox" class="form-check-input" id="vendorSyncWithClient">
-                            <label class="form-check-label" for="vendorSyncWithClient">Keep details in sync with the linked client<span id="vendorSyncClient"></span></label>
-                        </div>
-                        <small class="text-muted">Saving either one then changes the name, address, phone, email and website of both. Turning this on replaces the client's with the ones here.</small>
-                        {% else %}
-                        <small class="text-muted" id="vendorSyncNote">Kept in sync with the linked client: saving changes the client's name, address, phone, email and website too.</small>
-                        {% endif %}
-                    </div>
-                </div>
-                <div class="modal-footer justify-content-between">
-                    <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
-                    <button type="button" class="btn btn-primary" id="vendorSave">Save</button>
-                </div>
-            </div>
-        </div>
-    </div>
-    {% endif %}
+    {% include "twigIncludes/vendorEdit.twig" %}
     {% if canLink or canCopy %}{% include "twigIncludes/vendorClientLink.twig" with {side: "vendor"} %}{% endif %}
-    <script>
-        $(document).ready(function () {
-            {% if canEdit or "VENDORS:CREATE"|instancePermissions %}
-            var editing = null;
-            function openVendor(vendor) {
-                editing = vendor;
-                $("#vendorModalTitle").text(vendor ? "Edit " + vendor.vendors_name : "Add a vendor");
-                $("#vendorForm [name]").each(function () {
-                    $(this).val(vendor ? vendor[this.name] : "");
-                });
-                var synced = vendor && vendor.vendors_syncWithClient == 1;
-                $("#vendorSync").toggle(!!(vendor && vendor.clients_id{% if not canSync %} && synced{% endif %}));
-                $("#vendorSyncWithClient").prop("checked", synced);
-                $("#vendorSyncClient").text(vendor && vendor.clients_name ? ", " + vendor.clients_name : "");
-                $("#vendorModal").modal("show");
-            }
-            $("#newVendorButton").click(function () { openVendor(null); });
-            $(".vendorEditButton").click(function () { openVendor(JSON.parse($(this).attr("data-vendor"))); });
-            function saveVendor() {
-                var data = {};
-                $.each($("#vendorForm").serializeArray(), function (i, field) { data[field.name] = field.value; });
-                if (!data.vendors_name.trim()) {
-                    $("#vendors_name").focus();
-                    return;
-                }
-                if (editing) {
-                    data.vendors_id = editing.vendors_id;
-                    if (editing.clients_id && $("#vendorSyncWithClient").length) data.vendors_syncWithClient = $("#vendorSyncWithClient").prop("checked") ? 1 : 0;
-                }
-                ajaxcall(editing ? "vendors/edit.php" : "vendors/new.php", data, function () {
-                    location.reload();
-                }, false);
-            }
-            $("#vendorSave").click(saveVendor);
-            $("#vendorForm").submit(function (event) {
-                event.preventDefault();
-                saveVendor();
-            });
-            {% endif %}
-            {% if canEdit %}
-            $(".vendorArchiveButton").click(function () {
-                var id = $(this).data("id");
-                bootbox.confirm({
-                    title: "Are you sure you want to archive this vendor?",
-                    message: "This will not delete the vendor, but will take it off the lists you choose vendors from.",
-                    buttons: {
-                        confirm: {label: 'Yes', className: 'btn-danger'},
-                        cancel: {label: 'No', className: 'btn-success'}
-                    },
-                    callback: function (result) {
-                        if (result) {
-                            ajaxcall("vendors/archive.php", {"vendors_id": id}, function () {
-                                location.reload();
-                            });
-                        }
-                    }
-                });
-            });
-            $(".vendorUnarchiveButton").click(function () {
-                var id = $(this).data("id");
-                bootbox.confirm({
-                    message: "Are you sure you want to restore this vendor?",
-                    buttons: {
-                        confirm: {label: 'Yes', className: 'btn-danger'},
-                        cancel: {label: 'No', className: 'btn-success'}
-                    },
-                    callback: function (result) {
-                        if (result) {
-                            ajaxcall("vendors/unarchive.php", {"vendors_id": id}, function () {
-                                location.reload();
-                            });
-                        }
-                    }
-                });
-            });
-            {% endif %}
-        });
-    </script>
     <script src="{{ CONFIG.ROOTURL }}/static-assets/js/searchFilters.js"></script>
 {% endblock %}

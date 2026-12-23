@@ -67,7 +67,7 @@
             $("#vendorClientLinkName").text(button.attr("data-name"));
             $("#vendorClientLinked").toggle(!!linkedId);
             $("#vendorClientNotLinked").toggle(!linkedId);
-            $("#vendorClientLinkedName").text(button.attr("data-linked-name")).attr("href", "{{ CONFIG.ROOTURL }}/{{ side == "vendor" ? "client.php" : "vendors.php" }}?id=" + linkedId);
+            $("#vendorClientLinkedName").text(button.attr("data-linked-name")).attr("href", "{{ CONFIG.ROOTURL }}/{{ side == "vendor" ? "client.php" : "vendor.php" }}?id=" + linkedId);
             $("#vendorClientLinkedSync").toggle(button.attr("data-sync") === "1");
             $("#vendorClientLinkedNoSync").toggle(button.attr("data-sync") !== "1");
             $("#vendorClientLinkSelect").val("").trigger("change");

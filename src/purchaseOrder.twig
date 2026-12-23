@@ -78,6 +78,7 @@
                             <div class="flex-grow-1 poPayee" data-kind="user" style="min-width: 0;"><select class="form-control" id="poUser" aria-label="Team member">{% if po.purchaseOrders_payeeUser %}<option value="{{ po.purchaseOrders_payeeUser }}" selected>{{ po.purchaseOrders_payeeName }}</option>{% endif %}</select></div>
                             <input type="text" class="form-control poPayee" data-kind="name" id="poName" aria-label="Name" maxlength="500" placeholder="A name, without adding a vendor" value="{{ payeeKind == "name" ? po.purchaseOrders_payeeName }}">
                         </div>
+                        {% if "VENDORS:VIEW"|instancePermissions %}{% include "twigIncludes/purchaseOrderPayee.twig" %}{% endif %}
                     </div>
                     {{ macros.text(po, "purchaseOrders_payeeContact", "Contact", 200, null, 'data-payee-detail') }}
                     {{ macros.text(po, "purchaseOrders_payeeEmail", "Email", 500, null, 'data-payee-detail') }}

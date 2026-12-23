@@ -28,6 +28,8 @@ const FIELDS: Field[] = [
   f("clientsBrands", "clientsBrands_id", "clientsBrands_notes", (a) => a.clientBrandId),
   f("vendors", "vendors_id", "vendors_name", (a) => a.vendorId),
   f("vendors", "vendors_id", "vendors_notes", (a) => a.vendorId),
+  f("vendorPaperwork", "vendorPaperwork_id", "vendorPaperwork_label", (a) => a.vendorPaperworkId),
+  f("vendorPaperwork", "vendorPaperwork_id", "vendorPaperwork_notes", (a) => a.vendorPaperworkId),
   f("purchaseOrders", "purchaseOrders_id", "purchaseOrders_payeeName", (a) => a.purchaseOrderId),
   f("purchaseOrders", "purchaseOrders_id", "purchaseOrders_shipToName", (a) => a.purchaseOrderId),
   f("purchaseOrders", "purchaseOrders_id", "purchaseOrders_vendorNotes", (a) => a.purchaseOrderId),
@@ -103,6 +105,7 @@ test.describe("record names and notes containing script", () => {
     FIELDS.forEach((field, n) => {
       dbQuery(`UPDATE \`${field.table}\` SET \`${field.column}\` = ? WHERE \`${field.idColumn}\` = ?`, [payload(n), field.id(a)]);
     });
+    dbQuery("UPDATE instances SET instances_config_documents = '{\"vendorPaperwork\":true}' WHERE instances_id = ?", [a.instanceId]); // So that vendors' pages show it
   });
   // Opening a page changes nothing, so log in once as each user and start every test from that session
   let asA: Awaited<ReturnType<typeof loggedInState>>;
@@ -111,7 +114,8 @@ test.describe("record names and notes containing script", () => {
     asA = await loggedInState(browser, a.users.full.email, password);
     asAdmin = await loggedInState(browser, TEST_USER.email, TEST_USER.password);
   });
-  test.afterAll(() => {
+  test.afterAll(({ seeded: { a } }) => {
+    dbQuery("UPDATE instances SET instances_config_documents = NULL WHERE instances_id = ?", [a.instanceId]);
     for (const { field, id, value } of originals) {
       dbQuery(`UPDATE \`${field.table}\` SET \`${field.column}\` = ? WHERE \`${field.idColumn}\` = ?`, [value, id]);
     }

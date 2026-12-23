@@ -14,7 +14,7 @@ Open the list from **Purchase Orders**, under **BUSINESS** in the side menu. You
 
 The newest purchase order is first, 20 to a page. Search by number, or by the name or contact of who it's for, and filter by status, type, vendor or project (on a phone, tap **Filters** first). **Sent** beside the status means it has been [emailed](#sending); point at it to see when and to whom. Click a number to open it, or tap anywhere on it on a phone.
 
-A project's purchase orders are also on its [Documents tab](../projects/documents), where **New PO** starts one for that project. The purchase order button on a [vendor's](./vendors) row lists theirs.
+A project's purchase orders are also on its [Documents tab](../projects/documents), where **New PO** starts one for that project. A [vendor's page](./vendors#vendor-page) lists theirs.
 
 ## Creating a purchase order
 
@@ -26,6 +26,8 @@ A project's purchase orders are also on its [Documents tab](../projects/document
     - **Other name**: type a name, such as a freelancer you don't want to add as a vendor
 4. Fill in the rest. The contact, address, email, phone and terms you leave empty are copied from the vendor or team member.
 5. Add the [lines](#lines) and click **Create**.
+
+If the vendor and a team member are [the same person](./vendors#team-member), a button under who it's for switches between the two. If your business requires [paperwork](./vendors#paperwork) from vendors, a warning there says what is missing or has expired. You can still issue the purchase order.
 
 The details of who it's for are kept on the purchase order as they were when you chose them. Editing the vendor later doesn't change purchase orders you've already made.
 

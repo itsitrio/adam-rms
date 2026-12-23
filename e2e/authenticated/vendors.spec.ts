@@ -81,7 +81,7 @@ test("a vendor can be added, edited, searched for, archived and restored", async
   await ok(asA, "/api/vendors/archive.php", { vendors_id: id });
   expect(mentions(await list(), row)).toBe(false);
   expect(mentions(await list("&archive=1"), row)).toBe(true);
-  expect(mentions(await asA.page(`/vendors.php?id=${id}`), row)).toBe(true);
+  expect(mentions(await asA.page(`/vendor.php?id=${id}`), row)).toBe(true);
   expect(await ok(asA, "/api/vendors/search.php", { term: values.name })).toEqual([]);
   await ok(asA, "/api/vendors/unarchive.php", { vendors_id: id });
   expect(mentions(await list(), row)).toBe(true);
@@ -99,9 +99,9 @@ test("a client copied to a vendor is linked to it, and synced both ways if asked
 
   // Each lists the other
   const clientPage = await asA.page(`/client.php?id=${client}`);
-  expect(clientPage.body).toMatch(new RegExp(`href="[^"]*/vendors\\.php\\?id=${vendor}"`));
-  expect((await asA.page(`/clients.php?q=${encodeURIComponent(values.name!)}`)).body).toMatch(new RegExp(`href="[^"]*/vendors\\.php\\?id=${vendor}"`));
-  expect((await asA.page(`/vendors.php?id=${vendor}`)).body).toMatch(new RegExp(`href="[^"]*/client\\.php\\?id=${client}"`));
+  expect(clientPage.body).toMatch(new RegExp(`href="[^"]*/vendor\\.php\\?id=${vendor}"`));
+  expect((await asA.page(`/clients.php?q=${encodeURIComponent(values.name!)}`)).body).toMatch(new RegExp(`href="[^"]*/vendor\\.php\\?id=${vendor}"`));
+  expect((await asA.page(`/vendor.php?id=${vendor}`)).body).toMatch(new RegExp(`href="[^"]*/client\\.php\\?id=${client}"`));
 
   const fromVendor = details("Fromvendor");
   await editVendor(asA, vendor, fromVendor, { vendors_terms: "Net 15", vendors_notes: "Vendor notes", vendors_contactName: "Vendor contact" });
@@ -209,6 +209,7 @@ test("the pages: add a vendor, copy it to a client, edit it in sync, then unlink
   await page.goto(`/vendors.php?q=${encodeURIComponent(name)}`);
   const row = page.locator(`tr[data-vendor-id="${id}"]`);
   await expect(row).toContainText("Net 45");
+  await row.getByRole("button", { name: "More" }).click();
   await row.locator(".vendorClientLinkButton").click();
   await expect(page.locator("#vendorClientLinkTitle")).toHaveText(`${name} as a client`);
   await expect(page.locator("#vendorClientCopySync")).toBeChecked();
@@ -223,7 +224,9 @@ test("the pages: add a vendor, copy it to a client, edit it in sync, then unlink
   await Promise.all([page.waitForEvent("load"), page.locator("#vendorSave").click()]);
   expect(clientRow(client).clients_phone).toBe("555-0105");
 
-  await row.getByRole("link", { name }).click();
+  // The vendor's own page leads to the client
+  await row.getByRole("link", { name }).first().click();
+  await page.locator("#vendorClient a").click();
   await expect(page.locator("#clientVendor")).toContainText("details kept in sync");
   await page.locator(".vendorClientLinkButton").click();
   await Promise.all([page.waitForEvent("load"), page.locator("#vendorClientUnlink").click()]);

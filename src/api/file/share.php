@@ -8,6 +8,7 @@ $shareKey = $bCMS->randomString(40);
 
 $DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
 $DBLIB->where("s3files_id", $_POST['s3files_id']);
+$DBLIB->where("s3files_meta_type", 24, "!="); //Vendors' paperwork is only managed from their page (api/vendors/paperwork)
 $update = $DBLIB->update("s3files", ["s3files_shareKey" => $shareKey],1); //Add a share key
 if (!$update) finish(false);
 

@@ -21,7 +21,7 @@
                             {% if client.clients_phone %}<p class="mb-1"><i class="fas fa-phone fa-fw"></i> {{ client.clients_phone }}</p>{% endif %}
                             {% if client.clients_website %}<p class="mb-1"><i class="fas fa-globe fa-fw"></i> {% if client.clients_website|websiteURL %}<a href="{{ client.clients_website|websiteURL }}" target="_blank" rel="noopener">{{ client.clients_website }}</a>{% else %}{{ client.clients_website }}{% endif %}</p>{% endif %}
                             {% if client.clients_address %}<p class="mb-1"><i class="fas fa-map-marker-alt fa-fw"></i> {{ client.clients_address|nl2br }}</p>{% endif %}
-                            {% if client.vendor %}<p class="mb-1" id="clientVendor"><i class="fas fa-store fa-fw"></i> Also a vendor: <a href="{{ CONFIG.ROOTURL }}/vendors.php?id={{ client.vendor.vendors_id }}">{{ client.vendor.vendors_name }}</a>{% if client.vendor.vendors_syncWithClient %} <small class="text-muted">(details kept in sync)</small>{% endif %}</p>{% endif %}
+                            {% if client.vendor %}<p class="mb-1" id="clientVendor"><i class="fas fa-store fa-fw"></i> Also a vendor: <a href="{{ CONFIG.ROOTURL }}/vendor.php?id={{ client.vendor.vendors_id }}">{{ client.vendor.vendors_name }}</a>{% if client.vendor.vendors_syncWithClient %} <small class="text-muted">(details kept in sync)</small>{% endif %}</p>{% endif %}
                             {% if client.clients_notes %}<p class="text-muted">{{ client.clients_notes|nl2br }}</p>{% endif %}
                         </div>
                         <div class="col-md-6">

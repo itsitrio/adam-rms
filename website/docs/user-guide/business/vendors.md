@@ -1,7 +1,7 @@
 ---
 sidebar_position: 31.5
 title: Vendors
-help_for: [vendors.php]
+help_for: [vendors.php, vendor.php]
 ---
 
 # Vendors
@@ -16,7 +16,7 @@ The list is in alphabetical order, 20 vendors to a page.
 
 | Column | What it shows |
 |---|---|
-| **Name** | The vendor's name |
+| **Name** | The vendor's name. Click it to open the [vendor's page](#vendor-page). A **Carrier** badge marks [carriers](#carriers), and others warn about [paperwork](#paperwork) that has expired or soon will. |
 | **Address** | A map button that opens the address in Google Maps, if the vendor has one |
 | **Contact** | Who you deal with there |
 | **Phone**, **Email**, **Website** | Contact details |
@@ -34,19 +34,59 @@ The **Search vendors** box finds vendors by any of these details except the clie
 2. Fill in the details. Only the **Name** is needed.
 3. Click **Save**.
 
-## A vendor's purchase orders
+The button with an arrow beside the pencil has everything else you can do with a vendor: list their purchase orders, link them to a client, or archive them.
 
-Click the purchase order button (the page) on a vendor's row to list the [purchase orders](./purchase-orders) made out to them. You need permission to view purchase orders to see it.
+## A vendor's page {#vendor-page}
+
+Click a vendor's name to open their page. It shows their details, the client or team member they're linked to, their [paperwork](#paperwork) if your business keeps it, and their latest [purchase orders](./purchase-orders) with the status and total of each. **New PO** starts a purchase order for them. You need permission to view purchase orders to see those.
+
+The buttons at the top edit or archive the vendor, and link them to a client or a team member.
+
+## Carriers {#carriers}
+
+Tick **A carrier (can be chosen to deliver a project)** when editing a vendor, for a delivery company or courier you pay. You can then choose them as the **Carrier** on a [project](../projects/overview), beside any [clients](./clients) marked as carriers. Documents print a carrier the same way whichever it is.
+
+## Vendor paperwork {#paperwork}
+
+You can keep the forms your vendors give you, such as W-9s and certificates of insurance, and be warned before one expires. This is off to start with. To use it, tick **Track vendor paperwork** on the **Purchase orders** tab of the [document settings](./document-settings#vendor-paperwork).
+
+Each vendor's page then has a **Paperwork** section. To add something:
+
+1. Click **Add**.
+2. Choose what it is: a W-9, a certificate of insurance, a contract or MSA, or something else you name.
+3. Fill in when you received it and the last day it's valid, if it expires.
+4. Choose the file: a PDF, a picture or a Word document. You can leave this out and add it later. It needs file storage to be set up.
+5. Click **Save**.
+
+:::caution
+
+Don't type tax ID numbers into the notes. The form you upload is the record.
+
+:::
+
+The vendor's page and the list of vendors show a warning from 30 days before something expires. If you have several of the same kind, only the one that's valid longest counts, so just add the new certificate when a vendor renews their insurance.
+
+Your business can also choose what it requires from every vendor. The vendor's page and their purchase orders then warn you if it's missing, or has expired. A warning never stops you from issuing a purchase order.
+
+Tax forms are private, so seeing paperwork and changing it each need their own [permission](./permissions-reference#vendors). Anyone who can view vendors sees the warnings, but not the paperwork itself.
+
+## Freelancers who are on your team {#team-member}
+
+If someone is both on your team and paid as a vendor, click **Team member** on the vendor's page and choose them. A team member can be linked to one vendor.
+
+Their user page then says which vendor they're paid via. When you make a [purchase order](./purchase-orders) for them, **Use vendor record** fills in the vendor's address, terms and other details instead of the team member's.
+
+To undo it, click the same button and then **Remove the link**. Purchase orders you've already made don't change.
 
 ## Archiving a vendor
 
-Click the orange archive button on the vendor's row and confirm. An archived vendor isn't deleted, but it can't be chosen from lists of vendors. To bring one back, tick **Show archived vendors**, then click the green button on its row.
+Click the arrow beside the pencil on the vendor's row, then **Archive**, and confirm. An archived vendor isn't deleted, but it can't be chosen from lists of vendors. To bring one back, tick **Show archived vendors**, then choose **Restore** from the same menu.
 
 ## A company that's both a vendor and a client {#link-a-vendor-and-a-client}
 
 A vendor can be linked to one client, and a client to one vendor. Each then shows the other, with a link to it.
 
-Click the link button (the chain) on a vendor's or client's row, or **Vendor** at the top of a client's page. Then either:
+Choose **Copy or link to a client** from the menu on a vendor's row, or click the link button (the chain) on a client's row, or **Client** or **Vendor** at the top of either one's page. Then either:
 
 - Click **Copy to client** (or **Copy to vendor**) to create the other record. It gets the same name, address, phone, email and website, and the two are linked. This needs permission to create clients (or vendors).
 - Choose one you already have and click **Link**. Neither one's details change. This needs permission to edit vendors and view clients.

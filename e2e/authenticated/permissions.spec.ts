@@ -128,6 +128,7 @@ const writeCases: ApiCase[] = [
   // Vendors
   { endpoint: "/api/vendors/new.php", permission: "VENDORS:CREATE", params: () => ({ vendors_name: "New by e2e" }) },
   { endpoint: "/api/vendors/edit.php", permission: "VENDORS:EDIT", params: (a) => ({ vendors_id: a.vendorId, vendors_name: "Renamed by e2e" }) },
+  { endpoint: "/api/vendors/linkUser.php", permission: "VENDORS:EDIT", params: (a) => ({ vendors_id: a.vendorId, users_userid: a.users.full.id }) },
   { endpoint: "/api/vendors/archive.php", permission: "VENDORS:EDIT", params: (a) => ({ vendors_id: a.vendorId }) },
   { endpoint: "/api/vendors/link.php", permission: "VENDORS:EDIT", params: (a) => ({ vendors_id: a.vendorId, clients_id: a.clientId }) },
   { endpoint: "/api/vendors/copyFromClient.php", permission: "VENDORS:CREATE", params: (a) => ({ clients_id: a.clientId }) },
@@ -205,6 +206,7 @@ const refusedPages: { file: string; url: string | ((a: Tenant) => string); permi
     ["instances/projectTypes.php", "PROJECTS:PROJECT_TYPES:VIEW"], ["instances/signupCodes.php", "BUSINESS:USER_SIGNUP_CODES:VIEW"],
   ].map(([file, permission]) => ({ file, url: `/${file}`, permission })),
   { file: "vendors.php", url: "/vendors.php", permission: "VENDORS:VIEW" },
+  { file: "vendor.php", url: (a) => `/vendor.php?id=${a.vendorId}`, permission: "VENDORS:VIEW" },
   { file: "purchaseOrders.php", url: "/purchaseOrders.php", permission: "PURCHASE_ORDERS:VIEW" },
   { file: "purchaseOrder.php", url: "/purchaseOrder.php", permission: "PURCHASE_ORDERS:CREATE" },
   { file: "purchaseOrder.php", url: (a) => `/purchaseOrder.php?id=${a.purchaseOrderId}`, permission: "PURCHASE_ORDERS:VIEW" },

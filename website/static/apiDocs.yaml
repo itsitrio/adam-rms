@@ -8165,7 +8165,14 @@ paths:
         -
           name: carrierClients_id
           in: query
-          description: 'Client ID of the carrier, which must be marked as a carrier. Empty to remove.'
+          description: 'Client ID of the carrier, which must be marked as a carrier. It takes the place of a vendor. Empty for no carrier.'
+          required: 'false'
+          schema:
+            type: number
+        -
+          name: carrierVendors_id
+          in: query
+          description: 'Vendor ID of the carrier, which must be marked as a carrier, if it is a vendor rather than a client. It takes the place of a client. Empty for no carrier.'
           required: 'false'
           schema:
             type: number
@@ -11191,6 +11198,37 @@ paths:
                 $ref: '#/components/schemas/SimpleResponse'
         '404':
           description: 'Permission Error'
+  /vendors/linkUser.php:
+    post:
+      tags:
+        - vendors
+      summary: 'Link Vendor to User'
+      description: "Link a vendor to the user of the business who is the same person, or remove the link. A user can be linked to one vendor. Purchase orders already made don't change\nRequires Instance Permission VENDORS:EDIT"
+      operationId: linkVendorUser
+      parameters:
+        -
+          name: vendors_id
+          in: query
+          description: "The vendor's ID"
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: users_userid
+          in: query
+          description: "The user's ID, or empty to remove the link"
+          required: 'true'
+          schema:
+            type: number
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
+        '404':
+          description: 'Permission Error'
   /vendors/new.php:
     post:
       tags:
@@ -11264,6 +11302,135 @@ paths:
                 properties:
                   result: { description: 'Whether the request was successful', type: boolean }
                   response: { description: 'The new vendor', properties: { vendors_id: { description: "The new record's ID", type: integer } }, type: object }
+                type: object
+        '404':
+          description: 'Permission Error'
+  /vendors/paperwork/delete.php:
+    post:
+      tags:
+        - vendors
+      summary: 'Delete Vendor Paperwork'
+      description: "Delete one of a vendor's forms or certificates, and its file. Only for businesses that keep vendor paperwork\nRequires Instance Permission VENDORS:PAPERWORK:EDIT"
+      operationId: deleteVendorPaperwork
+      parameters:
+        -
+          name: vendorPaperwork_id
+          in: query
+          description: "The record's ID"
+          required: 'true'
+          schema:
+            type: number
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
+        '404':
+          description: 'Permission Error'
+  /vendors/paperwork/save.php:
+    post:
+      tags:
+        - vendors
+      summary: 'Save Vendor Paperwork'
+      description: "Add a form or certificate to a vendor, or change one. Only for businesses that keep vendor paperwork. A file can be sent as multipart/form-data in the field file; it takes the place of the one there was. Don't put tax ID numbers in the notes\nRequires Instance Permission VENDORS:PAPERWORK:EDIT"
+      operationId: saveVendorPaperwork
+      parameters:
+        -
+          name: vendors_id
+          in: query
+          description: 'The vendor to add it to'
+          required: 'false'
+          schema:
+            type: number
+        -
+          name: vendorPaperwork_id
+          in: query
+          description: 'The record to change, instead of adding one'
+          required: 'false'
+          schema:
+            type: number
+        -
+          name: vendorPaperwork_type
+          in: query
+          description: 'What it is'
+          required: 'true'
+          schema:
+            type: string
+            enum:
+              - w9
+              - insurance
+              - contract
+              - other
+        -
+          name: vendorPaperwork_label
+          in: query
+          description: 'What an other one is'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: vendorPaperwork_received
+          in: query
+          description: 'When it was received, as YYYY-MM-DD'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: vendorPaperwork_expires
+          in: query
+          description: 'The last day it is valid, as YYYY-MM-DD, if it expires'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: vendorPaperwork_notes
+          in: query
+          description: Notes
+          required: 'false'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
+        '404':
+          description: 'Permission Error'
+  /vendors/payee.php:
+    post:
+      tags:
+        - vendors
+      summary: 'Get Vendor Payee'
+      description: "What to know about a vendor, or a user of the business, before making out a purchase order to them: the vendor and user that are the same person, and required paperwork that is missing or has expired\nRequires Instance Permission VENDORS:VIEW"
+      operationId: getVendorPayee
+      parameters:
+        -
+          name: vendors_id
+          in: query
+          description: "The vendor's ID"
+          required: 'false'
+          schema:
+            type: number
+        -
+          name: users_userid
+          in: query
+          description: "The user's ID, if vendors_id isn't sent"
+          required: 'false'
+          schema:
+            type: number
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
+                  response: { properties: { vendor: { description: "The vendor's vendors_id, vendors_name and vendors_terms, or null if the user isn't linked to one", type: object }, user: { description: "The user's users_userid and name, or null if the vendor isn't linked to one", type: object }, paperwork: { description: "What is wrong with the vendor's required paperwork, such as W-9 missing", type: array, items: { type: string } } }, type: object }
                 type: object
         '404':
           description: 'Permission Error'
