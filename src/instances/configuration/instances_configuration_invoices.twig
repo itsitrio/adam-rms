@@ -140,6 +140,22 @@
                                     <label class="form-check-label" for="documentsFirstPage">Show the page header and footer on the first page too</label>
                                 </div>
                             </div>
+                            <h6 class="documentsHeading text-muted text-uppercase font-weight-bold mt-2">Names on quotes and invoices</h6>
+                            <div class="form-group">
+                                <div class="form-check">
+                                    <input type="hidden" name="showCrewNames" value="false">
+                                    <input class="form-check-input" type="checkbox" name="showCrewNames" value="true" id="documentsShowCrewNames" {{ documents.showCrewNames ? 'checked' }}>
+                                    <label class="form-check-label" for="documentsShowCrewNames">Show crew names on client documents</label>
+                                    <small class="form-text text-muted">Under each priced crew member's line. You can change it for one person on the project's Crew tab.</small>
+                                </div>
+                                <div class="form-check mt-1">
+                                    <input type="hidden" name="showSupplierNames" value="false">
+                                    <input class="form-check-input" type="checkbox" name="showSupplierNames" value="true" id="documentsShowSupplierNames" {{ documents.showSupplierNames ? 'checked' }}>
+                                    <label class="form-check-label" for="documentsShowSupplierNames">Show supplier names on client documents</label>
+                                    <small class="form-text text-muted">As headings over the {{ subrentalLabel("subrental") }} and sales lines. Who supplies staff is never printed.</small>
+                                </div>
+                                <small class="form-text text-muted">Both can also be changed for one document when you generate it.</small>
+                            </div>
                             <h6 class="documentsHeading text-muted text-uppercase font-weight-bold mt-2">Cover page</h6>
                             <div class="form-row">
                                 <div class="form-group col-md-6">
@@ -237,9 +253,9 @@
                             <p class="text-muted">Change any of the words printed on the documents. Leave one empty to keep it as it is.</p>
                             <div class="form-row" id="documentLabels">
                                 {% for key, default in documentLabels() %}
-                                    <div class="form-group col-md-4">
+                                    <div class="form-group {{ key == "estimateNote" ? "col-12" : "col-md-4" }}">
                                         <label class="mb-0 small" for="documentsLabel_{{ key }}">{{ default }}</label>
-                                        <input type="text" class="form-control form-control-sm" name="label_{{ key }}" id="documentsLabel_{{ key }}" maxlength="50" value="{{ stored.labels[key] }}" placeholder="{{ default }}">
+                                        <input type="text" class="form-control form-control-sm" name="label_{{ key }}" id="documentsLabel_{{ key }}" maxlength="{{ constant('DOCUMENT_LABEL_LENGTHS')[key] ?? constant('DOCUMENT_LABEL_LENGTH') }}" value="{{ stored.labels[key] }}" placeholder="{{ default }}">
                                         {% if key == "additionalHires" %}<small class="form-text text-muted">Equipment you hire in for a project. Also used on the Finance tab and in reports.</small>{% endif %}
                                     </div>
                                 {% endfor %}
@@ -367,7 +383,7 @@
         });
         {% if previewProject %}
         //The options ticked when generating: the usual ones, then the business's saved defaults for the type
-        var previewOptions = { instancelogo: true, clientAddress: true, clientEmail: true, clientPhone: true, clientWebsite: true, ourAddress: true, ourEmail: true, ourPhone: true, ourWebsite: true, pmdetails: true, totalmass: true, totalvalue: true, venue: true, invoiceNotes: true, assets: true, masses: true, publishedNames: true, finance: true, prices: true, discounts: true, subHires: true, sales: true, staff: true, paymentTerms: true, paymentStamp: true };
+        var previewOptions = { instancelogo: true, clientAddress: true, clientEmail: true, clientPhone: true, clientWebsite: true, ourAddress: true, ourEmail: true, ourPhone: true, ourWebsite: true, pmdetails: true, totalmass: true, totalvalue: true, venue: true, invoiceNotes: true, assets: true, masses: true, publishedNames: true, finance: true, prices: true, discounts: true, subHires: true, sales: true, staff: true, groupCrew: true, paymentTerms: true, paymentStamp: true };
         var previewDefaults = {{ documents.defaults|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_FORCE_OBJECT'))|raw }};
         var previewTimer;
         //Only while it is open: it is brought up to date when it is opened
@@ -379,7 +395,7 @@
                 //As the generate form does: a delivery note in a boxed layout starts with its tags, notes and tick boxes
                 var boxedDelivery = type == "deliveryNote" && $("#documentsLayoutStyle").val() != "current" ? { showAll: true, comments: true, checkboxes: true } : {};
                 var options = $.extend({}, previewOptions, boxedDelivery, previewDefaults[type]);
-                if (type == "deliveryNote") options = $.extend(options, { finance: false, prices: false, discounts: false });
+                if (type == "deliveryNote") options = $.extend(options, { finance: false, prices: false, discounts: false, groupCrew: false });
                 options.coverPage = $("#documentPreviewCover").prop("checked");
                 var query = "id={{ previewProject.projects_id }}&type=" + type + "&preview=1";
                 $.each(options, function (name, on) { if (on) query += "&" + name + "=on"; });

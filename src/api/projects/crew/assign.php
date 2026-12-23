@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../../apiHeadSecure.php';
 require_once __DIR__ . '/../../../common/libs/bCMS/crewPricing.php';
+require_once __DIR__ . '/../../../common/libs/bCMS/crewDocuments.php';
 
 if (!$AUTH->instancePermissionCheck("PROJECTS:PROJECT_CREW:CREATE")) die("404");
 
@@ -21,6 +22,8 @@ if (!$project) finish(false);
 //Their times, cost and price - the same for everyone being added. Checked before anyone is added, so a mistake adds nobody
 $pricing = crewPricingFromInput(crewWithDefaultMarkup($array), [], crewMoneyAccess($project['projectsTypes_config_finance'] == 1));
 if (isset($pricing['error'])) finish(false, $pricing['error']);
+$onDocuments = crewDocumentFieldsFromInput($array, crewMoneyAccess($project['projectsTypes_config_finance'] == 1));
+if (isset($onDocuments['error'])) finish(false, $onDocuments['error']);
 
 $added = [];
 foreach ($_POST['users'] as $user) {
@@ -28,7 +31,7 @@ foreach ($_POST['users'] as $user) {
         "projects_id" => $project["projects_id"],
         "crewAssignments_comment" => $array["crewAssignments_comment"],
         "crewAssignments_role" => $array["crewAssignments_role"]
-    ] + $pricing['update'];
+    ] + $pricing['update'] + $onDocuments['update'];
     if (is_numeric($user)) {
         //Find the user
         $DBLIB->where("users.users_userid", $user);
@@ -143,6 +146,8 @@ Everyone added in one call gets the same details. Each person with a price gets 
  *             @OA\Property(property="crewAssignments_price", type="string", description="What the client is charged for one unit, as a decimal, when the mode is direct"),
  *             @OA\Property(property="crewAssignments_markupPercent", type="string", description="Percentage over the cost, when the mode is percent"),
  *             @OA\Property(property="crewAssignments_markupAmount", type="string", description="Amount over the cost of one unit, when the mode is amount"),
+ *             @OA\Property(property="crewAssignments_showName", type="string", description="Whether quotes and invoices print their name: 1, 0, or empty for the business's default"),
+ *             @OA\Property(property="crewAssignments_estimate", type="number", description="1 if quotes mark their line as an estimate, with the client paying for the actual time worked, or 0"),
  *         ),
  *     ), 
  *     @OA\Parameter(

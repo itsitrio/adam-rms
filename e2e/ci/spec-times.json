@@ -14,6 +14,7 @@
   "authenticated/business.spec.ts": 1,
   "authenticated/calendar-access.spec.ts": 6,
   "authenticated/client-brands.spec.ts": 2,
+  "authenticated/crew-documents.spec.ts": 15,
   "authenticated/crew-pricing.spec.ts": 7,
   "authenticated/crew-rate-card.spec.ts": 13,
   "authenticated/custom-categories.spec.ts": 4,

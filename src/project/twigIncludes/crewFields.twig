@@ -93,7 +93,22 @@
             </table>
             <p class="mb-1 crewSummary" aria-live="polite"></p>
             <small class="form-text text-muted crewRulesChanged" style="display: none;">The overtime rules have changed since this was last saved. Saving it uses the current ones, as shown here.</small>
-            <small class="form-text text-muted">A price adds a Staff line to the quote. It shows the role, time and rate, not the person's name{{ project.crewMoney.setCost ? " or cost" : "" }}. Leave it empty to charge nothing.</small>
+            <small class="form-text text-muted">A price adds a Staff line to the quote. It shows the role, time and rate{{ project.crewMoney.setCost ? ", never the cost" : "" }}. Leave it empty to charge nothing.</small>
+        </div>
+        <div class="form-group col-sm-6 mt-2">
+            <label for="{{ prefix }}-showName">Name on quotes and invoices</label>
+            <select class="custom-select" id="{{ prefix }}-showName" name="crewAssignments_showName">
+                <option value="">Business default ({{ documentSettings().showCrewNames ? "show" : "hide" }})</option>
+                <option value="1">Show</option>
+                <option value="0">Hide</option>
+            </select>
+        </div>
+        <div class="form-group col-sm-6 mt-sm-2 d-flex align-items-sm-end">
+            <div class="custom-control custom-checkbox mb-sm-2">
+                <input type="hidden" name="crewAssignments_estimate" value="0">
+                <input class="custom-control-input crewEstimate" type="checkbox" id="{{ prefix }}-estimate" name="crewAssignments_estimate" value="1">
+                <label class="custom-control-label" for="{{ prefix }}-estimate">Estimate - client pays actuals</label>
+            </div>
         </div>
     {% endif %}
 </div>

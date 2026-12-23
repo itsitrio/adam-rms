@@ -5,6 +5,7 @@ $QUOTE_OMIT_HIDDEN_ASSIGNMENTS = (!isset($_GET['type']) or $_GET['type'] != "del
 //Lines the project shows by their published name are, unless the document is asked for with what they really are
 $QUOTE_PUBLISHED_NAMES = (!empty($_GET['publishedNames']) ? (!empty($_GET['mergePublishedNames']) ? "merge" : "show") : false);
 require_once __DIR__ . '/../api/projects/data.php'; //Where most of the data comes from
+require_once __DIR__ . '/../common/libs/bCMS/crewDocuments.php';
 
 $PAGEDATA['GET'] = $_GET;
 $PAGEDATA['GET']['generate'] = true;
@@ -67,6 +68,10 @@ if ($PAGEDATA['PREVIEW'] and count($_POST) > 0) {
         }
     }
 }
+
+//The staff and supplier lines as this document prints them, for the project and each sub-project
+$PAGEDATA['FINANCIALS'] = crewDocumentFinancials($PAGEDATA['project'], $PAGEDATA['FINANCIALS'], $PAGEDATA['documentType'], $_GET, $PAGEDATA['DOCUMENTS']);
+foreach ($PAGEDATA['CHILDREN'] as $key => $child) $PAGEDATA['CHILDREN'][$key]['FINANCIALS'] = crewDocumentFinancials($child['project'], $child['FINANCIALS'], $PAGEDATA['documentType'], $_GET, $PAGEDATA['DOCUMENTS']);
 
 //The document's number. Only a document that will be stored (pdf.twig decides the same way) takes one; a preview shows the
 //number it would take, a draft says it is one, and where files aren't stored documents have no numbers

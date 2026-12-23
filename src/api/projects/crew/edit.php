@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../../apiHeadSecure.php';
 require_once __DIR__ . '/../../../common/libs/bCMS/crewPricing.php';
+require_once __DIR__ . '/../../../common/libs/bCMS/crewDocuments.php';
 
 if (!$AUTH->instancePermissionCheck("PROJECTS:PROJECT_CREW:EDIT")) finish(false, ["error" => "PERMISSION_ERROR", "message" => "No Code to update"]);
 if (!isset($_POST['crewAssignments_id'])) finish(false, ["error" => "NO_ASSIGNMENT_ID", "message" => "No assignment ID provided"]);
@@ -22,6 +23,8 @@ else {
     if (!$current) finish(false, ["error" => "NO_ASSIGNMENT", "message" => "No assignment found with that ID"]);
     $pricing = crewPricingFromInput($_POST, $current, crewMoneyAccess($assignment['projectsTypes_config_finance'] == 1));
     if (isset($pricing['error'])) finish(false, $pricing['error']);
+    $onDocuments = crewDocumentFieldsFromInput($_POST, crewMoneyAccess($assignment['projectsTypes_config_finance'] == 1));
+    if (isset($onDocuments['error'])) finish(false, $onDocuments['error']);
     if (count($pricing['update']) > 0) {
         $DBLIB->where("crewAssignments_id", $assignment['crewAssignments_id']);
         if (!$DBLIB->update("crewAssignments", $pricing['update'])) finish(false, ["code" => "PRICE_UPDATE_FAIL", "message" => "Failed to update their times and price"]);
@@ -29,6 +32,11 @@ else {
 
     $bCMS->auditLog("EDIT-CREW", "crewAssignments", $assignment['crewAssignments_id'], $AUTH->data['users_userid'],null, $assignment['projects_id']);
     if (count($pricing['update']) > 0) $bCMS->auditLog("EDIT-CREW-PRICE", "crewAssignments", json_encode($pricing['update']), $AUTH->data['users_userid'], null, $assignment['projects_id'], $assignment['crewAssignments_id']);
+    if (count($onDocuments['update']) > 0) {
+        $DBLIB->where("crewAssignments_id", $assignment['crewAssignments_id']);
+        if (!$DBLIB->update("crewAssignments", $onDocuments['update'])) finish(false, ["code" => "DOCUMENTS_UPDATE_FAIL", "message" => "Failed to update how they appear on the quote"]);
+        $bCMS->auditLog("EDIT-CREW-DOCUMENTS", "crewAssignments", json_encode($onDocuments['update']), $AUTH->data['users_userid'], null, $assignment['projects_id'], $assignment['crewAssignments_id']);
+    }
     if (isset($_POST['crewAssignments_role'])) {
         $DBLIB->where("crewAssignments_id", $assignment['crewAssignments_id']);
         if (!($DBLIB->update("crewAssignments", ["crewAssignments_role" => $_POST['crewAssignments_role']]))) finish(false, ["code"=> "ROLE_UPDATE_FAIL", "message" => "Failed to update role"]);
@@ -105,5 +113,7 @@ Only the parameters sent are changed; an empty one is cleared. A price adds a St
  *     @OA\Parameter(name="crewAssignments_price", in="query", description="What the client is charged for one unit, as a decimal, when the mode is direct", required="false", @OA\Schema(type="string")),
  *     @OA\Parameter(name="crewAssignments_markupPercent", in="query", description="Percentage over the cost, when the mode is percent", required="false", @OA\Schema(type="string")),
  *     @OA\Parameter(name="crewAssignments_markupAmount", in="query", description="Amount over the cost of one unit, when the mode is amount", required="false", @OA\Schema(type="string")),
+ *     @OA\Parameter(name="crewAssignments_showName", in="query", description="Whether quotes and invoices print their name: 1, 0, or empty for the business's default", required="false", @OA\Schema(type="string")),
+ *     @OA\Parameter(name="crewAssignments_estimate", in="query", description="1 if quotes mark their line as an estimate, with the client paying for the actual time worked, or 0", required="false", @OA\Schema(type="number")),
  * )
  */
