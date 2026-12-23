@@ -94,7 +94,7 @@ test("a purchase order is emailed with its PDF, and its history, page and list s
   expect(smtp.mails).toEqual([]);
 
   // A subject can't add headers of its own
-  expect(await send(asA, id, { to: "vendor@example.com; Second@example.com,vendor@example.com", cc: "boss@example.com", subject: "Café <order>\r\nBcc: x@example.com", message: "Line 1\n<b>Line 2</b> é" })).toMatchObject({ result: true });
+  expect(await send(asA, id, { to: "vendor@example.com; Second@example.com,vendor@example.com", cc: "boss@example.com, VENDOR@example.com", subject: "Café <order>\r\nBcc: x@example.com", message: "Line 1\n<b>Line 2</b> é" })).toMatchObject({ result: true });
   const [mail] = smtp.mails;
   expect(mail.recipients).toEqual(["vendor@example.com", "Second@example.com", "boss@example.com"]);
   expect(mail.headers).toMatchObject({ to: "vendor@example.com, Second@example.com", cc: "boss@example.com", subject: "Café <order> Bcc: x@example.com" });
