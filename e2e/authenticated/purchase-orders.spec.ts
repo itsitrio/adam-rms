@@ -25,7 +25,7 @@ test.afterAll(() => {
 });
 /** The ones these tests make are put away afterwards, so the first page of the list stays the seeded one */
 test.afterEach(({ tenants: { a } }) => {
-  dbQuery("UPDATE purchaseOrders SET purchaseOrders_deleted = 1 WHERE instances_id = ? AND purchaseOrders_id != ?", [a.instanceId, a.purchaseOrderId]);
+  dbQuery("UPDATE purchaseOrders SET purchaseOrders_deleted = 1 WHERE instances_id = ? AND purchaseOrders_id NOT IN (?, ?)", [a.instanceId, a.purchaseOrderId, a.subrentalOrderId]);
   dbQuery("UPDATE instances SET instances_config_documents = NULL WHERE instances_id = ?", [a.instanceId]);
 });
 
@@ -290,7 +290,7 @@ test("the list can be searched and filtered, and a project and vendor lead to th
     return found;
   };
   const [one, two, seeded] = [goods.purchaseOrders_id, forVendor.purchaseOrders_id, a.purchaseOrderId];
-  expect(await ids({})).toEqual([two, one, seeded]);
+  expect(await ids({})).toEqual([two, one, a.subrentalOrderId, seeded]);
   expect(await ids({ status: "issued" })).toEqual([one]);
   expect(await ids({ type: "labor" })).toEqual([two, seeded]);
   expect(await ids({ vendor: String(a.vendorId) })).toEqual([two, seeded]);

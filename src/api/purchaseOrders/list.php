@@ -81,6 +81,14 @@ Requires Instance Permission PURCHASE_ORDERS:VIEW",
  *             type="number"),
  *         ),
  *     @OA\Parameter(
+ *         name="show",
+ *         in="query",
+ *         description="toReceive for those still waiting for something, toReturn for subrentals with gear to return, or overdue for those with gear that should be back",
+ *         required="false",
+ *         @OA\Schema(
+ *             type="string"),
+ *         ),
+ *     @OA\Parameter(
  *         name="page",
  *         in="query",
  *         description="Which page",

@@ -13,7 +13,7 @@ const DATES = { start: "2036-11-03 09:00:00", end: "2036-11-04 18:00:00" };
 const ZERO: Finances = { subTotal: 0, discounts: 0, total: 0, received: 0, sales: 0, subHire: 0, staff: 0, grandTotal: 0, value: 0, mass: 0 };
 
 test.afterEach(({ tenants: { a } }) => {
-  dbQuery("UPDATE purchaseOrders SET purchaseOrders_deleted = 1 WHERE instances_id = ? AND purchaseOrders_id != ?", [a.instanceId, a.purchaseOrderId]);
+  dbQuery("UPDATE purchaseOrders SET purchaseOrders_deleted = 1 WHERE instances_id = ? AND purchaseOrders_id NOT IN (?, ?)", [a.instanceId, a.purchaseOrderId, a.subrentalOrderId]);
   dbQuery("UPDATE instances SET instances_config_documents = NULL WHERE instances_id = ?", [a.instanceId]);
 });
 
