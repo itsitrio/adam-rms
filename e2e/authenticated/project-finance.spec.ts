@@ -97,11 +97,12 @@ test("a project's finances add up, and its running totals keep up, through every
       "Equipment SubTotal": "£70.00", "Sales": "£10.00", "Discounts": "-£25.00", "Staffing": "£3.00", "Equipment Total": "£45.00",
       "Sub Hires": "£7.00", "SubTotal": "£65.00", "Payments Received to Date": "-£10.00", "Grand Total Outstanding": "£55.00",
     });
-    // The quote's Grand Total takes off payments received too, though it doesn't list them
+    // The quote's Grand Total is for everything on it: payments received are only taken off when it's asked to show them
     expect(await documentSummary(asA, project, "quote")).toEqual({
       "Equipment SubTotal": "£70.00", "Sales": "£10.00", "Discounts": "-£25.00", "Staffing": "£3.00", "Equipment Total": "£45.00",
-      "Sub Hires": "£7.00", "Grand Total": "£55.00",
+      "Sub Hires": "£7.00", "Grand Total": "£65.00",
     });
+    expect(await documentSummary(asA, project, "quote", "&paymentsReceived=on")).toEqual(await documentSummary(asA, project, "invoice"));
   });
 
   await test.step("payments edited", async () => {

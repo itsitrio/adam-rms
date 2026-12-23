@@ -121,8 +121,8 @@ export async function expectFinances(session: Session, t: Tenant, projectId: num
  * The totals table on a project's invoice or quote (project/projectInvoice.php builds the PDF in the browser, from
  * the same numbers as data.php), as { label: amount as printed }.
  */
-export async function documentSummary(session: Session, projectId: number, type: "invoice" | "quote") {
-  const page = await session.page(`/project/projectInvoice.php?id=${projectId}&type=${type}&finance=1`);
+export async function documentSummary(session: Session, projectId: number, type: "invoice" | "quote", options = "") {
+  const page = await session.page(`/project/projectInvoice.php?id=${projectId}&type=${type}&finance=1${options}`);
   expect(page.status, `opening the ${type}`).toBe(200);
   const summary: Record<string, string> = {};
   const row = /\{ text: "([^"]+)"(?:, style: \{[^}]*\})? \},\s*\{ text: "([^"]*)", style: \{ alignment: 'right' \} \}/g;
