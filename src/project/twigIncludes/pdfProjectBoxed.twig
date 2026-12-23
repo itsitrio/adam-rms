@@ -1,0 +1,182 @@
+{# One project's part of a PDF in the boxed layouts (Ruled, Accent and Soft), in place of pdfProject.twig. It prints the same
+   figures with the same options; pdfBlocks.twig draws them. A delivery note never has prices here #}
+{% set labels = DOCUMENTS.labels %}
+{% set isDelivery = documentType == 'deliveryNote' %}
+{% set hasFinance = project.projectsTypes_config_finance == 1 %}
+{% set showPrices = GET['prices'] and hasFinance and not isDelivery %}
+{% set showDiscounts = GET['discounts'] and hasFinance and not isDelivery %}
+{% set showTotals = GET['finance'] and "PROJECTS:PROJECT_PAYMENTS:VIEW"|instancePermissions and hasFinance and not isDelivery %}
+{% set showEquipment = GET['assets'] and project.projectsTypes_config_assets == 1 %}
+{% set paymentStamp = (documentType == "invoice" and GET['paymentStamp'] and "PROJECTS:PROJECT_PAYMENTS:VIEW"|instancePermissions and hasFinance) ? invoicePaymentStamp(project, FINANCIALS) : null %}
+{% set our = OURDETAILS ?? {address: USERDATA.instance.instances_address, website: USERDATA.instance.instances_website, phone: USERDATA.instance.instances_phone, email: USERDATA.instance.instances_email} %}
+{
+fontSize: 9,
+stack: [
+    docBlocks.header({
+        {% if INSTANCELOGO %}logo: {{ INSTANCELOGO|jsString }}, logoWidth: {{ {small: 80, medium: 110, large: 150}[DOCUMENTS.logoSize] }},{% endif %}
+        from: [
+            { text: {{ USERDATA['instance']['instances_name']|jsString }}, bold: true },
+            {% if GET['ourAddress'] %}{{ our.address|jsString }},{% endif %}
+            {% if GET['ourPhone'] %}{{ our.phone|jsString }},{% endif %}
+            {% if GET['ourEmail'] %}{{ our.email|jsString }},{% endif %}
+            {% if GET['ourWebsite'] %}{{ our.website|jsString }},{% endif %}
+        ],
+        title: {{ GET['fileType']|jsString }},
+        lines: [
+            {% if DOCUMENTNUMBERPRINTED %}{{ (GET['fileType'] ~ ' ' ~ labels.number ~ ': ' ~ DOCUMENTNUMBERPRINTED)|jsString }},{% endif %}
+            {# The business's own reference, or the version where documents have no number #}
+            {% if fileNumber and (DOCUMENTS.reference[documentType] or not DOCUMENTNUMBERPRINTED) %}{{ documentReference(DOCUMENTS, documentType, project.projects_id, fileNumber, DOCUMENTNUMBER)|jsString }},{% endif %}
+            {{ project.projects_name|jsString }},
+        ],
+    }),
+
+    docBlocks.partyBoxes([
+        {% for box in documentPartyBoxes(project, documentType, DOCUMENTS, GET['venue'], MAILPAYMENTSTO) %}
+        { title: {{ box.title|jsString }}, lines: [
+            {% if box.party is defined %}
+                { text: {{ box.party.name|jsString }}, bold: true },
+                {% if box.party.onBehalfOf %}{{ ("On behalf of " ~ box.party.onBehalfOf)|jsString }},{% endif %}
+                {% if GET['clientAddress'] %}{{ box.party.address|jsString }},{% endif %}
+                {% if GET['clientPhone'] %}{{ box.party.phone|jsString }},{% endif %}
+                {% if GET['clientEmail'] %}{{ box.party.email|jsString }},{% endif %}
+                {% if GET['clientWebsite'] %}{{ box.party.website|jsString }},{% endif %}
+            {% elseif box.venue is defined %}
+                { text: {{ project.locations_name|jsString }}, bold: true },
+                {{ project.locations_address|jsString }},
+            {% else %}
+                { text: {{ USERDATA['instance']['instances_name']|jsString }}, bold: true },
+                {{ box.ours.address|jsString }},
+            {% endif %}
+        ] },
+        {% endfor %}
+    ]),
+
+    docBlocks.strip([
+        {% if GET['pmdetails'] and project.projects_manager_name %}{ label: {{ labels.accountManager|jsString }}, value: { text: [ {{ project.projects_manager_name|jsString }}, { text: {{ ("\n" ~ project.projects_manager_email)|jsString }}, fontSize: 7 } ] } },{% endif %}
+        {% if isDelivery %}{ label: {{ labels.preparedBy|jsString }}, value: {{ (USERDATA.users_name1 ~ ' ' ~ USERDATA.users_name2)|trim|jsString }} },{% endif %}
+        {% if INVOICEDATES %}
+            { label: {{ labels.invoiceDate|jsString }}, value: {{ INVOICEDATES.issue|date(DOCUMENTS.dateFormat)|jsString }} },
+            { label: {{ labels.paymentDue|jsString }}, value: {{ INVOICEDATES.due|date(DOCUMENTS.dateFormat)|jsString }} },
+        {% elseif documentType != "invoice" %}
+            { label: {{ labels.date|jsString }}, value: {{ "now"|date(DOCUMENTS.dateFormat)|jsString }} },
+        {% endif %}
+        {% if project.projectsStatuses_name %}{ label: {{ labels.status|jsString }}, value: {{ project.projectsStatuses_name|jsString }} },{% endif %}
+        {# The business's payment terms, unless the project has a due date of its own #}
+        {% if not isDelivery and hasFinance and USERDATA.instance.instances_config_paymentDueDays > 0 and not project.projects_paymentDueDate %}{ label: {{ labels.terms|jsString }}, value: "{{ USERDATA.instance.instances_config_paymentDueDays }} day{{ USERDATA.instance.instances_config_paymentDueDays != 1 ? 's' }}" },{% endif %}
+    ]),
+    docBlocks.strip([
+        {% for label, column in {deliver: 'projects_dates_deliver_start', start: 'projects_dates_use_start', finish: 'projects_dates_use_end', collect: 'projects_dates_deliver_end'} %}
+            {% if project[column] %}{ label: {{ labels[label]|jsString }}, value: {{ project[column]|date(DOCUMENTS.dateTimeFormat)|jsString }} },{% endif %}
+        {% endfor %}
+    ]),
+    docBlocks.strip([
+        { label: {{ labels.reference|jsString }}, value: "{{ project.projects_id }}" },
+        {% if GET['totalmass'] and project.projectsTypes_config_assets == 1 and not isDelivery %}{ label: {{ labels.massEstimate|jsString }}, value: {{ FINANCIALS.mass|mass|jsString }} },{% endif %}
+        {% if GET['totalvalue'] and project.projectsTypes_config_assets == 1 %}{ label: {{ labels.valueEstimate|jsString }}, value: {{ FINANCIALS.value|money|jsString }} },{% endif %}
+    ]),
+
+    {% if INTROTEXT|length > 0 %}{ stack: {{ INTROTEXT|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP'))|raw }}, margin: [ 0, 4, 0, 0 ] },{% endif %}
+    {% if project.projects_invoiceNotes|length > 0 and GET['invoiceNotes'] %}docBlocks.note({{ labels.notes|jsString }}, {{ project.projects_invoiceNotes|jsString }}),{% endif %}
+    {% if project.projects_deliveryNotes|length > 0 and isDelivery %}docBlocks.note({{ (DOCUMENTS.names.deliveryNote != "" ? DOCUMENTS.names.deliveryNote ~ " Notes" : "Delivery Notes")|jsString }}, {{ project.projects_deliveryNotes|jsString }}),{% endif %}
+    {% if showEquipment and GET['rateBreakdown'] and showPrices %}
+        docBlocks.note(null, { text: "Equipment is priced for {{ FINANCIALS.priceMaths.weeks }} week{{ FINANCIALS.priceMaths.weeks != 1 ? 's' }} and {{ FINANCIALS.priceMaths.days }} day{{ FINANCIALS.priceMaths.days != 1 ? 's' }}, at each item's week and day rates", fontSize: 8, color: "#666666" }),
+    {% endif %}
+
+    {% set units = 0 %}{# On a delivery note: how many things there are to count #}
+    {% set linked = false %}{# Whether any line is marked [L] #}
+    docBlocks.lineTable([
+        {% if GET['checkboxes'] and not isDelivery %}{ key: "tick", label: "", width: 9, align: "center" },{% endif %}
+        { key: "quantity", label: {{ labels.quantity|jsString }}, width: 24, align: "center" },
+        { key: "item", label: {{ labels.description|jsString }}, width: "*" },
+        {% if GET['showAll'] and isDelivery %}{ key: "tags", label: {{ labels.assetTags|jsString }}, width: 95 },{% endif %}
+        {% if GET['comments'] %}{ key: "notes", label: {{ labels.notes|jsString }}, width: 80 },{% endif %}
+        {% if GET['masses'] %}{ key: "mass", label: {{ labels.weight|jsString }}, width: 48, align: "right" },{% endif %}
+        {% if showPrices %}{ key: "each", label: {{ labels.price|jsString }}, width: 54, align: "right" }, { key: "price", label: {{ labels.priceExtended|jsString }}, width: 66, align: "right" },{% endif %}
+        {% if showDiscounts %}{ key: "discount", label: {{ labels.discount|jsString }}, width: 56, align: "right" },{% endif %}
+        {% if GET['checkboxes'] and isDelivery %}{ key: "out", label: {{ labels.checkedOut|jsString }}, width: 18, align: "center" }, { key: "in", label: {{ labels.checkedIn|jsString }}, width: 18, align: "center" },{% endif %}
+    ], [
+        {% if showEquipment %}
+            {# The project's own headings, in the order it gives them #}
+            {% for section in FINANCIALS.quote.sections %}{% if section.types|length > 0 or section.lines|length > 0 %}
+                { section: {{ section.projectsQuoteSections_name|jsString }} },
+                {% for type in section.types %}{% include 'project/twigIncludes/assetList/typeRowsBoxedPDF.twig' %}{% set units = units + type.totals.quantity %}{% if GET['showAll'] or type.assets|length == 1 %}{% for asset in type.assets %}{% if asset.assetsAssignments_linkedTo %}{% set linked = true %}{% endif %}{% endfor %}{% endif %}{% endfor %}
+                {% for line in section.lines %}{% include 'project/twigIncludes/assetList/lineItemBoxedPDF.twig' %}{% set units = units + line.projectsQuoteLines_quantity %}{% endfor %}
+                {% if showPrices or showDiscounts %}
+                    { total: {{ (section.projectsQuoteSections_name ~ " Total")|jsString }}, cells: { {% if showPrices %}price: {{ section.totals.price|money|jsString }},{% endif %}{% if showDiscounts %}discount: {{ section.totals.discountPrice|money|jsString }},{% endif %} } },
+                {% endif %}
+            {% endif %}{% endfor %}
+            {# Everything not under a heading, under its asset category: this business's equipment, then other businesses' #}
+            {% for group in [{name: null, assets: FINANCIALS.quote.unsectioned}]|merge(FINANCIALS.quote.unsectionedSUB|map(sub => {name: sub.instance.instances_name, assets: sub.assets})) %}
+                {% if group.name is not null and group.assets|length > 0 %}{ section: {{ (group.name ~ " Equipment")|jsString }} },{% endif %}
+                {% set currentCategory = null %}
+                {% for type in group.assets %}
+                    {% if (type.assets|first).assetCategories_name != currentCategory %}
+                        {% set currentCategory = (type.assets|first).assetCategories_name %}
+                        { section: {{ currentCategory|jsString }}, level: 2 },
+                    {% endif %}
+                    {% include 'project/twigIncludes/assetList/typeRowsBoxedPDF.twig' %}
+                    {% set units = units + type.totals.quantity %}
+                    {% if GET['showAll'] or type.assets|length == 1 %}{% for asset in type.assets %}{% if asset.assetsAssignments_linkedTo %}{% set linked = true %}{% endif %}{% endfor %}{% endif %}
+                {% endfor %}
+            {% endfor %}
+            {% if FINANCIALS.quote.lines|length > 0 %}
+                { section: {{ labels.otherItems|jsString }} },
+                {% for line in FINANCIALS.quote.lines %}{% include 'project/twigIncludes/assetList/lineItemBoxedPDF.twig' %}{% set units = units + line.projectsQuoteLines_quantity %}{% endfor %}
+            {% endif %}
+        {% endif %}
+        {# Additional hires and sales under who supplies them; staff in one list in date order, as who supplies them isn't for the client #}
+        {% for ledger, option in {subHire: ['subHires', labels.additionalHires], sales: ['sales', labels.sales], staff: ['staff', labels.staff]} %}
+            {% set lines = FINANCIALS.payments[ledger].ledger %}
+            {% if hasFinance and GET[option[0]] and lines|length > 0 %}
+                {% set byDate = ledger == 'staff' %}
+                {% set lines = byDate ? lines|sort((a, b) => a.payments_date <=> b.payments_date ?: a.payments_id <=> b.payments_id) : lines %}
+                {% set currentSupplier = "" %}
+                { section: {{ option[1]|jsString }} },
+                {% for payment in lines %}
+                    {% if not byDate and currentSupplier != payment.payments_supplier %}
+                        {% set currentSupplier = payment.payments_supplier %}
+                        { section: {{ currentSupplier|jsString }}, level: 2 },
+                    {% endif %}
+                    { cells: { quantity: "{{ payment.payments_quantity }}", item: {{ payment.payments_comment|jsString }}, {% if showPrices %}each: {{ payment.payments_amount|money|jsString }}, price: {{ payment.payments_amountTotal|money|jsString }}, {% if showDiscounts %}discount: {{ payment.payments_amountTotal|money|jsString }},{% endif %}{% endif %}{% if not byDate %}out: docBlocks.tickBox(), in: docBlocks.tickBox(),{% endif %} } },
+                    {% if not byDate %}{% set units = units + payment.payments_quantity %}{% endif %}
+                {% endfor %}
+                {% if showPrices %}{ total: {{ (option[1] ~ " Total")|jsString }}, cells: { price: {{ FINANCIALS.payments[ledger].total|money|jsString }},{% if showDiscounts %} discount: {{ FINANCIALS.payments[ledger].total|money|jsString }},{% endif %} } },{% endif %}
+            {% endif %}
+        {% endfor %}
+    ]),
+
+    docBlocks.totals([
+        {% if isDelivery %}
+            {% if units > 0 %}{ label: {{ labels.totalItems|jsString }}, value: "{{ units }}" },{% endif %}
+            {% if GET['totalmass'] and project.projectsTypes_config_assets == 1 %}{ label: {{ labels.totalWeight|jsString }}, value: {{ FINANCIALS.mass|mass|jsString }} },{% endif %}
+        {% elseif showTotals %}
+            {% if not FINANCIALS.prices.subTotal.isZero %}
+                {% if FINANCIALS.prices.discounts|moneyPositive %}
+                    { label: "Equipment Subtotal", value: {{ FINANCIALS.prices.subTotal|money|jsString }} },
+                    { label: "Discounts", value: {{ ("-" ~ FINANCIALS.prices.discounts|money)|jsString }} },
+                {% endif %}
+                { label: "Equipment Total", value: {{ FINANCIALS.prices.total|money|jsString }} },
+            {% endif %}
+            {% for ledger, name in {subHire: labels.additionalHires, sales: labels.sales, staff: labels.staff} %}
+                {% if not FINANCIALS.payments[ledger].total.isZero %}{ label: {{ name|jsString }}, value: {{ FINANCIALS.payments[ledger].total|money|jsString }} },{% endif %}
+            {% endfor %}
+            {% if documentType == "invoice" %}
+                { label: "Subtotal", value: {{ FINANCIALS.payments.subTotal|money|jsString }} },
+                { label: "Payments Received to Date", value: {{ ("-" ~ FINANCIALS.payments.received.total|money)|jsString }} },
+            {% endif %}
+            { label: {{ (documentType == 'quote' ? labels.grandTotal : labels.grandTotalOutstanding)|jsString }}, value: {{ FINANCIALS.payments.total|money|jsString }}, grand: true },
+        {% endif %}
+    ], [
+        {% if showEquipment and not isDelivery %}{ text: {{ (FINANCIALS.quote.typeCount ~ ' ' ~ (labels.totalItems == 'Total Items' ? (FINANCIALS.quote.typeCount != 1 ? 'Total Items' : 'Total Item') : labels.totalItems))|jsString }}, bold: true },{% endif %}
+        {% if showEquipment and GET['flagsBlocks'] %}{ text: "[F] indicates asset flagged, [B] indicates asset blocked", fontSize: 7 },{% endif %}
+        {% if linked %}{ text: "[L] indicates asset linked to another", fontSize: 7 },{% endif %}
+        {% if paymentStamp %}{ columns: [ {% include 'project/twigIncludes/pdfPaymentStamp.twig' %} ] },{% endif %}
+    ]),
+
+    {% if GET['paymentTerms'] and FOOTERTEXT|length > 0 %}{ stack: {{ FOOTERTEXT|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP'))|raw }}, fontSize: 8, margin: [ 0, 16, 0, 0 ] },{% endif %}
+    {% if isDelivery %}
+        docBlocks.signatures([{{ (DOCUMENTS.signature.deliveryNote ?: labels.receivedBy)|jsString }}, {{ labels.dateTime|jsString }}, {{ labels.returnedTo|jsString }}, {{ labels.dateTime|jsString }}]),
+    {% elseif DOCUMENTS.signature[documentType] != "" %}
+        docBlocks.signatures([{{ DOCUMENTS.signature[documentType]|jsString }}, {{ labels.date|jsString }}]),
+    {% endif %}
+] },

@@ -34,7 +34,7 @@
     {% endif %}
     { text: "{{ "now"|date(DOCUMENTS.dateFormat)|escape("js") }}", style: { alignment: 'center' }, margin: [ 0, 30, 0, 0 ] },
     {% if fileNumber %}
-        { text: "{{ (DOCUMENTS.reference[documentType] ?: "v{version}")|replace({"{project}": project.projects_id, "{version}": fileNumber})|escape("js") }}", style: { alignment: 'center' } },
+        { text: "{{ documentReference(DOCUMENTS, documentType, project.projects_id, fileNumber, DOCUMENTNUMBER)|escape("js") }}", style: { alignment: 'center' } },
     {% endif %}
     {% if COVERTEXT|length > 0 %}
         { stack: {{ COVERTEXT|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP'))|raw }}, alignment: '{{ DOCUMENTS.coverAlign }}', margin: [ 40, 50, 40, 0 ] },

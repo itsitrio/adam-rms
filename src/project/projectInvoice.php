@@ -68,6 +68,15 @@ if ($PAGEDATA['PREVIEW'] and count($_POST) > 0) {
     }
 }
 
+//The document's number. Only a document that will be stored (pdf.twig decides the same way) takes one; a preview shows the
+//number it would take, a draft says it is one, and where files aren't stored documents have no numbers
+$PAGEDATA['STOREDOCUMENT'] = (!$PAGEDATA['PREVIEW'] and empty($_GET['draft']) and $CONFIG['FILES_ENABLED'] == "Enabled" and $AUTH->data['instance']['instances_storageEnabled'] == 1);
+$PAGEDATA['DOCUMENTNUMBER'] = null;
+if ($PAGEDATA['STOREDOCUMENT']) $PAGEDATA['DOCUMENTNUMBER'] = DocumentNumbers::take($PAGEDATA['documentType'], $PAGEDATA['project']['projects_id']);
+elseif ($PAGEDATA['PREVIEW']) $PAGEDATA['DOCUMENTNUMBER'] = DocumentNumbers::preview($PAGEDATA['documentType'], $PAGEDATA['project']['projects_id'], $PAGEDATA['DOCUMENTS']);
+elseif (!empty($_GET['draft'])) $PAGEDATA['DOCUMENTNUMBER'] = ["documents_prefix" => DocumentNumbers::prefix($PAGEDATA['documentType']), "documents_number" => "DRAFT", "documents_revision" => 1];
+$PAGEDATA['DOCUMENTNUMBERPRINTED'] = DocumentNumbers::printed($PAGEDATA['DOCUMENTNUMBER']);
+
 //Which of the business's addresses the document prints as ours: the one chosen when generating it ("main" or one of the
 //business's other addresses), otherwise the project's. A project whose address has since been removed uses the main one
 $chosenAddress = $_GET['businessAddress'] ?? "";
@@ -91,7 +100,8 @@ $PAGEDATA['documentPlaceholders'] = [
     "{business}" => $AUTH->data['instance']['instances_name'], "{manager}" => (string) ($PAGEDATA['project']['projects_manager_name'] ?? ""),
     "{managerEmail}" => (string) ($PAGEDATA['project']['projects_manager_email'] ?? ""), "{document}" => $PAGEDATA['GET']['fileType'],
     "{date}" => date($PAGEDATA['DOCUMENTS']['dateFormat']), "{number}" => (string) $PAGEDATA['project']['projects_id'],
-    "{reference}" => strtr($PAGEDATA['DOCUMENTS']['reference'][$PAGEDATA['documentType']] ?: "v{version}", ["{project}" => $PAGEDATA['project']['projects_id'], "{version}" => $fileNumber]),
+    "{reference}" => documentReference($PAGEDATA['DOCUMENTS'], $PAGEDATA['documentType'], $PAGEDATA['project']['projects_id'], $fileNumber, $PAGEDATA['DOCUMENTNUMBER']),
+    "{documentNumber}" => $PAGEDATA['DOCUMENTNUMBERPRINTED'], //{number} was the project's number before documents had their own
 ];
 foreach (["cover" => "COVERTEXT", "intro" => "INTROTEXT"] as $setting => $key) {
     $PAGEDATA[$key] = documentFormattedText($PAGEDATA['DOCUMENTS'][$setting][$PAGEDATA['documentType']], $PAGEDATA['documentPlaceholders'], $PAGEDATA['DOCUMENTS']['contentWidth'], $PAGEDATA['DOCUMENTS']['accentColour'] ?: "#000000");

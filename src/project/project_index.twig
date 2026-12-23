@@ -1188,6 +1188,10 @@
                     }
                 }
                 $("#pdfDueDateOptions, #pdfPaymentStampOptions, #pdfLockDueDate").toggle($('#pdfGenerateModal input[name="type"]').val() == "invoice");
+                {% if documentSettings().layout != 'current' %}
+                //In the boxed layouts a delivery note has columns for its tags and notes and boxes to tick them out and in, unless they are turned off
+                $('#pdfGenerateModal').find('input[name="showAll"], input[name="comments"], input[name="checkboxes"]').prop('checked', $('#pdfGenerateModal input[name="type"]').val() == "deliveryNote");
+                {% endif %}
                 //The saved defaults for this type of document - not for options this type doesn't offer
                 var type = $('#pdfGenerateModal input[name="type"]').val();
                 $.each($.extend({}, pdfGenerateDefaults.business[type], pdfGenerateDefaults.mine[type]), function (name, checked) {

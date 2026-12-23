@@ -259,6 +259,15 @@ $TWIG->addFunction(new \Twig\TwigFunction('documentParties', function ($project 
     if ($project === null) return DOCUMENT_PARTIES; //the parties a document can print, for the settings page
     return documentParties($project, $type, $settings);
 }));
+$TWIG->addFunction(new \Twig\TwigFunction('documentPartyBoxes', function ($project, $type, $settings, $showVenue, $mailPaymentsTo = null) {
+    return documentPartyBoxes($project, $type, $settings, $showVenue, $mailPaymentsTo);
+}));
+$TWIG->addFunction(new \Twig\TwigFunction('documentReference', function ($settings, $type, $projectId, $version, $document = null) {
+    return documentReference($settings, $type, $projectId, $version, $document);
+}));
+$TWIG->addFunction(new \Twig\TwigFunction('documentLayouts', function () {
+    return DOCUMENT_LAYOUTS;
+}));
 $TWIG->addFunction(new \Twig\TwigFunction('documentSettings', function () {
     return documentSettings();
 }));
