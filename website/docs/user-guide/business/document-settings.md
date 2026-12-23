@@ -125,6 +125,30 @@ A line is left out if everything in it that would be replaced is empty. For exam
 
 **Let vendors confirm purchase orders from the email** adds a link to a page where the vendor can [confirm it or ask for a change](./purchase-orders#vendor-confirmation) without logging in. It's off to start with. Turning it off again stops every link you've sent; turning it back on makes those that haven't expired work again.
 
+### Emails {#purchase-order-emails}
+
+The subject and message of the email that [sends a purchase order](./purchase-orders#sending), and of the one that sends a request for a quote. Whoever sends it can still change them. Empty a box to go back to the usual wording.
+
+These are replaced with the purchase order's details:
+
+| Placeholder | Replaced with |
+|---|---|
+| `{number}` or `{documentNumber}` | Its number, such as "LPO-1042 R2" |
+| `{document}` | "Labor Purchase Order", "Request for Quote" and so on |
+| `{vendor}` | Who it's for |
+| `{contact}` | Their contact, or who it's for if there isn't one |
+| `{project}` | The project's name |
+| `{total}` | The total, with sales tax and shipping |
+| `{requiredBy}` | The date it's required by |
+| `{date}` | Today's date |
+| `{business}` | Your business's name |
+| `{sender}` | Whoever is sending it |
+| `{manager}`, `{managerEmail}` | The account manager |
+
+A line is left out if everything in it that would be replaced is empty. For example, "Project: {project}" isn't sent for a purchase order without a project.
+
+**Let vendors confirm purchase orders from the email** adds a link to a page where the vendor can [confirm it or ask for a change](./purchase-orders#vendor-confirmation) without logging in. It's off to start with. Turning it off again stops every link you've sent; turning it back on makes those that haven't expired work again.
+
 ## Document numbers {#numbers}
 
 Each quote, invoice and delivery note you generate gets a number, and each [purchase order](./purchase-orders) gets one when you create it. Your business has one count for all of them, so if a quote is Q-1042 the next new document, of any kind, is 1043.
