@@ -718,7 +718,7 @@
                         </div>
                         <input class="form-control" type="text" name="payments_supplier">
                     </div>
-                    <div class="newPaymentModal-nonPaymentOnly">{% include 'project/twigIncludes/purchaseLineFields.twig' with {'prefix': 'newPaymentModal', 'mutedName': 'payments_muted', 'vendorHint': "Who a purchase order for it is made out to. The client doesn't see it, unlike the supplier."} %}</div>
+                    <div class="newPaymentModal-nonPaymentOnly">{% include 'project/twigIncludes/purchaseLineFields.twig' with {'prefix': 'newPaymentModal', 'mutedName': 'payments_muted', 'vendorHint': "Who a purchase order for it is made out to. The client never sees it."} %}</div>
                     <div class="input-group" style="margin-bottom: 5px;">
                         <div class="input-group-prepend"><span class="input-group-text">Description</span></div>
                         <textarea class="form-control" rows="3" name="payments_comment"  placeholder=""></textarea>
@@ -1100,6 +1100,23 @@
                                     <label class="form-check-label">Staff</label>
                                 </div>
                                 <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="groupCrew" id="pdfGroupCrew" checked>
+                                    <label class="form-check-label" for="pdfGroupCrew" title="Crew with the same role, time and rate are printed as one line with how many there are, and their totals added up">Group Identical Crew</label>
+                                </div>
+                                {# Whose names the client sees on this document. The defaults for these are in the document settings, so they aren't saved with the tick boxes #}
+                                <div class="form-row mb-2" id="pdfNameOptions">
+                                    {% for option, label in {crewNames: "Crew names", supplierNames: "Supplier names"} %}
+                                    <div class="col-6">
+                                        <label for="pdf_{{ option }}" class="small mb-0">{{ label }}</label>
+                                        <select class="form-control form-control-sm" name="{{ option }}" id="pdf_{{ option }}">
+                                            <option value="">{{ option == "crewNames" ? "As set for each person" : "Business default" }}</option>
+                                            <option value="show">Show all</option>
+                                            <option value="hide">Hide all</option>
+                                        </select>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                                <div class="form-check">
                                     <input class="form-check-input" type="checkbox" name="paymentTerms" checked>
                                     <label class="form-check-label">Footer Text</label>
                                 </div>
@@ -1195,6 +1212,9 @@
                 }
                 $("#pdfDueDateOptions, #pdfPaymentStampOptions, #pdfLockDueDate").toggle($('#pdfGenerateModal input[name="type"]').val() == "invoice");
                 $('#pdfPaymentsReceivedOptions').toggle($('#pdfGenerateModal input[name="type"]').val() == "quote").find("input").prop("checked", false);
+                var forClient = $('#pdfGenerateModal input[name="type"]').val() != "deliveryNote";
+                $('#pdfGenerateModal input[name="groupCrew"]').prop('checked', forClient).parent().toggle(forClient);
+                $("#pdfNameOptions").toggle(forClient).find("select").val("");
                 {% if documentSettings().layout != 'current' %}
                 //In the boxed layouts a delivery note has columns for its tags and notes and boxes to tick them out and in, unless they are turned off
                 $('#pdfGenerateModal').find('input[name="showAll"], input[name="comments"], input[name="checkboxes"]').prop('checked', $('#pdfGenerateModal input[name="type"]').val() == "deliveryNote");

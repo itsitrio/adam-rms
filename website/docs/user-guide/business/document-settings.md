@@ -50,6 +50,13 @@ Ruled, Accent and Soft share the same arrangement: your logo and address at the 
 - **Running header and footer**: the text at the **Top left of each page** (your business's name if left empty) and **Bottom right of each page**, and whether to **Show the page header and footer on the first page too**.
 - **Cover page**: what a cover page **Shows** ("The project, who it is for, then my text", or "Only my logo and my text") and how its **Text is** aligned. Each document's own cover page text is on its tab.
 
+### Names on quotes and invoices {#names}
+
+- **Show crew names on client documents**: prints the names of the [crew](../projects/crew#client-documents) you charge for under their lines. It's off to begin with. You can choose differently for one person on the project's Crew tab.
+- **Show supplier names on client documents**: prints who supplies your subrental and sales lines, as headings over them. It's on to begin with. Untick it to keep your suppliers to yourself.
+
+Either can be changed for one document when you generate it. Who supplies staff is never printed for the client. Delivery notes aren't affected: they print suppliers but not crew names.
+
 ## Invoice, Quote and Delivery note
 
 Each document's tab has:
@@ -101,9 +108,9 @@ Each quote, invoice and delivery note you generate gets a number, and each [purc
 - The Ruled, Accent and Soft layouts print the number at the top. In the Current layout, add it with `{prefix}{number}` in the **Reference**.
 - The number is shown beside each document on the project's [Documents tab](../projects/documents). Documents from before there were numbers don't have one.
 
-## Wording
+## Wording {#wording}
 
-Any of the words printed on the documents can be changed, such as "Our Reference", "Equipment", "Grand Total", the payment stamps ("Paid", "Part Paid", "Overdue" and so on) and "Mail payments to". Leave a box empty to keep the word as it is.
+Any of the words printed on the documents can be changed, such as "Our Reference", "Equipment", "Grand Total", the payment stamps ("Paid", "Part Paid", "Overdue" and so on) and "Mail payments to". Leave a box empty to keep the word as it is. "Estimate" and the note about lines marked Estimate are for [crew whose time is an estimate](../projects/crew#client-documents), on quotes only.
 
 ### Subrentals {#subrentals}
 

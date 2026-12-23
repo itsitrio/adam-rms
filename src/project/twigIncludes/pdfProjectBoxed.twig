@@ -131,7 +131,7 @@ stack: [
             {% set lines = FINANCIALS.payments[ledger].ledger %}
             {% if hasFinance and GET[option[0]] and lines|length > 0 %}
                 {% set byDate = ledger == 'staff' %}
-                {% set lines = byDate ? lines|sort((a, b) => a.payments_date <=> b.payments_date ?: a.payments_id <=> b.payments_id) : lines %}
+                {% set lines = byDate ? FINANCIALS.payments.staff.printed : lines %}
                 {% set currentSupplier = "" %}
                 { section: {{ option[1]|jsString }} },
                 {% for payment in lines %}
@@ -140,9 +140,10 @@ stack: [
                         { section: {{ currentSupplier|jsString }}, level: 2 },
                     {% endif %}
                     { cells: { quantity: "{{ payment.payments_quantity }}", item: {{ payment.payments_comment|jsString }}, {% if showPrices %}each: {{ payment.payments_amount|money|jsString }}, price: {{ payment.payments_amountTotal|money|jsString }}, {% if showDiscounts %}discount: {{ payment.payments_amountTotal|money|jsString }},{% endif %}{% endif %}{% if not byDate %}out: docBlocks.tickBox(), in: docBlocks.tickBox(),{% endif %} } },
+                    {% if payment.printNames|default([]) %}{ sub: true, cells: { item: { text: {{ payment.printNames|join(", ")|jsString }}, margin: [8, 0, 0, 0] } } },{% endif %}
                     {# How a crew line with overtime, a minimum call or meal penalties is made up. The line above has the total #}
                     {% for line in payment.crewBreakdown|default([]) %}
-                    { sub: true, cells: { item: { text: {{ (line.label ~ ": " ~ (line.quantity + 0) ~ (line.unit == "hour" ? (line.quantity + 0 == 1 ? " hour" : " hours") : ""))|jsString }}, margin: [8, 0, 0, 0] }, {% if showPrices %}each: {{ line.rate|money|jsString }}, price: {{ line.total|money|jsString }},{% endif %} } },
+                    { sub: true, cells: { item: { text: {{ (line.label ~ ": " ~ (payment.payments_quantity > 1 ? payment.payments_quantity ~ " x ") ~ (line.quantity + 0) ~ (line.unit == "hour" ? (line.quantity + 0 == 1 ? " hour" : " hours") : ""))|jsString }}, margin: [8, 0, 0, 0] }, {% if showPrices %}each: {{ line.rate|money|jsString }}, price: {{ line.total|money|jsString }},{% endif %} } },
                     {% endfor %}
                     {% if not byDate %}{% set units = units + payment.payments_quantity %}{% endif %}
                 {% endfor %}
@@ -150,6 +151,7 @@ stack: [
             {% endif %}
         {% endfor %}
     ]),
+    {% if hasFinance and GET['staff'] and FINANCIALS.payments.staff.estimateNote %}{ text: {{ FINANCIALS.payments.staff.estimateNote|jsString }}, fontSize: 8, margin: [ 0, 4, 0, 0 ] },{% endif %}
 
     docBlocks.totals([
         {% if isDelivery %}

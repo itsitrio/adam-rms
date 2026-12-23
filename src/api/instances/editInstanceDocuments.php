@@ -75,6 +75,8 @@ Requires Instance Permission BUSINESS:BUSINESS_SETTINGS:EDIT
  *         @OA\Schema(
  *             type="boolean"), 
  *         ), 
+ *     @OA\Parameter(name="showCrewNames", in="query", description="Whether quotes and invoices print the names of crew who are charged for, unless their entry says otherwise", required="false", @OA\Schema(type="boolean")),
+ *     @OA\Parameter(name="showSupplierNames", in="query", description="Whether quotes and invoices print who supplies subrental and sales lines", required="false", @OA\Schema(type="boolean")),
  *     @OA\Parameter(
  *         name="startMuted",
  *         in="query",
