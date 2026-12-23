@@ -1,9 +1,9 @@
 <?php
 require_once __DIR__ . '/../../apiHeadSecure.php';
 require_once __DIR__ . '/../../../common/libs/bCMS/crewPricing.php';
-require_once __DIR__ . '/../../../common/libs/bCMS/crewDocuments.php';
 
 if (!$AUTH->instancePermissionCheck("PROJECTS:PROJECT_CREW:CREATE")) die("404");
+require_once __DIR__ . '/../../../common/libs/bCMS/crewDocuments.php';
 
 $array = [];
 foreach ($_POST['formData'] as $item) {

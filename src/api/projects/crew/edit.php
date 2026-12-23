@@ -1,10 +1,10 @@
 <?php
 require_once __DIR__ . '/../../apiHeadSecure.php';
 require_once __DIR__ . '/../../../common/libs/bCMS/crewPricing.php';
-require_once __DIR__ . '/../../../common/libs/bCMS/crewDocuments.php';
 
 if (!$AUTH->instancePermissionCheck("PROJECTS:PROJECT_CREW:EDIT")) finish(false, ["error" => "PERMISSION_ERROR", "message" => "No Code to update"]);
 if (!isset($_POST['crewAssignments_id'])) finish(false, ["error" => "NO_ASSIGNMENT_ID", "message" => "No assignment ID provided"]);
+require_once __DIR__ . '/../../../common/libs/bCMS/crewDocuments.php';
 
 $DBLIB->where("crewAssignments_id", $_POST['crewAssignments_id']);
 $DBLIB->where("crewAssignments_deleted", 0);
