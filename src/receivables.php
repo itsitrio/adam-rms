@@ -33,6 +33,8 @@ foreach ($projects as $project) {
     if ($project['state'] == "PAID") continue;
     $project['daysPastDue'] = ($project['dueDate'] !== null and $project['dueDate'] < date("Y-m-d")) ? intval((strtotime(date("Y-m-d")) - strtotime($project['dueDate'])) / 86400) : 0;
     if ($project['balance'] !== null) $PAGEDATA['totals'][$project['state']] = $PAGEDATA['totals'][$project['state']]->add($project['balance']['outstanding']);
+    //What is owed on each of its invoices, where they have been recorded
+    $project['invoices'] = array_filter(invoiceAccount((int) $project['projects_id'])['invoices'], fn($invoice) => $invoice['inForce'] and $invoice['balance'] > 0);
     $PAGEDATA['receivables'][$project['state']][] = $project;
 }
 

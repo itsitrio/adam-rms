@@ -54,6 +54,15 @@ if (isset($_FILES['file'])) {
             if (!$latest or $latest['documents_id'] != $_POST['documents_id'] or $latest['documents_status'] == "accepted" or empty($_POST['snapshot'])) finish(false, ["code" => "PARAM-ERROR", "message" => "This revision can't be generated again. Make a new revision instead"]);
             $document = $latest;
             $sameRevision = true;
+        } elseif (!empty($_POST['same']) and $documentType == "invoice") {
+            //A new copy of an invoice that is already stored, such as with what has been paid since
+            $invoice = invoiceById($_POST['documents_id']);
+            if (!$invoice or !$invoice['inForce'] or $invoice['projects_id'] != $_POST['id'] or $invoice['documents_id'] != $_POST['documents_id'] or empty($_POST['snapshot'])) finish(false, ["code" => "PARAM-ERROR", "message" => "This invoice can't be generated again"]);
+            $document = $invoice;
+            $sameRevision = true;
+        } elseif ($documentType == "invoice" and ctype_digit((string) $_POST['documents_id'])) {
+            $document = invoiceStore((int) $_POST['documents_id'], (int) $_POST['id']);
+            if (is_string($document)) finish(false, ["code" => "PARAM-ERROR", "message" => $document]);
         } else $document = ctype_digit((string) $_POST['documents_id']) ? DocumentNumbers::store($_POST['documents_id'], $documentType, $_POST['id']) : null;
         if (!$document) finish(false, ["code" => "PARAM-ERROR", "message" => "A copy with this document number has already been stored. Generate the document again"]);
     }
@@ -124,7 +133,7 @@ Requires Instance Permission PROJECTS:VIEW
  *     @OA\Parameter(
  *         name="snapshot",
  *         in="query",
- *         description="For a quote or change order, the hash of what it says, from project/projectInvoice.php. Refused if that isn't what is on record for its number",
+ *         description="For an invoice, quote or change order, the hash of what it says, from project/projectInvoice.php. Refused if that isn't what is on record for its number",
  *         required="false", 
  *         @OA\Schema(
  *             type="string"), 
@@ -132,7 +141,7 @@ Requires Instance Permission PROJECTS:VIEW
  *     @OA\Parameter(
  *         name="same",
  *         in="query",
- *         description="1 to replace the PDF of the project's newest quote revision, rather than confirming a new number",
+ *         description="1 to replace the PDF of the project's newest quote revision, or of an invoice, rather than confirming a new number",
  *         required="false", 
  *         @OA\Schema(
  *             type="number"), 

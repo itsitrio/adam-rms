@@ -7,7 +7,7 @@
 {% set showDiscounts = GET['discounts'] and hasFinance and not isDelivery %}
 {% set showTotals = GET['finance'] and "PROJECTS:PROJECT_PAYMENTS:VIEW"|instancePermissions and hasFinance and not isDelivery %}
 {% set showEquipment = GET['assets'] and project.projectsTypes_config_assets == 1 %}
-{% set paymentStamp = (documentType == "invoice" and GET['paymentStamp'] and "PROJECTS:PROJECT_PAYMENTS:VIEW"|instancePermissions and hasFinance) ? invoicePaymentStamp(project, FINANCIALS) : null %}
+{% set paymentStamp = (documentType == "invoice" and GET['paymentStamp'] and "PROJECTS:PROJECT_PAYMENTS:VIEW"|instancePermissions and hasFinance) ? (INVOICE and not INVOICE.plain ? INVOICE.stamp : invoicePaymentStamp(project, FINANCIALS)) : null %}
 {# An invoice always takes off the payments received; a quote only when asked to, otherwise its grand total is what its lines add up to #}
 {% set showPayments = documentType == "invoice" or (documentType == "quote" and GET['paymentsReceived']) %}
 {% set our = OURDETAILS ?? {address: USERDATA.instance.instances_address, website: USERDATA.instance.instances_website, phone: USERDATA.instance.instances_phone, email: USERDATA.instance.instances_email} %}
@@ -179,9 +179,10 @@ stack: [
         {% if showEquipment and not isDelivery %}{ text: {{ (FINANCIALS.quote.typeCount ~ ' ' ~ (labels.totalItems == 'Total Items' ? (FINANCIALS.quote.typeCount != 1 ? 'Total Items' : 'Total Item') : labels.totalItems))|jsString }}, bold: true },{% endif %}
         {% if showEquipment and GET['flagsBlocks'] %}{ text: "[F] indicates asset flagged, [B] indicates asset blocked", fontSize: 7 },{% endif %}
         {% if linked %}{ text: "[L] indicates asset linked to another", fontSize: 7 },{% endif %}
-        {% if paymentStamp %}{ columns: [ {% include 'project/twigIncludes/pdfPaymentStamp.twig' %} ] },{% endif %}
+        {% if paymentStamp and not (INVOICE and not INVOICE.plain) %}{ columns: [ {% include 'project/twigIncludes/pdfPaymentStamp.twig' %} ] },{% endif %}
     ]),
 
+    {% if printInvoice %}{% include 'project/twigIncludes/pdfInvoice.twig' %}{% endif %}
     {% if GET['paymentTerms'] and FOOTERTEXT|length > 0 %}{ stack: {{ FOOTERTEXT|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP'))|raw }}, fontSize: 8, margin: [ 0, 16, 0, 0 ] },{% endif %}
     {% if isDelivery %}
         docBlocks.signatures([{{ (DOCUMENTS.signature.deliveryNote ?: labels.receivedBy)|jsString }}, {{ labels.dateTime|jsString }}, {{ labels.returnedTo|jsString }}, {{ labels.dateTime|jsString }}]),

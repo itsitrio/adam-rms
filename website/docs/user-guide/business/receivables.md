@@ -40,6 +40,10 @@ Under them is a table for each group that has projects in it, oldest first. Each
 
 To mark a project as in collections or written off, use the payment collection options on the project's Finance tab. This needs permission to edit a project's payment collection.
 
+### Invoices
+
+If a project has [invoices](../projects/documents#invoices) with a balance, each is listed under it with its due date and what's outstanding on it. They're part of the project's outstanding amount, not on top of it. An overdue invoice only shows here once its project is [listed](#whats-listed).
+
 ### Not calculated yet
 
 A project's figures are worked out when it's opened. A project that has never been opened is listed under **Not calculated yet**, without amounts. Open each one to work out what it owes.

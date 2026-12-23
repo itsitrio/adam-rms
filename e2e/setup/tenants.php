@@ -311,6 +311,15 @@ function tenant(string $letter): array {
         "documents_snapshot" => json_encode(["version" => 1, "type" => "quote", "currency" => "GBP", "date" => "2024-01-01", "projects" => [], "subProjects" => false, "options" => [], "lines" => [], "totals" => ["equipment" => 0, "subHire" => 0, "sales" => 0, "staff" => 0, "total" => 0, "received" => 0]]),
         "documents_total" => 0, "documents_basedOn" => null, "documents_status" => null, "documents_acceptedDate" => null, "documents_acceptedName" => null, "documents_acceptedNote" => null, "documents_acceptedRecorded" => null, "documents_acceptedUser" => null,
     ], $remembered['quoteDocumentId'] ?? null);
+    // An invoice of the sub-project that has been sent, which bills no lines
+    $t['invoiceDocumentId'] = upsert("documents", "documents_id", ["instances_id" => $instance, "documents_number" => 9000002, "documents_revision" => 1], [
+        "documents_type" => "invoice", "documents_prefix" => "INV-", "projects_id" => $t['subProjectId'], "purchaseOrders_id" => null, "s3files_id" => null,
+        "users_userid" => $manager, "documents_created" => "2024-01-01 00:00:00", "documents_reserved" => 0, "documents_deleted" => 0,
+        "documents_snapshot" => json_encode(["version" => 1, "type" => "invoice", "currency" => "GBP", "date" => "2024-01-01", "projects" => [["id" => (int) $t['subProjectId'], "name" => "$marker sub-project"]], "subProjects" => false, "options" => [], "lines" => [], "totals" => ["equipment" => 0, "subHire" => 0, "sales" => 0, "staff" => 0, "total" => 0, "received" => 0],
+            "invoice" => ["method" => "full", "percent" => null, "billed" => [], "total" => 0, "credit" => 0, "basis" => ""]]),
+        "documents_total" => 0, "documents_status" => "sent", "documents_kind" => "full", "documents_dueDate" => "2024-02-01", "documents_credit" => 0, "documents_creditHeld" => 0, "documents_billsProjects" => (string) $t['subProjectId'],
+        "documents_voided" => null, "documents_voidReason" => null, "documents_voidUser" => null,
+    ], $remembered['invoiceDocumentId'] ?? null);
     $t['purchaseOrderLineId'] = upsert("purchaseOrderLines", "purchaseOrderLines_id", ["purchaseOrders_id" => $t['purchaseOrderId'], "purchaseOrderLines_partNumber" => "E2E-SEEDED"], [
         "purchaseOrderLines_parent" => null, "purchaseOrderLines_order" => 0, "purchaseOrderLines_quantity" => 2, "purchaseOrderLines_description" => "$marker purchase order line", "purchaseOrderLines_notes" => null,
         "purchaseOrderLines_unit" => "hour", "purchaseOrderLines_timeQuantity" => 10, "purchaseOrderLines_rate" => 4500, "purchaseOrderLines_start" => null, "purchaseOrderLines_end" => null,

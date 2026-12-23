@@ -63,7 +63,7 @@ When the client pays:
 2. Enter the **Date** it was paid, a **Reference** (such as their payment reference or check number), the **Payment Method** (Credit Card, Debit Card, Bank Transfer, Cash, Cheque or Other), a **Description** if you want one, and the **Amount**.
 3. Click **Save changes**.
 
-Payments are listed under **Payments Received**. Payments are made against the whole project, not individual items.
+Payments are listed under **Payments Received**. If the project has [invoices](./documents#invoices), choose which one the payment is **For**, or leave it as **The project as a whole**. A payment for the whole project is credit, and pays the oldest invoice that still has a balance. If a payment for an invoice is more than its balance, the rest is credit too. Either way the project's own totals are the same.
 
 To change a payment or a cost line, click its pencil; to delete it, click its bin (needs the **Projects - Project Payments: Delete** permission). If your installation stores files, click a line's paperclip to see or upload files for it, such as a receipt or a supplier's invoice. That needs the **Projects - Project Payments: View - File Attachments** and **Create - File Attachments** permissions.
 

@@ -1,4 +1,4 @@
-{# The building blocks of the boxed document layouts (Ruled, Accent and Soft): JavaScript functions that each return pdfmake
+{# The building blocks of the boxed document layouts (Ruled, Accent and Soft), and of what an invoice adds to the Current one: JavaScript functions that each return pdfmake
    content, drawn in the business's chosen style. Include it once in a page's script and use them for any PDF; it needs
    DOCUMENTS (documentSettings()). Text can be a string or any pdfmake node.
 
@@ -30,6 +30,7 @@ var docBlocks = (function () {
     }
     var accentInk = accentText === "#FFFFFF" ? accent : "#000000"; //A light accent color can't be read on white
     var look = {
+        current: { rule: "#DDDDDD", headFill: {{ (DOCUMENTS.accentColour ?: '#E8E8E8')|jsString }}, headText: {{ (DOCUMENTS.accentColour ? DOCUMENTS.accentText : '#000000')|jsString }}, sectionFill: "#F5F5F5", sectionText: "#000000", title: "#000000", headPadding: 4 },
         ruled: { rule: "#000000", headFill: null, headText: "#000000", sectionFill: null, sectionText: "#000000", title: "#000000", headPadding: 2 },
         accent: { rule: tint(accent, 0.45), headFill: accent, headText: accentText, sectionFill: tint(accent, 0.9), sectionText: accentInk, title: accentInk, headPadding: 4 },
         soft: { rule: "#B9B9B9", headFill: "#ECECEC", headText: "#000000", sectionFill: "#F6F6F6", sectionText: "#000000", title: "#000000", headPadding: 4 }
@@ -65,7 +66,7 @@ var docBlocks = (function () {
         var stars = widths.filter(function (width) { return width === "*"; }).length;
         return widths.map(function (width) { return width === "*" ? left / stars : width; });
     }
-    var lineRules = rules(layout !== "soft");
+    var lineRules = rules(layout !== "soft" && layout !== "current");
     function present(lines) {
         return lines.filter(function (line) { return line !== null && line !== undefined && line !== ""; });
     }
