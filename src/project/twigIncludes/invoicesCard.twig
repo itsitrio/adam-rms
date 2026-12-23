@@ -46,7 +46,7 @@
 				<li data-invoice="{{ invoice.documents_id }}" data-name="{{ invoice.printed }}">
 					<span class="handle"><i class="fa fa-file-invoice-dollar"></i></span>
 					<span class="text"{% if void %} style="text-decoration: line-through;"{% endif %}>{{ invoice.printed }}</span>
-					{% if invoice.documents_kind and (invoice.documents_kind != 'full' or seePrices) %}<span class="badge badge-light border">{{ kinds[invoice.documents_kind] }}</span>{% endif %}
+					{% if invoice.documents_kind and (invoice.documents_kind != 'full' or seePrices) %}<span class="badge badge-secondary">{{ kinds[invoice.documents_kind] }}</span>{% endif %}
 					{% if invoice.state and (seePrices or void) %}<span class="badge badge-{{ statuses[invoice.state].badge }} invoiceState">{{ statuses[invoice.state].name }}</span>{% elseif not invoice.tracked and seePrices %}<span class="badge badge-light border" title="From before invoices kept what they bill">Not tracked</span>{% endif %}
 					{% if seePrices and invoice.tracked %}<span class="ml-2 invoiceTotal">{{ invoice.documents_total|money }}</span>{% endif %}
 					<div class="tools" style="display: inline-block;">
