@@ -2579,7 +2579,7 @@ paths:
       tags:
         - clients
       summary: 'Edit Client'
-      description: "Edit a client. If it is kept in sync with its linked vendor, its name, address, phone, email and website are written to the vendor too.\nRequires Instance Permission CLIENTS:EDIT"
+      description: "Edit a client. Only the fields listed below are saved, and it is an error to send none of them. If it is kept in sync with its linked vendor, its name, address, phone, email and website are written to the vendor too.\nRequires Instance Permission CLIENTS:EDIT"
       operationId: editClient
       parameters:
         -
@@ -2610,6 +2610,9 @@ paths:
               clients_notes:
                 description: 'The notes of the client'
                 type: string
+              clients_isCarrier:
+                description: '1 if the client is a carrier, which can be chosen to deliver a project; 0 if not'
+                type: number
               vendors_syncWithClient:
                 description: "1 to keep the client and its linked vendor in sync, which first overwrites the vendor's details with the client's; 0 to stop. Changing it needs VENDORS:EDIT as well."
                 type: number
