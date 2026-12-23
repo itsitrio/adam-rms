@@ -21,6 +21,12 @@ $PAGEDATA['COLLECTION']['state'] = projectCollectionState($PAGEDATA['project'], 
 $PAGEDATA['COLLECTION']['stateName'] = PROJECT_COLLECTION_STATES[$PAGEDATA['COLLECTION']['state']];
 $PAGEDATA['COLLECTION']['statuses'] = PROJECT_COLLECTION_STATUSES;
 
+//Purchase orders made for the project
+if ($AUTH->instancePermissionCheck("PURCHASE_ORDERS:VIEW")) {
+    require_once __DIR__ . '/../common/libs/bCMS/purchaseOrders.php';
+    $PAGEDATA['purchaseOrders'] = purchaseOrdersWithTotals(purchaseOrderRows("purchaseOrders.projects_id = ?", [$PAGEDATA['project']['projects_id']]));
+}
+
 //AuditLog
 $DBLIB->where("auditLog.auditLog_deleted", 0);
 $DBLIB->where("auditLog.projects_id", $PAGEDATA['project']['projects_id']);

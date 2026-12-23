@@ -50,6 +50,7 @@
   "authenticated/project-ship-to-venue.spec.ts": 12,
   "authenticated/project-shipping.spec.ts": 4,
   "authenticated/published-names.spec.ts": 5,
+  "authenticated/purchase-orders.spec.ts": 35,
   "authenticated/quotes.spec.ts": 16,
   "authenticated/rate-breakdown.spec.ts": 1,
   "authenticated/receivables.spec.ts": 8,

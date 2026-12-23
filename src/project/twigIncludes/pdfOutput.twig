@@ -1,0 +1,56 @@
+{# What a PDF page does with its docDefinition: shows it (PREVIEW), downloads it, or stores it and downloads the copy stored
+   (STOREDOCUMENT). Needs draftName and storedName (what to call the download, without .pdf), uploadTo (the endpoint under
+   /api that stores it) and uploadFields (what else to send that) #}
+        try {
+            var pdf = pdfMake.createPdf(docDefinition);
+            {% if PREVIEW %}
+            pdf.getBlob((blob) => {
+                document.body.innerHTML = '<iframe id="pdfPreview" style="position:fixed;top:0;left:0;width:100%;height:100%;border:0;"></iframe>';
+                document.getElementById("pdfPreview").src = URL.createObjectURL(blob) + "#toolbar=0&navpanes=0&view=FitH";
+                document.body.dataset.previewBytes = blob.size;
+            });
+            {% elseif not STOREDOCUMENT %}
+            pdf.download("{{ draftName|escape("js") }}.pdf", function() {
+                // Firefox takes a bit longer to do file actions, so delay closing this tab a little
+                setTimeout(() => {window.close()}, 100)
+            });
+            {% else %}
+            pdf.getBlob((blob) => {
+                var formData = new FormData();
+                formData.append("file", blob, {type: "application/pdf"});
+                {% for field, value in uploadFields %}
+                formData.append("{{ field }}", "{{ value|escape("js") }}");
+                {% endfor %}
+                var oReq = new XMLHttpRequest();
+                oReq.open("POST", "{{CONFIG.ROOTURL}}/api/{{ uploadTo }}", true);
+                oReq.onload = function (oEvent) {
+                    var response = JSON.parse(oReq.responseText);
+                    console.log(response)
+                    if (response.error && response.error.code && response.error.code == "AUTH") {
+                        //They need to login again - token probably expired
+                        location.reload();
+                    } else if (response.error && response.error.code) {
+                        alert(response.error.message);
+                    } else if (response.result && response.response && response.response.url) {
+                        //Download the file that was just stored. Making the PDF a second time doesn't give the same
+                        //document: pdfmake moves the lines it has already drawn (the accent rule, signature lines)
+                        var link = document.createElement("a");
+                        link.href = URL.createObjectURL(blob);
+                        link.download = "{{ storedName|escape("js") }}.pdf";
+                        document.body.appendChild(link);
+                        link.click();
+                        // Firefox takes a bit longer to do file actions, so delay closing this tab a little
+                        setTimeout(() => {window.close()}, 500);
+                    } else {
+                        alert("Error loading PDF");
+                    }
+                };
+                oReq.onerror = function(error) {
+                    alert("Error creating the document");
+                }
+                oReq.send(formData);
+            });
+            {% endif %}
+        } catch(err) {
+            alert(err.message);
+        }

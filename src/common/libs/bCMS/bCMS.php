@@ -398,6 +398,8 @@ class bCMS
 
     if ($secure and !$GLOBALS['AUTH']->login) return false;
     elseif ($secure and $requireInstance and $file["instances_id"] != $AUTH->data['instance']['instances_id']) return false;
+    //Purchase orders show what the business pays, so their PDFs (type 23) need the permission to see them
+    elseif ($secure and $file['s3files_meta_type'] == 23 and !$AUTH->instancePermissionCheck("PURCHASE_ORDERS:VIEW")) return false;
 
     //Generate the url
     // Determine if this image will be routed through Cloudflare Image Transformation.
@@ -856,7 +858,7 @@ function moneyLocale($currency = null)
 }
 const DOCUMENT_TYPES = ["invoice", "quote", "deliveryNote"];
 //What is put before the number of each type of numbered document unless the business chooses otherwise (see DocumentNumbers). A type added here gets a prefix setting, prefix_<type>
-const DOCUMENT_PREFIXES = ["invoice" => "INV-", "quote" => "Q-", "deliveryNote" => "DN-"];
+const DOCUMENT_PREFIXES = ["invoice" => "INV-", "quote" => "Q-", "deliveryNote" => "DN-", "poLabor" => "LPO-", "poSubrental" => "SPO-", "poService" => "SVPO-", "poGoods" => "PO-"];
 const DOCUMENT_PREFIX_LENGTH = 20;
 //How documents are laid out: as they always were ("current"), or with boxed tables in one of three styles (project/twigIncludes/pdfBlocks.twig)
 const DOCUMENT_LAYOUTS = ["current" => "Current", "ruled" => "Ruled", "accent" => "Accent", "soft" => "Soft"];
@@ -884,9 +886,12 @@ const DOCUMENT_LABELS = [
   "client" => "Client", "billTo" => "Bill To", "deliverTo" => "Deliver To", "number" => "Number", "accountManager" => "Account Manager", "status" => "Status", "terms" => "Terms",
   "quantity" => "Qty", "description" => "Description", "assetTags" => "Asset Tags", "weight" => "Weight", "priceExtended" => "Price Extended", "totalWeight" => "Total Weight",
   "checkedOut" => "Out", "checkedIn" => "In", "receivedBy" => "Received by", "returnedTo" => "Returned to", "dateTime" => "Date and time",
+  //Only on purchase orders
+  "vendor" => "Vendor", "enteredBy" => "Entered By", "orderDate" => "Order Date", "requiredBy" => "Required By", "project" => "Project", "timeQuantity" => "Time Qty", "rate" => "Rate", "cost" => "Cost", "costExtended" => "Cost Extended",
+  "partNumber" => "Part No.", "unit" => "Unit", "unitCost" => "Unit Cost", "extended" => "Extended", "subtotal" => "Subtotal", "salesTax" => "Sales Tax", "shipping" => "Shipping", "total" => "Total",
 ];
 //Free text settings and how long each can be. Those ending _ are one for each type of document
-const DOCUMENT_TEXTS = ["headerText" => 100, "footerText" => 100, "deliveryNoteFooter" => 5000];
+const DOCUMENT_TEXTS = ["headerText" => 100, "footerText" => 100, "deliveryNoteFooter" => 5000, "poTerms" => 5000, "poSignature" => 50, "poVendorSignature" => 50];
 const DOCUMENT_TEXTS_BY_TYPE = ["names" => 50, "intro" => 2000, "signature" => 50, "reference" => 50, "cover" => 30000];
 /**
  * Tick box defaults as stored, keeping only real options with true/false values

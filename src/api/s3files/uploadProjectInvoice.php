@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../apiHeadSecure.php';
+require_once __DIR__ . '/../../common/libs/Documents/storeGeneratedPdf.php';
 if (!$AUTH->instancePermissionCheck("PROJECTS:VIEW") or !isset($_POST['id']) or $CONFIG['FILES_ENABLED'] !== "Enabled") finish(false);
 
 $DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']); //Only this business's projects
@@ -7,25 +8,21 @@ $DBLIB->where("projects_deleted", 0);
 $DBLIB->where("projects_id", $_POST['id']);
 if (!$DBLIB->getOne("projects", ["projects_id"])) finish(false);
 if (isset($_FILES['file'])) {
-    $temp_file_location = $_FILES['file']['tmp_name'];
     $isQuote = $_POST['quote'] == "true";
     $filenamePrefix = "invoice";
     $s3Path = "uploads/PROJECT_INVOICES";
     $fileType = 20;
-    $originalName = "invoice.pdf";
 
     switch ($_POST['type']) {
         case 'quote':
             $filenamePrefix = "quote";
             $s3Path = "uploads/PROJECT_QUOTES";
             $fileType = 21;
-            $originalName = "quote.pdf";
             break;
         case 'deliveryNote':
             $filenamePrefix = "delivery-note";
             $s3Path = "uploads/PROJECT_DELIVERY_NOTES";
             $fileType = 22;
-            $originalName = "delivery-note.pdf";
             break;
         default:
             break;
@@ -40,35 +37,13 @@ if (isset($_FILES['file'])) {
     }
     $version = "v" . $bCMS->sanitizeString($_POST['fileNumber']);
 
-    $filename = sprintf("%s-", $filenamePrefix) . time() . "-" . (floor(rand())) . "." . "pdf";
-    $storage = FileStorage::configured();
-    if ($storage->put($s3Path . "/" . $filename, $temp_file_location, "application/pdf")) {
-        $fileData = [
-            "s3files_extension" => "pdf",
-            "s3files_path" => $s3Path,
-            "s3files_storage" => $storage->name(),
-            "s3files_meta_size" => $_FILES['file']['size'],
-            "s3files_meta_type" => $fileType,
-            "s3files_meta_subType" => $_POST['id'],
-            "users_userid" => $AUTH->data['users_userid'],
-            "s3files_original_name" => $originalName,
-            "s3files_filename" => pathinfo($filename, PATHINFO_FILENAME),
-            "s3files_name" => $document ? DocumentNumbers::printed($document) . " - " . $version : $version,
-            "s3files_meta_public" => 0,
-            "instances_id" => $AUTH->data['instance']['instances_id']
-        ];
-        $id = $DBLIB->insert("s3files", $fileData);
-        echo $DBLIB->getLastError();
-        if (!$id) {
-            if ($document) DocumentNumbers::release($document);
-            finish(false, ["code" => null, "message" => "Error"]);
-        }
-        if ($document) DocumentNumbers::setFile($document, $id);
-        finish(true, null, ["id" => $id, "resize" => false, "url" => $CONFIG['ROOTURL'] . '/api/file/?r=true&f=' . $id]);
-    } else {
+    $id = storeGeneratedPdf($_FILES['file'], $s3Path, $filenamePrefix, $fileType, $_POST['id'], $document ? DocumentNumbers::printed($document) . " - " . $version : $version);
+    if (is_string($id)) {
         if ($document) DocumentNumbers::release($document);
-        finish(false, ["code" => null, "message" => "Could not store the file"]);
+        finish(false, ["code" => null, "message" => $id]);
     }
+    if ($document) DocumentNumbers::setFile($document, $id);
+    finish(true, null, ["id" => $id, "resize" => false, "url" => $CONFIG['ROOTURL'] . '/api/file/?r=true&f=' . $id]);
 }
 finish(false, ["code" => null, "message" => "HTTP Upload Error"]);
 /** @OA\Post(

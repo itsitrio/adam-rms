@@ -118,6 +118,13 @@ const writeCases: ApiCase[] = [
   { endpoint: "/api/clients/brands/new.php", permission: "CLIENTS:EDIT", params: (a) => ({ clients_id: a.clientId, clientsBrands_name: "Brand by e2e" }) },
   { endpoint: "/api/clients/brands/edit.php", permission: "CLIENTS:EDIT", params: (a) => ({ clients_id: a.clientId, clientsBrands_id: a.clientBrandId, clientsBrands_name: "Renamed by e2e" }) },
   { endpoint: "/api/clients/brands/delete.php", permission: "CLIENTS:EDIT", params: (a) => ({ clients_id: a.clientId, clientsBrands_id: a.clientBrandId }) },
+  // Purchase orders. More on issuing and revising them in purchase-orders.spec.ts
+  { endpoint: "/api/purchaseOrders/new.php", permission: "PURCHASE_ORDERS:CREATE", params: () => ({ purchaseOrders_type: "goods", purchaseOrders_payeeName: "New by e2e" }) },
+  { endpoint: "/api/purchaseOrders/edit.php", permission: "PURCHASE_ORDERS:EDIT", params: (a) => ({ purchaseOrders_id: a.purchaseOrderId, purchaseOrders_terms: "Edited by e2e" }) },
+  { endpoint: "/api/purchaseOrders/lines.php", permission: "PURCHASE_ORDERS:EDIT", params: (a) => ({ purchaseOrders_id: a.purchaseOrderId, lines: JSON.stringify([{ description: "Line by e2e" }]) }) },
+  { endpoint: "/api/purchaseOrders/status.php", permission: "PURCHASE_ORDERS:EDIT", params: (a) => ({ purchaseOrders_id: a.purchaseOrderId, status: "tentative" }) },
+  { endpoint: "/api/purchaseOrders/status.php", permission: "PURCHASE_ORDERS:ISSUE", params: (a) => ({ purchaseOrders_id: a.purchaseOrderId, status: "issued" }) },
+  { endpoint: "/api/purchaseOrders/delete.php", permission: "PURCHASE_ORDERS:DELETE", params: (a) => ({ purchaseOrders_id: a.purchaseOrderId }) },
   // Vendors
   { endpoint: "/api/vendors/new.php", permission: "VENDORS:CREATE", params: () => ({ vendors_name: "New by e2e" }) },
   { endpoint: "/api/vendors/edit.php", permission: "VENDORS:EDIT", params: (a) => ({ vendors_id: a.vendorId, vendors_name: "Renamed by e2e" }) },
@@ -198,6 +205,10 @@ const refusedPages: { file: string; url: string | ((a: Tenant) => string); permi
     ["instances/projectTypes.php", "PROJECTS:PROJECT_TYPES:VIEW"], ["instances/signupCodes.php", "BUSINESS:USER_SIGNUP_CODES:VIEW"],
   ].map(([file, permission]) => ({ file, url: `/${file}`, permission })),
   { file: "vendors.php", url: "/vendors.php", permission: "VENDORS:VIEW" },
+  { file: "purchaseOrders.php", url: "/purchaseOrders.php", permission: "PURCHASE_ORDERS:VIEW" },
+  { file: "purchaseOrder.php", url: "/purchaseOrder.php", permission: "PURCHASE_ORDERS:CREATE" },
+  { file: "purchaseOrder.php", url: (a) => `/purchaseOrder.php?id=${a.purchaseOrderId}`, permission: "PURCHASE_ORDERS:VIEW" },
+  { file: "purchaseOrderPdf.php", url: (a) => `/purchaseOrderPdf.php?id=${a.purchaseOrderId}&preview=1`, permission: "PURCHASE_ORDERS:VIEW" },
   { file: "project/crew/vacancies.php", url: "/project/crew/vacancies.php", permission: "PROJECTS:PROJECT_CREW:VIEW:VIEW_AND_APPLY_FOR_CREW_ROLES" },
 ];
 const NOT_FOUND = "Oops! Page not found.";

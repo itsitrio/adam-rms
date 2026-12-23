@@ -283,6 +283,29 @@ function tenant(string $letter): array {
         "liabilityTransactions_notes" => "$marker repayment notes", "liabilityTransactions_deleted" => 0,
     ], $remembered['liabilityTransactionId'] ?? null);
     // A quote heading with a note line under it, and nothing placed under it yet
+    // A draft purchase order for the vendor and project, with its number and a line. Number 9000000 is far from any the counter gives out
+    $t['purchaseOrderId'] = upsert("purchaseOrders", "purchaseOrders_id", ["instances_id" => $instance, "purchaseOrders_internalNotes" => "$marker purchase order internal notes"], [
+        "purchaseOrders_type" => "labor", "purchaseOrders_status" => "draft", "purchaseOrders_statusBefore" => null, "purchaseOrders_revision" => 1, "projects_id" => $t['projectId'],
+        "vendors_id" => $t['vendorId'], "purchaseOrders_payeeUser" => null, "purchaseOrders_payeeName" => "$marker payee", "purchaseOrders_payeeContact" => null, "purchaseOrders_payeeAddress" => null,
+        "purchaseOrders_payeeEmail" => null, "purchaseOrders_payeePhone" => null, "locations_id" => $t['locationId'], "purchaseOrders_shipToName" => "$marker ship-to", "purchaseOrders_shipToAddress" => null,
+        "purchaseOrders_orderDate" => "2030-01-02", "purchaseOrders_requiredDate" => null, "purchaseOrders_terms" => "Net 30", "purchaseOrders_vendorNotes" => null,
+        "users_userid" => $manager, "purchaseOrders_accountManager" => $manager, "purchaseOrders_taxRate" => null, "purchaseOrders_taxAmount" => null, "purchaseOrders_shipping" => 0,
+        "purchaseOrders_created" => "2024-01-01 00:00:00", "purchaseOrders_deleted" => 0,
+    ], $remembered['purchaseOrderId'] ?? null);
+    $t['purchaseOrderDocumentId'] = upsert("documents", "documents_id", ["instances_id" => $instance, "documents_number" => 9000000, "documents_revision" => 1], [
+        "documents_type" => "poLabor", "documents_prefix" => "LPO-", "projects_id" => $t['projectId'], "purchaseOrders_id" => $t['purchaseOrderId'], "s3files_id" => null,
+        "users_userid" => $manager, "documents_created" => "2024-01-01 00:00:00", "documents_reserved" => 0, "documents_deleted" => 0,
+    ], $remembered['purchaseOrderDocumentId'] ?? null);
+    $db->prepare("UPDATE purchaseOrders SET documents_id = ? WHERE purchaseOrders_id = ?")->execute([$t['purchaseOrderDocumentId'], $t['purchaseOrderId']]);
+    // What tests added to it
+    $db->prepare("DELETE FROM documents WHERE purchaseOrders_id = ? AND documents_id != ?")->execute([$t['purchaseOrderId'], $t['purchaseOrderDocumentId']]);
+    $t['purchaseOrderLineId'] = upsert("purchaseOrderLines", "purchaseOrderLines_id", ["purchaseOrders_id" => $t['purchaseOrderId'], "purchaseOrderLines_partNumber" => "E2E-SEEDED"], [
+        "purchaseOrderLines_parent" => null, "purchaseOrderLines_order" => 0, "purchaseOrderLines_quantity" => 2, "purchaseOrderLines_description" => "$marker purchase order line", "purchaseOrderLines_notes" => null,
+        "purchaseOrderLines_unit" => "hour", "purchaseOrderLines_timeQuantity" => 10, "purchaseOrderLines_rate" => 4500, "purchaseOrderLines_start" => null, "purchaseOrderLines_end" => null,
+        "purchaseOrderLines_receivedQuantity" => 0, "purchaseOrderLines_deleted" => 0,
+    ], $remembered['purchaseOrderLineId'] ?? null);
+    $db->prepare("DELETE FROM purchaseOrderLines WHERE purchaseOrders_id = ? AND purchaseOrderLines_id != ?")->execute([$t['purchaseOrderId'], $t['purchaseOrderLineId']]);
+
     $t['quoteSectionId'] = upsert("projectsQuoteSections", "projectsQuoteSections_id", ["projects_id" => $t['projectId'], "projectsQuoteSections_name" => "$marker quote section"], [
         "projectsQuoteSections_rank" => 1, "projectsQuoteSections_deleted" => 0,
     ], $remembered['quoteSectionId'] ?? null);

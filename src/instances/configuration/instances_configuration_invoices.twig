@@ -47,13 +47,14 @@
                         {% for type, name in types %}
                         <li class="nav-item"><a class="nav-link" id="documentsTab_{{ type }}" data-toggle="tab" data-hash="{{ type }}" data-type="{{ type }}" href="#documentsPane_{{ type }}" role="tab" aria-controls="documentsPane_{{ type }}" aria-selected="false">{{ name }}</a></li>
                         {% endfor %}
+                        <li class="nav-item"><a class="nav-link" id="documentsTab_purchaseOrder" data-toggle="tab" data-hash="purchaseOrder" href="#documentsPane_purchaseOrder" role="tab" aria-controls="documentsPane_purchaseOrder" aria-selected="false">Purchase orders</a></li>
                         <li class="nav-item"><a class="nav-link" id="documentsTab_wording" data-toggle="tab" data-hash="wording" href="#documentsPane_wording" role="tab" aria-controls="documentsPane_wording" aria-selected="false">Wording</a></li>
                     </ul>
                 </div>
                 <div class="card-body">
                     <div class="tab-content">
                         <div class="tab-pane fade show active" id="documentsPane_look" role="tabpanel" aria-labelledby="documentsTab_look">
-                            <p class="text-muted">How every quote, invoice and delivery note looks. What each one says is on its own tab.</p>
+                            <p class="text-muted">How every quote, invoice, delivery note and purchase order looks. What each one says is on its own tab.</p>
                             <h6 class="documentsHeading text-muted text-uppercase font-weight-bold">Layout</h6>
                             <div class="form-group">
                                 <label for="documentsLayoutStyle">Document layout</label>
@@ -62,7 +63,7 @@
                                         <option value="{{ layout }}" {{ documents.layout == layout ? 'selected' }}>{{ name }}</option>
                                     {% endfor %}
                                 </select>
-                                <small class="form-text text-muted"><b>Ruled</b>, <b>Accent</b> and <b>Soft</b> print the document's number, boxes for the client and venue, and everything in one table. Ruled has thin black lines and no fills, Accent fills the headings with your accent color, and Soft has gray headings and fewer lines. In these the logo is always at the top left.</small>
+                                <small class="form-text text-muted"><b>Ruled</b>, <b>Accent</b> and <b>Soft</b> print the document's number, boxes for the client and venue, and everything in one table. Ruled has thin black lines and no fills, Accent fills the headings with your accent color, and Soft has gray headings and fewer lines. In these the logo is always at the top left. Purchase orders use Ruled when this is Current.</small>
                             </div>
                             <h6 class="documentsHeading text-muted text-uppercase font-weight-bold mt-2">Page</h6>
                             <div class="form-row">
@@ -233,6 +234,33 @@
                             </div>
                         </div>
                         {% endfor %}
+                        <div class="tab-pane fade" id="documentsPane_purchaseOrder" role="tabpanel" aria-labelledby="documentsTab_purchaseOrder">
+                            <div class="form-row">
+                                {% for type, name in {poLabor: "Labor", poSubrental: "Subrental", poService: "Service", poGoods: "Goods"} %}
+                                <div class="form-group col-sm-6 col-xl-3">
+                                    <label for="documentsPrefix_{{ type }}">{{ name }} number prefix</label>
+                                    <input type="text" class="form-control" name="prefix_{{ type }}" id="documentsPrefix_{{ type }}" maxlength="{{ constant('DOCUMENT_PREFIX_LENGTH') }}" value="{{ stored.prefix[type] }}">
+                                </div>
+                                {% endfor %}
+                            </div>
+                            <small class="form-text text-muted mt-n2 mb-3">Purchase orders are numbered when they are made, from the same count as your other documents. Changing a prefix changes the purchase orders made from then on.</small>
+                            <div class="form-group">
+                                {{ macros.formattedLabel("Terms and instructions", "documentsPoTerms") }}
+                                <textarea class="form-control" name="poTerms" id="documentsPoTerms" rows="8" maxlength="5000">{{ stored.poTerms }}</textarea>
+                                <small class="form-text text-muted">Printed at the end of every purchase order. <code>{vendor}</code> is who it is for, and <code>{project}</code>, <code>{business}</code>, <code>{manager}</code>, <code>{managerEmail}</code>, <code>{document}</code>, <code>{date}</code> and <code>{documentNumber}</code> work here too.</small>
+                            </div>
+                            <div class="form-row mb-0">
+                                <div class="form-group col-sm-6">
+                                    <label for="documentsPoSignature">Your signature line</label>
+                                    <input type="text" class="form-control" name="poSignature" id="documentsPoSignature" maxlength="50" value="{{ stored.poSignature }}" placeholder="e.g. Authorized by">
+                                </div>
+                                <div class="form-group col-sm-6">
+                                    <label for="documentsPoVendorSignature">Vendor's signature line</label>
+                                    <input type="text" class="form-control" name="poVendorSignature" id="documentsPoVendorSignature" maxlength="50" value="{{ stored.poVendorSignature }}" placeholder="e.g. Accepted by">
+                                </div>
+                            </div>
+                            <small class="form-text text-muted mt-n2">Each adds a line to sign and date at the end of the purchase order; leave one empty for none. The preview doesn't show purchase orders: open one and choose Preview.</small>
+                        </div>
                         <div class="tab-pane fade" id="documentsPane_wording" role="tabpanel" aria-labelledby="documentsTab_wording">
                             <p class="text-muted">Change any of the words printed on the documents. Leave one empty to keep it as it is.</p>
                             <div class="form-row" id="documentLabels">

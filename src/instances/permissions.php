@@ -27,7 +27,7 @@ foreach ($positions as $position) {
     "granted" => explode(",", (string) $position['instancePositions_actions']),
   ];
 }
-$PAGEDATA['editor'] = permissionsEditor($instanceActions, ["Projects", "Assets", "Clients", "Vendors", "Locations", "Maintenance Jobs", "Finance", "Reports", "Training", "Files", "CMS", "Business"], $roles);
+$PAGEDATA['editor'] = permissionsEditor($instanceActions, ["Projects", "Assets", "Clients", "Vendors", "Purchase Orders", "Locations", "Maintenance Jobs", "Finance", "Reports", "Training", "Files", "CMS", "Business"], $roles);
 
 // The role chosen last (kept in the address), or the first
 $PAGEDATA['current'] = count($roles) ? $roles[0]['id'] : null;

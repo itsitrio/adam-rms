@@ -90,3 +90,7 @@ You need the **Projects - Project Notes: Create - Notes** and **Edit - Notes** p
 ## File attachments
 
 The **File Attachments** card keeps files with the project, such as drawings, risk assessments and contracts. Click the button at the top right of the card to see the files and upload more. Uploading needs the **Projects - Project File Attachments: Create** permission. The card is only shown when your installation stores files, your business has file storage turned on, and the project's type uses files.
+
+## Purchase orders
+
+The **Purchase orders** card lists the [purchase orders](../business/purchase-orders) for the project, with their statuses and totals. **New PO** starts another one for it. You need permission to view purchase orders to see the card.

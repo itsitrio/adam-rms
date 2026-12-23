@@ -78,6 +78,7 @@ const readCases: ReadCase[] = [
   { endpoint: "/api/projects/getComments.php", params: (t) => ({ projects_id: t.projectId }), shows: (t) => `${t.marker} quick comment` },
   { endpoint: "/api/instances/crewRates/list.php", params: () => ({}), shows: (t) => `${t.marker} rate card role` },
   { endpoint: "/api/clients/brands/list.php", params: (t) => ({ clients_id: t.clientId }), shows: (t) => `${t.marker} brand` },
+  { endpoint: "/api/purchaseOrders/list.php", params: () => ({}), shows: (t) => `${t.marker} payee` },
   { endpoint: "/api/vendors/search.php", params: () => ({ term: "E2E_TENANT" }), shows: (t) => `${t.marker} vendor` },
 ];
 
@@ -96,6 +97,9 @@ const pageCases: PageCase[] = [
   { file: "client.php", url: (t) => `/client.php?id=${t.clientId}`, shows: (t) => `${t.marker} brand` },
   { file: "vendors.php", url: () => `/vendors.php`, shows: (t) => `${t.marker} vendor` },
   { file: "vendors.php", label: "one vendor", url: (t) => `/vendors.php?id=${t.vendorId}`, shows: (t) => `${t.marker} vendor notes` },
+  { file: "purchaseOrders.php", url: () => `/purchaseOrders.php`, shows: (t) => `${t.marker} payee` },
+  { file: "purchaseOrder.php", url: (t) => `/purchaseOrder.php?id=${t.purchaseOrderId}`, shows: (t) => `${t.marker} purchase order line` },
+  { file: "purchaseOrderPdf.php", url: (t) => `/purchaseOrderPdf.php?id=${t.purchaseOrderId}&preview=1`, shows: (t) => `${t.marker} purchase order line` },
   { file: "location/index.php", url: () => `/location/`, shows: (t) => `${t.marker} location` },
   { file: "maintenance/index.php", url: () => `/maintenance/`, shows: (t) => `${t.marker} maintenance job` },
   { file: "maintenance/job.php", url: (t) => `/maintenance/job.php?id=${t.maintenanceJobId}`, shows: (t) => `${t.marker} maintenance job` },
@@ -137,7 +141,7 @@ const pageCases: PageCase[] = [
   // The search box finds the business's records, and a search with a quote in it stays a search rather than ending
   // the LIKE '...' and adding an OR that drops the business filter
   ...([
-    ["project/list.php", "project"], ["location/index.php", "location"], ["clients.php", "client"], ["vendors.php", "vendor"],
+    ["project/list.php", "project"], ["location/index.php", "location"], ["clients.php", "client"], ["vendors.php", "vendor"], ["purchaseOrders.php", "payee"],
     ["instances/signupCodes.php", "signup code"], ["instances/projectTypes.php", "project type"],
   ] as const).flatMap(([file, record]) => [
     { file, label: "search", url: () => `/${file.replace(/index\.php$/, "")}?q=E2E_TENANT`, shows: (t: Tenant) => `${t.marker} ${record}` },
@@ -291,6 +295,11 @@ const writeCases: WriteCase[] = [
   { endpoint: "/api/clients/brands/delete.php", params: (t) => ({ clients_id: t.clientId, clientsBrands_id: t.clientBrandId }) },
   // An empty brand removes the project's brand
   { endpoint: "/api/projects/changeBrand.php", params: (t) => ({ projects_id: t.projectId, clientsBrands_id: "" }) },
+  // Purchase orders
+  { endpoint: "/api/purchaseOrders/edit.php", params: (t) => ({ purchaseOrders_id: t.purchaseOrderId, purchaseOrders_terms: "Edited by e2e" }) },
+  { endpoint: "/api/purchaseOrders/lines.php", params: (t) => ({ purchaseOrders_id: t.purchaseOrderId, lines: JSON.stringify([{ description: "Line by e2e" }]) }) },
+  { endpoint: "/api/purchaseOrders/status.php", params: (t) => ({ purchaseOrders_id: t.purchaseOrderId, status: "issued" }) },
+  { endpoint: "/api/purchaseOrders/delete.php", params: (t) => ({ purchaseOrders_id: t.purchaseOrderId }) },
   // Vendors
   { endpoint: "/api/vendors/edit.php", params: (t) => ({ vendors_id: t.vendorId, vendors_name: "Renamed by e2e" }) },
   { endpoint: "/api/vendors/archive.php", params: (t) => ({ vendors_id: t.vendorId }) },
@@ -353,6 +362,11 @@ moveCases.push({
   control: false,
   restore: (a) => ["UPDATE vendors SET instances_id = ?, clients_id = NULL WHERE vendors_id = ?", [a.instanceId, a.vendorId]],
 }, {
+  endpoint: "/api/purchaseOrders/edit.php",
+  params: (t, self) => ({ purchaseOrders_id: self.purchaseOrderId, purchaseOrders_terms: "Moved by e2e", instances_id: t.instanceId, documents_id: t.purchaseOrderDocumentId }),
+  control: false,
+  restore: (a) => ["UPDATE purchaseOrders SET instances_id = ?, documents_id = ? WHERE purchaseOrders_id = ?", [a.instanceId, a.purchaseOrderDocumentId, a.purchaseOrderId]],
+}, {
   endpoint: "/api/instances/projectStatus/edit.php",
   params: (t, self) => ({ formData: formData({ projectsStatuses_id: self.projectStatusIds.first, instances_id: t.instanceId }) }),
   control: false,
@@ -370,6 +384,11 @@ const linkCases: LinkCase[] = [
   { endpoint: "/api/clients/brands/new.php", params: (t) => ({ clients_id: t.clientId, clientsBrands_name: "Brand by e2e" }), linked: (b, a) => ["SELECT COUNT(*) n FROM clientsBrands WHERE instances_id = ? AND clients_id = ?", [a.instanceId, b.clientId]] },
   { endpoint: "/api/vendors/link.php", label: "client", params: (t, a) => ({ vendors_id: a.vendorId, clients_id: t.clientId }), linked: (b, a) => ["SELECT COUNT(*) n FROM vendors WHERE vendors_id = ? AND clients_id = ?", [a.vendorId, b.clientId]] },
   { endpoint: "/api/vendors/link.php", label: "vendor", params: (t, a) => ({ vendors_id: t.vendorId, clients_id: a.clientId }), linked: (b, a) => ["SELECT COUNT(*) n FROM vendors WHERE vendors_id = ? AND clients_id = ?", [b.vendorId, a.clientId]] },
+  { endpoint: "/api/purchaseOrders/edit.php", label: "vendor", params: (t, a) => ({ purchaseOrders_id: a.purchaseOrderId, vendors_id: t.vendorId }), linked: (b, a) => ["SELECT COUNT(*) n FROM purchaseOrders WHERE purchaseOrders_id = ? AND vendors_id = ?", [a.purchaseOrderId, b.vendorId]] },
+  { endpoint: "/api/purchaseOrders/edit.php", label: "project", params: (t, a) => ({ purchaseOrders_id: a.purchaseOrderId, projects_id: t.projectId }), linked: (b, a) => ["SELECT COUNT(*) n FROM purchaseOrders WHERE purchaseOrders_id = ? AND projects_id = ?", [a.purchaseOrderId, b.projectId]] },
+  { endpoint: "/api/purchaseOrders/edit.php", label: "location", params: (t, a) => ({ purchaseOrders_id: a.purchaseOrderId, locations_id: t.locationId }), linked: (b, a) => ["SELECT COUNT(*) n FROM purchaseOrders WHERE purchaseOrders_id = ? AND locations_id = ?", [a.purchaseOrderId, b.locationId]] },
+  { endpoint: "/api/purchaseOrders/edit.php", label: "user", params: (t, a) => ({ purchaseOrders_id: a.purchaseOrderId, purchaseOrders_payeeUser: t.users.full.id }), linked: (b, a) => ["SELECT COUNT(*) n FROM purchaseOrders WHERE purchaseOrders_id = ? AND purchaseOrders_payeeUser = ?", [a.purchaseOrderId, b.users.full.id]] },
+  { endpoint: "/api/purchaseOrders/edit.php", label: "manager", params: (t, a) => ({ purchaseOrders_id: a.purchaseOrderId, purchaseOrders_accountManager: t.users.full.id }), linked: (b, a) => ["SELECT COUNT(*) n FROM purchaseOrders WHERE purchaseOrders_id = ? AND purchaseOrders_accountManager = ?", [a.purchaseOrderId, b.users.full.id]] },
   { endpoint: "/api/projects/changeVenue.php", params: (t, a) => ({ projects_id: a.projectId, locations_id: t.locationId }), linked: (b, a) => ["SELECT COUNT(*) n FROM projects WHERE projects_id = ? AND locations_id = ?", [a.projectId, b.locationId]] },
   { endpoint: "/api/projects/changeProjectType.php", params: (t, a) => ({ projects_id: a.projectId, projectsTypes_id: t.projectTypeId }), linked: (b, a) => ["SELECT COUNT(*) n FROM projects WHERE projects_id = ? AND projectsTypes_id = ?", [a.projectId, b.projectTypeId]] },
   { endpoint: "/api/projects/changeStatus.php", params: (t, a) => ({ projects_id: a.projectId, projectsStatuses_id: t.projectStatusIds.second }), linked: (b, a) => ["SELECT COUNT(*) n FROM projects WHERE projects_id = ? AND projectsStatuses_id = ?", [a.projectId, b.projectStatusIds.second]] },

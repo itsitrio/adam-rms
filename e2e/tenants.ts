@@ -60,6 +60,9 @@ export type Tenant = {
   purchaseBatchId: number;
   movementId: number;
   maintenanceMessageId: number;
+  purchaseOrderId: number;
+  purchaseOrderDocumentId: number;
+  purchaseOrderLineId: number;
   cmsPageId: number;
   cmsPageDraftId: number;
   moduleId: number;

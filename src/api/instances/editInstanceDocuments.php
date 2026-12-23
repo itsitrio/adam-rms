@@ -23,7 +23,7 @@ finish(true);
 /** @OA\Post(
  *     path="/instances/editInstanceDocuments.php", 
  *     summary="Edit Document Settings", 
- *     description="Edit a business's settings for generated documents (quotes, invoices and delivery notes). Only the parameters sent are changed.  
+ *     description="Edit a business's settings for generated documents (quotes, invoices, delivery notes and purchase orders). Only the parameters sent are changed.  
 Requires Instance Permission BUSINESS:BUSINESS_SETTINGS:EDIT
 ", 
  *     operationId="editInstanceDocuments", 
@@ -84,6 +84,14 @@ Requires Instance Permission BUSINESS:BUSINESS_SETTINGS:EDIT
  *             type="string"), 
  *         ), 
  *     @OA\Parameter(
+ *         name="poTerms",
+ *         in="query",
+ *         description="Terms and instructions for the end of every purchase order. Also poSignature and poVendorSignature (the labels of lines for the business and the vendor to sign on, empty for none)",
+ *         required="false", 
+ *         @OA\Schema(
+ *             type="string"), 
+ *         ), 
+ *     @OA\Parameter(
  *         name="name_invoice",
  *         in="query",
  *         description="What invoices are called (also name_quote and name_deliveryNote). Empty for the default",
@@ -110,7 +118,7 @@ Requires Instance Permission BUSINESS:BUSINESS_SETTINGS:EDIT
  *     @OA\Parameter(
  *         name="prefix_invoice",
  *         in="query",
- *         description="What is printed before the number of an invoice (also prefix_quote and prefix_deliveryNote), up to 20 characters. Can be empty",
+ *         description="What is printed before the number of an invoice (also prefix_quote, prefix_deliveryNote, and prefix_poLabor, prefix_poSubrental, prefix_poService and prefix_poGoods for the types of purchase order), up to 20 characters. Can be empty",
  *         required="false", 
  *         @OA\Schema(
  *             type="string"), 
