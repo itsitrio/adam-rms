@@ -442,8 +442,8 @@
             table: {
                 widths: ['auto', '*'{% if GET['prices'] %},'auto','auto'{% endif %}],
                 body: [
-                    {# One list in date order, without who supplies them: a subcontractor's name isn't for the client #}
-                    {% for payment in FINANCIALS.payments.staff.ledger|sort((a, b) => a.payments_date <=> b.payments_date ?: a.payments_id <=> b.payments_id) %}
+                    {# One list in date order, without who supplies them: a subcontractor's name isn't for the client (see crewDocuments.php) #}
+                    {% for payment in FINANCIALS.payments.staff.printed %}
                     [
                         "{{ payment.payments_quantity > 1 ? payment.payments_quantity ~ "x" : "" }}",
                         "{{ payment.payments_comment|escape("js") }}",
@@ -458,11 +458,18 @@
                             },
                         {% endif %}
                     ],
+                    {% if payment.printNames|default([]) %}
+                    [
+                        "",
+                        { text: {{ payment.printNames|join(", ")|jsString }}, fontSize: 9, margin: [ 10, 0, 0, 0 ] },
+                        {% if GET['prices'] %}"", "",{% endif %}
+                    ],
+                    {% endif %}
                     {# How a crew line with overtime, a minimum call or meal penalties is made up. The line above has the total #}
                     {% for line in payment.crewBreakdown|default([]) %}
                     [
                         "",
-                        { text: "{{ (line.label ~ ": " ~ (line.quantity + 0) ~ (line.unit == "hour" ? (line.quantity + 0 == 1 ? " hour" : " hours") : ""))|escape("js") }}", fontSize: 9, margin: [ 10, 0, 0, 0 ] },
+                        { text: "{{ (line.label ~ ": " ~ (payment.payments_quantity > 1 ? payment.payments_quantity ~ " x ") ~ (line.quantity + 0) ~ (line.unit == "hour" ? (line.quantity + 0 == 1 ? " hour" : " hours") : ""))|escape("js") }}", fontSize: 9, margin: [ 10, 0, 0, 0 ] },
                         {% if GET['prices'] %}
                         { text: "{{ line.rate|money|escape("js") }}", fontSize: 9, alignment: 'right' },
                         { text: "{{ line.total|money|escape("js") }}", fontSize: 9, alignment: 'right' },
@@ -492,6 +499,7 @@
             ]
         },
         {% endif %}
+        {% if FINANCIALS.payments.staff.estimateNote %}{ text: {{ FINANCIALS.payments.staff.estimateNote|jsString }}, fontSize: 9, margin: [ 0, 5, 0, 0 ] },{% endif %}
     {% endif %}
     {% if GET['finance'] and "PROJECTS:PROJECT_PAYMENTS:VIEW"|instancePermissions and project.projectsTypes_config_finance == 1 %}
     {# An invoice always takes off the payments received; a quote only when asked to, otherwise its grand total is what its lines add up to #}
