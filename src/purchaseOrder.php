@@ -1,0 +1,66 @@
+<?php
+require_once __DIR__ . '/common/headSecure.php';
+require_once __DIR__ . '/common/libs/bCMS/purchaseOrders.php';
+//One purchase order, or without an id, a new one: for a project, a vendor or of a type if those are given
+
+if (!$AUTH->instancePermissionCheck("PURCHASE_ORDERS:VIEW")) die($TWIG->render('404.twig', $PAGEDATA));
+$instanceId = $AUTH->data['instance']['instances_id'];
+
+//The projects it can be for. Archived ones aren't offered, but one it is already for is
+function purchaseOrderProjects(?int $current): array
+{
+    global $DBLIB, $AUTH;
+    $DBLIB->where("projects.instances_id", $AUTH->data['instance']['instances_id']);
+    $DBLIB->where("projects.projects_deleted", 0);
+    if ($AUTH->instancePermissionCheck("PROJECTS:VIEW")) $DBLIB->where("(projects.projects_archived = 0 OR projects.projects_id = ?)", [$current ?? 0]);
+    else $DBLIB->where("projects.projects_id", $current ?? 0);
+    $DBLIB->orderBy("projects.projects_name", "ASC");
+    return $DBLIB->get("projects", null, ["projects.projects_id", "projects.projects_name", "projects.locations_id"]);
+}
+
+if (isset($_GET['id'])) {
+    $purchaseOrder = purchaseOrderById($_GET['id']);
+    if (!$purchaseOrder) die($TWIG->render('404.twig', $PAGEDATA));
+    $id = $purchaseOrder['purchaseOrders_id'];
+    $PAGEDATA['lines'] = purchaseOrderLines($id);
+    $PAGEDATA['next'] = [];
+    foreach (purchaseOrderNextStatuses($purchaseOrder) as $status) {
+        if ($AUTH->instancePermissionCheck(purchaseOrderStatusPermission($purchaseOrder, $status))) $PAGEDATA['next'][$status] = (purchaseOrderCanReopen($purchaseOrder) ? "Reopen as " : "") . PURCHASE_ORDER_STATUSES[$status]['name'];
+    }
+    $PAGEDATA['history'] = purchaseOrderHistory($id);
+    $PAGEDATA['revisions'] = purchaseOrderRevisions($id);
+    $PAGEDATA['files'] = $bCMS->s3List(PURCHASE_ORDER_FILE_TYPE, $id, 's3files_meta_uploaded', 'DESC');
+    $PAGEDATA['projects'] = purchaseOrderProjects($purchaseOrder['projects_id']);
+    //What it says can't be changed by someone who may edit but not issue, once it has been issued
+    $PAGEDATA['canEdit'] = ($purchaseOrder['status']['editable'] and $AUTH->instancePermissionCheck("PURCHASE_ORDERS:EDIT"));
+    $PAGEDATA['canEditPrinted'] = ($PAGEDATA['canEdit'] and (!$purchaseOrder['status']['issued'] or $AUTH->instancePermissionCheck("PURCHASE_ORDERS:ISSUE")));
+} else {
+    if (!$AUTH->instancePermissionCheck("PURCHASE_ORDERS:CREATE")) die($TWIG->render('404.twig', $PAGEDATA));
+    $purchaseOrder = array_fill_keys(array_keys(PURCHASE_ORDER_TEXTS + PURCHASE_ORDER_OTHER_FIELDS), null);
+    $purchaseOrder['purchaseOrders_type'] = (isset($_GET['type']) and is_string($_GET['type']) and isset(PURCHASE_ORDER_TYPES[$_GET['type']])) ? $_GET['type'] : "labor";
+    $purchaseOrder['purchaseOrders_orderDate'] = date("Y-m-d");
+    $purchaseOrder['purchaseOrders_accountManager'] = $AUTH->data['users_userid'];
+    $purchaseOrder['accountManagerName'] = trim($AUTH->data['users_name1'] . " " . $AUTH->data['users_name2']);
+    $PAGEDATA['projects'] = purchaseOrderProjects(null);
+    if (isset($_GET['project']) and is_string($_GET['project']) and in_array($_GET['project'], array_column($PAGEDATA['projects'], "projects_id"))) $purchaseOrder['projects_id'] = $_GET['project'];
+    if (isset($_GET['vendor']) and $AUTH->instancePermissionCheck("VENDORS:VIEW") and vendorById($_GET['vendor'])) $purchaseOrder = array_replace($purchaseOrder, purchaseOrderPayee($_GET['vendor'], null, null));
+    $PAGEDATA['lines'] = [];
+    $PAGEDATA['canEdit'] = $PAGEDATA['canEditPrinted'] = true;
+}
+$PAGEDATA['purchaseOrder'] = $purchaseOrder;
+
+//Where the ship-to can be copied from: the business's locations and its own addresses
+$PAGEDATA['locations'] = [];
+if ($AUTH->instancePermissionCheck("LOCATIONS:VIEW")) {
+    $DBLIB->where("instances_id", $instanceId);
+    $DBLIB->where("locations_deleted", 0);
+    $DBLIB->where("locations_archived", 0);
+    $DBLIB->orderBy("locations_name", "ASC");
+    $PAGEDATA['locations'] = $DBLIB->get("locations", null, ["locations_id", "locations_name", "locations_address"]);
+}
+$PAGEDATA['moneyLocale'] = str_replace("_", "-", moneyLocale());
+$PAGEDATA['types'] = PURCHASE_ORDER_TYPES;
+$PAGEDATA['filesStored'] = ($CONFIG['FILES_ENABLED'] == "Enabled" and $AUTH->data['instance']['instances_storageEnabled'] == 1);
+
+$PAGEDATA['pageConfig'] = ["TITLE" => isset($_GET['id']) ? $purchaseOrder['numberPrinted'] : "New Purchase Order", "BREADCRUMB" => false];
+echo $TWIG->render('purchaseOrder.twig', $PAGEDATA);

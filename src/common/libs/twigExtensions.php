@@ -227,6 +227,11 @@ $TWIG->addFilter(new \Twig\TwigFilter('mass', function ($variable) {
 $TWIG->addFilter(new \Twig\TwigFilter('massValue', function ($variable) {
     return massValue($variable);
 }));
+// A decimal from the database ("7.500") without the zeros it doesn't need, as the business's region writes it: 7.5
+$TWIG->addFilter(new \Twig\TwigFilter('quantity', function ($value) {
+    if ($value === null or $value === "") return "";
+    return str_replace(".", REGIONS[regionForBusiness()]['decimal'], (string) round(floatval($value), 3));
+}));
 // Dates as the viewer's region writes them (their own choice, or their business's): {{ value|localDate('datetime') }}. Styles are REGION_DATE_STYLES
 $TWIG->addFilter(new \Twig\TwigFilter('localDate', function ($value, $style = "date") {
     return regionDate($value, $style);

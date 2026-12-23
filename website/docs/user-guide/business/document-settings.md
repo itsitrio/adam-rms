@@ -6,19 +6,20 @@ help_for: [instances/configuration/invoices.php]
 
 # Document settings
 
-**Settings > Documents**, in the **Money & documents** group of the settings menu, controls how your quotes, invoices and delivery notes look and what they say. Anyone who can view the business settings can open it; saving needs permission to edit the business settings.
+**Settings > Documents**, in the **Money & documents** group of the settings menu, controls how your quotes, invoices, delivery notes and [purchase orders](./purchase-orders) look and what they say. Anyone who can view the business settings can open it; saving needs permission to edit the business settings.
 
-The settings are on five tabs:
+The settings are on six tabs:
 
 - **Look & layout**: what every document shares
 - **Invoice**, **Quote** and **Delivery note**: what each one says
+- **Purchase orders**: their number prefixes, terms and signature lines
 - **Wording**: the words printed on all of them
 
 One **Save** at the bottom saves every tab.
 
 ## Previewing
 
-**Preview**, next to **Save**, shows one of your projects' documents with the settings as they are on the page, saved or not. It sits beside the settings on a wide screen, and over the page on a smaller one. Choose **Quote**, **Invoice** or **Delivery note** at its top, and tick **Cover page** to include one. The preview appears once the business has a project.
+**Preview**, next to **Save**, shows one of your projects' documents with the settings as they are on the page, saved or not. It sits beside the settings on a wide screen, and over the page on a smaller one. Choose **Quote**, **Invoice** or **Delivery note** at its top, and tick **Cover page** to include one. The preview appears once the business has a project. It doesn't show purchase orders: use **Preview** on a purchase order instead.
 
 ## Look & layout
 
@@ -30,6 +31,8 @@ One **Save** at the bottom saves every tab.
 - **Ruled**: thin black lines around everything, and no colored fills, so it prints and photocopies well.
 - **Accent**: like Ruled, with the headings filled with your accent color. Without an accent color they're dark blue.
 - **Soft**: light gray headings, and no vertical lines between the columns.
+
+Purchase orders have no Current design, so they use Ruled until you choose another.
 
 Ruled, Accent and Soft share the same arrangement: your logo and address at the top left, the document's name and [number](#numbers) at the top right, boxes for the client and the venue, strips for the dates, status and payment terms, then everything in one table with the totals under it. All the options for generating a document work in every layout. In these layouts:
 
@@ -83,9 +86,17 @@ The opening text, footers and cover page text can be formatted. Click **Formatti
 
 These are replaced with the project's details: `{project}`, `{client}`, `{business}`, `{manager}`, `{managerEmail}`, `{document}`, `{date}`, `{number}` (the project's number), `{documentNumber}` and `{reference}`.
 
+## Purchase orders {#purchase-orders}
+
+The **Purchase orders** tab has:
+
+- **Number prefixes** for each type of purchase order: "LPO-" for labor, "SPO-" for subrentals, "SVPO-" for services and "PO-" for goods to start with. Changing one affects purchase orders made from then on.
+- **Terms and instructions**: printed at the end of every purchase order, such as where to send invoices. It can be [formatted](#formatting-the-text) like the other text.
+- **Signature lines**: the labels of a line for your business and one for the vendor to sign and date. Leave one empty to leave it out.
+
 ## Document numbers {#numbers}
 
-Each quote, invoice and delivery note you generate gets a number. Your business has one count for all of them, so if a quote is Q-1042 the next new document, of any kind, is 1043.
+Each quote, invoice and delivery note you generate gets a number, and each [purchase order](./purchase-orders) gets one when you create it. Your business has one count for all of them, so if a quote is Q-1042 the next new document, of any kind, is 1043.
 
 - Generating the same kind of document again for a project keeps its number and adds a revision: "Q-1042", then "Q-1042 R2".
 - The number is printed after the **Number prefix** on the document's tab: "Q-", "INV-" and "DN-" to start with. Changing a prefix affects documents you generate from then on.

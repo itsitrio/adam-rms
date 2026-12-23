@@ -1,0 +1,457 @@
+{% extends "assets/template.twig" %}
+{# One box of the details: its label over its input. `options` are the input's other attributes #}
+{% macro text(po, field, label, limit, column, options) %}
+    <div class="form-group {{ column|default('col-md-6') }}">
+        <label for="{{ field }}">{{ label }}</label>
+        <input type="text" class="form-control" name="{{ field }}" id="{{ field }}" maxlength="{{ limit }}" value="{{ po[field] }}" {{ options|raw }}>
+    </div>
+{% endmacro %}
+{% block content %}
+{% import _self as macros %}
+{% set po = purchaseOrder %}
+{% set isNew = po.purchaseOrders_id is not defined %}
+{% set payeeKind = po.purchaseOrders_payeeUser ? "user" : (po.vendors_id or (isNew and "VENDORS:VIEW"|instancePermissions) ? "vendor" : "name") %}
+<style>
+    #poLines .poLine { border-top: 1px solid var(--theme-border, #dee2e6); padding: .75rem 0; }
+    #poLines .poLine:first-child { border-top: 0; }
+    #poLines label { font-size: .75rem; margin-bottom: 0; }
+    #poLines .form-group { margin-bottom: .5rem; }
+    #poLines .poExtended { padding-top: .3rem; }
+    #poForm:not([data-type=labor]) .poFor-labor, #poForm:not([data-type=goods]) .poFor-goods { display: none; }
+    #poTotals td { padding: .25rem .5rem; }
+</style>
+<form id="poForm" data-type="{{ po.purchaseOrders_type }}" autocomplete="off">
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">
+                {% if isNew %}New purchase order{% else %}<b id="poNumber">{{ po.numberPrinted }}</b> <span class="badge badge-{{ po.status.badge }}" id="poStatus">{{ po.status.name }}</span>{% endif %}
+            </h3>
+            <div class="card-tools">
+                <a href="{{ CONFIG.ROOTURL }}/purchaseOrders.php" class="btn btn-default btn-sm">All purchase orders</a>
+            </div>
+        </div>
+        {% if not isNew %}
+        <div class="card-body pb-0">
+            <div class="form-page-buttons mt-0" id="poActions">
+                {% for status, name in next %}
+                    <button type="button" class="btn btn-sm {{ status == 'issued' ? 'btn-primary' : (status == 'cancelled' ? 'btn-outline-danger' : 'btn-default') }} poStatusButton" data-status="{{ status }}" data-name="{{ name }}">{{ not po.status.editable ? name : ({issued: po.status.issued ? 'Mark as issued' : 'Issue', closed: 'Close', cancelled: 'Cancel'}[status] ?? ('Mark as ' ~ name|lower)) }}</button>
+                {% endfor %}
+                <a class="btn btn-default btn-sm poPdf" href="{{ CONFIG.ROOTURL }}/purchaseOrderPdf.php?id={{ po.purchaseOrders_id }}&preview=1" target="_blank"><i class="far fa-eye"></i> Preview</a>
+                <a class="btn btn-default btn-sm poPdf" id="poGeneratePdf" href="{{ CONFIG.ROOTURL }}/purchaseOrderPdf.php?id={{ po.purchaseOrders_id }}" target="_blank"><i class="fas fa-file-pdf"></i> Generate PDF</a>
+                {% if "PURCHASE_ORDERS:DELETE"|instancePermissions and not po.status.issued %}<button type="button" class="btn btn-outline-danger btn-sm" id="poDelete"><i class="fas fa-trash"></i> Delete</button>{% endif %}
+            </div>
+            {% if po.status.issued and po.status.editable %}
+                <p class="text-muted small mt-2 mb-0">
+                    {% if canEditPrinted %}This purchase order has been issued. Saving a change to what it says makes revision {{ po.purchaseOrders_revision + 1 }}.
+                    {% elseif canEdit %}This purchase order has been issued, so only someone who can issue purchase orders can change what it says.{% endif %}
+                    {% if filesStored and not po.s3files_id and "PURCHASE_ORDERS:EDIT"|instancePermissions %}<b>There is no PDF of {{ po.numberPrinted }} yet.</b> Generate one to keep a copy of what was agreed.{% endif %}
+                </p>
+            {% elseif not po.status.editable %}
+                <p class="text-muted small mt-2 mb-0">Reopen this purchase order to change it.</p>
+            {% endif %}
+        </div>
+        {% endif %}
+        <div class="card-body">
+            <fieldset {{ canEditPrinted ? '' : 'disabled' }}>
+                <div class="form-row">
+                    <div class="form-group col-md-6">
+                        <label for="purchaseOrders_type">Type</label>
+                        <select class="form-control" name="purchaseOrders_type" id="purchaseOrders_type" {{ not isNew and (po.status.issued or po.purchaseOrders_revision > 1) ? 'disabled' }}>
+                            {% for key, type in types %}<option value="{{ key }}" {{ po.purchaseOrders_type == key ? 'selected' }}>{{ type.name }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group col-md-6">
+                        <label for="poPayeeKind">For</label>
+                        <div class="input-group flex-nowrap">
+                            <div class="input-group-prepend">
+                                <select class="form-control" id="poPayeeKind" aria-label="Who it is for" style="width: auto;">
+                                    {% if "VENDORS:VIEW"|instancePermissions or payeeKind == "vendor" %}<option value="vendor" {{ payeeKind == "vendor" ? 'selected' }}>Vendor</option>{% endif %}
+                                    <option value="user" {{ payeeKind == "user" ? 'selected' }}>Team member</option>
+                                    <option value="name" {{ payeeKind == "name" ? 'selected' }}>Other name</option>
+                                </select>
+                            </div>
+                            <div class="flex-grow-1 poPayee" data-kind="vendor" style="min-width: 0;"><select class="form-control" id="poVendor" aria-label="Vendor">{% if po.vendors_id %}<option value="{{ po.vendors_id }}" selected>{{ po.purchaseOrders_payeeName }}</option>{% endif %}</select></div>
+                            <div class="flex-grow-1 poPayee" data-kind="user" style="min-width: 0;"><select class="form-control" id="poUser" aria-label="Team member">{% if po.purchaseOrders_payeeUser %}<option value="{{ po.purchaseOrders_payeeUser }}" selected>{{ po.purchaseOrders_payeeName }}</option>{% endif %}</select></div>
+                            <input type="text" class="form-control poPayee" data-kind="name" id="poName" aria-label="Name" maxlength="500" placeholder="A name, without adding a vendor" value="{{ payeeKind == "name" ? po.purchaseOrders_payeeName }}">
+                        </div>
+                    </div>
+                    {{ macros.text(po, "purchaseOrders_payeeContact", "Contact", 200, null, 'data-payee-detail') }}
+                    {{ macros.text(po, "purchaseOrders_payeeEmail", "Email", 500, null, 'data-payee-detail') }}
+                    {{ macros.text(po, "purchaseOrders_payeePhone", "Phone", 500, null, 'data-payee-detail') }}
+                    {{ macros.text(po, "purchaseOrders_terms", "Terms", 200, null, 'placeholder="Net 30"') }}
+                    <div class="form-group col-md-6">
+                        <label for="purchaseOrders_payeeAddress">Address</label>
+                        <textarea class="form-control" name="purchaseOrders_payeeAddress" id="purchaseOrders_payeeAddress" rows="3" maxlength="500" data-payee-detail>{{ po.purchaseOrders_payeeAddress }}</textarea>
+                        <small class="form-text text-muted" id="poPayeeHint" style="display: none;">The details left empty are copied from who you chose when you save.</small>
+                    </div>
+                    <div class="form-group col-md-6">
+                        <label for="purchaseOrders_shipToName">Ship to, or venue</label>
+                        <input type="hidden" name="locations_id" value="{{ po.locations_id }}">
+                        <input type="text" class="form-control mb-1" name="purchaseOrders_shipToName" id="purchaseOrders_shipToName" maxlength="500" placeholder="Name" value="{{ po.purchaseOrders_shipToName }}">
+                        <textarea class="form-control mb-1" name="purchaseOrders_shipToAddress" id="purchaseOrders_shipToAddress" aria-label="Ship-to address" rows="2" maxlength="500" placeholder="Address">{{ po.purchaseOrders_shipToAddress }}</textarea>
+                        <select class="form-control form-control-sm" id="poShipToFrom" aria-label="Copy the ship-to from">
+                            <option value="">Copy from...</option>
+                            <option value="main" data-name="{{ USERDATA.instance.instances_name }}" data-address="{{ USERDATA.instance.instances_address }}">{{ USERDATA.instance.instances_name }}</option>
+                            {% for address in businessAddresses() %}<option value="a{{ address.instancesAddresses_id }}" data-name="{{ address.instancesAddresses_name }}" data-address="{{ address.instancesAddresses_address }}">{{ address.instancesAddresses_name }}</option>{% endfor %}
+                            {% for location in locations %}<option value="l{{ location.locations_id }}" data-location="{{ location.locations_id }}" data-name="{{ location.locations_name }}" data-address="{{ location.locations_address }}">{{ location.locations_name }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group col-md-6">
+                        <label for="purchaseOrders_orderDate">Order date</label>
+                        <input type="date" class="form-control" name="purchaseOrders_orderDate" id="purchaseOrders_orderDate" value="{{ po.purchaseOrders_orderDate }}">
+                    </div>
+                    <div class="form-group col-md-6">
+                        <label for="purchaseOrders_requiredDate">Required by</label>
+                        <input type="date" class="form-control" name="purchaseOrders_requiredDate" id="purchaseOrders_requiredDate" value="{{ po.purchaseOrders_requiredDate }}">
+                    </div>
+                    <div class="form-group col-12">
+                        <label for="purchaseOrders_vendorNotes">Notes to the vendor</label>
+                        <textarea class="form-control" name="purchaseOrders_vendorNotes" id="purchaseOrders_vendorNotes" rows="2">{{ po.purchaseOrders_vendorNotes }}</textarea>
+                    </div>
+                </div>
+            </fieldset>
+            <fieldset {{ canEdit ? '' : 'disabled' }}>
+                <div class="form-row">
+                    <div class="form-group col-md-6">
+                        <label for="projects_id">Project</label>
+                        <select class="form-control" name="projects_id" id="projects_id">
+                            <option value="">None</option>
+                            {% for project in projects %}<option value="{{ project.projects_id }}" data-location="{{ project.locations_id }}" {{ po.projects_id == project.projects_id ? 'selected' }}>{{ project.projects_name }}</option>{% endfor %}
+                        </select>
+                        {% if not isNew and po.projects_name and "PROJECTS:VIEW"|instancePermissions %}<small class="form-text"><a href="{{ CONFIG.ROOTURL }}/project/?id={{ po.projects_id }}">Open {{ po.projects_name }}</a></small>{% endif %}
+                    </div>
+                    <div class="form-group col-md-6">
+                        <label for="purchaseOrders_accountManager">Account manager</label>
+                        <select class="form-control" name="purchaseOrders_accountManager" id="purchaseOrders_accountManager"><option value=""></option>{% if po.purchaseOrders_accountManager %}<option value="{{ po.purchaseOrders_accountManager }}" selected>{{ po.accountManagerName }}</option>{% endif %}</select>
+                    </div>
+                    <div class="form-group col-12 mb-0">
+                        <label for="purchaseOrders_internalNotes">Internal notes</label>
+                        <textarea class="form-control" name="purchaseOrders_internalNotes" id="purchaseOrders_internalNotes" rows="2" placeholder="Never printed">{{ po.purchaseOrders_internalNotes }}</textarea>
+                    </div>
+                </div>
+            </fieldset>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-header"><h3 class="card-title">Lines</h3></div>
+        <div class="card-body">
+            <fieldset {{ canEditPrinted ? '' : 'disabled' }}>
+                <div id="poLines"></div>
+                {% if canEditPrinted %}<button type="button" class="btn btn-default btn-sm" id="poAddLine"><i class="fas fa-plus"></i> Add line</button>{% endif %}
+                <div class="row justify-content-end mt-3">
+                    <div class="col-md-6 col-xl-4">
+                        <table class="table table-sm table-borderless mb-0" id="poTotals">
+                            <tr><td>Subtotal</td><td class="text-right" data-total="subtotal"></td></tr>
+                            <tr>
+                                <td>
+                                    <label for="poTax" class="font-weight-normal">Sales tax</label>
+                                    <div class="input-group input-group-sm flex-nowrap" style="max-width: 11rem;">
+                                        <input type="text" inputmode="decimal" class="form-control" id="poTax" placeholder="0" value="{{ po.purchaseOrders_taxAmount is not null ? po.purchaseOrders_taxAmount|moneyDecimal : (po.purchaseOrders_taxRate is not null ? po.purchaseOrders_taxRate + 0) }}">
+                                        <div class="input-group-append">
+                                            <select class="form-control form-control-sm" id="poTaxKind" aria-label="Sales tax as"><option value="rate">%</option><option value="amount" {{ po.purchaseOrders_taxAmount is not null ? 'selected' }}>{{ moneySymbol() }}</option></select>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="text-right align-bottom" data-total="tax"></td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <label for="purchaseOrders_shipping" class="font-weight-normal">Shipping</label>
+                                    <input type="text" inputmode="decimal" class="form-control form-control-sm" style="max-width: 11rem;" name="purchaseOrders_shipping" id="purchaseOrders_shipping" placeholder="0" value="{{ po.purchaseOrders_shipping ? po.purchaseOrders_shipping|moneyDecimal }}">
+                                </td>
+                                <td class="text-right align-bottom" data-total="shipping"></td>
+                            </tr>
+                            <tr class="border-top font-weight-bold"><td>Total</td><td class="text-right" data-total="total"></td></tr>
+                        </table>
+                    </div>
+                </div>
+            </fieldset>
+        </div>
+        {% if canEdit %}
+        <div class="card-footer"><button type="submit" class="btn btn-primary" id="poSave">{{ isNew ? 'Create' : 'Save' }}</button></div>
+        {% endif %}
+    </div>
+</form>
+{% if not isNew %}
+<div class="row">
+    <div class="col-lg-6">
+        <div class="card" id="poDocuments">
+            <div class="card-header"><h3 class="card-title">Documents</h3></div>
+            <div class="card-body p-0">
+                <table class="table table-sm table-stack mb-0">
+                    <thead><tr><th>Document</th><th>Generated</th><th></th></tr></thead>
+                    <tbody>
+                    {% for file in files %}
+                        <tr>
+                            <td class="stack-title">{{ file.s3files_name }}</td>
+                            <td class="stack-meta">{{ file.s3files_meta_uploaded|localDate("datetime") }}</td>
+                            <td class="stack-end text-right"><a href="{{ file.s3files_id|s3URL }}" target="_blank" class="btn btn-default btn-sm" title="Download" aria-label="Download {{ file.s3files_name }}"><i class="fas fa-cloud-download-alt"></i></a></td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="3" class="text-muted">{{ filesStored ? "No PDFs have been generated yet" : "PDFs are downloaded but not kept, as file storage is turned off" }}</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="card" id="poRevisions">
+            <div class="card-header"><h3 class="card-title">Revisions</h3></div>
+            <div class="card-body p-0">
+                <table class="table table-sm table-stack mb-0">
+                    <thead><tr><th>Revision</th><th>Made</th><th>By</th><th></th></tr></thead>
+                    <tbody>
+                    {% for revision in revisions %}
+                        <tr>
+                            <td class="stack-title">{{ revision.numberPrinted }}{% if revision.documents_id == po.documents_id %} <span class="badge badge-secondary">Current</span>{% endif %}</td>
+                            <td class="stack-meta">{{ revision.documents_created|localDate("datetime") }}</td>
+                            <td class="stack-meta">{{ (revision.users_name1 ~ " " ~ revision.users_name2)|trim }}</td>
+                            <td class="stack-end text-right">{% if revision.s3files_id %}<a href="{{ revision.s3files_id|s3URL }}" target="_blank" class="btn btn-default btn-sm" title="Its latest PDF" aria-label="Latest PDF of {{ revision.numberPrinted }}"><i class="fas fa-file-pdf"></i></a>{% endif %}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card" id="poHistory">
+            <div class="card-header"><h3 class="card-title">History</h3></div>
+            <ul class="list-group list-group-flush" style="max-height: 30rem; overflow-y: auto;">
+                {% for event in history %}
+                    <li class="list-group-item py-2">{{ event.auditLog_actionData }}<br/><small class="text-muted">{{ event.auditLog_timestamp|localDate("datetime") }}{% if event.users_name1 or event.users_name2 %}, {{ (event.users_name1 ~ " " ~ event.users_name2)|trim }}{% endif %}</small></li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+<div class="modal fade" id="poStatusModal" role="dialog" aria-labelledby="poStatusTitle">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header"><h4 class="modal-title" id="poStatusTitle"></h4><button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button></div>
+            <div class="modal-body">
+                <div class="form-group mb-0"><label for="poStatusNote">Note</label><input type="text" class="form-control" id="poStatusNote" maxlength="500" placeholder="Optional, kept in the history"></div>
+            </div>
+            <div class="modal-footer justify-content-between"><button type="button" class="btn btn-default" data-dismiss="modal">Back</button><button type="button" class="btn btn-primary" id="poStatusSave">Change status</button></div>
+        </div>
+    </div>
+</div>
+{% endif %}
+<template id="poLineTemplate">
+    <div class="poLine">
+        <div class="form-row">
+            <div class="form-group col-4 col-md-1"><label>Qty</label><input type="text" inputmode="decimal" class="form-control form-control-sm" data-field="quantity" value="1"></div>
+            <div class="form-group col-8 col-md-2 poFor-goods"><label>Part no.</label><input type="text" class="form-control form-control-sm" data-field="partNumber" maxlength="200"></div>
+            <div class="form-group col-12 col-md"><label>Description</label><textarea rows="1" class="form-control form-control-sm" data-field="description"></textarea></div>
+            <div class="form-group col-4 col-md-1 poFor-labor"><label>Time qty</label><input type="text" inputmode="decimal" class="form-control form-control-sm" data-field="timeQuantity"></div>
+            <div class="form-group col-4 col-md-1"><label>Unit</label><input type="text" class="form-control form-control-sm" data-field="unit" maxlength="50" list="poUnits"></div>
+            <div class="form-group col-4 col-md-2"><label>Rate, {{ moneySymbol() }}</label><input type="text" inputmode="decimal" class="form-control form-control-sm" data-field="rate"></div>
+            <div class="form-group col-6 col-md-2 text-md-right"><label class="d-block">Extended</label><div class="poExtended"></div></div>
+        </div>
+        <div class="form-row">
+            <div class="form-group col-6 col-md-3 poFor-labor"><label>Starts</label><input type="datetime-local" class="form-control form-control-sm" data-field="start"></div>
+            <div class="form-group col-6 col-md-3 poFor-labor"><label>Ends</label><input type="datetime-local" class="form-control form-control-sm" data-field="end"></div>
+            <div class="form-group col-12 col-md"><label>Notes</label><textarea rows="1" class="form-control form-control-sm" data-field="notes"></textarea></div>
+        </div>
+        <div class="poSubrows pl-3"></div>
+        {% if canEditPrinted %}
+        <div class="d-flex flex-wrap" style="gap: .5rem;">
+            <button type="button" class="btn btn-default btn-sm poAddSubrow"><i class="fas fa-plus"></i> Add a row under it</button>
+            <button type="button" class="btn btn-default btn-sm poMove" data-by="-1" title="Move up" aria-label="Move up"><i class="fas fa-arrow-up"></i></button>
+            <button type="button" class="btn btn-default btn-sm poMove" data-by="1" title="Move down" aria-label="Move down"><i class="fas fa-arrow-down"></i></button>
+            <button type="button" class="btn btn-outline-danger btn-sm poRemove" title="Delete line" aria-label="Delete line"><i class="fas fa-trash"></i></button>
+        </div>
+        {% endif %}
+    </div>
+</template>
+<datalist id="poUnits"><option value="hour"><option value="day"><option value="week"><option value="each"><option value="flat"></datalist>
+{% set linesForPage = [] %}
+{% for line in lines %}
+    {% set linesForPage = linesForPage|merge([{
+        id: line.purchaseOrderLines_id, quantity: line.purchaseOrderLines_quantity + 0, description: line.purchaseOrderLines_description, notes: line.purchaseOrderLines_notes, unit: line.purchaseOrderLines_unit,
+        timeQuantity: line.purchaseOrderLines_timeQuantity is null ? null : line.purchaseOrderLines_timeQuantity + 0, rate: line.purchaseOrderLines_rate|moneyDecimal,
+        start: line.purchaseOrderLines_start ? line.purchaseOrderLines_start|date("Y-m-d\\TH:i"), end: line.purchaseOrderLines_end ? line.purchaseOrderLines_end|date("Y-m-d\\TH:i"), partNumber: line.purchaseOrderLines_partNumber,
+        subrows: line.subrows|map(subrow => {id: subrow.purchaseOrderLines_id, description: subrow.purchaseOrderLines_description})
+    }]) %}
+{% endfor %}
+<script>
+$(document).ready(function () {
+    var id = {{ isNew ? 'null' : po.purchaseOrders_id }};
+    var canEditPrinted = {{ canEditPrinted ? 'true' : 'false' }};
+    var form = $("#poForm");
+    var money = new Intl.NumberFormat({{ moneyLocale|jsString }}, { style: "currency", currency: {{ USERDATA.instance.instances_config_currency|jsString }} });
+    var minor = Math.pow(10, money.resolvedOptions().maximumFractionDigits);
+    var dirty = false;
+
+    //Lines
+    function addLine(line) {
+        var row = $(document.getElementById("poLineTemplate").content.cloneNode(true)).children();
+        row.data("id", line ? line.id : "");
+        if (line) $.each(line, function (field, value) { row.find("[data-field=" + field + "]").val(value === null ? "" : value); });
+        row.find("[data-field]").each(function () { $(this).attr("aria-label", $(this).prev("label").text()); });
+        $("#poLines").append(row);
+        $.each(line ? line.subrows : [], function (i, subrow) { addSubrow(row, subrow); });
+        return row;
+    }
+    function addSubrow(row, subrow) {
+        var input = $('<input type="text" class="form-control" aria-label="Row under the line" placeholder="Such as: 1 Hr. walkaway meal">').val(subrow ? subrow.description : "");
+        var group = $('<div class="input-group input-group-sm mb-2 poSubrow"></div>').data("id", subrow ? subrow.id : "").append(input);
+        if (canEditPrinted) group.append('<div class="input-group-append"><button type="button" class="btn btn-default poRemoveSubrow" title="Delete row" aria-label="Delete row"><i class="fas fa-times"></i></button></div>');
+        row.find(".poSubrows").append(group);
+        return input;
+    }
+    $.each({{ linesForPage|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP'))|raw }}, function (i, line) { addLine(line); });
+    if (id === null) addLine();
+    function changed() { dirty = true; showTotals(); }
+    $("#poAddLine").click(function () { addLine().find("[data-field=description]").focus(); changed(); });
+    $("#poLines").on("click", ".poAddSubrow", function () { addSubrow($(this).closest(".poLine")).focus(); })
+        .on("click", ".poRemoveSubrow", function () { $(this).closest(".poSubrow").remove(); changed(); })
+        .on("click", ".poRemove", function () { $(this).closest(".poLine").remove(); changed(); })
+        .on("click", ".poMove", function () {
+            var row = $(this).closest(".poLine");
+            if ($(this).data("by") < 0) row.prev().before(row);
+            else row.next().after(row);
+            changed();
+        });
+    function readLines() {
+        return $("#poLines .poLine").map(function () {
+            var row = $(this), line = { id: row.data("id") };
+            row.find("[data-field]").each(function () {
+                //What the type has no place for isn't sent
+                var hiddenFor = $(this).closest(".poFor-labor, .poFor-goods");
+                line[$(this).data("field")] = hiddenFor.length && !hiddenFor.hasClass("poFor-" + form.attr("data-type")) ? "" : $(this).val();
+            });
+            line.subrows = row.find(".poSubrow").map(function () { return { id: $(this).data("id"), description: $(this).find("input").val() }; }).get();
+            return line;
+        }).get();
+    }
+
+    //Totals, worked out as purchaseOrderTotals() does. What is saved and printed comes from there
+    function number(typed) {
+        typed = String(typed).replace(/[^\d.,]/g, "");
+        if (typed.indexOf(".") >= 0 || /^\d{1,3}(,\d{3})+$/.test(typed)) typed = typed.replace(/,/g, "");
+        return parseFloat(typed.replace(",", ".")) || 0;
+    }
+    function multiply(amount, by) { return Math.floor((amount * Math.round(by * 100000) + 50000) / 100000); }
+    function amount(typed) { return Math.round(number(typed) * minor); }
+    function showTotals() {
+        var rows = $("#poLines .poLine"), totals = { subtotal: 0 };
+        $.each(readLines(), function (i, line) {
+            var cost = amount(line.rate);
+            if ($.trim(line.timeQuantity) !== "") cost = multiply(cost, number(line.timeQuantity));
+            var extended = multiply(cost, $.trim(line.quantity) === "" ? 1 : number(line.quantity));
+            rows.eq(i).find(".poExtended").text(money.format(extended / minor));
+            totals.subtotal += extended;
+        });
+        totals.tax = $("#poTaxKind").val() === "amount" ? amount($("#poTax").val()) : multiply(totals.subtotal, number($("#poTax").val()) / 100);
+        totals.shipping = amount($("#purchaseOrders_shipping").val());
+        totals.total = totals.subtotal + totals.tax + totals.shipping;
+        $.each(totals, function (name, value) { $("#poTotals [data-total=" + name + "]").text(money.format(value / minor)); });
+    }
+    showTotals();
+    form.on("input change", "input, select, textarea", changed);
+    $("#purchaseOrders_type").on("change", function () { form.attr("data-type", this.value); showTotals(); });
+
+    //Who it is for
+    var payeeChanged = false;
+    function showPayee() { $(".poPayee").each(function () { $(this).toggle($(this).data("kind") === $("#poPayeeKind").val()); }); }
+    showPayee();
+    function choosePayee() {
+        payeeChanged = true;
+        $("[data-payee-detail]").val("");
+        $("#poPayeeHint").toggle($("#poPayeeKind").val() !== "name");
+    }
+    $("#poPayeeKind").on("change", function () { showPayee(); choosePayee(); });
+    function picker(select, path, result, placeholder, extra) {
+        select.select2($.extend({
+            theme: "bootstrap4", width: "100%", placeholder: placeholder,
+            ajax: {
+                url: "{{ CONFIG.ROOTURL }}/api/" + path, dataType: "json", type: "POST", delay: 250,
+                data: function (params) { return { term: params.term || "" }; },
+                processResults: function (data) { return { results: $.map((data && data.result && data.response) || [], result) }; }
+            }
+        }, extra || {}));
+    }
+    function user(row) { return { id: row.users_userid, text: $.trim((row.users_name1 || "") + " " + (row.users_name2 || "")) }; }
+    picker($("#poVendor"), "vendors/search.php", function (vendor) { return { id: vendor.vendors_id, text: vendor.vendors_name, terms: vendor.vendors_terms }; }, "Choose a vendor");
+    picker($("#poUser"), "maintenance/searchUser.php", user, "Choose a team member");
+    picker($("#purchaseOrders_accountManager"), "maintenance/searchUser.php", user, "None", { allowClear: true });
+    $("#poVendor, #poUser").on("select2:select", function (e) {
+        choosePayee();
+        if (e.params.data.terms) $("#purchaseOrders_terms").val(e.params.data.terms);
+    });
+    $("#projects_id").select2({ theme: "bootstrap4", width: "100%" });
+
+    //Where it goes
+    function shipTo(option) {
+        $("#purchaseOrders_shipToName").val(option.attr("data-name"));
+        $("#purchaseOrders_shipToAddress").val(option.attr("data-address"));
+        form.find("[name=locations_id]").val(option.attr("data-location") || "");
+    }
+    $("#poShipToFrom").on("change", function () {
+        if (this.value === "") return;
+        shipTo($(this).find("option:selected"));
+        $(this).val("");
+    });
+    //A project's venue is where most of what's ordered for it goes
+    function shipToVenue() {
+        var location = $("#projects_id option:selected").attr("data-location");
+        var option = $("#poShipToFrom option").filter(function () { return location && $(this).attr("data-location") === location; });
+        if (canEditPrinted && option.length && !$("#purchaseOrders_shipToName").val() && !$("#purchaseOrders_shipToAddress").val()) shipTo(option);
+    }
+    $("#projects_id").on("change", shipToVenue);
+    if (id === null) shipToVenue();
+
+    form.on("submit", function (e) {
+        e.preventDefault();
+        var data = {}, kind = $("#poPayeeKind").val();
+        $.each(form.serializeArray(), function (i, field) { data[field.name] = field.value; });
+        if (canEditPrinted) {
+            data.vendors_id = kind === "vendor" ? $("#poVendor").val() || "" : "";
+            data.purchaseOrders_payeeUser = kind === "user" ? $("#poUser").val() || "" : "";
+            data.purchaseOrders_payeeName = kind === "name" ? $("#poName").val() : "";
+            if (!data.vendors_id && !data.purchaseOrders_payeeUser && !$.trim(data.purchaseOrders_payeeName)) {
+                bootbox.alert("Choose who the purchase order is for.");
+                return;
+            }
+            //Left out, they are copied from the vendor or user
+            if ((payeeChanged || id === null) && kind !== "name") $("[data-payee-detail]").each(function () { if ($.trim(this.value) === "") delete data[this.name]; });
+            var tax = $.trim($("#poTax").val());
+            data.purchaseOrders_taxRate = $("#poTaxKind").val() === "rate" ? tax : "";
+            data.purchaseOrders_taxAmount = $("#poTaxKind").val() === "amount" ? tax : "";
+            data.lines = JSON.stringify(readLines());
+        }
+        if (id !== null) data.purchaseOrders_id = id;
+        $("#poSave").prop("disabled", true);
+        setTimeout(function () { $("#poSave").prop("disabled", false); }, 2000);
+        ajaxcall("purchaseOrders/" + (id === null ? "new" : "edit") + ".php", data, function (result) {
+            dirty = false;
+            if (id === null) location.href = "{{ CONFIG.ROOTURL }}/purchaseOrder.php?id=" + result.response.purchaseOrders_id;
+            else location.reload();
+        }, false);
+    });
+    {% if not isNew %}
+    function saveFirst() {
+        if (dirty) bootbox.alert("Save your changes first.");
+        return dirty;
+    }
+    $(".poPdf").click(function (e) { if (saveFirst()) e.preventDefault(); });
+    var status;
+    $(".poStatusButton").click(function () {
+        if (saveFirst()) return;
+        status = $(this).data("status");
+        $("#poStatusTitle").text($(this).data("name").indexOf("Reopen") === 0 ? $(this).data("name") : "Change to " + $(this).data("name"));
+        $("#poStatusNote").val("");
+        $("#poStatusModal").modal("show");
+    });
+    $("#poStatusSave").click(function () {
+        ajaxcall("purchaseOrders/status.php", { purchaseOrders_id: id, status: status, note: $("#poStatusNote").val() }, function () { location.reload(); }, false);
+    });
+    $("#poDelete").click(function () {
+        bootbox.confirm("Delete this purchase order?", function (yes) {
+            if (yes) ajaxcall("purchaseOrders/delete.php", { purchaseOrders_id: id }, function () { location.href = "{{ CONFIG.ROOTURL }}/purchaseOrders.php"; }, false);
+        });
+    });
+    {% endif %}
+});
+</script>
+{% endblock %}

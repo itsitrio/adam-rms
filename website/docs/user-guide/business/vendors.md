@@ -34,6 +34,10 @@ The **Search vendors** box finds vendors by any of these details except the clie
 2. Fill in the details. Only the **Name** is needed.
 3. Click **Save**.
 
+## A vendor's purchase orders
+
+Click the purchase order button (the page) on a vendor's row to list the [purchase orders](./purchase-orders) made out to them. You need permission to view purchase orders to see it.
+
 ## Archiving a vendor
 
 Click the orange archive button on the vendor's row and confirm. An archived vendor isn't deleted, but it can't be chosen from lists of vendors. To bring one back, tick **Show archived vendors**, then click the green button on its row.
@@ -68,4 +72,5 @@ Turning sync on or off needs permission to edit both clients and vendors.
 ## Related pages
 
 - [Clients](./clients), who you rent equipment to
+- [Purchase orders](./purchase-orders), what you've ordered from them
 - [Permissions reference](./permissions-reference#vendors)

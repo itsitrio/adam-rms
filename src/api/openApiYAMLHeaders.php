@@ -74,6 +74,7 @@
  * @OA\Tag(name="instances", description="Instance Management"),
  * @OA\Tag(name="locations", description="Business Locations"),
  * @OA\Tag(name="clients", description="Client Management"),
+ * @OA\Tag(name="purchaseOrders", description="Purchase Orders"),
  * @OA\Tag(name="vendors", description="Vendor Management"),
  * @OA\Tag(name="training", description="Training"),
  * @OA\Tag(name="modules", description="Training Modules"),

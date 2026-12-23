@@ -86,6 +86,39 @@ class DocumentNumbers
         return $DBLIB->getOne("documents");
     }
 
+    /**
+     * The next revision of a document that has a number of its own (one take() gave a new number), such as a purchase
+     * order. The caller must hold whatever the document is of, so that two revisions aren't made at once.
+     *
+     * @param int $documentId The document's latest revision
+     * @return array The new revision's row, which doesn't need confirming with store()
+     */
+    public static function revise($documentId)
+    {
+        global $DBLIB, $AUTH;
+        $DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
+        $DBLIB->where("documents_id", $documentId);
+        $document = $DBLIB->getOne("documents");
+        if (!$document) throw new Exception("Document not found");
+        $document = array_replace($document, [
+            "documents_revision" => $document['documents_revision'] + 1, "s3files_id" => null, "users_userid" => $AUTH->data['users_userid'],
+            "documents_created" => date("Y-m-d H:i:s"), "documents_reserved" => 0,
+        ]);
+        unset($document['documents_id']);
+        $document['documents_id'] = $DBLIB->insert("documents", $document);
+        if (!$document['documents_id']) throw new Exception("Could not save the document's revision");
+        return $document;
+    }
+
+    /** Makes a document another type, with that type's prefix. It keeps its number, as types share one counter */
+    public static function changeType($documentId, $type)
+    {
+        global $DBLIB, $AUTH;
+        $DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
+        $DBLIB->where("documents_id", $documentId);
+        if (!$DBLIB->update("documents", ["documents_type" => $type, "documents_prefix" => self::prefix($type)])) throw new Exception("Could not change the document's type");
+    }
+
     /** Notes the stored file of a document from store() */
     public static function setFile($document, $fileId)
     {

@@ -235,7 +235,7 @@ test("the settings page has a tab for each part, one Save for all of it, and a p
     await page.goto("/instances/configuration/invoices.php#quote", { waitUntil: "domcontentloaded" });
     await expect(page.locator("#documentsPane_quote")).toBeVisible();
     await expect(page.locator("#documentsTabs .nav-link.active")).toHaveText("Quote");
-    await expect(page.locator("#documentsTabs .nav-link")).toHaveText(["Look & layout", "Invoice", "Quote", "Delivery note", "Wording"]);
+    await expect(page.locator("#documentsTabs .nav-link")).toHaveText(["Look & layout", "Invoice", "Quote", "Delivery note", "Purchase orders", "Wording"]);
 
     // What each tab holds: the fields shared by every document on the first, each document's own on its tab
     const fields = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll("#documentSettings .tab-pane")].map((pane) => [
@@ -249,13 +249,14 @@ test("the settings page has a tab for each part, one Save for all of it, and a p
     expect(fields.invoice).toEqual(own("invoice", "instances_termsAndPayment", ["mailPaymentsTo"]));
     expect(fields.quote).toEqual(own("quote", "instances_quoteTerms"));
     expect(fields.deliveryNote).toEqual(own("deliveryNote", "deliveryNoteFooter"));
+    expect(fields.purchaseOrder).toEqual(["prefix_poLabor", "prefix_poSubrental", "prefix_poService", "prefix_poGoods", "poTerms", "poSignature", "poVendorSignature"]);
     expect(fields.wording.length).toBeGreaterThan(10);
     expect(fields.wording.filter((name) => !name.startsWith("label_"))).toEqual([]);
     // "Mail payments to" is the Invoice tab's alone
     await expect(page.locator('#documentSettings [name="mailPaymentsTo"]')).toHaveCount(1);
 
     // The formatting help, once in the page, shows under the box whose link was clicked
-    await expect(page.locator(".documentsFormattingLink")).toHaveCount(9);
+    await expect(page.locator(".documentsFormattingLink")).toHaveCount(10);
     await page.locator("#documentsPane_quote .documentsFormattingLink").first().click();
     await expect(page.locator("#documentsPane_quote .form-group").filter({ has: page.locator("#documentsIntro_quote") }).locator("#documentsFormattingHelp")).toBeVisible();
 
