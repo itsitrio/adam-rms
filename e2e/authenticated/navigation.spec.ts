@@ -82,7 +82,7 @@ test("the sidebar lists the business's work by area, with settings behind one li
   };
   expect(links.slice(0, 2).map(([text]) => text)).toEqual(["Dashboard", "Calendar"]);
   expect(under("ASSETS")).toEqual(["Assets", "New Asset", "Import Assets", "Groups", "Locations", "Maintenance", "Barcode Scanner"]);
-  expect(under("BUSINESS")).toEqual(["Clients", "Vendors", "Purchase Orders", "Payments", "Receivables", "Reports", "Stats", "Settings"]);
+  expect(under("BUSINESS")).toEqual(["Clients", "Vendors", "Purchase Orders", "Vendor Bills", "Payables", "Payments", "Receivables", "Reports", "Stats", "Settings"]);
   expect(under("TEAM")).toEqual(["Crew Vacancies", "Training"]);
   // The links to make and list projects come before the projects themselves, however many there are
   expect(under("PROJECTS").slice(0, 2)).toEqual(["New Project", "All Projects"]);
