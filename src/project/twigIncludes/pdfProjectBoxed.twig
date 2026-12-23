@@ -8,6 +8,8 @@
 {% set showTotals = GET['finance'] and "PROJECTS:PROJECT_PAYMENTS:VIEW"|instancePermissions and hasFinance and not isDelivery %}
 {% set showEquipment = GET['assets'] and project.projectsTypes_config_assets == 1 %}
 {% set paymentStamp = (documentType == "invoice" and GET['paymentStamp'] and "PROJECTS:PROJECT_PAYMENTS:VIEW"|instancePermissions and hasFinance) ? invoicePaymentStamp(project, FINANCIALS) : null %}
+{# An invoice always takes off the payments received; a quote only when asked to, otherwise its grand total is what its lines add up to #}
+{% set showPayments = documentType == "invoice" or (documentType == "quote" and GET['paymentsReceived']) %}
 {% set our = OURDETAILS ?? {address: USERDATA.instance.instances_address, website: USERDATA.instance.instances_website, phone: USERDATA.instance.instances_phone, email: USERDATA.instance.instances_email} %}
 {
 fontSize: 9,
@@ -164,11 +166,11 @@ stack: [
             {% for ledger, name in {subHire: labels.additionalHires, sales: labels.sales, staff: labels.staff} %}
                 {% if not FINANCIALS.payments[ledger].total.isZero %}{ label: {{ name|jsString }}, value: {{ FINANCIALS.payments[ledger].total|money|jsString }} },{% endif %}
             {% endfor %}
-            {% if documentType == "invoice" %}
+            {% if showPayments %}
                 { label: "Subtotal", value: {{ FINANCIALS.payments.subTotal|money|jsString }} },
                 { label: "Payments Received to Date", value: {{ ("-" ~ FINANCIALS.payments.received.total|money)|jsString }} },
             {% endif %}
-            { label: {{ (documentType == 'quote' ? labels.grandTotal : labels.grandTotalOutstanding)|jsString }}, value: {{ FINANCIALS.payments.total|money|jsString }}, grand: true },
+            { label: {{ (documentType == 'quote' and not showPayments ? labels.grandTotal : labels.grandTotalOutstanding)|jsString }}, value: {{ (documentType == 'quote' and not showPayments ? FINANCIALS.payments.subTotal : FINANCIALS.payments.total)|money|jsString }}, grand: true },
         {% endif %}
     ], [
         {% if showEquipment and not isDelivery %}{ text: {{ (FINANCIALS.quote.typeCount ~ ' ' ~ (labels.totalItems == 'Total Items' ? (FINANCIALS.quote.typeCount != 1 ? 'Total Items' : 'Total Item') : labels.totalItems))|jsString }}, bold: true },{% endif %}

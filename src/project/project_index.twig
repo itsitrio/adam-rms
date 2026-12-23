@@ -1105,6 +1105,10 @@
                                     <input class="form-check-input" type="checkbox" name="dueDate" checked>
                                     <label class="form-check-label">Invoice &amp; Payment Due Dates</label>
                                 </div>
+                                <div class="form-check" id="pdfPaymentsReceivedOptions">
+                                    <input class="form-check-input" type="checkbox" name="paymentsReceived">
+                                    <label class="form-check-label" title="Takes payments already received off the quote's total and lists them above it, as an invoice does. Otherwise the total is for everything quoted">Show Payments Received</label>
+                                </div>
                                 <div class="form-check" id="pdfPaymentStampOptions">
                                     <input class="form-check-input" type="checkbox" name="paymentStamp">
                                     <label class="form-check-label" title="Shows Paid, Part Paid, Overdue, No Balance Due or In Credit by the title, worked out from the payments received. Nothing is shown when nothing has been paid and it isn't due yet">Payment Status Stamp</label>
@@ -1188,6 +1192,7 @@
                     }
                 }
                 $("#pdfDueDateOptions, #pdfPaymentStampOptions, #pdfLockDueDate").toggle($('#pdfGenerateModal input[name="type"]').val() == "invoice");
+                $('#pdfPaymentsReceivedOptions').toggle($('#pdfGenerateModal input[name="type"]').val() == "quote").find("input").prop("checked", false);
                 {% if documentSettings().layout != 'current' %}
                 //In the boxed layouts a delivery note has columns for its tags and notes and boxes to tick them out and in, unless they are turned off
                 $('#pdfGenerateModal').find('input[name="showAll"], input[name="comments"], input[name="checkboxes"]').prop('checked', $('#pdfGenerateModal input[name="type"]').val() == "deliveryNote");
