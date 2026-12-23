@@ -22,7 +22,7 @@ $client = $DBLIB->update("clients", ["clients.clients_archived" => 1]);
 
 if (!$client) finish(false);
 
-$bCMS->auditLog("ARCHIVE", "clients", "Moved the client to archive", $AUTH->data['users_userid'], null, $_POST['client_id']);
+$bCMS->auditLog("ARCHIVE", "clients", "Moved the client to archive", $AUTH->data['users_userid'], null, null, $_POST['clients_id']);
 
 finish(true);
 

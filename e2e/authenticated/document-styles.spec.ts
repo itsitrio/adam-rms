@@ -225,15 +225,16 @@ test("quotes, invoices and delivery notes can be made in each of the boxed layou
     expect(text[`soft ${type}`]).toBe(text[`ruled ${type}`]);
   }
 
-  // One day at £10.00 each, one of them half price. As in the Current layout, a quote's grand total has the payments
-  // received (£5.00) taken off without saying so
+  // One day at £10.00 each, one of them half price. The payment received (£5.00) isn't mentioned or taken off
   const quote = text["ruled quote"];
   expect(quote).toMatch(/\|Quotation\|Quotation Number: Q-####\|Styled project\|Client\|/);
   for (const piece of [
     "|Venue|", "|Deliver|Start|Finish|Collect|", "|Terms|", "|30 days|", "|Notes|Bring the long cables|", "|Qty|Description|Weight|Price|Price Extended|Disc|",
     "|2.00kg|£10.00|£20.00|£15.00|", "|Hired generator|£30.00|£30.00|£30.00|", "|4|Gaffer tape|£2.50|£10.00|£10.00|", "|2|Stage hand|£20.00|£40.00|£40.00|",
-    "|Equipment Subtotal|£20.00|Discounts|-£5.00|Equipment Total|£15.00|Additional Hire Items|£30.00|Sales|£10.00|Staff|£40.00|Grand Total|£90.00|", "|Accepted by|Date",
+    "|Equipment Subtotal|£20.00|Discounts|-£5.00|Equipment Total|£15.00|Additional Hire Items|£30.00|Sales|£10.00|Staff|£40.00|Grand Total|£95.00|", "|Accepted by|Date",
   ]) expect(quote).toContain(piece);
+
+  expect(quote).not.toContain("Payments Received");
 
   const invoice = text["ruled invoice"];
   expect(invoice, "the cover page").toContain("Prepared for");
@@ -252,6 +253,18 @@ test("quotes, invoices and delivery notes can be made in each of the boxed layou
   expect(combined.split("Quotation Number: Q-####"), "a heading for each project").toHaveLength(3);
   expect(combined).toContain("Quotation Number: Q-####|Styled sub-project|");
 
+  // Asked to show the payments received, a quote takes them off as an invoice does - in the Current layout too
+  const withPayments = `${details}${money}&paymentsReceived=on`;
+  expect(await printed(page, url(id, "quote", withPayments))).toContain("|Staff|£40.00|Subtotal|£95.00|Payments Received to Date|-£5.00|Grand Total Outstanding|£90.00|");
+  const summary = await printed(page, url(id, "quote", `${withPayments}&subProjects=on`));
+  expect(summary).toContain("|Total|Received|Outstanding|");
+  await settings(asA, { layout: "current" });
+  expect(await printed(page, url(id, "quote", withPayments))).toContain("|SubTotal|£95.00|Payments Received to Date|-£5.00|Grand Total Outstanding|£90.00|");
+  const current = await printed(page, url(id, "quote", details + money));
+  expect(current).toContain("|Grand Total|£95.00|");
+  expect(current).not.toContain("Payments Received");
+  await settings(asA, { layout: "ruled" });
+
   // Each option still decides what is printed
   const bare = await printed(page, url(id, "quote", "&preview=1"));
   for (const piece of ["Venue", "£", "Stage hand", "Weight", "Account Manager", "Bring the long cables"]) expect(bare).not.toContain(piece);
@@ -263,6 +276,16 @@ test("quotes, invoices and delivery notes can be made in each of the boxed layou
     await page.getByRole("button", { name: `Create ${name}`, exact: true }).click();
     await expect(page.locator("#pdfGenerateModal .modal-title")).toHaveText(`Create ${name}`);
     for (const option of ["showAll", "comments", "checkboxes"]) await expect(page.locator(`#pdfGenerateModal input[name="${option}"]`), `${name}: ${option}`).toBeChecked({ checked });
+    // Showing payments received is offered on quotes only, and is off until it's chosen
+    const paymentsReceived = page.locator('#pdfGenerateModal input[name="paymentsReceived"]');
+    await expect(paymentsReceived).toBeVisible({ visible: name === "Quote" });
+    await expect(paymentsReceived).not.toBeChecked();
   }
+  // Saved as the default for quotes, it starts ticked on them and nowhere else
+  await settings(asA, { defaultsType: "quote", defaults: { paymentsReceived: "true" } });
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.locator('.nav-link[href="#file-view"]').click();
+  await page.getByRole("button", { name: "Create Quote", exact: true }).click();
+  await expect(page.locator('#pdfGenerateModal input[name="paymentsReceived"]')).toBeChecked();
   expect(errors).toEqual([]);
 });

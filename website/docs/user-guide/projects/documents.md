@@ -29,6 +29,7 @@ Every PDF you generate is kept in its card on the tab, newest first, so you can 
 - The equipment: **Equipment List**, **Individual Items in Equipment List** (each asset rather than one line per type), **Flags & Blocks in Equipment List**, **Equipment Checkboxes** (boxes to tick when picking or checking), **Equipment Comments**, **Equipment Masses**, **Published Line Item Names** and **Merge Lines with the Same Published Name** (see [below](#published-line-item-names)).
 - The money (quotes and invoices only): **Financial Totals**, **Prices**, **Equipment Discounts**, **Rate Breakdown** (how each line's price was worked out from the day and week rates), **Additional Hires**, **Sales**, **Staff**.
 - **Footer Text**: your business's terms for that kind of document, set in [business settings](../business/business-settings).
+- For quotes only, **Show Payments Received**: lists the payments you've already received under the subtotal, as an invoice does, and prints what's left to pay. It starts unticked, so a quote's grand total is for everything it quotes and payments aren't mentioned. It needs **Financial Totals** ticked too.
 - For invoices only:
   - **Invoice & Payment Due Dates**: prints when the invoice was issued and when it's due.
   - **Payment Status Stamp**: marks the invoice Paid, Part Paid, Overdue, No Balance Due or In Credit, from the payments received.

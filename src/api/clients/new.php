@@ -9,7 +9,7 @@ $client = $DBLIB->insert("clients", [
 ]);
 if (!$client) finish(false, ["code" => "CREATE-CLIENT-FAIL", "message"=> "Could not create new client"]);
 
-$bCMS->auditLog("INSERT", "clients",null, $AUTH->data['users_userid'],null, $client);
+$bCMS->auditLog("INSERT", "clients",null, $AUTH->data['users_userid'], null, null, $client);
 finish(true, null, ["clients_id" => $client]);
 
 /** @OA\Post(

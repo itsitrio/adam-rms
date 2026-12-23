@@ -101,7 +101,7 @@
                                     </td>
                                     <td class="stack-meta">{{ client.clients_phone }}</td>
                                     <td class="stack-meta">{{ client.clients_email }}</td>
-                                    <td class="stack-hide"><a href="{{ client.clients_website }}" target="_blank">{{ client.clients_website }}</a></td>
+                                    <td class="stack-hide">{% if client.clients_website|websiteURL %}<a href="{{ client.clients_website|websiteURL }}" target="_blank" rel="noopener">{{ client.clients_website }}</a>{% else %}{{ client.clients_website }}{% endif %}</td>
                                     <td class="stack-hide">{{ client.clients_notes|nl2br }}</td>
                                     <td class="stack-hide">{{ client['totalPayments']|money(USERDATA.instance['instances_config_currency']) }}</td>
                                     <td class="stack-meta" data-label="To pay">{% if client['totalOutstanding']|moneyPositive %}{{ client['totalOutstanding']|money(USERDATA.instance['instances_config_currency']) }}{% endif %}</td>
