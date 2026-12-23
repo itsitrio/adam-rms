@@ -71,10 +71,10 @@ test("a client's website is a link only if it's a web address", async ({ asA, te
   }
 });
 
-test("archiving and restoring a client are logged against the client", async ({ asA }) => {
+test("adding, archiving and restoring a client are logged against the client", async ({ asA }) => {
   const { id } = await newClient(asA, "Archive");
-  for (const [endpoint, action] of [["archive", "ARCHIVE"], ["unarchive", "UNARCHIVE"]]) {
-    await ok(asA, `/api/clients/${endpoint}.php`, { clients_id: id });
+  for (const [endpoint, action] of [["new", "INSERT"], ["archive", "ARCHIVE"], ["unarchive", "UNARCHIVE"]]) {
+    if (endpoint !== "new") await ok(asA, `/api/clients/${endpoint}.php`, { clients_id: id });
     const [entry] = dbQuery("SELECT * FROM auditLog WHERE auditLog_actionTable = 'clients' AND auditLog_actionType = ? ORDER BY auditLog_id DESC LIMIT 1", [action]);
     expect(entry, endpoint).toMatchObject({ auditLog_targetID: id, projects_id: null });
   }
