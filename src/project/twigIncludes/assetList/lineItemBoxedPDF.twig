@@ -1,0 +1,7 @@
+{# A quote note line in the boxed layouts' line table (see pdfProjectBoxed.twig) #}
+{ cells: {
+    quantity: "{{ line.projectsQuoteLines_quantity }}", item: {{ line.projectsQuoteLines_text|jsString }},
+    {% if showPrices and line.price|moneyPositive %}each: {{ line.unitPrice|money|jsString }}, price: {{ line.price|money|jsString }},{% endif %}
+    {% if showDiscounts and line.price|moneyPositive %}discount: {{ line.price|money|jsString }},{% endif %}
+    tick: docBlocks.tickBox(), out: docBlocks.tickBox(), in: docBlocks.tickBox(),
+} },

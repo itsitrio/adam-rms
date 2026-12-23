@@ -22,6 +22,24 @@ One **Save** at the bottom saves every tab.
 
 ## Look & layout
 
+### Document layout {#document-layout}
+
+**Document layout** is the overall design of your quotes, invoices and delivery notes:
+
+- **Current**: the design documents have always had. This is what you get until you choose another.
+- **Ruled**: thin black lines around everything, and no colored fills, so it prints and photocopies well.
+- **Accent**: like Ruled, with the headings filled with your accent color. Without an accent color they're dark blue.
+- **Soft**: light gray headings, and no vertical lines between the columns.
+
+Ruled, Accent and Soft share the same arrangement: your logo and address at the top left, the document's name and [number](#numbers) at the top right, boxes for the client and the venue, strips for the dates, status and payment terms, then everything in one table with the totals under it. All the options for generating a document work in every layout. In these layouts:
+
+- a delivery note has columns for asset tags and notes, boxes to tick each line **Out** and back **In**, its total number of items and total weight, and lines to sign for receiving and returning it. Turn the columns off with **Individual Items in Equipment List**, **Equipment Comments** and **Equipment Checkboxes** while generating it.
+- the logo is always at the top left, so **Logo position** only changes your cover and summary pages.
+- **Terms** shows your business's number of days to pay. It's left out for a project with a payment due date of its own.
+- staff are listed in date order, without who supplies them.
+
+### The rest of the page
+
 - **Page size**: **A4** or **US Letter**.
 - **Dates** and **Times**: how they're written, such as "31 Jan 2030" or "Jan 31, 2030", and 12 or 24 hour times. "As the business's region writes them" follows the business's [region](./business-settings#basic-settings); changing the region also moves documents still using the old region's formats onto the new one's.
 - **Logo position** (left, centre or right) and **Logo size** (small, medium or large). The logo is set in [Branding](./business-settings#branding).
@@ -34,7 +52,8 @@ One **Save** at the bottom saves every tab.
 Each document's tab has:
 
 - **Called**: what the document is called, such as "Estimate" instead of "Quotation", or "Manifest" instead of "Delivery Note". The name is used on the PDF and on the buttons that create it.
-- **Reference**: what's printed as its reference. `{project}` is the project's number and `{version}` counts up each time the document is generated, so `INV-{project}-{version}` gives "INV-1042-2".
+- **Number prefix**: what's printed before the document's [number](#numbers), such as "INV-". It can be empty, and up to 20 characters.
+- **Reference**: your own pattern to print as its reference. `{prefix}` and `{number}` are the document's own, `{project}` is the project's number and `{version}` counts up each time the document is generated, so `{prefix}{number}-{version}` gives "INV-1042-2". Leave it empty to print the version in the Current layout, and only the document's number in the others.
 - **Signature line**: a line to sign and date at the end, with the label you give it, such as "Accepted by". Leave it empty for none.
 - **Parties printed at the top**: which of **Bill to**, **Ship to** and **Carrier** are named at the top left. A project's client is who is billed; a project can also have a ship-to client and a carrier. If a project has no ship-to, the client is printed in its place.
 - **Opening text**: printed at the start of the document.
@@ -55,7 +74,17 @@ The opening text, footers and cover page text can be formatted. Click **Formatti
 - `---` for a line, and `===` to start a new page
 - an empty line between paragraphs
 
-These are replaced with the project's details: `{project}`, `{client}`, `{business}`, `{manager}`, `{managerEmail}`, `{document}`, `{date}`, `{number}` and `{reference}`.
+These are replaced with the project's details: `{project}`, `{client}`, `{business}`, `{manager}`, `{managerEmail}`, `{document}`, `{date}`, `{number}` (the project's number), `{documentNumber}` and `{reference}`.
+
+## Document numbers {#numbers}
+
+Each quote, invoice and delivery note you generate gets a number. Your business has one count for all of them, so if a quote is Q-1042 the next new document, of any kind, is 1043.
+
+- Generating the same kind of document again for a project keeps its number and adds a revision: "Q-1042", then "Q-1042 R2".
+- The number is printed after the **Number prefix** on the document's tab: "Q-", "INV-" and "DN-" to start with. Changing a prefix affects documents you generate from then on.
+- Previews and draft printouts don't use up a number. Neither do documents generated while your business has no file storage, as no copy is kept.
+- The Ruled, Accent and Soft layouts print the number at the top. In the Current layout, add it with `{prefix}{number}` in the **Reference**.
+- The number is shown beside each document on the project's [Documents tab](../projects/documents). Documents from before there were numbers don't have one.
 
 ## Wording
 

@@ -1,0 +1,268 @@
+import fs from "fs";
+import os from "os";
+import path from "path";
+import type { Page } from "@playwright/test";
+import { cacheCdn } from "../cdn";
+import { BASE_URL } from "../env";
+import { login } from "../fixtures";
+import { assign, newAsset, newProject } from "../projects";
+import { dbQuery, expect, newSession, type Params, type Session, succeeded, type Tenant, test } from "../tenants";
+
+/**
+ * Document numbers (src/common/libs/Documents/DocumentNumbers.php): one counter per business, a number per project and
+ * type of document, a revision each time it's generated again. And the boxed document layouts (Ruled, Accent and Soft,
+ * src/project/twigIncludes/pdfBlocks.twig), which print the number; the Current layout is covered by the other document specs.
+ */
+
+type Type = "quote" | "invoice" | "deliveryNote";
+const CONFIG_KEYS = ["FILES_ENABLED", "FILES_STORAGE_DRIVER", "FILES_LOCAL_PATH"];
+let folder: string;
+function files(enabled: boolean) {
+  dbQuery("REPLACE INTO config (config_key, config_value) VALUES ('FILES_ENABLED', ?)", [enabled ? "Enabled" : "Disabled"]);
+}
+
+test.beforeAll(() => {
+  folder = fs.mkdtempSync(path.join(os.tmpdir(), "adamrms-e2e-documents-"));
+  files(true);
+  dbQuery("REPLACE INTO config (config_key, config_value) VALUES ('FILES_STORAGE_DRIVER', 'Local'), ('FILES_LOCAL_PATH', ?)", [folder]);
+});
+test.afterAll(() => {
+  dbQuery(`DELETE FROM config WHERE config_key IN (${CONFIG_KEYS.map(() => "?").join(",")})`, CONFIG_KEYS);
+  dbQuery("DELETE FROM s3files WHERE s3files_storage = 'Local'");
+  fs.rmSync(folder, { recursive: true, force: true });
+});
+test.afterEach(({ tenants: { a, b } }) => {
+  files(true);
+  dbQuery("UPDATE instances SET instances_config_documents = NULL WHERE instances_id IN (?, ?)", [a.instanceId, b.instanceId]);
+});
+
+async function settings(session: Session, values: Params) {
+  expect((await session.api("/api/instances/editInstanceDocuments.php", values)).json, JSON.stringify(values)).toMatchObject({ result: true });
+}
+const url = (project: number, type: Type, options = "") => `/project/projectInvoice.php?id=${project}&type=${type}${options}`;
+
+type Document = { id: number; prefix: string; number: number; revision: number; file: number | null; reserved: number };
+const documents = (project: number, type: Type) => dbQuery<Document>(
+  "SELECT documents_id id, documents_prefix prefix, documents_number number, documents_revision revision, s3files_id file, documents_reserved reserved FROM documents WHERE projects_id = ? AND documents_type = ? ORDER BY documents_id", [project, type]);
+const counter = (t: Tenant) => dbQuery<{ n: number }>("SELECT instances_documentCounter n FROM instances WHERE instances_id = ?", [t.instanceId])[0].n;
+
+/** What the page that makes the PDF was told: the version of the document and the number reserved for it */
+async function open(session: Session, project: number, type: Type) {
+  const page = await session.page(url(project, type, "&upload=true"));
+  expect(page.status).toBe(200);
+  const sent = (name: string) => page.body.match(new RegExp(`formData\\.append\\("${name}", "([^"]*)"\\)`))![1];
+  return { body: page.body, id: sent("documents_id"), version: sent("fileNumber") };
+}
+async function store(session: Session, project: number, type: Type, made: { id: string; version: string }) {
+  const response = await session.request.post("/api/s3files/uploadProjectInvoice.php", {
+    multipart: { file: { name: "document.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-e2e") }, type, id: String(project), fileNumber: made.version, documents_id: made.id },
+  });
+  return { ...(await response.json()), status: response.status() };
+}
+async function generate(session: Session, project: number, type: Type) {
+  const stored = await store(session, project, type, await open(session, project, type));
+  expect(stored, `storing the ${type}`).toMatchObject({ result: true });
+  return dbQuery<{ name: string }>("SELECT s3files_name name FROM s3files WHERE s3files_id = ?", [stored.response.id])[0].name;
+}
+const project = (session: Session, t: Tenant, day: string) => newProject(session, t, t.users.full.id, { start: `2037-${day} 09:00:00`, end: `2037-${day} 18:00:00` });
+
+test("stored documents are numbered from one counter for the business, and keep their number when generated again", async ({ asA, playwright, tenants: { a, b, password } }) => {
+  const [first, second] = [await project(asA, a, "01-05"), await project(asA, a, "01-06")];
+  const start = counter(a);
+  expect(await generate(asA, first, "quote")).toBe(`Q-${start + 1} - v1`);
+  expect(await generate(asA, first, "quote")).toBe(`Q-${start + 1} R2 - v2`);
+  expect(await generate(asA, first, "invoice")).toBe(`INV-${start + 2} - v1`);
+  expect(await generate(asA, second, "quote")).toBe(`Q-${start + 3} - v1`);
+
+  // Another business has a counter of its own
+  const context = await playwright.request.newContext({ baseURL: BASE_URL });
+  const asB = await newSession(context, b.users.full.email, password);
+  const startB = counter(b);
+  expect(await generate(asB, await project(asB, b, "01-05"), "deliveryNote")).toBe(`DN-${startB + 1} - v1`);
+  expect(counter(a)).toBe(start + 3);
+
+  // The project's Documents tab shows the number, beside documents from before there were any
+  dbQuery("INSERT INTO s3files (s3files_extension, s3files_path, s3files_storage, s3files_meta_size, s3files_meta_type, s3files_meta_subType, users_userid, s3files_original_name, s3files_filename, s3files_name, s3files_meta_public, instances_id) VALUES ('pdf', 'uploads/PROJECT_QUOTES', 'Local', 8, 21, ?, ?, 'quote.pdf', 'e2e-unnumbered', 'v0', 0, ?)", [first, a.users.full.id, a.instanceId]);
+  const [old] = dbQuery<{ id: number }>("SELECT s3files_id id FROM s3files WHERE s3files_filename = 'e2e-unnumbered'");
+  const page = (await asA.page(`/project/?id=${first}`)).body;
+  expect(page).toContain(`Q-${start + 1} R2 - v2`);
+  expect(page).toMatch(/>\s*v0\s/);
+  expect(succeeded(await asA.api("/api/file/index.php", { f: old.id }))).toBe(true);
+
+  // B can't confirm or see A's numbers
+  const reserved = await open(asA, first, "quote");
+  expect((await store(asB, first, "quote", reserved)).result).toBe(false);
+  const ofB = await project(asB, b, "01-07");
+  expect((await store(asB, ofB, "quote", reserved)).result).toBe(false);
+  expect(dbQuery("SELECT s3files_id FROM s3files WHERE s3files_meta_type = 21 AND s3files_meta_subType = ?", [ofB])).toHaveLength(0);
+  expect(documents(first, "quote").at(-1)).toMatchObject({ revision: 3, reserved: 1 });
+  await context.dispose();
+});
+
+test("only a document that is stored uses up a number", async ({ asA, asLimitedA, tenants: { a } }) => {
+  const id = await project(asA, a, "02-05");
+  const start = counter(a);
+  await settings(asA, { layout: "ruled" });
+  expect((await asA.page(url(id, "quote", "&preview=1"))).body).toContain("Q-####");
+  expect((await asA.page(url(id, "quote", "&draft=true"))).body).toContain("Q-DRAFT");
+  files(false);
+  expect((await asA.page(url(id, "quote", "&upload=true"))).body).not.toContain("Q-");
+  files(true);
+  dbQuery("UPDATE instances SET instances_storageEnabled = 0 WHERE instances_id = ?", [a.instanceId]);
+  try {
+    await asA.page(url(id, "quote", "&upload=true"));
+  } finally {
+    dbQuery("UPDATE instances SET instances_storageEnabled = 1 WHERE instances_id = ?", [a.instanceId]);
+  }
+  // Nor does anyone who may not see the project
+  const actions = dbQuery<{ actions: string }>("SELECT instancePositions_actions actions FROM instancePositions WHERE instancePositions_id = ?", [a.positions.limited])[0].actions;
+  const setActions = (value: string) => dbQuery("UPDATE instancePositions SET instancePositions_actions = ? WHERE instancePositions_id = ?", [value, a.positions.limited]);
+  setActions(actions.split(",").filter((action) => action !== "PROJECTS:VIEW").join(","));
+  try {
+    await asLimitedA.page(url(id, "quote", "&upload=true"));
+    expect((await store(asLimitedA, id, "quote", { id: "", version: "1" })).result).toBe(false);
+  } finally {
+    setActions(actions);
+  }
+  expect(documents(id, "quote")).toHaveLength(0);
+  expect(counter(a)).toBe(start);
+
+  // One that was never stored gives its number to the next, and a number can't be stored twice
+  const abandoned = await open(asA, id, "quote");
+  const made = await open(asA, id, "quote");
+  expect(made.id).toBe(abandoned.id);
+  expect((await store(asA, id, "invoice", made)).result, "as another type").toBe(false);
+  expect((await store(asA, a.projectId, "quote", made)).result, "for another project").toBe(false);
+  expect((await store(asA, id, "quote", made)).result).toBe(true);
+  expect((await store(asA, id, "quote", abandoned)).result, "a second time").toBe(false);
+  expect(documents(id, "quote")).toEqual([{ id: Number(made.id), prefix: "Q-", number: start + 1, revision: 1, file: expect.any(Number), reserved: 0 }]);
+  expect((await asA.page(url(id, "quote", "&preview=1"))).body, "a preview of the next one").toContain(`Q-${start + 1} R2`);
+  expect(documents(id, "quote")).toHaveLength(1);
+});
+
+test("the prefix and the reference pattern are the business's own", async ({ asA, tenants: { a } }) => {
+  const id = await project(asA, a, "03-05");
+  const number = counter(a) + 1;
+  await settings(asA, { prefix_quote: "EST", prefix_invoice: "", reference_quote: "{project}/{version}", reference_deliveryNote: "{prefix}{number}/{project}/{version}" });
+  const body = async (type: Type) => (await open(asA, id, type)).body.replace(/\\u002[DF]/g, (c) => (c.endsWith("D") ? "-" : "/")).replace(/\\\//g, "/");
+  expect(await body("quote"), "a pattern from before there were numbers").toContain(`"${id}/1"`);
+  expect(await body("deliveryNote")).toContain(`"DN-${number + 1}/${id}/1"`);
+  expect(await body("invoice"), "the Current layout prints the version unless told otherwise").toContain('text: "v1"');
+  expect(await generate(asA, id, "quote")).toBe(`EST${number} - v1`);
+  // A new prefix is for new documents
+  await settings(asA, { prefix_quote: "Q26-" });
+  expect(await generate(asA, id, "quote")).toBe(`Q26-${number} R2 - v2`);
+  expect(documents(id, "quote").map((document) => document.prefix)).toEqual(["EST", "Q26-"]);
+  expect(await generate(asA, id, "invoice")).toBe(`${number + 2} - v1`);
+  expect((await asA.api("/api/instances/editInstanceDocuments.php", { layout: "fancy" })).json).toMatchObject({ result: false });
+});
+
+/** A project with everything a document can print: two assets of one type (one discounted) and one of another, a line from each ledger and a payment */
+async function fullProject(session: Session, t: Tenant) {
+  const id = await project(session, t, "04-05");
+  dbQuery("UPDATE projects SET projects_name = 'Styled project', clients_id = ?, locations_id = ?, projects_invoiceNotes = 'Bring the long cables', projects_dates_use_start = '2037-04-05 12:00:00', projects_dates_use_end = '2037-04-05 17:00:00' WHERE projects_id = ?", [t.clientId, t.locationId, id]);
+  const assets: number[] = [];
+  for (let i = 0; i < 2; i++) {
+    assets.push(await newAsset(session, t));
+    expect((await assign(session, t, id, assets[i])).json).toMatchObject({ result: true });
+  }
+  dbQuery("UPDATE assetsAssignments SET assetsAssignments_discount = 50, assetsAssignments_comment = 'Handle with care' WHERE projects_id = ? AND assets_id = ?", [id, assets[0]]);
+  for (const [type, amount, quantity, comment] of [[1, 500, 1, "Deposit"], [2, 250, 4, "Gaffer tape"], [3, 3000, 1, "Hired generator"], [4, 2000, 2, "Stage hand"]] as const) {
+    dbQuery("INSERT INTO payments (payments_amount, payments_quantity, payments_type, payments_date, payments_supplier, payments_comment, projects_id) VALUES (?, ?, ?, '2037-01-01 00:00:00', 'Supplier Ltd', ?, ?)", [amount, quantity, type, comment, id]);
+  }
+  return { id, tags: dbQuery<{ tag: string }>("SELECT assets_tag tag FROM assets WHERE assets_id IN (?, ?) ORDER BY assets_id", assets).map((asset) => asset.tag) };
+}
+
+/** Everything printed by the PDF a page makes, in order, with | between pieces - once pdfmake has made the PDF without an error */
+async function printed(page: Page, address: string) {
+  await page.goto(address, { waitUntil: "load" });
+  await page.waitForSelector("body[data-preview-bytes]", { state: "attached" });
+  return page.evaluate(() => {
+    const found: string[] = [];
+    const walk = (node: any) => {
+      if (typeof node === "string") found.push(node);
+      else if (Array.isArray(node)) node.forEach(walk);
+      else if (node && typeof node === "object") for (const key of ["text", "stack", "columns", "table", "body"]) if (node[key] !== undefined) walk(node[key]);
+    };
+    walk(JSON.parse((window as any).pdfContent));
+    return found.filter((text) => text !== "").join("|");
+  });
+}
+
+test("quotes, invoices and delivery notes can be made in each of the boxed layouts", async ({ page, asA, tenants: { a, password } }) => {
+  const { id, tags } = await fullProject(asA, a);
+  await cacheCdn(page.context());
+  await login(page, a.users.full.email, password);
+  // The definition is captured as it's handed to pdfmake, which changes it while making the PDF
+  await page.addInitScript(() => {
+    let pdfMake: any;
+    Object.defineProperty(window, "pdfMake", { configurable: true, get: () => pdfMake, set: (value) => {
+      const createPdf = value.createPdf;
+      value.createPdf = (definition: any, ...rest: any[]) => {
+        (window as any).pdfContent = JSON.stringify(definition.content);
+        return createPdf.call(value, definition, ...rest);
+      };
+      pdfMake = value;
+    } });
+  });
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("dialog", async (dialog) => { errors.push(dialog.message()); await dialog.dismiss(); });
+
+  const details = "&preview=1&clientAddress=on&ourAddress=on&pmdetails=on&venue=on&invoiceNotes=on&assets=on&masses=on&totalmass=on&totalvalue=on&subHires=on&sales=on&staff=on&paymentTerms=on";
+  const money = "&finance=on&prices=on&discounts=on";
+  const text: Record<string, string> = {};
+  for (const [layout, accent] of [["ruled", ""], ["accent", "#2b0078"], ["soft", ""]]) {
+    await settings(asA, { layout, accentColour: accent, signature_quote: "Accepted by", mailPaymentsTo: "main" });
+    text[`${layout} quote`] = await printed(page, url(id, "quote", details + money));
+    text[`${layout} invoice`] = await printed(page, url(id, "invoice", `${details}${money}&dueDate=on&paymentStamp=on&coverPage=on`));
+    text[`${layout} deliveryNote`] = await printed(page, url(id, "deliveryNote", `${details}${money}&showAll=on&comments=on&checkboxes=on`));
+  }
+  expect(errors).toEqual([]);
+  // The styles only differ in how they look
+  for (const type of ["quote", "invoice", "deliveryNote"]) {
+    expect(text[`accent ${type}`]).toBe(text[`ruled ${type}`]);
+    expect(text[`soft ${type}`]).toBe(text[`ruled ${type}`]);
+  }
+
+  // One day at £10.00 each, one of them half price. As in the Current layout, a quote's grand total has the payments
+  // received (£5.00) taken off without saying so
+  const quote = text["ruled quote"];
+  expect(quote).toMatch(/\|Quotation\|Quotation Number: Q-####\|Styled project\|Client\|/);
+  for (const piece of [
+    "|Venue|", "|Deliver|Start|Finish|Collect|", "|Terms|", "|30 days|", "|Notes|Bring the long cables|", "|Qty|Description|Weight|Price|Price Extended|Disc|",
+    "|2.00kg|£10.00|£20.00|£15.00|", "|Hired generator|£30.00|£30.00|£30.00|", "|4|Gaffer tape|£2.50|£10.00|£10.00|", "|2|Stage hand|£20.00|£40.00|£40.00|",
+    "|Equipment Subtotal|£20.00|Discounts|-£5.00|Equipment Total|£15.00|Additional Hire Items|£30.00|Sales|£10.00|Staff|£40.00|Grand Total|£90.00|", "|Accepted by|Date",
+  ]) expect(quote).toContain(piece);
+
+  const invoice = text["ruled invoice"];
+  expect(invoice, "the cover page").toContain("Prepared for");
+  for (const piece of ["|Bill To|", "|Mail payments to|", "|Invoice Date|Payment Due|", "|Subtotal|£95.00|Payments Received to Date|-£5.00|Grand Total Outstanding|£90.00"]) expect(invoice).toContain(piece);
+
+  const note = text["ruled deliveryNote"];
+  expect(note, "no prices on a delivery note").not.toContain("£1");
+  for (const piece of ["|Client|", "|Deliver To|", "|Qty|Description|Asset Tags|Notes|Weight|Out|In|", "Handle with care|2.00kg|", "|Total Items|7|Total Weight|2.00kg", "|Received by|Date and time|Returned to|Date and time"]) expect(note).toContain(piece);
+  for (const tag of tags) expect(note).toContain(tag);
+
+  // With its sub-projects: a summary page, then each project under the one document number
+  const child = await project(asA, a, "04-06");
+  dbQuery("UPDATE projects SET projects_name = 'Styled sub-project', projects_parent_project_id = ? WHERE projects_id = ?", [id, child]);
+  const combined = await printed(page, url(id, "quote", `${details}${money}&subProjects=on`));
+  expect(combined).toContain("Quotation Summary");
+  expect(combined.split("Quotation Number: Q-####"), "a heading for each project").toHaveLength(3);
+  expect(combined).toContain("Quotation Number: Q-####|Styled sub-project|");
+
+  // Each option still decides what is printed
+  const bare = await printed(page, url(id, "quote", "&preview=1"));
+  for (const piece of ["Venue", "£", "Stage hand", "Weight", "Account Manager", "Bring the long cables"]) expect(bare).not.toContain(piece);
+
+  // The generate form starts a delivery note with the columns made for it, and a quote without them
+  for (const [name, checked] of [["Delivery Note", true], ["Quote", false]] as const) {
+    await page.goto(`/project/?id=${id}`, { waitUntil: "domcontentloaded" });
+    await page.locator('.nav-link[href="#file-view"]').click();
+    await page.getByRole("button", { name: `Create ${name}`, exact: true }).click();
+    await expect(page.locator("#pdfGenerateModal .modal-title")).toHaveText(`Create ${name}`);
+    for (const option of ["showAll", "comments", "checkboxes"]) await expect(page.locator(`#pdfGenerateModal input[name="${option}"]`), `${name}: ${option}`).toBeChecked({ checked });
+  }
+  expect(errors).toEqual([]);
+});

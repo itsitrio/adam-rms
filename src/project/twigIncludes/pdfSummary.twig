@@ -26,7 +26,7 @@
                     "{{ project.projects_manager_name|escape("js") }}",
                     "{{ project.projects_manager_email|escape("js") }}",
                 {% endif %}
-                {% if fileNumber %}"{{ (DOCUMENTS.reference[documentType] ?: "v{version}")|replace({"{project}": project.projects_id, "{version}": fileNumber})|escape("js") }}",{% endif %}
+                {% if fileNumber %}"{{ documentReference(DOCUMENTS, documentType, project.projects_id, fileNumber, DOCUMENTNUMBER)|escape("js") }}",{% endif %}
             ],
             style: { alignment: "right" },
             width: "50%"
@@ -36,7 +36,7 @@
 " ",
 { text: "{{ project.projects_name|escape("js") }}", style: { bold: true, fontSize: 25 } },
 { text: "{{ GET['fileType']|escape("js") }} Summary", style: { fontSize: 16 } },
-{
+{% if boxed %}docBlocks.styledTable({% endif %}{
     table: {
         headerRows: 1,
         widths: ['*', 'auto'{% if showMoney %}, 'auto', 'auto', 'auto'{% endif %}{% if showPayments %}, 'auto', 'auto'{% endif %}],
@@ -86,7 +86,7 @@
     },
     layout: 'lightHorizontalLines',
     margin: [ 0, 20, 0, 10 ]
-},
+}{% if boxed %}){% endif %},
 {% if showMoney %}
     { text: "Other covers sales, staffing and additional hires. Each project's {{ GET['fileType']|lower|escape("js") }} follows.", style: { fontSize: 9, italics: true } },
 {% else %}

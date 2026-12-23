@@ -17,7 +17,7 @@ Your business can rename the documents (for example "Quotation" or "Estimate" in
 2. Tick what the document should show. On a wide screen a preview beside the options updates as you change them.
 3. Click **Generate PDF** to create the document and keep a copy on the project, or **Draft Printout** to open it without keeping it.
 
-Every PDF you generate is kept in its card on the tab, newest first, so you can see what the client was sent and when. Kept documents count towards your business's file storage.
+Every PDF you generate is kept in its card on the tab, newest first, so you can see what the client was sent and when. Each has its [number](../business/document-settings#numbers), such as "Q-1042": generating it again keeps the number and adds a revision, "Q-1042 R2". A draft printout has no number. Kept documents count towards your business's file storage.
 
 ### The options
 
@@ -35,6 +35,8 @@ Every PDF you generate is kept in its card on the tab, newest first, so you can 
   - **Lock in the due date when generating the PDF**: keeps the invoice's issue date and due date on the project, so later changes to the project's dates or your payment terms don't move them. Needs the **Projects: Edit - Payment Collection** permission. It applies when you click Generate PDF, not to a draft. Once locked, it shows **Due date locked in** with the date; unlock it from the [Finance tab](./finance#payment-collection).
 
 A delivery note never shows prices, and prints the project's delivery notes.
+
+How the document looks is your business's [document layout](../business/document-settings#document-layout).
 
 Your choices start from your business's defaults for that kind of document. Click **Save these options as my default** to start from your own choices next time, or **Go back to the business's defaults** to undo that. With the **Business - Business Settings: Edit** permission you can **Save these options as the default for everyone**.
 

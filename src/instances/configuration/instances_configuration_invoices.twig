@@ -54,7 +54,17 @@
                     <div class="tab-content">
                         <div class="tab-pane fade show active" id="documentsPane_look" role="tabpanel" aria-labelledby="documentsTab_look">
                             <p class="text-muted">How every quote, invoice and delivery note looks. What each one says is on its own tab.</p>
-                            <h6 class="documentsHeading text-muted text-uppercase font-weight-bold">Page</h6>
+                            <h6 class="documentsHeading text-muted text-uppercase font-weight-bold">Layout</h6>
+                            <div class="form-group">
+                                <label for="documentsLayoutStyle">Document layout</label>
+                                <select class="form-control" name="layout" id="documentsLayoutStyle" style="max-width: 400px;">
+                                    {% for layout, name in documentLayouts() %}
+                                        <option value="{{ layout }}" {{ documents.layout == layout ? 'selected' }}>{{ name }}</option>
+                                    {% endfor %}
+                                </select>
+                                <small class="form-text text-muted"><b>Ruled</b>, <b>Accent</b> and <b>Soft</b> print the document's number, boxes for the client and venue, and everything in one table. Ruled has thin black lines and no fills, Accent fills the headings with your accent color, and Soft has gray headings and fewer lines. In these the logo is always at the top left.</small>
+                            </div>
+                            <h6 class="documentsHeading text-muted text-uppercase font-weight-bold mt-2">Page</h6>
                             <div class="form-row">
                                 <div class="form-group col-md-4">
                                     <label for="documentsPageSize">Page size</label>
@@ -155,20 +165,24 @@
                         {% for type, name in types %}
                         <div class="tab-pane fade" id="documentsPane_{{ type }}" role="tabpanel" aria-labelledby="documentsTab_{{ type }}">
                             <div class="form-row">
-                                <div class="form-group col-md-4">
+                                <div class="form-group col-sm-6 col-xl-3">
                                     <label for="documentsName_{{ type }}">Called</label>
                                     <input type="text" class="form-control" name="name_{{ type }}" id="documentsName_{{ type }}" maxlength="50" value="{{ stored.names[type] }}" placeholder="{{ namePlaceholders[type] }}">
                                 </div>
-                                <div class="form-group col-md-4">
+                                <div class="form-group col-sm-6 col-xl-3">
+                                    <label for="documentsPrefix_{{ type }}">Number prefix</label>
+                                    <input type="text" class="form-control" name="prefix_{{ type }}" id="documentsPrefix_{{ type }}" maxlength="{{ constant('DOCUMENT_PREFIX_LENGTH') }}" value="{{ stored.prefix[type] }}">
+                                </div>
+                                <div class="form-group col-sm-6 col-xl-3">
                                     <label for="documentsReference_{{ type }}">Reference</label>
                                     <input type="text" class="form-control" name="reference_{{ type }}" id="documentsReference_{{ type }}" maxlength="50" value="{{ stored.reference[type] }}" placeholder="v{version}">
                                 </div>
-                                <div class="form-group col-md-4">
+                                <div class="form-group col-sm-6 col-xl-3">
                                     <label for="documentsSignature_{{ type }}">Signature line</label>
                                     <input type="text" class="form-control" name="signature_{{ type }}" id="documentsSignature_{{ type }}" maxlength="50" value="{{ stored.signature[type] }}" placeholder="{{ signaturePlaceholders[type] }}">
                                 </div>
                             </div>
-                            <small class="form-text text-muted mt-n2 mb-3">The reference is printed as the document's reference: <code>{project}</code> is the project's number and <code>{version}</code> counts up each time the document is generated, so <code>INV-{project}-{version}</code> gives INV-1042-2. The signature line adds a line to sign and date at the end of the document; leave it empty for none.</small>
+                            <small class="form-text text-muted mt-n2 mb-3">Every document that is stored gets a number, counted across all your documents and printed after its prefix, such as {{ constant('DOCUMENT_PREFIXES')[type] }}1042. Generating it again for the same project keeps the number and adds a revision, such as {{ constant('DOCUMENT_PREFIXES')[type] }}1042 R2. The reference is your own pattern to print: <code>{prefix}</code> and <code>{number}</code> are the document's, <code>{project}</code> is the project's number and <code>{version}</code> counts up each time the document is generated, so <code>{prefix}{number}-{version}</code> gives {{ constant('DOCUMENT_PREFIXES')[type] }}1042-2. The signature line adds a line to sign and date at the end of the document; leave it empty for none.</small>
                             <div class="form-group">
                                 <label class="d-block mb-1">Parties printed at the top</label>
                                 {% for party, partyName in documentParties() %}
@@ -234,7 +248,7 @@
                     {# One copy of the formatting help, moved under whichever box's "Formatting help" was clicked #}
                     <div class="callout callout-info small mt-2 mb-0" id="documentsFormattingHelp" style="display: none;">
                         <b>Formatting:</b> <code># Heading</code>, <code>## Smaller heading</code>, <code>**bold**</code>, <code>*italic*</code>, <code>- list item</code>, <code>---</code> for a line, <code>===</code> to start a new page, and an empty line between paragraphs.<br/>
-                        These are swapped for the project's details: <code>{project}</code> <code>{client}</code> <code>{business}</code> <code>{manager}</code> <code>{managerEmail}</code> <code>{document}</code> <code>{date}</code> <code>{number}</code> <code>{reference}</code>
+                        These are swapped for the project's details: <code>{project}</code> <code>{client}</code> <code>{business}</code> <code>{manager}</code> <code>{managerEmail}</code> <code>{document}</code> <code>{date}</code> <code>{number}</code> (the project's number) <code>{documentNumber}</code> <code>{reference}</code>
                     </div>
                 </div>
                 <div class="card-footer d-flex align-items-center" id="documentsSaveBar">
@@ -361,7 +375,9 @@
             if (!previewOpen) return;
             previewTimer = setTimeout(function () {
                 var type = $("#documentPreviewType").val();
-                var options = $.extend({}, previewOptions, previewDefaults[type]);
+                //As the generate form does: a delivery note in a boxed layout starts with its tags, notes and tick boxes
+                var boxedDelivery = type == "deliveryNote" && $("#documentsLayoutStyle").val() != "current" ? { showAll: true, comments: true, checkboxes: true } : {};
+                var options = $.extend({}, previewOptions, boxedDelivery, previewDefaults[type]);
                 if (type == "deliveryNote") options = $.extend(options, { finance: false, prices: false, discounts: false });
                 options.coverPage = $("#documentPreviewCover").prop("checked");
                 var query = "id={{ previewProject.projects_id }}&type=" + type + "&preview=1";

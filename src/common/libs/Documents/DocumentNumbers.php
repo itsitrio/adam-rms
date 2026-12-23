@@ -1,0 +1,152 @@
+<?php
+
+/**
+ * The numbers of a business's documents. Each business has one running counter, shared by every type of document, and
+ * each numbered document is a row in the documents table. A document made again for the same project keeps its number
+ * and takes the next revision. It is printed as prefix + number, then the revision once there is more than one:
+ * Q-1042, Q-1042 R2. The prefix for each type is in the business's document settings.
+ *
+ * Making a PDF needs its number before the PDF exists, so it's done in two steps: take() reserves the number, then
+ * store() confirms it once the document is safely kept. A reservation that is never confirmed is used again next time.
+ *
+ * Everything here is for the current business.
+ */
+class DocumentNumbers
+{
+    /** Someone else's reservation is left alone for this long, as they may still be making their document */
+    private const RESERVATION_MINUTES = 15;
+
+    /**
+     * Takes the number for a document that is about to be made.
+     *
+     * @param string $type "quote", "invoice", "deliveryNote" or any later type (up to 50 characters)
+     * @param int|null $projectId A project of this business - check that first - or null for a document of its own
+     * @param bool $newNumber Give it a number of its own, even if the project already has a document of this type
+     * @return array The row of the documents table: documents_id, documents_prefix, documents_number, documents_revision...
+     */
+    public static function take($type, $projectId = null, $newNumber = false)
+    {
+        global $DBLIB, $AUTH;
+        $instanceId = $AUTH->data['instance']['instances_id'];
+        $document = [
+            "instances_id" => $instanceId, "documents_type" => $type, "documents_prefix" => self::prefix($type), "documents_revision" => 1, "projects_id" => $projectId,
+            "users_userid" => $AUTH->data['users_userid'], "documents_created" => date("Y-m-d H:i:s"), "documents_reserved" => 1,
+        ];
+        $DBLIB->startTransaction();
+        try {
+            //Holding the business's row makes requests at the same moment wait their turn, for the counter and the revisions
+            $counter = $DBLIB->rawQueryOne("SELECT instances_documentCounter FROM instances WHERE instances_id = ? FOR UPDATE", [$instanceId]);
+            if (!$counter) throw new Exception("Business not found");
+            $last = ($projectId !== null and !$newNumber) ? self::latest($type, $projectId) : null;
+            if ($last and self::reusable($last)) {
+                $DBLIB->where("documents_id", $last['documents_id']);
+                if (!$DBLIB->update("documents", array_intersect_key($document, array_flip(["documents_prefix", "users_userid", "documents_created"])))) throw new Exception("Could not reserve the document's number");
+                $document = array_merge($last, $document, ["documents_revision" => $last['documents_revision']]);
+            } else {
+                if ($last) {
+                    $document['documents_number'] = $last['documents_number'];
+                    $document['documents_revision'] = $last['documents_revision'] + 1;
+                } else {
+                    $document['documents_number'] = $counter['instances_documentCounter'] + 1;
+                    $DBLIB->where("instances_id", $instanceId);
+                    if (!$DBLIB->update("instances", ["instances_documentCounter" => $document['documents_number']])) throw new Exception("Could not count the document's number");
+                }
+                $document['documents_id'] = $DBLIB->insert("documents", $document);
+                if (!$document['documents_id']) throw new Exception("Could not reserve the document's number");
+            }
+            $DBLIB->commit();
+        } catch (Throwable $e) {
+            $DBLIB->rollback();
+            throw $e;
+        }
+        return $document;
+    }
+
+    /**
+     * Confirms a number that take() reserved, now its document is being kept. Only the first request to confirm one
+     * succeeds, so two PDFs can't share a number and revision.
+     *
+     * @param int $documentId From take()
+     * @param string $type The type and project it was taken for
+     * @param int|null $projectId
+     * @return array|null The row, or null if there is no such reservation
+     */
+    public static function store($documentId, $type, $projectId = null)
+    {
+        global $DBLIB, $AUTH;
+        $DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
+        $DBLIB->where("documents_id", $documentId);
+        $DBLIB->where("documents_type", $type);
+        if ($projectId === null) $DBLIB->where("projects_id", null, "IS");
+        else $DBLIB->where("projects_id", $projectId);
+        $DBLIB->where("documents_deleted", 0);
+        $DBLIB->where("documents_reserved", 1);
+        if (!$DBLIB->update("documents", ["documents_reserved" => 0]) or $DBLIB->count !== 1) return null;
+        $DBLIB->where("documents_id", $documentId);
+        return $DBLIB->getOne("documents");
+    }
+
+    /** Notes the stored file of a document from store() */
+    public static function setFile($document, $fileId)
+    {
+        global $DBLIB;
+        $DBLIB->where("documents_id", $document['documents_id']);
+        return $DBLIB->update("documents", ["s3files_id" => $fileId]);
+    }
+
+    /** Puts back a number from store() whose document couldn't be kept after all, to be used next time */
+    public static function release($document)
+    {
+        global $DBLIB;
+        $DBLIB->where("documents_id", $document['documents_id']);
+        return $DBLIB->update("documents", ["documents_reserved" => 1]);
+    }
+
+    /**
+     * What a document would be numbered, for a preview. Takes nothing. The number is #### if the project has none yet.
+     *
+     * @param array|null $settings Document settings to preview, instead of the saved ones
+     */
+    public static function preview($type, $projectId, $settings = null)
+    {
+        $last = self::latest($type, $projectId);
+        return [
+            "documents_prefix" => self::prefix($type, $settings),
+            "documents_number" => $last ? $last['documents_number'] : "####",
+            "documents_revision" => $last ? $last['documents_revision'] + (self::reusable($last) ? 0 : 1) : 1,
+        ];
+    }
+
+    /** A document's number as it is printed, such as Q-1042 or Q-1042 R2 */
+    public static function printed($document)
+    {
+        if (!$document) return "";
+        return $document['documents_prefix'] . $document['documents_number'] . ($document['documents_revision'] > 1 ? " R" . $document['documents_revision'] : "");
+    }
+
+    /** What the business puts before the number of this type of document */
+    public static function prefix($type, $settings = null)
+    {
+        return ($settings ?? documentSettingsStored())['prefix'][$type] ?? "";
+    }
+
+    private static function latest($type, $projectId)
+    {
+        global $DBLIB, $AUTH;
+        $DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
+        $DBLIB->where("projects_id", $projectId);
+        $DBLIB->where("documents_type", $type);
+        $DBLIB->where("documents_deleted", 0);
+        $DBLIB->orderBy("documents_number", "DESC");
+        $DBLIB->orderBy("documents_revision", "DESC");
+        return $DBLIB->getOne("documents");
+    }
+
+    /** Whether this is a reservation that was never confirmed, and isn't one someone else has just made */
+    private static function reusable($document)
+    {
+        global $AUTH;
+        return $document['documents_reserved'] == 1
+            and ($document['users_userid'] == $AUTH->data['users_userid'] or strtotime($document['documents_created']) < time() - self::RESERVATION_MINUTES * 60);
+    }
+}
