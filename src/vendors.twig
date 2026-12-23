@@ -1,0 +1,282 @@
+{% extends "assets/template.twig" %}
+
+{% block content %}
+    {% set canEdit = "VENDORS:EDIT"|instancePermissions %}
+    {% set canSync = canEdit and "CLIENTS:EDIT"|instancePermissions %}
+    {% set canSeeClients = "CLIENTS:VIEW"|instancePermissions %}
+    {% set canLink = canEdit and canSeeClients %}
+    {% set canCopy = "CLIENTS:CREATE"|instancePermissions %}
+    <div class="row">
+        <div class="col-lg-12">
+            <div class="card ">
+                <div class="card-header">
+                    <h3 class="card-title">
+                        {% if search|length > 0 %}
+                            Search results for vendors matching <b>{{ search }}</b>
+                        {% else %}
+                            Vendors
+                        {% endif %}
+                    </h3>
+                </div>
+                {% set chips = [] %}
+                {% if vendorId is not null %}{% set chips = chips|merge([{label: "One vendor", name: "id"}]) %}
+                {% elseif showArchived %}{% set chips = chips|merge([{label: "Archived vendors", name: "archive"}]) %}{% endif %}
+                <div class="card-body pb-2">
+                    <form method="GET" id="vendorSearchForm">
+                        <div class="searchBox input-group">
+                            <input type="search" name="q" class="form-control" placeholder="Search vendors" aria-label="Search vendors" value="{{ search }}" enterkeyhint="search" />
+                            <div class="input-group-append">
+                                <button type="submit" class="btn btn-default" title="Search" aria-label="Search"><i class="fa fa-search"></i></button>
+                                {% if "VENDORS:CREATE"|instancePermissions %}
+                                <button type="button" class="btn btn-default" id="newVendorButton" title="Add a vendor" aria-label="Add a vendor"><i class="fa fa-plus"></i></button>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% if vendorId is not null %}<input type="hidden" name="id" value="{{ vendorId }}">{% endif %}
+                        <div class="card filterSheet filterSheet-inline" id="vendorFilterSheet" aria-labelledby="vendorFilterSheetTitle">
+                            <div class="filterSheet-handle" aria-hidden="true"></div>
+                            <div class="card-header">
+                                <h3 class="card-title" id="vendorFilterSheetTitle">Filters</h3>
+                                <div class="card-tools">
+                                    <button type="button" class="btn btn-tool filterSheet-close" aria-label="Close filters"><i class="fas fa-times"></i></button>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <div class="form-check mb-1">
+                                    <input type="checkbox" class="form-check-input" name="archive" value="1" id="vendorsShowArchived" {{ showArchived ? 'checked' }}>
+                                    <label class="form-check-label" for="vendorsShowArchived">Show archived vendors</label>
+                                </div>
+                            </div>
+                            <div class="card-footer">
+                                <button type="submit" class="btn btn-primary btn-block">Show results</button>
+                            </div>
+                        </div>
+                        <div class="filterChips" aria-label="Filters in use">
+                            <button type="button" class="btn btn-primary btn-sm filterChip filterChip-toggle" data-filter-sheet-open="vendorFilterSheet" aria-controls="vendorFilterSheet" aria-expanded="false" aria-haspopup="dialog"><i class="fas fa-sliders-h mr-1" aria-hidden="true"></i>Filters{{ chips|length > 0 ? ' · ' ~ chips|length : '' }}</button>
+                            {% for chip in chips %}
+                                <button type="button" class="btn btn-default btn-sm filterChip" data-filter-clear="{{ chip.name }}" aria-label="Remove filter: {{ chip.label }}">{{ chip.label }}<i class="fas fa-times ml-2" aria-hidden="true"></i></button>
+                            {% endfor %}
+                        </div>
+                    </form>
+                </div>
+                <div class="card-body table-responsive p-0">
+                    {% if vendors|length > 0 %}
+                        <table class="table table-head-fixed table-striped table-stack" id="vendorsTable">
+                            <thead>
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Address</th>
+                                    <th>Contact</th>
+                                    <th>Phone</th>
+                                    <th>Email</th>
+                                    <th>Website</th>
+                                    <th>Terms</th>
+                                    {% if canSeeClients %}<th>Client</th>{% endif %}
+                                    <th>Notes</th>
+                                    {% if canEdit or canCopy %}<th></th>{% endif %}
+                                </tr>
+                            </thead>
+                            <tbody>
+                            {% for vendor in vendors %}
+                                <tr data-vendor-id="{{ vendor.vendors_id }}">
+                                    <td class="stack-title">{{ vendor.vendors_name }}{% if vendor.vendors_archived %} <span class="badge badge-secondary">Archived</span>{% endif %}</td>
+                                    <td class="stack-end">
+                                        {%- if vendor.vendors_address -%}
+                                            <a class="btn btn-default btn-sm" href="https://www.google.com/maps/search/?api=1&query={{ vendor.vendors_address|replace({ "\r\n":', ', "\n":', ', "\r":', '})|url_encode }}" target="_blank" title="Google Maps"><i class="fas fa-map-marked-alt"></i></a>
+                                        {%- endif -%}
+                                    </td>
+                                    <td class="stack-meta">{{ vendor.vendors_contactName }}</td>
+                                    <td class="stack-meta">{{ vendor.vendors_phone }}</td>
+                                    <td class="stack-meta">{{ vendor.vendors_email }}</td>
+                                    <td class="stack-hide">{% if vendor.vendors_website %}<a href="{{ vendor.vendors_website matches '#^https?://#i' ? vendor.vendors_website : 'https://' ~ vendor.vendors_website }}" target="_blank" rel="noopener">{{ vendor.vendors_website }}</a>{% endif %}</td>
+                                    <td class="stack-meta">{{ vendor.vendors_terms }}</td>
+                                    {% if canSeeClients %}
+                                    <td class="stack-meta"{% if vendor.clients_id %} data-label="Client"{% endif %}>
+                                        {%- if vendor.clients_id -%}
+                                            <a href="{{ CONFIG.ROOTURL }}/client.php?id={{ vendor.clients_id }}">{{ vendor.clients_name }}</a>{% if vendor.vendors_syncWithClient %} <i class="fas fa-sync fa-xs text-muted" title="Details kept in sync"></i>{% endif %}
+                                        {%- endif -%}
+                                    </td>
+                                    {% endif %}
+                                    <td class="stack-hide">{{ vendor.vendors_notes|nl2br }}</td>
+                                    {% if canEdit or canCopy %}
+                                    <td class="stack-end">
+                                        <div class="btn-group">
+                                            {% if canLink or (canCopy and not vendor.clients_id) %}
+                                                <button type="button" class="btn btn-default btn-sm vendorClientLinkButton" title="Copy or link to a client" aria-label="Copy or link to a client" data-id="{{ vendor.vendors_id }}" data-name="{{ vendor.vendors_name }}" data-linked-id="{{ canSeeClients ? vendor.clients_id }}" data-linked-name="{{ canSeeClients ? vendor.clients_name }}" data-sync="{{ vendor.vendors_syncWithClient }}"><i class="fas fa-link"></i></button>
+                                            {% endif %}
+                                            {% if canEdit %}
+                                                <button type="button" class="btn btn-default btn-sm vendorEditButton" title="Edit" aria-label="Edit" data-vendor="{{ (canSeeClients ? vendor : vendor|merge({clients_name: null}))|json_encode }}"><i class="fas fa-edit"></i></button>
+                                                {% if not vendor.vendors_archived %}
+                                                    <button type="button" class="btn btn-warning btn-sm vendorArchiveButton" title="Archive" aria-label="Archive" data-id="{{ vendor.vendors_id }}"><i class="fas fa-archive"></i></button>
+                                                {% else %}
+                                                    <button type="button" class="btn btn-success btn-sm vendorUnarchiveButton" title="Restore" aria-label="Restore" data-id="{{ vendor.vendors_id }}"><i class="fas fa-archive"></i></button>
+                                                {% endif %}
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                    {% endif %}
+                                </tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    {% else %}
+                        <center><p style="margin: 10px;"><i>No results</i><br/><a href="?">Remove any filters</a></p></center>
+                    {% endif %}
+                </div>
+                {% if pagination.total > 1 %}
+                <div class="card-footer clearfix">
+                    <ul class="pagination pagination-sm m-0 float-right">
+                        {% if pagination.page > 1 %}
+                            <li class="page-item"><a class="page-link" href="?{{ {page: (pagination.page -1)}|modifyGet }}">&laquo;</a></li>
+                        {% endif %}
+
+                        {% for i in range((pagination.page > 3 ? pagination.page-2 : 1), (pagination.total > 5 and pagination.page+2 < pagination.total ? pagination.page+2 : pagination.total)) %}
+                            <li class="page-item"><a class="page-link" href="?{{ {page: i}|modifyGet }}">
+                                    {% if pagination.page == i %}
+                                        <b>{{ i }}</b>
+                                    {% else %}
+                                        {{ i }}
+                                    {% endif %}
+                                </a></li>
+                        {% endfor %}
+
+                        {% if pagination.page < pagination.total %}
+                            <li class="page-item"><a class="page-link" href="?{{ {page: (pagination.page +1)}|modifyGet }}">&raquo;</a></li>
+                        {% endif %}
+                    </ul>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% if canEdit or "VENDORS:CREATE"|instancePermissions %}
+    <div class="modal fade" id="vendorModal" role="dialog" aria-labelledby="vendorModalTitle">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h4 class="modal-title" id="vendorModalTitle"></h4>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                </div>
+                <div class="modal-body">
+                    <form id="vendorForm">
+                        {% for field in [
+                            {name: "vendors_name", label: "Name", type: "text", limit: 500},
+                            {name: "vendors_contactName", label: "Contact", type: "text", limit: 200},
+                            {name: "vendors_address", label: "Address", type: "textarea", limit: 500, rows: 4},
+                            {name: "vendors_website", label: "Website", type: "text", limit: 500},
+                            {name: "vendors_phone", label: "Phone", type: "tel", limit: 500},
+                            {name: "vendors_email", label: "Email", type: "text", limit: 500},
+                            {name: "vendors_terms", label: "Terms", type: "text", limit: 200, placeholder: "Net 30"},
+                            {name: "vendors_notes", label: "Notes", type: "textarea", rows: 3},
+                        ] %}
+                        <div class="input-group" style="margin-bottom: 5px;">
+                            <div class="input-group-prepend"><label class="input-group-text" for="{{ field.name }}">{{ field.label }}</label></div>
+                            {% if field.type == "textarea" %}
+                            <textarea class="form-control" rows="{{ field.rows }}" id="{{ field.name }}" name="{{ field.name }}"{% if field.limit is defined %} maxlength="{{ field.limit }}"{% endif %}></textarea>
+                            {% else %}
+                            <input type="{{ field.type }}" class="form-control" id="{{ field.name }}" name="{{ field.name }}" maxlength="{{ field.limit }}"{% if field.placeholder is defined %} placeholder="{{ field.placeholder }}"{% endif %}>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </form>
+                    <div id="vendorSync">
+                        {% if canSync %}
+                        <div class="form-check">
+                            <input type="checkbox" class="form-check-input" id="vendorSyncWithClient">
+                            <label class="form-check-label" for="vendorSyncWithClient">Keep details in sync with the linked client<span id="vendorSyncClient"></span></label>
+                        </div>
+                        <small class="text-muted">Saving either one then changes the name, address, phone, email and website of both. Turning this on replaces the client's with the ones here.</small>
+                        {% else %}
+                        <small class="text-muted" id="vendorSyncNote">Kept in sync with the linked client: saving changes the client's name, address, phone, email and website too.</small>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="modal-footer justify-content-between">
+                    <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-primary" id="vendorSave">Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    {% if canLink or canCopy %}{% include "twigIncludes/vendorClientLink.twig" with {side: "vendor"} %}{% endif %}
+    <script>
+        $(document).ready(function () {
+            {% if canEdit or "VENDORS:CREATE"|instancePermissions %}
+            var editing = null;
+            function openVendor(vendor) {
+                editing = vendor;
+                $("#vendorModalTitle").text(vendor ? "Edit " + vendor.vendors_name : "Add a vendor");
+                $("#vendorForm [name]").each(function () {
+                    $(this).val(vendor ? vendor[this.name] : "");
+                });
+                var synced = vendor && vendor.vendors_syncWithClient == 1;
+                $("#vendorSync").toggle(!!(vendor && vendor.clients_id{% if not canSync %} && synced{% endif %}));
+                $("#vendorSyncWithClient").prop("checked", synced);
+                $("#vendorSyncClient").text(vendor && vendor.clients_name ? ", " + vendor.clients_name : "");
+                $("#vendorModal").modal("show");
+            }
+            $("#newVendorButton").click(function () { openVendor(null); });
+            $(".vendorEditButton").click(function () { openVendor(JSON.parse($(this).attr("data-vendor"))); });
+            function saveVendor() {
+                var data = {};
+                $.each($("#vendorForm").serializeArray(), function (i, field) { data[field.name] = field.value; });
+                if (!data.vendors_name.trim()) {
+                    $("#vendors_name").focus();
+                    return;
+                }
+                if (editing) {
+                    data.vendors_id = editing.vendors_id;
+                    if (editing.clients_id && $("#vendorSyncWithClient").length) data.vendors_syncWithClient = $("#vendorSyncWithClient").prop("checked") ? 1 : 0;
+                }
+                ajaxcall(editing ? "vendors/edit.php" : "vendors/new.php", data, function () {
+                    location.reload();
+                }, false);
+            }
+            $("#vendorSave").click(saveVendor);
+            $("#vendorForm").submit(function (event) {
+                event.preventDefault();
+                saveVendor();
+            });
+            {% endif %}
+            {% if canEdit %}
+            $(".vendorArchiveButton").click(function () {
+                var id = $(this).data("id");
+                bootbox.confirm({
+                    title: "Are you sure you want to archive this vendor?",
+                    message: "This will not delete the vendor, but will take it off the lists you choose vendors from.",
+                    buttons: {
+                        confirm: {label: 'Yes', className: 'btn-danger'},
+                        cancel: {label: 'No', className: 'btn-success'}
+                    },
+                    callback: function (result) {
+                        if (result) {
+                            ajaxcall("vendors/archive.php", {"vendors_id": id}, function () {
+                                location.reload();
+                            });
+                        }
+                    }
+                });
+            });
+            $(".vendorUnarchiveButton").click(function () {
+                var id = $(this).data("id");
+                bootbox.confirm({
+                    message: "Are you sure you want to restore this vendor?",
+                    buttons: {
+                        confirm: {label: 'Yes', className: 'btn-danger'},
+                        cancel: {label: 'No', className: 'btn-success'}
+                    },
+                    callback: function (result) {
+                        if (result) {
+                            ajaxcall("vendors/unarchive.php", {"vendors_id": id}, function () {
+                                location.reload();
+                            });
+                        }
+                    }
+                });
+            });
+            {% endif %}
+        });
+    </script>
+    <script src="{{ CONFIG.ROOTURL }}/static-assets/js/searchFilters.js"></script>
+{% endblock %}

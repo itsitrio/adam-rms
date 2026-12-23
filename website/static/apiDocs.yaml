@@ -2579,7 +2579,7 @@ paths:
       tags:
         - clients
       summary: 'Edit Client'
-      description: "Edit a client  \nRequires Instance Permission CLIENTS:EDIT"
+      description: "Edit a client. If it is kept in sync with its linked vendor, its name, address, phone, email and website are written to the vendor too.\nRequires Instance Permission CLIENTS:EDIT"
       operationId: editClient
       parameters:
         -
@@ -2610,6 +2610,9 @@ paths:
               clients_notes:
                 description: 'The notes of the client'
                 type: string
+              vendors_syncWithClient:
+                description: "1 to keep the client and its linked vendor in sync, which first overwrites the vendor's details with the client's; 0 to stop. Changing it needs VENDORS:EDIT as well."
+                type: number
             type: object
       responses:
         '200':
@@ -8073,7 +8076,7 @@ paths:
       tags:
         - crew
       summary: 'Assign Crew'
-      description: "Assign crew to a project  \nRequires Instance Permission PROJECTS:PROJECT_CREW:CREATE\n"
+      description: "Assign crew to a project  \nRequires Instance Permission PROJECTS:PROJECT_CREW:CREATE (and PROJECTS:PROJECT_PAYMENTS:CREATE to set a price, with FINANCE:PAYMENTS_LEDGER:VIEW to set a cost or markup).\nEveryone added in one call gets the same details. Each person with a price gets their own Staff line on the project's finances. A cost sent without any price or markup fields is marked up by the business's default.\n"
       operationId: assignCrew
       parameters:
         -
@@ -8091,6 +8094,33 @@ paths:
                 type: string
               crewAssignments_role:
                 description: undefined
+                type: string
+              crewAssignments_start:
+                description: 'When they start (optional)'
+                type: string
+              crewAssignments_end:
+                description: 'When they finish (optional)'
+                type: string
+              crewAssignments_quantity:
+                description: 'How many hours or days, e.g. 7.5'
+                type: string
+              crewAssignments_rateUnit:
+                description: 'What the cost and price are for: hour, day or flat'
+                type: string
+              crewAssignments_cost:
+                description: 'What one unit costs the business, as a decimal'
+                type: string
+              crewAssignments_priceMode:
+                description: 'direct, percent or amount'
+                type: string
+              crewAssignments_price:
+                description: 'What the client is charged for one unit, as a decimal, when the mode is direct'
+                type: string
+              crewAssignments_markupPercent:
+                description: 'Percentage over the cost, when the mode is percent'
+                type: string
+              crewAssignments_markupAmount:
+                description: 'Amount over the cost of one unit, when the mode is amount'
                 type: string
             type: object
         -
@@ -8281,7 +8311,7 @@ paths:
       tags:
         - crew
       summary: 'Edit Crew Assignment'
-      description: "Edit a crew assignment  \nRequires Instance Permission PROJECTS:PROJECT_CREW:EDIT\n"
+      description: "Edit a crew assignment  \nRequires Instance Permission PROJECTS:PROJECT_CREW:EDIT (and PROJECTS:PROJECT_PAYMENTS:CREATE to change a price, or the hours or days of someone with one, with FINANCE:PAYMENTS_LEDGER:VIEW to change a cost or markup).\nOnly the parameters sent are changed; an empty one is cleared. A price adds a Staff line to the project's finances, which follows the assignment.\n"
       operationId: editCrewAssignment
       parameters:
         -
@@ -8295,7 +8325,77 @@ paths:
           name: crewAssignments_role
           in: query
           description: 'Crew Assignment Role'
-          required: 'true'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: crewAssignments_comment
+          in: query
+          description: Comment
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: crewAssignments_start
+          in: query
+          description: 'When they start'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: crewAssignments_end
+          in: query
+          description: 'When they finish'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: crewAssignments_quantity
+          in: query
+          description: 'How many hours or days, e.g. 7.5'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: crewAssignments_rateUnit
+          in: query
+          description: 'What the cost and price are for: hour, day or flat'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: crewAssignments_cost
+          in: query
+          description: 'What one unit costs the business, as a decimal'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: crewAssignments_priceMode
+          in: query
+          description: 'direct, percent or amount'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: crewAssignments_price
+          in: query
+          description: 'What the client is charged for one unit, as a decimal, when the mode is direct'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: crewAssignments_markupPercent
+          in: query
+          description: 'Percentage over the cost, when the mode is percent'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: crewAssignments_markupAmount
+          in: query
+          description: 'Amount over the cost of one unit, when the mode is amount'
+          required: 'false'
           schema:
             type: string
       responses:
@@ -8379,7 +8479,7 @@ paths:
       tags:
         - crew
       summary: 'Unassign Crew'
-      description: "Unassign crew from a project  \nRequires Instance Permission PROJECTS:PROJECT_CREW:EDIT\n"
+      description: "Unassign crew from a project  \nRequires Instance Permission PROJECTS:PROJECT_CREW:EDIT. If they have a price, their Staff line on the project's finances is deleted too.\n"
       operationId: unassignCrew
       parameters:
         -
@@ -9937,6 +10037,374 @@ paths:
                 properties:
                   result: { description: 'Whether the request was successful', type: boolean }
                 type: object
+  /vendors/archive.php:
+    post:
+      tags:
+        - vendors
+      summary: 'Archive Vendor'
+      description: "Archive a vendor, so it's no longer offered\nRequires Instance Permission VENDORS:EDIT"
+      operationId: archiveVendor
+      parameters:
+        -
+          name: vendors_id
+          in: query
+          description: "The vendor's ID"
+          required: 'true'
+          schema:
+            type: number
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
+        '404':
+          description: 'Permission Error'
+  /vendors/copyFromClient.php:
+    post:
+      tags:
+        - vendors
+      summary: 'Copy Client To Vendor'
+      description: "Create a vendor with a client's name, address, phone, email and website, and link the two. Refused if the client already has a vendor.\nRequires Instance Permissions VENDORS:CREATE and CLIENTS:VIEW"
+      operationId: copyClientToVendor
+      parameters:
+        -
+          name: clients_id
+          in: query
+          description: "The client's ID"
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: vendors_syncWithClient
+          in: query
+          description: "1 to keep the two records' name, address, phone, email and website the same from now on (needs VENDORS:EDIT and CLIENTS:EDIT). Off if left out."
+          required: 'false'
+          schema:
+            type: number
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
+                  response: { description: 'The new vendor', properties: { vendors_id: { description: "The new record's ID", type: integer } }, type: object }
+                type: object
+        '404':
+          description: 'Permission Error'
+  /vendors/copyToClient.php:
+    post:
+      tags:
+        - vendors
+      summary: 'Copy Vendor To Client'
+      description: "Create a client with a vendor's name, address, phone, email and website, and link the two. Refused if the vendor already has a client.\nRequires Instance Permissions CLIENTS:CREATE and VENDORS:VIEW"
+      operationId: copyVendorToClient
+      parameters:
+        -
+          name: vendors_id
+          in: query
+          description: "The vendor's ID"
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: vendors_syncWithClient
+          in: query
+          description: "1 to keep the two records' name, address, phone, email and website the same from now on (needs VENDORS:EDIT and CLIENTS:EDIT). Off if left out."
+          required: 'false'
+          schema:
+            type: number
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
+                  response: { description: 'The new client', properties: { clients_id: { description: "The new record's ID", type: integer } }, type: object }
+                type: object
+        '404':
+          description: 'Permission Error'
+  /vendors/edit.php:
+    post:
+      tags:
+        - vendors
+      summary: 'Edit Vendor'
+      description: "Edit a vendor. Only the fields sent are changed. If the vendor is kept in sync with its linked client, its name, address, phone, email and website are written to the client too.\nRequires Instance Permission VENDORS:EDIT"
+      operationId: editVendor
+      parameters:
+        -
+          name: vendors_id
+          in: query
+          description: "The vendor's ID"
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: vendors_name
+          in: query
+          description: Name
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: vendors_contactName
+          in: query
+          description: 'Who to contact there'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: vendors_email
+          in: query
+          description: 'Email address'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: vendors_phone
+          in: query
+          description: 'Phone number'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: vendors_website
+          in: query
+          description: Website
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: vendors_address
+          in: query
+          description: Address
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: vendors_terms
+          in: query
+          description: 'Payment terms, such as Net 30'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: vendors_notes
+          in: query
+          description: Notes
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: vendors_syncWithClient
+          in: query
+          description: "1 to keep the vendor and its linked client in sync, which first overwrites the client's details with the vendor's; 0 to stop. Changing it needs CLIENTS:EDIT as well."
+          required: 'false'
+          schema:
+            type: number
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
+        '404':
+          description: 'Permission Error'
+  /vendors/link.php:
+    post:
+      tags:
+        - vendors
+      summary: 'Link Vendor To Client'
+      description: "Link a vendor to the client that is the same company. Neither's details change, and they aren't kept in sync until that is turned on. Refused if either already has a link.\nRequires Instance Permissions VENDORS:EDIT and CLIENTS:VIEW"
+      operationId: linkVendorToClient
+      parameters:
+        -
+          name: vendors_id
+          in: query
+          description: "The vendor's ID"
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: clients_id
+          in: query
+          description: "The client's ID"
+          required: 'true'
+          schema:
+            type: number
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
+        '404':
+          description: 'Permission Error'
+  /vendors/new.php:
+    post:
+      tags:
+        - vendors
+      summary: 'Create Vendor'
+      description: "Create a vendor\nRequires Instance Permission VENDORS:CREATE"
+      operationId: createVendor
+      parameters:
+        -
+          name: vendors_name
+          in: query
+          description: Name
+          required: 'true'
+          schema:
+            type: string
+        -
+          name: vendors_contactName
+          in: query
+          description: 'Who to contact there'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: vendors_email
+          in: query
+          description: 'Email address'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: vendors_phone
+          in: query
+          description: 'Phone number'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: vendors_website
+          in: query
+          description: Website
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: vendors_address
+          in: query
+          description: Address
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: vendors_terms
+          in: query
+          description: 'Payment terms, such as Net 30'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: vendors_notes
+          in: query
+          description: Notes
+          required: 'false'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
+                  response: { description: 'The new vendor', properties: { vendors_id: { description: "The new record's ID", type: integer } }, type: object }
+                type: object
+        '404':
+          description: 'Permission Error'
+  /vendors/search.php:
+    post:
+      tags:
+        - vendors
+      summary: 'Search Vendors'
+      description: "The business's vendors whose name or contact's name contains the term, for a picker: the first 20 by name, leaving out archived ones\nRequires Instance Permission VENDORS:VIEW"
+      operationId: searchVendors
+      parameters:
+        -
+          name: term
+          in: query
+          description: 'What to look for. All vendors if left out.'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: unlinked
+          in: query
+          description: "1 for only the vendors that aren't linked to a client"
+          required: 'false'
+          schema:
+            type: number
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
+                  response: { description: 'The vendors', type: array, items: { properties: { vendors_id: { type: integer }, vendors_name: { type: string }, vendors_terms: { type: string, nullable: true } }, type: object } }
+                type: object
+        '404':
+          description: 'Permission Error'
+  /vendors/unarchive.php:
+    post:
+      tags:
+        - vendors
+      summary: 'Unarchive Vendor'
+      description: "Restore an archived vendor\nRequires Instance Permission VENDORS:EDIT"
+      operationId: unarchiveVendor
+      parameters:
+        -
+          name: vendors_id
+          in: query
+          description: "The vendor's ID"
+          required: 'true'
+          schema:
+            type: number
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
+        '404':
+          description: 'Permission Error'
+  /vendors/unlink.php:
+    post:
+      tags:
+        - vendors
+      summary: 'Unlink Vendor From Client'
+      description: "Remove the link between a vendor and its client, and stop keeping them in sync. Both records stay as they are.\nRequires Instance Permission VENDORS:EDIT"
+      operationId: unlinkVendorFromClient
+      parameters:
+        -
+          name: vendors_id
+          in: query
+          description: "The vendor's ID"
+          required: 'true'
+          schema:
+            type: number
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
+        '404':
+          description: 'Permission Error'
 components:
   schemas:
     SimpleResponse:
@@ -10002,6 +10470,9 @@ tags:
   -
     name: clients
     description: 'Client Management'
+  -
+    name: vendors
+    description: 'Vendor Management'
   -
     name: training
     description: Training

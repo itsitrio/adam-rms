@@ -135,6 +135,7 @@ Calendars number weeks by the week of the year. To label them yourself, for exam
 - **Payment due**: how many days after a project's last date its payment is due (30 to start with). After that, anything still owed on a won project is past due. A project can have its own due date instead, set on its Finance tab. See [Receivables](./receivables).
 - **Financial year starts in**: the month the reports' financial years start in.
 - **Depreciate assets over**: how many months an asset with a purchase cost takes to depreciate to nothing in the profit & loss, unless the asset has its own period. See [Reports](./reports#how-the-figures-are-worked-out).
+- **Default labor markup**: the percentage over cost that new crew on a project start with. Entering what someone costs then [prices them for the client](../projects/crew#pricing). Leave it empty for none. Changing it doesn't change crew already on projects.
 
 Click **Save**.
 

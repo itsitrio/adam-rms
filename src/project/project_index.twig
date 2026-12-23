@@ -782,24 +782,40 @@
                     <div class="modal-body">
                         <form id="addCrewModal-form">
                             <input type="hidden" name="projects_id" value="{{ project.projects_id }}"/>
-                            <div class="input-group mb-3">
+                            <div class="form-group">
+                                <label for="addCrewModal-users">People</label>
                                 <select class="form-control" multiple="multiple" id="addCrewModal-users" placeholder="Enter names here"></select>
                             </div>
-                            <div class="input-group mb-3">
-                                <div class="input-group-prepend">
-                                    <span class="input-group-text">Role</span>
-                                </div>
-                                <input class="form-control" type="text" name="crewAssignments_role" minlength="2" required placeholder="Head Flyman">
-                            </div>
-                            <div class="input-group">
-                                <div class="input-group-prepend"><span class="input-group-text">Comment</span></div>
-                                <textarea class="form-control" rows="3" name="crewAssignments_comment" placeholder="Making own way to venue - bringing key to operate drum revolve. Designated FirstAider"></textarea>
-                            </div>
+                            {% include 'project/twigIncludes/crewFields.twig' with {'prefix': 'addCrewModal'} %}
                         </form>
                     </div>
                     <div class="modal-footer justify-content-between">
                         <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
                         <button type="button" class="btn btn-primary" id="addCrewModal-button">Add</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+    {% if "PROJECTS:PROJECT_CREW:EDIT"|instancePermissions %}
+        <div class="modal fade" id="editCrewModal">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h4 class="modal-title">Edit <span id="editCrewModal-name"></span></h4>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                            <span aria-hidden="true">&times;</span>
+                        </button>
+                    </div>
+                    <div class="modal-body">
+                        <form id="editCrewModal-form">
+                            <input type="hidden" name="crewAssignments_id" value=""/>
+                            {% include 'project/twigIncludes/crewFields.twig' with {'prefix': 'editCrewModal'} %}
+                        </form>
+                    </div>
+                    <div class="modal-footer justify-content-between">
+                        <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+                        <button type="submit" form="editCrewModal-form" class="btn btn-primary" id="editCrewModal-button">Save</button>
                     </div>
                 </div>
             </div>
@@ -1949,59 +1965,8 @@
                 });
             });
             {% endif %}
-            {% if "PROJECTS:PROJECT_CREW:EDIT"|instancePermissions %}
-            $(".editCrewAssignment").click(function () {
-                var id = $(this).data("assignment");
-                var role = $(this).data("role");
-                bootbox.prompt({
-                    title: "Edit Role Name", 
-                    value: role,
-                    callback: function (roleResult) {
-                        if (roleResult && roleResult != null) {
-                            ajaxcall("projects/crew/edit.php", {"crewAssignments_id": id, "crewAssignments_role": roleResult}, function (data) {
-                                location.reload();
-                            });
-                        }
-                    }
-                });
-            });
-            $(".editCrewAssignmentComment").click(function () {
-                var id = $(this).data("assignment");
-                var comment = $(this).data("comment");
-                bootbox.prompt({
-                    title: "Edit Role Comment", 
-                    value: comment,
-                    callback: function (commentResult) {
-                        console.log(commentResult);
-                        ajaxcall("projects/crew/edit.php", {"crewAssignments_id": id, "crewAssignments_comment": commentResult}, function (data) {
-                            location.reload();
-                        });
-                    }
-                });
-            });
-            $(".deleteCrewAssignment").click(function () {
-                var id = $(this).data("assignment");
-                bootbox.confirm({
-                    message: "Are you sure you wish to remove this crew member - they will be notified?",
-                    buttons: {
-                        confirm: {
-                            label: 'Yes',
-                            className: 'btn-success'
-                        },
-                        cancel: {
-                            label: 'Cancel',
-                            className: 'btn-default'
-                        }
-                    },
-                    callback: function (result) {
-                        if (result) {
-                            ajaxcall("projects/crew/unassign.php", {"crewAssignments_id": id}, function (data) {
-                                location.reload();
-                            });
-                        }
-                    }
-                });
-            });
+            {% if "PROJECTS:PROJECT_CREW:CREATE"|instancePermissions or "PROJECTS:PROJECT_CREW:EDIT"|instancePermissions %}
+            {% include 'project/twigIncludes/crewScript.twig' %}
             {% endif %}
             {% if "PROJECTS:PROJECT_CREW:CREATE"|instancePermissions %}
             $("#addCrewModal-users").select2({
@@ -2055,18 +2020,22 @@
                     }
                 }
             });
+            // Select2 measured its search box while the modal was hidden, which left it no width: measure it again
+            $("#addCrewModal").on("shown.bs.modal", function () {
+                $("#addCrewModal-users").trigger("change");
+            });
             $('#addCrewModal-button').on('click', function(e){
                 if ($("#addCrewModal-users").select2("val").length > 0) {
-                    if($("#addCrewModal-form")[0].checkValidity() === false) {
+                    if($("#addCrewModal-form")[0].reportValidity() === false) {
                         return true;
                     }
-                    var formData = $("#addCrewModal-form").serializeArray();
+                    var formData = crewFormData($("#addCrewModal-form"));
                     ajaxcall("projects/crew/assign.php", {
                         formData,
                         "users": $("#addCrewModal-users").select2("val")
                     }, function () {
                         location.reload();
-                    }, true);
+                    }, false);
                 }
             });
             {% endif %}
@@ -2074,11 +2043,15 @@
             $('#crewList').sortable({
                 placeholder         : 'sort-highlight',
                 handle              : '.handle',
+                helper              : function (event, row) { // Keeps the row's columns as wide as they were while it's dragged
+                    row.children().each(function () { $(this).width($(this).width()); });
+                    return row;
+                },
                 forcePlaceholderSize: true,
                 zIndex              : 999999,
                 update: function( event, ui ) {
                     ajaxcall("projects/crew/sortRank.php", {
-                        "order": $("#crewList").sortable('toArray', {attribute: 'value'}),
+                        "order": $("#crewList").sortable('toArray', {attribute: 'data-assignment'}),
                         "projects_id": "{{ project.projects_id }}"
                     }, null, true);
 

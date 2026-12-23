@@ -149,6 +149,14 @@ function tenant(string $letter): array {
     $t['clientBrandId'] = upsert("clientsBrands", "clientsBrands_id", ["instances_id" => $instance, "clientsBrands_notes" => "$marker brand notes"], [
         "clients_id" => $t['clientId'], "clientsBrands_name" => "$marker brand", "clientsBrands_deleted" => 0,
     ], $remembered['clientBrandId'] ?? null);
+    // A vendor that isn't linked to a client
+    $t['vendorId'] = upsert("vendors", "vendors_id", ["instances_id" => $instance, "vendors_email" => "vendor-$lower@example.com"], [
+        "vendors_name" => "$marker vendor", "vendors_contactName" => "$marker vendor contact", "vendors_notes" => "$marker vendor notes", "vendors_terms" => "Net 30",
+        "vendors_phone" => null, "vendors_website" => null, "vendors_address" => null, "vendors_archived" => 0, "vendors_deleted" => 0,
+        "clients_id" => null, "vendors_syncWithClient" => 0,
+    ], $remembered['vendorId'] ?? null);
+    // One a test made by copying the client, or linked to it
+    $db->prepare("DELETE FROM vendors WHERE instances_id = ? AND vendors_id != ? AND clients_id = ?")->execute([$instance, $t['vendorId'], $t['clientId']]);
     // An address besides the main one, which no project uses until a test chooses it
     $t['businessAddressId'] = upsert("instancesAddresses", "instancesAddresses_id", ["instances_id" => $instance, "instancesAddresses_name" => "$marker warehouse"], [
         "instancesAddresses_address" => "$marker warehouse address", "instancesAddresses_phone" => null, "instancesAddresses_email" => null, "instancesAddresses_deleted" => 0,

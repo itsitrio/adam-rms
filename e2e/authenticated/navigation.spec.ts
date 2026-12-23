@@ -81,7 +81,7 @@ test("the sidebar lists the business's work by area, with settings behind one li
   };
   expect(links.slice(0, 2).map(([text]) => text)).toEqual(["Dashboard", "Calendar"]);
   expect(under("ASSETS")).toEqual(["Assets", "New Asset", "Import Assets", "Groups", "Locations", "Maintenance", "Barcode Scanner"]);
-  expect(under("BUSINESS")).toEqual(["Clients", "Payments", "Receivables", "Reports", "Stats", "Settings"]);
+  expect(under("BUSINESS")).toEqual(["Clients", "Vendors", "Payments", "Receivables", "Reports", "Stats", "Settings"]);
   expect(under("TEAM")).toEqual(["Crew Vacancies", "Training"]);
   // The links to make and list projects come before the projects themselves, however many there are
   expect(under("PROJECTS").slice(0, 2)).toEqual(["New Project", "All Projects"]);
@@ -130,7 +130,7 @@ test("the trusted domains page's address leads to Joining", async ({ asA }) => {
 });
 
 test("Finance and Documents each save only their own settings", async ({ asA, tenants: { a } }) => {
-  const stored = () => dbQuery<Record<string, string | number | null>>("SELECT instances_quoteTerms, instances_termsAndPayment, instances_config_paymentDueDays, instances_config_financialYearStart, instances_config_depreciationMonths FROM instances WHERE instances_id = ?", [a.instanceId])[0];
+  const stored = () => dbQuery<Record<string, string | number | null>>("SELECT instances_quoteTerms, instances_termsAndPayment, instances_config_paymentDueDays, instances_config_financialYearStart, instances_config_depreciationMonths, instances_config_laborMarkupPercent FROM instances WHERE instances_id = ?", [a.instanceId])[0];
   /** The fields a page's Save sends to editInstance.php: its script from `start` to the reload */
   const saves = (page: Result, start: string) => {
     const from = page.body.indexOf(start);
@@ -138,7 +138,7 @@ test("Finance and Documents each save only their own settings", async ({ asA, te
     const script = page.body.slice(from, page.body.indexOf("location.reload", from));
     return [...script.matchAll(/'name': '([^']+)'/g)].map((match) => match[1]);
   };
-  const finance = ["instances_config_paymentDueDays", "instances_config_financialYearStart", "instances_config_depreciationMonths"];
+  const finance = ["instances_config_paymentDueDays", "instances_config_financialYearStart", "instances_config_depreciationMonths", "instances_config_laborMarkupPercent"];
   const footers = ["instances_termsAndPayment", "instances_quoteTerms"];
   const financePage = await asA.page("/instances/configuration/finance.php");
   const documentsPage = await asA.page("/instances/configuration/invoices.php");
@@ -160,13 +160,13 @@ test("Finance and Documents each save only their own settings", async ({ asA, te
   const send = (fields: Record<string, string>) => asA.api("/api/instances/editInstance.php", { instances_id: a.instanceId, formData: formData(fields) });
   try {
     dbQuery("UPDATE instances SET instances_quoteTerms = 'E2E quote footer', instances_termsAndPayment = 'E2E invoice footer' WHERE instances_id = ?", [a.instanceId]);
-    expect(succeeded(await send({ instances_config_paymentDueDays: "21", instances_config_financialYearStart: "4", instances_config_depreciationMonths: "36" }))).toBe(true);
-    expect(stored()).toEqual({ instances_quoteTerms: "E2E quote footer", instances_termsAndPayment: "E2E invoice footer", instances_config_paymentDueDays: 21, instances_config_financialYearStart: 4, instances_config_depreciationMonths: 36 });
+    expect(succeeded(await send({ instances_config_paymentDueDays: "21", instances_config_financialYearStart: "4", instances_config_depreciationMonths: "36", instances_config_laborMarkupPercent: "12.5" }))).toBe(true);
+    expect(stored()).toEqual({ instances_quoteTerms: "E2E quote footer", instances_termsAndPayment: "E2E invoice footer", instances_config_paymentDueDays: 21, instances_config_financialYearStart: 4, instances_config_depreciationMonths: 36, instances_config_laborMarkupPercent: "12.50" });
     expect(succeeded(await send({ instances_termsAndPayment: "New invoice footer", instances_quoteTerms: "New quote footer" }))).toBe(true);
-    expect(stored()).toEqual({ instances_quoteTerms: "New quote footer", instances_termsAndPayment: "New invoice footer", instances_config_paymentDueDays: 21, instances_config_financialYearStart: 4, instances_config_depreciationMonths: 36 });
+    expect(stored()).toEqual({ instances_quoteTerms: "New quote footer", instances_termsAndPayment: "New invoice footer", instances_config_paymentDueDays: 21, instances_config_financialYearStart: 4, instances_config_depreciationMonths: 36, instances_config_laborMarkupPercent: "12.50" });
   } finally {
-    dbQuery("UPDATE instances SET instances_quoteTerms = ?, instances_termsAndPayment = ?, instances_config_paymentDueDays = ?, instances_config_financialYearStart = ?, instances_config_depreciationMonths = ? WHERE instances_id = ?",
-      [before.instances_quoteTerms, before.instances_termsAndPayment, before.instances_config_paymentDueDays, before.instances_config_financialYearStart, before.instances_config_depreciationMonths, a.instanceId]);
+    dbQuery("UPDATE instances SET instances_quoteTerms = ?, instances_termsAndPayment = ?, instances_config_paymentDueDays = ?, instances_config_financialYearStart = ?, instances_config_depreciationMonths = ?, instances_config_laborMarkupPercent = ? WHERE instances_id = ?",
+      [before.instances_quoteTerms, before.instances_termsAndPayment, before.instances_config_paymentDueDays, before.instances_config_financialYearStart, before.instances_config_depreciationMonths, before.instances_config_laborMarkupPercent, a.instanceId]);
   }
 });
 

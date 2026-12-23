@@ -1,6 +1,8 @@
 {% extends "assets/template.twig" %}
 
 {% block content %}
+    {% set canLinkVendors = "VENDORS:EDIT"|instancePermissions and "VENDORS:VIEW"|instancePermissions %}
+    {% set canCopyToVendor = "VENDORS:CREATE"|instancePermissions and "VENDORS:VIEW"|instancePermissions %}
 
     <div class="row">
         <div class="col-lg-12">
@@ -76,7 +78,7 @@
                                     <th>Notes</th>
                                     <th>Total Paid</th>
                                     <th>To Pay</th>
-                                    {% if "CLIENTS:EDIT"|instancePermissions %}<th></th>{% endif %}
+                                    {% if "CLIENTS:EDIT"|instancePermissions or canLinkVendors or canCopyToVendor %}<th></th>{% endif %}
                                 </tr>
                             </thead>
                             <tbody>
@@ -88,6 +90,7 @@
                                             {{ client.clients_name }}
                                         </a>{% if client.clients_isCarrier %} <span class="badge badge-info">Carrier</span>{% endif %}
                                         <a class="btn btn-default btn-xs ml-1" href="{{ CONFIG.ROOTURL }}/client.php?id={{ client.clients_id }}" title="Event brands and history"><i class="fas fa-chart-bar"></i></a>
+                                        {% if client.vendor %}<a class="badge badge-secondary" href="{{ CONFIG.ROOTURL }}/vendors.php?id={{ client.vendor.vendors_id }}" title="Linked vendor: {{ client.vendor.vendors_name }}{{ client.vendor.vendors_syncWithClient ? ' (kept in sync)' }}">Vendor</a>{% endif %}
                                     </td>
                                     <td class="stack-end">
                                         {% if client.clients_address %}
@@ -102,14 +105,19 @@
                                     <td class="stack-hide">{{ client.clients_notes|nl2br }}</td>
                                     <td class="stack-hide">{{ client['totalPayments']|money(USERDATA.instance['instances_config_currency']) }}</td>
                                     <td class="stack-meta" data-label="To pay">{% if client['totalOutstanding']|moneyPositive %}{{ client['totalOutstanding']|money(USERDATA.instance['instances_config_currency']) }}{% endif %}</td>
-                                    {% if "CLIENTS:EDIT"|instancePermissions %}
+                                    {% if "CLIENTS:EDIT"|instancePermissions or canLinkVendors or canCopyToVendor %}
                                     <td class="stack-end">
                                         <div class="btn-group">
+                                            {% if canLinkVendors or (canCopyToVendor and not client.vendor) %}
+                                                <button type="button" class="btn btn-default btn-sm vendorClientLinkButton" title="Copy or link to a vendor" aria-label="Copy or link to a vendor" data-id="{{ client.clients_id }}" data-name="{{ client.clients_name }}" data-linked-id="{{ client.vendor.vendors_id ?? '' }}" data-linked-name="{{ client.vendor.vendors_name ?? '' }}" data-sync="{{ client.vendor.vendors_syncWithClient ?? 0 }}"><i class="fas fa-link"></i></button>
+                                            {% endif %}
+                                            {% if "CLIENTS:EDIT"|instancePermissions %}
                                             <button type="button" class="btn btn-default btn-sm" data-toggle="modal" data-target="#clientModal{{ client.clients_id }}"><i class="fas fa-edit"></i></button>
                                             {% if not(showArchived) %}
                                                 <button type="button" class="btn btn-warning btn-sm archiveButton" data-id="{{ client.clients_id }}"><i class="fas fa-archive"></i></button>
                                             {% else %}
                                                 <button type="button" class="btn btn-success btn-sm unarchiveButton" data-id="{{ client.clients_id }}"><i class="fas fa-archive"></i></button>
+                                            {% endif %}
                                             {% endif %}
                                         </div>
                                     </td>
@@ -172,6 +180,16 @@
                                             <div class="input-group-prepend"><span class="input-group-text">Notes</span></div>
                                             <textarea class="form-control" rows="3" name="clients_notes"  placeholder="">{{ client.clients_notes }}</textarea>
                                         </div>
+                                        {% if client.vendor and canLinkVendors %}
+                                        <div class="form-check">
+                                            <input type="hidden" name="vendors_syncWithClient" value="0"/>
+                                            <input type="checkbox" class="form-check-input" id="clientSyncWithVendor{{ client.clients_id }}" name="vendors_syncWithClient" value="1" {{ client.vendor.vendors_syncWithClient ? 'checked' }}>
+                                            <label class="form-check-label" for="clientSyncWithVendor{{ client.clients_id }}">Keep details in sync with the linked vendor, {{ client.vendor.vendors_name }}</label>
+                                        </div>
+                                        <small class="text-muted">Saving either one then changes the name, address, phone, email and website of both. Turning this on replaces the vendor's with the ones here.</small>
+                                        {% elseif client.vendor and client.vendor.vendors_syncWithClient %}
+                                        <small class="text-muted">Kept in sync with the linked vendor: saving changes the vendor's name, address, phone, email and website too.</small>
+                                        {% endif %}
                                     </form>
                                 </div>
                                 <div class="modal-footer justify-content-between">
@@ -284,4 +302,5 @@
         </script>
         <script src="{{ CONFIG.ROOTURL }}/static-assets/js/searchFilters.js"></script>
     </div>
+    {% if canLinkVendors or canCopyToVendor %}{% include "twigIncludes/vendorClientLink.twig" with {side: "client"} %}{% endif %}
 {% endblock %}
