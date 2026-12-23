@@ -962,6 +962,7 @@
             </div>
         </div>
     </div>
+    {% include 'project/twigIncludes/quoteRevisionModals.twig' %}
     <div class="modal fade" id="pdfGenerateModal">
         <div class="modal-dialog modal-xl">
             <form id="pdfGenerate" method="GET" action="{{CONFIG.ROOTURL}}/project/projectInvoice.php" target="_blank">
@@ -978,6 +979,17 @@
                         <input type="hidden" name="pdf" value="true">
                         <input type="hidden" name="type" value="">
                         <input type="hidden" name="id" value="{{ project.projects_id }}">
+                        {% if contract.latest %}
+                            <div class="form-group" id="pdfNumbering">
+                                <label for="pdfNumberingSelect">Number</label>
+                                <select class="form-control form-control-sm" name="numbering" id="pdfNumberingSelect">
+                                    <option value="revise">New revision of {{ contract.latest.documents_prefix ~ contract.latest.documents_number }}</option>
+                                    <option value="same">Same revision again ({{ contract.latest.printed }})</option>
+                                    <option value="new">New number</option>
+                                </select>
+                                <small class="form-text text-muted" id="pdfNumberingProblem">{% if contract.remake.problem %}{{ contract.remake.problem }}.{% endif %}</small>
+                            </div>
+                        {% endif %}
                         <div class="form-group">
                             <div class="form-check">
                                 <input class="form-check-input" type="checkbox" name="coverPage">
@@ -1015,6 +1027,10 @@
                             <div class="form-check">
                                 <input class="form-check-input" type="checkbox" name="pmdetails" checked>
                                 <label class="form-check-label">Project Manager</label>
+                            </div>
+                            <div class="form-check" id="pdfRevisionNoteOptions">
+                                <input class="form-check-input" type="checkbox" name="revisionNote" id="pdfRevisionNote" checked>
+                                <label class="form-check-label" for="pdfRevisionNote" title="From the second revision, prints which one it is and which it replaces">Revision Note</label>
                             </div>
                             {% if project.subProjects|length > 0 %}
                                 <div class="form-check">
@@ -1191,7 +1207,16 @@
             });
             return options;
         }
+        /** The same revision can only be made again if it would say the same, which depends on whether it has the sub-projects too */
+        function pdfNumberingUpdate(choose) {
+            {% if contract.remake %}
+            var same = {{ contract.remake.problem ? 'false' : 'true' }} && !!$('#pdfGenerateModal input[name="subProjects"]').prop("checked") === {{ contract.remake.subProjects ? 'true' : 'false' }};
+            $('#pdfNumberingSelect option[value="same"]').prop("disabled", !same);
+            if (choose || (!same && $("#pdfNumberingSelect").val() !== "new")) $("#pdfNumberingSelect").val(same ? "same" : "revise");
+            {% endif %}
+        }
         $(document).ready(function () {
+            $('#pdfGenerateModal').on('change', 'input[name="subProjects"]', function () { pdfNumberingUpdate(false); });
             $('#pdfGenerateModal').on('show.bs.modal', function (e) {
                 $("#pdfSaveDefaults").text("Save these options as the default for everyone");
                 $("#pdfSaveMyDefaults").text("Save these options as my default");
@@ -1220,6 +1245,10 @@
                     }
                 }
                 $("#pdfDueDateOptions, #pdfPaymentStampOptions, #pdfLockDueDate").toggle($('#pdfGenerateModal input[name="type"]').val() == "invoice");
+                var isQuote = $('#pdfGenerateModal input[name="type"]').val() == "quote";
+                $("#pdfRevisionNoteOptions").toggle(isQuote).find("input").prop("checked", isQuote);
+                $("#pdfNumbering").toggle(isQuote).find("select").prop("disabled", !isQuote);
+                pdfNumberingUpdate(true);
                 $('#pdfPaymentsReceivedOptions').toggle($('#pdfGenerateModal input[name="type"]').val() == "quote").find("input").prop("checked", false);
                 var forClient = $('#pdfGenerateModal input[name="type"]').val() != "deliveryNote";
                 $('#pdfGenerateModal input[name="groupCrew"]').prop('checked', forClient).parent().toggle(forClient);

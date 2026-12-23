@@ -1,0 +1,76 @@
+{# A change order: what has changed since the client accepted the quote and any change orders before this one (CHANGEORDER, from
+   changeOrderDraft()), and what the contract comes to with it. pdfBlocks.twig draws it #}
+{% set labels = DOCUMENTS.labels %}
+{% set names = CHANGEORDER.projects|column('name', 'id') %}
+{% macro price(line) %}{% if line.quantity != 1 or line.discount > 0 %}{{ line.quantity }} x {{ line.unit|money }}{% if line.discount > 0 %}, less {{ line.discount }}%{% endif %}{% endif %}{% endmacro %}
+{% import _self as macros %}
+{
+fontSize: 9,
+stack: [
+    {% include 'project/twigIncludes/pdfDocumentHeader.twig' with {lines: [
+        DOCUMENTNUMBERPRINTED ? GET['fileType'] ~ ' ' ~ labels.number ~ ': ' ~ DOCUMENTNUMBERPRINTED : '',
+        DOCUMENTS.reference.changeOrder ? documentReference(DOCUMENTS, 'changeOrder', project.projects_id, fileNumber, DOCUMENTNUMBER) : '',
+        CHANGEORDER.basis ? labels.changeTo ~ ' ' ~ CHANGEORDER.basis : '',
+        SUPERSEDES,
+    ]} %}
+    docBlocks.partyBoxes([
+        {% for box in documentPartyBoxes(project, 'changeOrder', DOCUMENTS, true) %}
+        { title: {{ box.title|jsString }}, lines: [
+            {% if box.party is defined %}
+                { text: {{ box.party.name|jsString }}, bold: true },
+                {% if box.party.onBehalfOf %}{{ ("On behalf of " ~ box.party.onBehalfOf)|jsString }},{% endif %}
+                {{ box.party.address|jsString }}, {{ box.party.phone|jsString }}, {{ box.party.email|jsString }},
+            {% else %}
+                { text: {{ project.locations_name|jsString }}, bold: true }, {{ project.locations_address|jsString }},
+            {% endif %}
+        ] },
+        {% endfor %}
+    ]),
+    docBlocks.strip([
+        {% if project.projects_manager_name %}{ label: {{ labels.accountManager|jsString }}, value: { text: [ {{ project.projects_manager_name|jsString }}, { text: {{ ("\n" ~ project.projects_manager_email)|jsString }}, fontSize: 7 } ] } },{% endif %}
+        { label: {{ labels.date|jsString }}, value: {{ "now"|date(DOCUMENTS.dateFormat)|jsString }} },
+        { label: {{ labels.reference|jsString }}, value: "{{ project.projects_id }}" },
+    ]),
+    {% if INTROTEXT|length > 0 %}{ stack: {{ INTROTEXT|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP'))|raw }}, margin: [ 0, 4, 0, 0 ] },{% endif %}
+    docBlocks.lineTable([
+        { key: "quantity", label: {{ labels.quantity|jsString }}, width: 36, align: "center" },
+        { key: "item", label: {{ labels.description|jsString }} },
+        { key: "was", label: {{ labels.wasPrice|jsString }}, width: 64, align: "right" },
+        { key: "now", label: {{ labels.nowPrice|jsString }}, width: 64, align: "right" },
+        { key: "change", label: {{ labels.change|jsString }}, width: 70, align: "right" },
+    ], [
+        {% for kind, heading in {added: labels.addedLines, removed: labels.removedLines, changed: labels.changedLines} %}
+        {% set shown = CHANGEORDER.changes|filter(change => change.change == kind) %}
+        {% if shown|length > 0 %}{ section: {{ heading|jsString }} },{% endif %}
+        {% for change in shown %}
+            {% set before = change.before %}{% set after = change.after %}{% set line = after ?? before %}
+            {% if line is null %}
+                { cells: { item: {{ change.description|jsString }}, change: {{ change.delta|moneyChange|jsString }} } },
+            {% else %}
+                {% set small = [] %}
+                {% if names|length > 1 %}{% set small = small|merge([names[line.project] ?? '']) %}{% endif %}
+                {% if kind == 'changed' and before.description != after.description %}{% set small = small|merge([labels.wasPrice ~ ": " ~ before.description]) %}{% endif %}
+                {% set was = before ? macros.price(before)|trim|raw %}{% set now = after ? macros.price(after)|trim|raw %}
+                {% if kind == 'changed' and (before.quantity != after.quantity or before.unit != after.unit or before.discount != after.discount) %}
+                    {% set small = small|merge([(was ?: before.unit|money) ~ " to " ~ (now ?: after.unit|money)]) %}
+                {% elseif kind != 'changed' and (was ?: now) %}{% set small = small|merge([was ?: now]) %}{% endif %}
+                { cells: {
+                    quantity: {{ (kind == 'changed' and before.quantity != after.quantity ? before.quantity ~ " to " ~ after.quantity : line.quantity ~ "")|jsString }},
+                    item: { text: [ {{ (line.description ~ (line.estimate ? " (" ~ labels.estimate ~ ")"))|jsString }}{% for text in small|filter(text => text != '') %}, { text: {{ ("\n" ~ text)|jsString }}, fontSize: 7.5, color: "#666666" }{% endfor %} ] },
+                    {% if before %}was: {{ before.total|money|jsString }},{% endif %}
+                    {% if after %}now: {{ after.total|money|jsString }},{% endif %}
+                    change: {{ change.delta|moneyChange|jsString }},
+                } },
+            {% endif %}
+        {% endfor %}
+        {% endfor %}
+    ]),
+    {% if CHANGEORDER.changes|filter(change => change.after.estimate ?? false)|length > 0 %}{ text: {{ labels.estimateNote|jsString }}, fontSize: 8, margin: [ 0, 4, 0, 0 ] },{% endif %}
+    docBlocks.totals([
+        { label: {{ labels.previousTotal|jsString }}, value: {{ CHANGEORDER.previousTotal|money|jsString }} },
+        { label: {{ labels.netChange|jsString }}, value: {{ (CHANGEORDER.totals.total - CHANGEORDER.previousTotal)|moneyChange|jsString }} },
+        { label: {{ labels.revisedTotal|jsString }}, value: {{ CHANGEORDER.totals.total|money|jsString }}, grand: true },
+    ]),
+    {% if FOOTERTEXT|length > 0 %}{ stack: {{ FOOTERTEXT|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP'))|raw }}, fontSize: 8, margin: [ 0, 16, 0, 0 ] },{% endif %}
+    docBlocks.signatures([{{ (DOCUMENTS.signature.changeOrder ?: labels.approvedBy)|jsString }}, {{ labels.date|jsString }}]),
+] },

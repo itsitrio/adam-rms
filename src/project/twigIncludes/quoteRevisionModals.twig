@@ -1,0 +1,215 @@
+{# Dialogs of the quotes on the Documents tab (quoteRevisions.twig), and the ones that make a change order and a call sheet #}
+{% set seePrices = "PROJECTS:PROJECT_PAYMENTS:VIEW"|instancePermissions and project.projectsTypes_config_finance == 1 %}
+{% set compared = contract.changeOrders|merge(contract.quotes)|filter(document => document.hasSnapshot)|sort((a, b) => [b.documents_number, b.documents_revision] <=> [a.documents_number, a.documents_revision]) %}
+{% if seePrices %}
+<div class="modal fade" id="quoteCompareModal">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title">What changed</h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+            </div>
+            <div class="modal-body">
+                <div class="form-row">
+                    {% for side, label in {from: "From", to: "To"} %}
+                    <div class="form-group col-6">
+                        <label for="quoteCompare_{{ side }}">{{ label }}</label>
+                        <select class="form-control" id="quoteCompare_{{ side }}">
+                            {% if side == "to" %}<option value="current">The project now</option>{% endif %}
+                            {% for document in compared %}<option value="{{ document.documents_id }}">{{ document.printed }} - {{ document.documents_created|localDate }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    {% endfor %}
+                </div>
+                <div id="quoteCompareResult" aria-live="polite"></div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="modal fade" id="documentAcceptModal">
+    <div class="modal-dialog">
+        <form class="modal-content" id="documentAcceptForm">
+            <div class="modal-header">
+                <h4 class="modal-title"></h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="documentAcceptDate">Accepted on</label>
+                    <input type="date" class="form-control" name="date" id="documentAcceptDate" value="{{ "now"|date("Y-m-d") }}" required>
+                </div>
+                <div class="form-group">
+                    <label for="documentAcceptName">Accepted by</label>
+                    <input type="text" class="form-control" name="name" id="documentAcceptName" maxlength="200" placeholder="Who agreed to it for the client" required>
+                </div>
+                <div class="form-group mb-0">
+                    <label for="documentAcceptNote">Note (optional)</label>
+                    <textarea class="form-control" name="note" id="documentAcceptNote" maxlength="1000" rows="2" placeholder="e.g. By email, their PO 1234"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer justify-content-between">
+                <button type="button" class="btn btn-default" data-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-success">Mark as accepted</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+{% if seePrices and contract.canChange %}
+<div class="modal fade pdfOwnModal" id="changeOrderModal">
+    <div class="modal-dialog modal-xl">
+        <form class="modal-content" method="GET" action="{{ CONFIG.ROOTURL }}/project/projectInvoice.php" target="_blank">
+            <div class="modal-header">
+                <h4 class="modal-title">{{ contract.open ? "Revise " ~ contract.open.printed : "Create " ~ documentName('changeOrder', 'Change Order') }}</h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" name="type" value="changeOrder">
+                <input type="hidden" name="id" value="{{ project.projects_id }}">
+                {% if USERDATA.instance.instances_logo %}<input type="hidden" name="instancelogo" value="on">{% endif %}
+                <p>This lists everything that has changed since {{ contract.tip.printed }} was accepted: {{ contract.unissued.delta|moneyChange }}. It becomes part of the contract once you mark it as accepted.</p>
+                <iframe class="w-100 border d-none d-lg-block" title="Preview" style="height: 65vh;"></iframe>
+            </div>
+            <div class="modal-footer justify-content-between">
+                <button type="submit" name="draft" value="true" class="btn btn-default">Draft Printout</button>
+                <button type="submit" name="upload" value="true" class="btn btn-success">Generate PDF</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+{% if callSheetDays is defined %}
+{% set canEditNotes = "PROJECTS:PROJECT_CREW:EDIT"|instancePermissions %}
+<div class="modal fade pdfOwnModal" id="callSheetModal">
+    <div class="modal-dialog modal-xl">
+        <form class="modal-content" method="GET" action="{{ CONFIG.ROOTURL }}/project/projectInvoice.php" target="_blank">
+            <div class="modal-header">
+                <h4 class="modal-title">Create {{ documentName('callSheet', 'Call Sheet') }}</h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" name="type" value="callSheet">
+                <input type="hidden" name="id" value="{{ project.projects_id }}">
+                {% if USERDATA.instance.instances_logo %}<input type="hidden" name="instancelogo" value="on">{% endif %}
+                <div class="row">
+                    <div class="col-lg-4">
+                        <div class="form-group">
+                            <div class="font-weight-bold">Days</div>
+                            {# Sent even when no day is ticked, so that none are listed rather than all of them #}
+                            <input type="hidden" name="days[]" value="">
+                            {% for day in callSheetDays %}
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="days[]" value="{{ day }}" id="callSheetDay{{ loop.index }}" checked>
+                                <label class="form-check-label" for="callSheetDay{{ loop.index }}">{{ day == "none" ? "Crew without a start time" : day|localDate("weekdayDate") }}</label>
+                            </div>
+                            {% else %}
+                            <p class="text-muted mb-0">Nobody is on the crew yet.</p>
+                            {% endfor %}
+                        </div>
+                        <div class="form-group">
+                            <div class="font-weight-bold">Show</div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="vacancies" id="callSheetVacancies" checked>
+                                <label class="form-check-label" for="callSheetVacancies">Vacancies, as Open</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="phones" id="callSheetPhones">
+                                <label class="form-check-label" for="callSheetPhones">Phone numbers</label>
+                                <small class="form-text text-muted">Those crew gave when they applied for a role on this project.</small>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="callSheetNotes">Notes</label>
+                            <textarea class="form-control" id="callSheetNotes" rows="8" maxlength="5000" placeholder="Parking, dress code, what to bring..." {{ canEditNotes ? '' : 'readonly' }}>{{ project.projects_callSheetNotes }}</textarea>
+                            <small class="form-text text-muted" id="callSheetNotesState">{{ canEditNotes ? "Kept for this project's next call sheet." : "Only people who can edit the crew can change these." }}</small>
+                        </div>
+                    </div>
+                    <div class="col-lg-8 d-none d-lg-block">
+                        <iframe class="w-100 border" title="Preview" style="height: 70vh;"></iframe>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer justify-content-between">
+                <button type="submit" name="draft" value="true" class="btn btn-default">Draft Printout</button>
+                <button type="submit" name="upload" value="true" class="btn btn-success">Generate PDF</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+<script>
+    $(document).ready(function () {
+        //Change orders and call sheets: a preview of what the form will make, and the page brought up to date once it is made
+        function refreshPreview(modal) {
+            var form = modal.find("form"), frame = modal.find("iframe");
+            if (frame.is(":visible")) frame.attr("src", form.attr("action") + "?" + form.serialize() + "&preview=1");
+        }
+        $(".pdfOwnModal").on("shown.bs.modal", function () { refreshPreview($(this)); }).on("change", "input", function () { refreshPreview($(this).closest(".modal")); }).on("submit", "form", function (e) {
+            if (e.originalEvent && e.originalEvent.submitter && e.originalEvent.submitter.name !== "upload") return;
+            $(window).one("focus", function () { location.reload(); }); //Its tab closes itself when it is done
+        });
+
+        //The call sheet's notes save themselves, and it can't be made until they have
+        var notesTimer;
+        $("#callSheetNotes:not([readonly])").on("input", function () {
+            var modal = $(this).closest(".modal"), buttons = modal.find('button[type="submit"]').prop("disabled", true), notes = $(this).val();
+            $("#callSheetNotesState").text("Saving...");
+            clearTimeout(notesTimer);
+            notesTimer = setTimeout(function () {
+                ajaxcall("projects/changeCallSheetNotes.php", { projects_id: {{ project.projects_id }}, projects_callSheetNotes: notes }, function () {
+                    if ($("#callSheetNotes").val() !== notes) return; //Typed more since, which is saved next
+                    $("#callSheetNotesState").text("Saved for this project's next call sheet.");
+                    buttons.prop("disabled", false);
+                    refreshPreview(modal);
+                }, false);
+            }, 600);
+        });
+
+        {% if seePrices %}
+        function compare() {
+            var result = $("#quoteCompareResult").empty();
+            ajaxcall("projects/documents/compare.php", { projects_id: {{ project.projects_id }}, from: $("#quoteCompare_from").val(), to: $("#quoteCompare_to").val() }, function (data) {
+                data = data.response;
+                var names = { added: "Added", removed: "Removed", changed: "Changed" };
+                var cell = function (text, right) { return $("<td>").addClass(right ? "text-right text-nowrap" : "").text(text); };
+                var side = function (line) { return line.quantity + " x " + line.unit + (line.discount > 0 ? " less " + line.discount + "%" : ""); };
+                var body = $("<tbody>");
+                $.each(data.changes, function (i, change) {
+                    var line = change.after || change.before;
+                    var what = cell(line.description);
+                    if (change.hidden) what.append(' <span class="badge badge-secondary" title="Not shown to the client">Hidden</span>');
+                    if (change.project) what.append($('<small class="d-block text-muted">').text(change.project));
+                    if (change.change === "changed" && change.before.description !== change.after.description) what.append($('<small class="d-block text-muted">').text("Was: " + change.before.description));
+                    what.append($('<small class="d-block text-muted">').text(change.before && change.after && side(change.before) !== side(change.after) ? side(change.before) + " to " + side(change.after) : side(line)));
+                    body.append($("<tr>").attr("data-change", change.change).append(cell(names[change.change]), what, cell(change.before ? change.before.total : "", true), cell(change.after ? change.after.total : "", true), cell(change.deltaFormatted, true)));
+                });
+                $.each(data.dates, function (i, date) { body.append($("<tr>").append(cell("Date"), cell(date.name + ": " + (date.before || "none") + " to " + (date.after || "none")), cell(""), cell(""), cell(""))); });
+                if (!body.children().length) body.append($("<tr>").append($('<td colspan="5" class="text-muted">').text("Nothing changed.")));
+                var foot = $("<tr>").append($('<th colspan="2">').text("Total"), $.map([data.from.totalFormatted, data.to.totalFormatted, data.deltaFormatted], function (text) { return $('<th class="text-right text-nowrap">').text(text); }));
+                var head = $("<tr>").append($("<th>"), $("<th>").text("Line"), $.map([data.from.name, data.to.name, "Difference"], function (text) { return $('<th class="text-right">').text(text); }));
+                result.append($('<div class="table-responsive">').append($('<table class="table table-sm mb-0">').append($("<thead>").append(head), body, $("<tfoot>").append(foot))));
+            }, false);
+        }
+        $(".quoteCompare").click(function () {
+            $("#quoteCompare_from").val($(this).attr("data-from"));
+            $("#quoteCompare_to").val($(this).attr("data-to"));
+            $("#quoteCompareModal").modal("show");
+            compare();
+        });
+        $("#quoteCompare_from, #quoteCompare_to").change(compare);
+        $(".documentAccept").click(function () {
+            $("#documentAcceptForm").data("document", $(this).closest("li").attr("data-document")).find(".modal-title").text("Mark " + $(this).attr("data-name") + " as accepted");
+            $("#documentAcceptModal").modal("show");
+        });
+        $("#documentAcceptForm").submit(function (e) {
+            e.preventDefault();
+            var data = { documents_id: $(this).data("document"), status: "accepted" };
+            $.each($(this).serializeArray(), function (i, field) { data[field.name] = field.value; });
+            ajaxcall("projects/documents/setStatus.php", data, function () { location.reload(); }, false);
+        });
+        $(".documentStatus").click(function () {
+            ajaxcall("projects/documents/setStatus.php", { documents_id: $(this).closest("li").attr("data-document"), status: $(this).attr("data-status") }, function () { location.reload(); }, false);
+        });
+        {% endif %}
+    });
+</script>

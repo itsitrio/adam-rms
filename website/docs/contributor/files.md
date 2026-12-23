@@ -61,3 +61,5 @@ Files default to private and instance aware, and only specific types vary.
 | 22 | Project Delivery Note | |
 | 23 | Purchase Order | |
 | 24 | Vendor paperwork | Needs `VENDORS:PAPERWORK:VIEW`, and can't be shared |
+| 28 | Project Change Order | |
+| 29 | Project Call Sheet | |

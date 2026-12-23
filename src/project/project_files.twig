@@ -114,47 +114,7 @@
 				</div>
 			</div>
 		</div>
-		<div class="card">
-			<div class="card-header">
-				<h3 class="card-title">{{ documentName('quote', 'Quote') }}s</h3>
-				{% if quotes %}
-					<div class="card-tools">
-						<a data-toggle="modal" data-target="#projectQuotesModal" type="button" class="btn btn-tool">
-							<i class="fas fa-external-link-alt"></i>
-						</a>
-					</div>
-				{% endif %}
-			</div>
-			<div class="card-body p-0">
-				<ul class="todo-list">
-					{% for file in quotes %}
-						<li>
-							<span class="handle">
-								<i class="fa {{ file.s3files_extension|fontAwesomeFile }}"></i>
-							</span>
-							<span class="text">
-								{{ file.s3files_name }}
-								-
-								{{ file.s3files_meta_uploaded|localDate("datetime") }}
-							</span>
-							<i class="fas fa-info-circle" data-toggle="popover" title="File Details" data-content="Generated {{ file.s3files_meta_uploaded|localDate("datetime") }}. file size {{ file.s3files_meta_size|formatsize }}. file type {{ file.s3files_extension }}"></i>
-							<div class="tools">
-								<a href="{{ file.s3files_id|s3URL }}" style="color: var(--theme-input-text, #495057);" target="_blank" title="Download File">
-									<i class="fas fa-cloud-download-alt"></i>
-								</a>
-							</div>
-						</li>
-					{% endfor %}
-				</ul>
-			</div>
-			<div class="card-footer">
-				<div class="btn-group float-right">
-					<button type="button" class="btn btn-default" data-toggle="modal" data-target="#pdfGenerateModal" data-quote="true">
-						Create {{ documentName('quote', 'Quote') }}
-					</button>
-				</div>
-			</div>
-		</div>
+		{% include 'project/twigIncludes/quoteRevisions.twig' %}
         <div class="card">
 			<div class="card-header">
 				<h3 class="card-title">{{ documentName('deliveryNote', 'Delivery Note') }}s</h3>
@@ -196,5 +156,6 @@
 				</div>
 			</div>
 		</div>
+		{% if callSheetDays is defined %}{% include 'project/twigIncludes/callSheets.twig' %}{% endif %}
 	</div>
 </div>

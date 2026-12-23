@@ -4446,7 +4446,7 @@ paths:
       tags:
         - instances
       summary: 'Edit Document Settings'
-      description: "Edit a business's settings for generated documents (quotes, invoices, delivery notes and purchase orders). Only the parameters sent are changed.  \nRequires Instance Permission BUSINESS:BUSINESS_SETTINGS:EDIT\n"
+      description: "Edit a business's settings for generated documents (quotes, invoices, delivery notes, change orders, call sheets and purchase orders). Only the parameters sent are changed.  \nRequires Instance Permission BUSINESS:BUSINESS_SETTINGS:EDIT\n"
       operationId: editInstanceDocuments
       parameters:
         -
@@ -4508,7 +4508,7 @@ paths:
         -
           name: poTerms
           in: query
-          description: 'Terms and instructions for the end of every purchase order. Also poSignature and poVendorSignature (the labels of lines for the business and the vendor to sign on, empty for none)'
+          description: 'Terms and instructions for the end of every purchase order. changeOrderTerms and callSheetFooter are the same for change orders and call sheets. Also poSignature and poVendorSignature (the labels of lines for the business and the vendor to sign on, empty for none)'
           required: 'false'
           schema:
             type: string
@@ -4529,7 +4529,7 @@ paths:
         -
           name: name_invoice
           in: query
-          description: 'What invoices are called (also name_quote and name_deliveryNote). Empty for the default'
+          description: 'What invoices are called (also name_quote, name_deliveryNote, name_changeOrder and name_callSheet). Empty for the default'
           required: 'false'
           schema:
             type: string
@@ -4550,7 +4550,7 @@ paths:
         -
           name: prefix_invoice
           in: query
-          description: 'What is printed before the number of an invoice (also prefix_quote, prefix_deliveryNote, and prefix_poLabor, prefix_poSubrental, prefix_poService and prefix_poGoods for the types of purchase order), up to 20 characters. Can be empty'
+          description: 'What is printed before the number of an invoice (also prefix_quote, prefix_deliveryNote, prefix_changeOrder, and prefix_poLabor, prefix_poSubrental, prefix_poService and prefix_poGoods for the types of purchase order), up to 20 characters. Can be empty'
           required: 'false'
           schema:
             type: string
@@ -7623,6 +7623,39 @@ paths:
                 type: object
         '404':
           description: 'Permission Error'
+  /projects/changeCallSheetNotes.php:
+    post:
+      tags:
+        - projects
+      summary: 'Change Call Sheet Notes'
+      description: "Change the notes a project's call sheets print\nRequires Instance Permission PROJECTS:PROJECT_CREW:EDIT\n"
+      operationId: changeCallSheetNotes
+      parameters:
+        -
+          name: projects_id
+          in: query
+          description: 'Project ID'
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: projects_callSheetNotes
+          in: query
+          description: 'The notes, up to 5000 characters'
+          required: 'true'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
+                type: object
+        '404':
+          description: 'Permission Error'
   /projects/changeClient.php:
     post:
       tags:
@@ -8962,6 +8995,96 @@ paths:
           required: 'false'
           schema:
             type: boolean
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
+                type: object
+  /projects/documents/compare.php:
+    post:
+      tags:
+        - projects
+      summary: 'Compare Quotes'
+      description: "What changed between two of a project's quotes and change orders, or between one of them and the project now: lines added, removed and changed, dates, and the difference in the total. Amounts are in minor units\nRequires Instance Permissions PROJECTS:VIEW and PROJECTS:PROJECT_PAYMENTS:VIEW\n"
+      operationId: compareProjectDocuments
+      parameters:
+        -
+          name: projects_id
+          in: query
+          description: 'Project ID'
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: from
+          in: query
+          description: 'The documents_id of the earlier quote or change order'
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: to
+          in: query
+          description: 'The documents_id of the later one, or current for the project as it is now'
+          required: 'true'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
+                type: object
+  /projects/documents/setStatus.php:
+    post:
+      tags:
+        - projects
+      summary: 'Set Quote or Change Order Status'
+      description: "Mark a quote or change order as accepted by the client, or take that back, or mark a change order as a draft, sent or declined. The quote accepted last, and the change orders accepted on it, are the project's contract\nRequires Instance Permission PROJECTS:PROJECT_PAYMENTS:CREATE\n"
+      operationId: setProjectDocumentStatus
+      parameters:
+        -
+          name: documents_id
+          in: query
+          description: 'The quote or change order'
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: status
+          in: query
+          description: 'accepted. For a quote, empty to take its acceptance back. For a change order, draft, sent or declined'
+          required: 'true'
+          schema:
+            type: string
+        -
+          name: date
+          in: query
+          description: 'When it was accepted, as YYYY-MM-DD. Needed for accepted'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: name
+          in: query
+          description: 'Who accepted it, up to 200 characters. Needed for accepted'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: note
+          in: query
+          description: 'Up to 1000 characters'
+          required: 'false'
+          schema:
+            type: string
       responses:
         '200':
           description: Success
@@ -10883,7 +11006,7 @@ paths:
         -
           name: type
           in: query
-          description: 'What type of file is this - invoice, quote or delivery note?'
+          description: 'What type of file is this - invoice, quote, deliveryNote, changeOrder (requires Instance Permission PROJECTS:PROJECT_PAYMENTS:VIEW) or callSheet (requires Instance Permission PROJECTS:PROJECT_CREW:VIEW)?'
           required: 'true'
           schema:
             type: string
@@ -10896,6 +11019,20 @@ paths:
           name: documents_id
           in: query
           description: 'The reservation of the number printed on the document, made when project/projectInvoice.php built it. Leave out for a document without a number'
+          required: 'false'
+          schema:
+            type: number
+        -
+          name: snapshot
+          in: query
+          description: "For a quote or change order, the hash of what it says, from project/projectInvoice.php. Refused if that isn't what is on record for its number"
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: same
+          in: query
+          description: "1 to replace the PDF of the project's newest quote revision, rather than confirming a new number"
           required: 'false'
           schema:
             type: number

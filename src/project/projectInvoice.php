@@ -32,9 +32,24 @@ switch ($_GET['type']) {
         $PAGEDATA['documentType'] = "deliveryNote";
         $PAGEDATA['GET']['fileType'] = documentName('deliveryNote', 'Delivery Note');
         break;
+    case 'changeOrder':
+        //Nothing but prices, so only for those who can see them
+        if (!$AUTH->instancePermissionCheck("PROJECTS:PROJECT_PAYMENTS:VIEW") or $PAGEDATA['project']['projectsTypes_config_finance'] != 1) die($TWIG->render('404.twig', $PAGEDATA));
+        $typeId = CHANGE_ORDER_FILE_TYPE;
+        $PAGEDATA['documentType'] = "changeOrder";
+        $PAGEDATA['GET']['fileType'] = documentName('changeOrder', DOCUMENT_NAMES['changeOrder']);
+        break;
+    case 'callSheet':
+        if (!$AUTH->instancePermissionCheck("PROJECTS:PROJECT_CREW:VIEW")) die($TWIG->render('404.twig', $PAGEDATA));
+        $typeId = CALL_SHEET_FILE_TYPE;
+        $PAGEDATA['documentType'] = "callSheet";
+        $PAGEDATA['GET']['fileType'] = documentName('callSheet', DOCUMENT_NAMES['callSheet']);
+        break;
     default:
         break;
 }
+//Change orders and call sheets print one thing about the project, however many pages it has for itself
+$isAboutProject = !in_array($PAGEDATA['documentType'], ["changeOrder", "callSheet"]);
 
 $DBLIB->where("s3files_meta_type", $typeId);
 $DBLIB->where("instances_id",$AUTH->data['instance']['instances_id']);
@@ -46,7 +61,7 @@ $PAGEDATA['fileNumber'] = $fileNumber;
 
 //Sub-projects are printed after the project, with a summary of them all at the front
 $PAGEDATA['CHILDREN'] = [];
-if (isset($_GET['subProjects']) and $_GET['subProjects'] and count($PAGEDATA['project']['subProjects']) > 0) {
+if ($isAboutProject and isset($_GET['subProjects']) and $_GET['subProjects'] and count($PAGEDATA['project']['subProjects']) > 0) {
     $PAGEDATA['CHILDREN'] = subProjectsWithFinancials($PAGEDATA['project']['subProjects']);
     $PAGEDATA['SUMMARY'] = projectsSummary(array_merge([["project" => $PAGEDATA['project'], "FINANCIALS" => $PAGEDATA['FINANCIALS']]], $PAGEDATA['CHILDREN']));
 }
@@ -63,10 +78,39 @@ if ($PAGEDATA['PREVIEW'] and count($_POST) > 0) {
     $previewSettings = documentSettingsFromInput(documentSettingsStored(), $_POST);
     if (is_array($previewSettings)) {
         $PAGEDATA['DOCUMENTS'] = documentSettingsForDisplay($previewSettings);
-        foreach (['invoice' => 'Invoice', 'quote' => 'Quotation', 'deliveryNote' => 'Delivery Note'] as $type => $name) {
+        foreach (DOCUMENT_NAMES as $type => $name) {
             if ($type == $PAGEDATA['documentType']) $PAGEDATA['GET']['fileType'] = $previewSettings['names'][$type] !== "" ? $previewSettings['names'][$type] : $name;
         }
     }
+}
+
+//Like purchase orders, change orders and call sheets have no Current layout, so they are printed as Ruled
+if (!$isAboutProject and $PAGEDATA['DOCUMENTS']['layout'] == "current") $PAGEDATA['DOCUMENTS']['layout'] = "ruled";
+
+//What a quote or change order says, which is kept with its number, and which number it gets: a revision of the last one,
+//the same revision again if it would say the same, or for a quote a new number
+$cantMake = function ($message) use ($TWIG) { die($TWIG->render('project/pdfProblem.twig', ["message" => $message])); };
+$snapshot = null;
+$revise = true;
+$sameRevision = null;
+if ($PAGEDATA['documentType'] == "quote") {
+    $snapshot = documentSnapshot($PAGEDATA['project'], $PAGEDATA['FINANCIALS'], $PAGEDATA['CHILDREN'], ["type" => "quote", "subProjects" => !empty($_GET['subProjects']), "options" => array_values(array_filter(DOCUMENT_OPTIONS, fn($option) => !empty($_GET[$option]))), "publishedNames" => $QUOTE_PUBLISHED_NAMES !== false]);
+    if (($_GET['numbering'] ?? "") === "new") $revise = false;
+    elseif (($_GET['numbering'] ?? "") === "same" and empty($_GET['draft'])) {
+        $sameRevision = projectContract((int) $PAGEDATA['project']['projects_id'])['latest'];
+        $problem = quoteRemakeProblem($sameRevision, $snapshot);
+        if ($problem !== null) $cantMake($problem);
+    }
+} elseif ($PAGEDATA['documentType'] == "changeOrder") {
+    $contract = projectContract((int) $PAGEDATA['project']['projects_id']);
+    $snapshot = changeOrderDraft($PAGEDATA['project'], $PAGEDATA['FINANCIALS'], $contract, $PAGEDATA['PREVIEW'] and count($_POST) > 0);
+    if (is_string($snapshot)) $cantMake($snapshot);
+    $PAGEDATA['CHANGEORDER'] = $snapshot;
+    $PAGEDATA['CHANGEORDER']['changes'] = documentChangesForDisplay($snapshot['changes'], true, $PAGEDATA['DOCUMENTS']['labels']['otherAdjustments']);
+    $revise = $contract['open'] ? (int) $contract['open']['documents_number'] : false;
+} elseif ($PAGEDATA['documentType'] == "callSheet") {
+    require_once __DIR__ . '/../common/libs/Documents/callSheet.php';
+    $PAGEDATA['CALLSHEET'] = callSheet($PAGEDATA['project'], $_GET);
 }
 
 //The staff and supplier lines as this document prints them, for the project and each sub-project
@@ -77,10 +121,18 @@ foreach ($PAGEDATA['CHILDREN'] as $key => $child) $PAGEDATA['CHILDREN'][$key]['F
 //number it would take, a draft says it is one, and where files aren't stored documents have no numbers
 $PAGEDATA['STOREDOCUMENT'] = (!$PAGEDATA['PREVIEW'] and empty($_GET['draft']) and $CONFIG['FILES_ENABLED'] == "Enabled" and $AUTH->data['instance']['instances_storageEnabled'] == 1);
 $PAGEDATA['DOCUMENTNUMBER'] = null;
-if ($PAGEDATA['STOREDOCUMENT']) $PAGEDATA['DOCUMENTNUMBER'] = DocumentNumbers::take($PAGEDATA['documentType'], $PAGEDATA['project']['projects_id']);
-elseif ($PAGEDATA['PREVIEW']) $PAGEDATA['DOCUMENTNUMBER'] = DocumentNumbers::preview($PAGEDATA['documentType'], $PAGEDATA['project']['projects_id'], $PAGEDATA['DOCUMENTS']);
+$PAGEDATA['SNAPSHOTHASH'] = "";
+if ($PAGEDATA['documentType'] == "callSheet") $PAGEDATA['DOCUMENTNUMBER'] = null; //They aren't numbered: a crew only wants the latest, so each has the version of its file
+elseif ($sameRevision) $PAGEDATA['DOCUMENTNUMBER'] = $sameRevision;
+elseif ($PAGEDATA['STOREDOCUMENT']) {
+    $PAGEDATA['DOCUMENTNUMBER'] = DocumentNumbers::take($PAGEDATA['documentType'], $PAGEDATA['project']['projects_id'], false, $revise);
+    if ($snapshot) $PAGEDATA['SNAPSHOTHASH'] = documentSnapshotSave((int) $PAGEDATA['DOCUMENTNUMBER']['documents_id'], array_diff_key($snapshot, ["basedOn" => true]), $snapshot['basedOn'] ?? null);
+} elseif ($PAGEDATA['PREVIEW']) $PAGEDATA['DOCUMENTNUMBER'] = DocumentNumbers::preview($PAGEDATA['documentType'], $PAGEDATA['project']['projects_id'], $PAGEDATA['DOCUMENTS'], $revise);
 elseif (!empty($_GET['draft'])) $PAGEDATA['DOCUMENTNUMBER'] = ["documents_prefix" => DocumentNumbers::prefix($PAGEDATA['documentType']), "documents_number" => "DRAFT", "documents_revision" => 1];
 $PAGEDATA['DOCUMENTNUMBERPRINTED'] = DocumentNumbers::printed($PAGEDATA['DOCUMENTNUMBER']);
+if ($sameRevision) $PAGEDATA['SNAPSHOTHASH'] = documentSnapshotHash((int) $sameRevision['documents_id']);
+$PAGEDATA['SAMEREVISION'] = $sameRevision !== null;
+$PAGEDATA['SUPERSEDES'] = ($PAGEDATA['documentType'] == "changeOrder" or ($PAGEDATA['documentType'] == "quote" and !empty($_GET['revisionNote']))) ? documentSupersedes($PAGEDATA['DOCUMENTNUMBER'] ?? ["documents_revision" => 1], $PAGEDATA['documentType'], (int) $PAGEDATA['project']['projects_id'], $PAGEDATA['DOCUMENTS']) : "";
 
 //Which of the business's addresses the document prints as ours: the one chosen when generating it ("main" or one of the
 //business's other addresses), otherwise the project's. A project whose address has since been removed uses the main one
@@ -114,6 +166,8 @@ foreach (["cover" => "COVERTEXT", "intro" => "INTROTEXT"] as $setting => $key) {
 //The footer for this type of document, formatted the same way. The quote and invoice footers are stored as cleaned HTML
 $footer = $PAGEDATA['DOCUMENTS']['deliveryNoteFooter'];
 if ($PAGEDATA['documentType'] == "quote") $footer = html_entity_decode(strip_tags((string) $AUTH->data['instance']['instances_quoteTerms']), ENT_QUOTES | ENT_HTML5);
+elseif ($PAGEDATA['documentType'] == "changeOrder") $footer = $PAGEDATA['DOCUMENTS']['changeOrderTerms'];
+elseif ($PAGEDATA['documentType'] == "callSheet") $footer = $PAGEDATA['DOCUMENTS']['callSheetFooter'];
 elseif ($PAGEDATA['documentType'] == "invoice") $footer = html_entity_decode(strip_tags(str_replace(["</p>", "<br/>"], "\n", (string) $AUTH->data['instance']['instances_termsAndPayment'])), ENT_QUOTES | ENT_HTML5);
 $PAGEDATA['FOOTERTEXT'] = documentFormattedText(trim($footer), $PAGEDATA['documentPlaceholders'], $PAGEDATA['DOCUMENTS']['contentWidth'] - 10, $PAGEDATA['DOCUMENTS']['accentColour'] ?: "#000000");
 

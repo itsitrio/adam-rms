@@ -5,7 +5,7 @@ title: Quotes, Invoices and Files
 
 # Quotes, Invoices and Files
 
-The **Documents** tab holds the documents you send the client (invoices, quotes and delivery notes) and your team's own notes and files. Which parts you see depends on the project's type and on whether your installation stores files.
+The **Documents** tab holds the documents you send the client (quotes, change orders, invoices and delivery notes), call sheets for the crew, and your team's own notes and files. Which parts you see depends on the project's type and on whether your installation stores files.
 
 ![The Documents tab, with the Notes and File Attachments cards on the left and the Invoices, Quotes and Delivery Notes cards on the right, each with a Create button](/img/screenshots/project-files-notes.png)
 
@@ -19,6 +19,8 @@ Your business can rename the documents (for example "Quotation" or "Estimate" in
 
 Every PDF you generate is kept in its card on the tab, newest first, so you can see what the client was sent and when. Each has its [number](../business/document-settings#numbers), such as "Q-1042": generating it again keeps the number and adds a revision, "Q-1042 R2". A draft printout has no number. Kept documents count towards your business's file storage.
 
+For a quote, [**Number**](#revisions) chooses whether it's a new revision.
+
 ### The options
 
 - **Cover Page**, **Business Logo**.
@@ -31,6 +33,7 @@ Every PDF you generate is kept in its card on the tab, newest first, so you can 
 - **Group Identical Crew** (quotes and invoices only): prints crew with the same role, time and rate as one line with how many there are. See [crew on the quote and invoice](./crew#client-documents).
 - **Crew names** and **Supplier names** (quotes and invoices only): **Show all** or **Hide all** for this document alone, whatever is set elsewhere. Otherwise crew names are as set for each person, and suppliers follow your business's [document settings](../business/document-settings#names). These two aren't kept when you save your options as a default.
 - **Footer Text**: your business's terms for that kind of document, set in [business settings](../business/business-settings).
+- For quotes only, **Revision Note**: a new revision prints a line such as "Revision 2 - supersedes Revision 1 dated Jan 5, 2030". Your business can [change the words](../business/document-settings#wording).
 - For quotes only, **Show Payments Received**: lists the payments you've already received under the subtotal, as an invoice does, and prints what's left to pay. It starts unticked, so a quote's grand total is for everything it quotes and payments aren't mentioned. It needs **Financial Totals** ticked too.
 - For invoices only:
   - **Invoice & Payment Due Dates**: prints when the invoice was issued and when it's due.
@@ -42,6 +45,59 @@ A delivery note never shows prices, and prints the project's delivery notes.
 How the document looks is your business's [document layout](../business/document-settings#document-layout).
 
 Your choices start from your business's defaults for that kind of document. Click **Save these options as my default** to start from your own choices next time, or **Go back to the business's defaults** to undo that. With the **Business - Business Settings: Edit** permission you can **Save these options as the default for everyone**.
+
+## Quote revisions {#revisions}
+
+AnthroRMS keeps what each quote said (its lines, totals, dates and options), not just the PDF. The **Quotes** card lists every revision with its total, who made it and its PDF.
+
+When a project already has a quote, choose its **Number** when you create the next one:
+
+- **New revision**: "Q-1042 R2", then R3. This is chosen for you when something has changed since the last one.
+- **Same revision again**: a new PDF of the last revision, for example to show different options. It's only possible while the project's lines and dates are the same as when it was made, and the revision hasn't been accepted. The earlier PDF stays in the list, marked **Earlier copy**.
+- **New number**: a separate quote, such as an alternative.
+
+Click **What changed** beside a revision to see the lines added, removed and changed since the one before, and the difference in total. You can choose any two revisions there, or compare one with the project as it is now. Prices and comparisons need the **Projects - Project Payments: View** permission.
+
+Quotes made before AnthroRMS kept what they said are listed too, without a total or a comparison.
+
+### When the client accepts {#accepted}
+
+Click **Mark as accepted** and enter the date, who agreed to it, and a note if you like. You need the **Projects - Project Payments: Create** permission. **Take back acceptance** undoes it.
+
+The accepted quote is your **contract** with the client. If you accept more than one, the one you marked last is in force.
+
+## Change orders {#change-orders}
+
+Once a quote is accepted, you can send the client later changes as a change order instead of another whole quote. It lists only what's different: lines added, lines removed and lines changed, with the price before and after, then the previous contract total, the net change and the revised contract total, and a line to sign.
+
+The top of the **Quotes** card shows the contract so far, such as "Q-18 R2 accepted ($4,200.00) → CO-21 accepted (+$450.00)", and the **Current contract total**. When the project has changed since, it shows **Unissued changes** with the difference.
+
+1. Click **What changed** to check the changes, then **Create change order**.
+2. Click **Generate PDF**. The change order gets a number of its own, such as "CO-21", and starts as a **Draft**.
+3. When you send it to the client, click **Mark as sent**.
+4. When they answer, click **Mark as accepted** or **Mark as declined**. Accepting it adds it to the contract, and the next change order starts from there.
+
+If the project changes again before the client answers, click **Revise CO-21** to make "CO-21 R2" with everything that has changed. The changes on a declined change order are still on the project, so they're shown as unissued until you undo them or issue them again.
+
+Good to know:
+
+- Swapping one asset for another of the same type at the same price, or one crew member for another in the same role, isn't a change to the client, so it isn't listed.
+- Lines [hidden from quotes](#hiding-lines-from-quotes-and-invoices) aren't named. If they change the total, it's printed as "Other adjustments".
+- [Muted lines](./finance#muted) aren't part of the contract. Muting a line the client accepted removes it, and unmuting a new one adds it.
+- Payments received don't affect the contract.
+- To take back an acceptance, first take back any change orders accepted after it.
+- Change orders need your installation to store files, and an accepted quote that was made since AnthroRMS started keeping what quotes said.
+
+## Call sheets {#call-sheets}
+
+A call sheet tells the crew where to be and when. Click **Create Call Sheet** on the **Documents** tab, or **Call Sheet** on the [Crew tab](./crew). It has the project's name, client, venue and dates, key contacts, and a table for each day with everyone's call time, role, name and comment, in the order they start. It never shows prices.
+
+- **Days**: which days to print. Someone who works past midnight is on their first day; someone booked for longer than 24 hours is on every day they work. Crew without a start time are listed under "Time to be confirmed".
+- **Vacancies, as Open**: lists crew rows with nobody in them. [Vacancies you've advertised](./crew-vacancies) have no times, so they aren't listed. Muted crew are listed, as they're still working.
+- **Phone numbers**: prints the numbers crew gave when they applied for a role on this project. AnthroRMS doesn't keep a phone number for anyone else.
+- **Notes**: such as parking and what to bring. They're kept for the project's next call sheet. Changing them needs the **Projects - Project Crew: Edit** permission.
+
+You need the **Projects - Project Crew: View** permission to make or open call sheets. They have no document number. To send one, download it and attach it to an email from [Email Crew](./crew#emailing-the-crew).
 
 ## Quote Layout
 

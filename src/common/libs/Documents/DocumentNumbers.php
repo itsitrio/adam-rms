@@ -22,9 +22,11 @@ class DocumentNumbers
      * @param string $type "quote", "invoice", "deliveryNote" or any later type (up to 50 characters)
      * @param int|null $projectId A project of this business - check that first - or null for a document of its own
      * @param bool $newNumber Give it a number of its own, even if the project already has a document of this type
+     * @param bool|int $revise For a project's document: true to make a revision of its newest number, an int to make one of
+     *                         that number, or false for a new number (which uses an unconfirmed new one again, unlike $newNumber)
      * @return array The row of the documents table: documents_id, documents_prefix, documents_number, documents_revision...
      */
-    public static function take($type, $projectId = null, $newNumber = false)
+    public static function take($type, $projectId = null, $newNumber = false, $revise = true)
     {
         global $DBLIB, $AUTH;
         $instanceId = $AUTH->data['instance']['instances_id'];
@@ -37,7 +39,7 @@ class DocumentNumbers
             //Holding the business's row makes requests at the same moment wait their turn, for the counter and the revisions
             $counter = $DBLIB->rawQueryOne("SELECT instances_documentCounter FROM instances WHERE instances_id = ? FOR UPDATE", [$instanceId]);
             if (!$counter) throw new Exception("Business not found");
-            $last = ($projectId !== null and !$newNumber) ? self::latest($type, $projectId) : null;
+            $last = ($projectId !== null and !$newNumber) ? self::latest($type, $projectId, $revise) : null;
             if ($last and self::reusable($last)) {
                 $DBLIB->where("documents_id", $last['documents_id']);
                 if (!$DBLIB->update("documents", array_intersect_key($document, array_flip(["documents_prefix", "users_userid", "documents_created"])))) throw new Exception("Could not reserve the document's number");
@@ -139,10 +141,11 @@ class DocumentNumbers
      * What a document would be numbered, for a preview. Takes nothing. The number is #### if the project has none yet.
      *
      * @param array|null $settings Document settings to preview, instead of the saved ones
+     * @param bool|int $revise As take() has it
      */
-    public static function preview($type, $projectId, $settings = null)
+    public static function preview($type, $projectId, $settings = null, $revise = true)
     {
-        $last = self::latest($type, $projectId);
+        $last = $revise === false ? null : self::latest($type, $projectId, $revise); //Which number a new document gets isn't known until it is made
         return [
             "documents_prefix" => self::prefix($type, $settings),
             "documents_number" => $last ? $last['documents_number'] : "####",
@@ -163,7 +166,11 @@ class DocumentNumbers
         return ($settings ?? documentSettingsStored())['prefix'][$type] ?? "";
     }
 
-    private static function latest($type, $projectId)
+    /**
+     * The row that a document about to be made follows on from (its next revision, or the row itself if that is an
+     * unconfirmed reservation), or null if it needs a new number. See take() for $revise.
+     */
+    private static function latest($type, $projectId, $revise)
     {
         global $DBLIB, $AUTH;
         $DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
@@ -172,7 +179,19 @@ class DocumentNumbers
         $DBLIB->where("documents_deleted", 0);
         $DBLIB->orderBy("documents_number", "DESC");
         $DBLIB->orderBy("documents_revision", "DESC");
-        return $DBLIB->getOne("documents");
+        $documents = $DBLIB->get("documents") ?: [];
+        if ($revise === true) {
+            //The newest number with a document that was kept: a new number may have been taken since for one that never was
+            $kept = array_values(array_filter($documents, fn($document) => $document['documents_reserved'] == 0));
+            $revise = ($kept[0] ?? $documents[0] ?? null)['documents_number'] ?? null;
+        }
+        if ($revise === false) {
+            $perNumber = array_count_values(array_column($documents, "documents_number"));
+            foreach ($documents as $document) if ($perNumber[$document['documents_number']] == 1 and self::reusable($document)) return $document;
+            return null;
+        }
+        foreach ($documents as $document) if ($document['documents_number'] == $revise) return $document;
+        return null;
     }
 
     /** Whether this is a reservation that was never confirmed, and isn't one someone else has just made */

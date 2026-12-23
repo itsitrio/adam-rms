@@ -1,0 +1,23 @@
+{# The Documents tab's call sheets, for those who can see the project's crew #}
+{% set callSheetName = documentName('callSheet', 'Call Sheet') %}
+<div class="card" id="projectCallSheets">
+	<div class="card-header">
+		<h3 class="card-title">{{ callSheetName }}s</h3>
+	</div>
+	<div class="card-body p-0">
+		<ul class="todo-list">
+			{% for file in callSheets %}
+				<li>
+					<span class="handle"><i class="fa {{ file.s3files_extension|fontAwesomeFile }}"></i></span>
+					<span class="text">{{ file.s3files_name }} - {{ file.s3files_meta_uploaded|localDate("datetime") }}</span>
+					<div class="tools">
+						<a href="{{ file.s3files_id|s3URL }}" style="color: var(--theme-input-text, #495057);" target="_blank" title="Download File"><i class="fas fa-cloud-download-alt"></i></a>
+					</div>
+				</li>
+			{% endfor %}
+		</ul>
+	</div>
+	<div class="card-footer">
+		<button type="button" class="btn btn-default float-right" data-toggle="modal" data-target="#callSheetModal">Create {{ callSheetName }}</button>
+	</div>
+</div>
