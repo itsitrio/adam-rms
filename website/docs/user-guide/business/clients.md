@@ -20,7 +20,7 @@ The list is in alphabetical order, 20 clients to a page.
 |---|---|
 | **Name** | The client's name. Click it to see the client's projects (if you can view projects). A **Carrier** badge marks clients that deliver projects. The chart button next to the name opens the [client's page](#a-clients-page). A **Vendor** badge links to the client's [vendor](#vendors), if it has one. |
 | **Address** | A map button that opens the address in Google Maps, if the client has one |
-| **Phone**, **Email**, **Website** | Contact details |
+| **Phone**, **Email**, **Website** | Contact details. The website is a link if it's a web address, such as `https://example.com` or `example.com` |
 | **Notes** | Anything written about the client |
 | **Total Paid** | Payments received on the client's projects |
 | **To Pay** | What the client still owes |
