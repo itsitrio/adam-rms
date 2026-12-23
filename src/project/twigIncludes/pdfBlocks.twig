@@ -1,0 +1,192 @@
+{# The building blocks of the boxed document layouts (Ruled, Accent and Soft): JavaScript functions that each return pdfmake
+   content, drawn in the business's chosen style. Include it once in a page's script and use them for any PDF; it needs
+   DOCUMENTS (documentSettings()). Text can be a string or any pdfmake node.
+
+   docBlocks.header({logo, logoWidth, from: [lines], title, lines: [lines]}) - logo, the business's address, and the title at the right
+   docBlocks.partyBoxes([{title, lines: [lines]}])                          - up to three boxes to a row, each with a title cell
+   docBlocks.strip([{label, value}])                                        - a row of labels over a row of values
+   docBlocks.lineTable(columns, rows)                                       - see below
+   docBlocks.totals([{label, value, grand}], beside)                        - totals at the right, `beside` (a list) to their left
+   docBlocks.note(title, content)                                           - a small heading over text (either can be left out)
+   docBlocks.signatures([label])                                            - lines to sign on, side by side
+   docBlocks.tickBox()                                                      - an empty box to tick
+   docBlocks.styledTable(node)                                              - puts any pdfmake table node, with one header row, in the style
+
+   lineTable's columns are [{key, label, width, align}]; one without a width takes what is left. Its rows are {cells: {key: text}} (cells for columns that aren't there are
+   left out, so rows needn't know which columns are shown; `sub: true` makes one smaller), {section: text, level: 1 or 2}
+   for a heading across the table, or {total: text, cells: {...}} for a total, whose label takes the columns before its first cell. #}
+var docBlocks = (function () {
+    var layout = {{ DOCUMENTS.layout|jsString }};
+    var pageWidth = {{ DOCUMENTS.contentWidth }};
+    //Without an accent color the Accent style uses a dark blue
+    var accent = {{ (DOCUMENTS.accentColour ?: '#1F3A5F')|jsString }};
+    var accentText = {{ (DOCUMENTS.accentColour ? DOCUMENTS.accentText : '#FFFFFF')|jsString }};
+    /** A color mixed with white: 0 is the color itself, 1 is white */
+    function tint(color, amount) {
+        return "#" + [1, 3, 5].map(function (at) {
+            var part = parseInt(color.substr(at, 2), 16);
+            return ("0" + Math.round(part + (255 - part) * amount).toString(16)).slice(-2);
+        }).join("");
+    }
+    var accentInk = accentText === "#FFFFFF" ? accent : "#000000"; //A light accent color can't be read on white
+    var look = {
+        ruled: { rule: "#000000", headFill: null, headText: "#000000", sectionFill: null, sectionText: "#000000", title: "#000000", headPadding: 2 },
+        accent: { rule: tint(accent, 0.45), headFill: accent, headText: accentText, sectionFill: tint(accent, 0.9), sectionText: accentInk, title: accentInk, headPadding: 4 },
+        soft: { rule: "#B9B9B9", headFill: "#ECECEC", headText: "#000000", sectionFill: "#F6F6F6", sectionText: "#000000", title: "#000000", headPadding: 4 }
+    }[layout];
+    var RULE = 0.6;
+
+    function node(content) {
+        if (content === null || content === undefined) return { text: "" };
+        return typeof content === "object" && !Array.isArray(content) ? Object.assign({}, content) : { text: String(content) };
+    }
+    function head(content, extra) {
+        return Object.assign(node(content), { bold: true, color: look.headText, fillColor: look.headFill }, extra || {});
+    }
+    /** `inside` is false for tables without vertical lines between their columns */
+    function rules(inside) {
+        return {
+            hLineWidth: function () { return RULE; },
+            vLineWidth: function (i, table) { return inside || i === 0 || i === table.table.widths.length ? RULE : 0; },
+            hLineColor: function () { return look.rule; },
+            vLineColor: function () { return look.rule; },
+            paddingLeft: function () { return 4; },
+            paddingRight: function () { return 4; },
+            paddingTop: function (i) { return i === 0 ? look.headPadding : 3; },
+            paddingBottom: function (i) { return i === 0 ? look.headPadding : 3; }
+        };
+    }
+    /** Column widths that fill the page, sharing what the numbers leave between the "*"s. pdfmake would do this, but lets a long word
+        (an email address) push the table off the page; in a column with a set width it breaks the word instead */
+    function fill(widths, layout) {
+        var table = { table: { widths: widths } };
+        var left = pageWidth - layout.vLineWidth(0, table);
+        widths.forEach(function (width, i) { left -= (width === "*" ? 0 : width) + 8 + layout.vLineWidth(i + 1, table); });
+        var stars = widths.filter(function (width) { return width === "*"; }).length;
+        return widths.map(function (width) { return width === "*" ? left / stars : width; });
+    }
+    var lineRules = rules(layout !== "soft");
+    function present(lines) {
+        return lines.filter(function (line) { return line !== null && line !== undefined && line !== ""; });
+    }
+
+    var blocks = {
+        look: look,
+        header: function (options) {
+            var columns = [];
+            if (options.logo) columns.push({ width: options.logoWidth, image: options.logo, fit: [options.logoWidth, options.logoWidth] });
+            columns.push({ width: "*", stack: present(options.from) });
+            columns.push({ width: 200, alignment: "center", stack: [
+                { text: options.title, bold: true, fontSize: 22, color: look.title, lineHeight: 0.95 }
+            ].concat(present(options.lines).map(function (line) { return Object.assign({ fontSize: 10 }, node(line)); })) });
+            return { columns: columns, columnGap: 12, margin: [0, 0, 0, 14] };
+        },
+        partyBoxes: function (boxes) {
+            var perRow = boxes.length === 4 ? 2 : 3;
+            var GAP = 10;
+            var rows = [];
+            for (var from = 0; from < boxes.length; from += perRow) {
+                //One table for each row of boxes, with empty columns between them, so the boxes in a row are the same height
+                var shown = boxes.slice(from, from + perRow);
+                var widths = [], titles = [], bodies = [];
+                shown.forEach(function (box, i) {
+                    if (i > 0) {
+                        widths.push(GAP - 8);
+                        titles.push({ text: "", border: [false, false, false, false] });
+                        bodies.push({ text: "", border: [false, false, false, false] });
+                    }
+                    widths.push("*");
+                    titles.push(head(box.title, { fontSize: 9.5, border: [true, true, true, true] }));
+                    bodies.push({ stack: present(box.lines), border: [true, true, true, true], margin: [0, 0, 0, 4] });
+                });
+                rows.push({ table: { widths: fill(widths, rules(true)), heights: [undefined, 58], body: [titles, bodies], dontBreakRows: true }, layout: rules(true), margin: [0, 0, 0, 10] });
+            }
+            return { stack: rows };
+        },
+        strip: function (cells) {
+            if (cells.length === 0) return { text: "" };
+            return {
+                table: {
+                    widths: fill(cells.map(function () { return "*"; }), rules(true)),
+                    body: [
+                        cells.map(function (cell) { return head(cell.label, { alignment: "center" }); }),
+                        cells.map(function (cell) { return Object.assign(node(cell.value), { alignment: "center" }); })
+                    ],
+                    dontBreakRows: true
+                },
+                fontSize: 8.5, layout: rules(true), margin: [0, 0, 0, 8], unbreakable: true
+            };
+        },
+        lineTable: function (columns, rows) {
+            if (rows.length === 0) return { text: "" };
+            var body = [columns.map(function (column) { return head(column.label, { alignment: column.align || "left" }); })];
+            function across(first, count) { //A cell that takes the first `count` columns: pdfmake wants an empty one for each it covers
+                var cells = [Object.assign(first, { colSpan: count })];
+                while (cells.length < count) cells.push({});
+                return cells;
+            }
+            rows.forEach(function (row) {
+                if (row.section !== undefined) {
+                    body.push(across({ text: row.section, bold: true, fontSize: row.level === 2 ? 9 : 10, color: look.sectionText, fillColor: look.sectionFill }, columns.length));
+                    return;
+                }
+                function cell(column) {
+                    return Object.assign({ alignment: column.align || "left" }, row.sub ? { fontSize: 8, color: "#444444" } : {}, row.total !== undefined ? { bold: true } : {}, node(row.cells[column.key]));
+                }
+                if (row.total === undefined) {
+                    body.push(columns.map(cell));
+                    return;
+                }
+                var first = columns.findIndex(function (column) { return row.cells[column.key] !== undefined; });
+                if (first < 1) return; //Nothing to total in the columns shown
+                body.push(across({ text: row.total, bold: true, alignment: "right" }, first).concat(columns.slice(first).map(cell)));
+            });
+            return {
+                table: { headerRows: 1, dontBreakRows: true, keepWithHeaderRows: 1, widths: fill(columns.map(function (column) { return column.width || "*"; }), lineRules), body: body },
+                layout: lineRules, margin: [0, 6, 0, 6]
+            };
+        },
+        totals: function (rows, beside) {
+            var columns = [{ width: "*", stack: beside || [] }];
+            if (rows.length > 0) columns.push({
+                width: 250, fontSize: 10,
+                table: {
+                    widths: ["*", "auto"],
+                    body: rows.map(function (row) {
+                        var border = [false, !!row.grand, false, false];
+                        return [{ text: row.label, bold: !!row.grand, border: border }, { text: row.value, bold: !!row.grand, alignment: "right", border: border }];
+                    })
+                },
+                layout: { hLineWidth: function () { return RULE; }, vLineWidth: function () { return 0; }, hLineColor: function () { return look.rule; }, paddingTop: function () { return 2; }, paddingBottom: function () { return 2; } }
+            });
+            return { columns: columns, columnGap: 12, margin: [0, 6, 0, 0], unbreakable: true };
+        },
+        note: function (title, content) {
+            var stack = Array.isArray(content) ? content.slice() : [node(content)];
+            if (title) stack.unshift({ text: title, bold: true, fontSize: 10 });
+            return { stack: stack, margin: [0, 4, 0, 4] };
+        },
+        signatures: function (labels) {
+            var GAP = 14;
+            var widths = [], cells = [];
+            labels.forEach(function (label, i) {
+                if (i > 0) { widths.push(GAP); cells.push({ text: "", border: [false, false, false, false] }); }
+                widths.push("*");
+                cells.push({ text: label, border: [false, true, false, false] });
+            });
+            return {
+                table: { widths: widths, body: [cells] }, fontSize: 8, margin: [0, 40, 0, 0], unbreakable: true,
+                layout: { hLineWidth: function (i) { return i === 0 ? RULE : 0; }, vLineWidth: function () { return 0; }, paddingLeft: function () { return 0; }, paddingRight: function () { return 0; } }
+            };
+        },
+        tickBox: function () {
+            return { canvas: [{ type: "rect", x: 0, y: 1, w: 8, h: 8, lineWidth: 0.7, lineColor: "#000000" }], alignment: "center" };
+        },
+        styledTable: function (table) {
+            table.table.body[0] = table.table.body[0].map(function (cell) { return head(cell); });
+            table.layout = lineRules;
+            return table;
+        }
+    };
+    return blocks;
+})();

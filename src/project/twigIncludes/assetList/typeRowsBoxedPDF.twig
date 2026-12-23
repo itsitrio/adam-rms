@@ -1,0 +1,52 @@
+{# An asset type's rows in the boxed layouts' line table (see pdfProjectBoxed.twig): one for the type, and on
+   quotes and invoices listing individual items, one for each of them. A delivery note lists them by tag on the type's row #}
+{% set first = type.assets|first %}
+{% set alone = type.assets|length == 1 %}
+{% set showRates = GET['rateBreakdown'] and showPrices %}
+{% set name = (first.manufacturers_id != 1 ? first.manufacturers_name ~ " - " : "") ~ first.assetTypes_name %}
+{% set each = first.unitPrice %}{# The price of one, if they are all the same #}
+{% set small = [] %}
+{% set tags = [] %}
+{% set notes = [] %}
+{% if showRates %}{% set rates = alone ? first.rateBreakdownText : type.totals.rateBreakdownText %}{% if rates %}{% set small = [rates] %}{% endif %}{% endif %}
+{% for asset in type.assets %}
+    {% if each is not null and asset.unitPrice|money != each|money %}{% set each = null %}{% endif %}
+    {% set tag = asset.publishedNameShown ? "" : asset.assets_tag|aTag %}
+    {% set marks = "" %}
+    {% if GET['flagsBlocks'] %}{% for flag in asset.flagsblocks.FLAG %}{% set marks = marks ~ "[F]" %}{% endfor %}{% for flag in asset.flagsblocks.BLOCK %}{% set marks = marks ~ "[B]" %}{% endfor %}{% endif %}
+    {% if asset.assetsAssignments_linkedTo and (alone or GET['showAll']) %}{% set marks = marks ~ "[L]" %}{% endif %}
+    {% set fields = [] %}
+    {% if asset.assetTypes_definableFields_ARRAY|length > 0 %}{% for field in asset.assetTypes_definableFields|split(",") %}{% if field != "" %}{% set fields = fields|merge([field ~ ": " ~ asset['asset_definableFields_' ~ loop.index]]) %}{% endif %}{% endfor %}{% endif %}
+    {% if alone or GET['showAll'] %}
+        {% if marks and not isDelivery and alone %}{% set name = name ~ " " ~ marks %}{% endif %}
+        {% if GET['showAll'] and (tag or marks) %}{% set tags = tags|merge([(tag ~ " " ~ marks)|trim]) %}{% elseif marks and isDelivery %}{% set name = name ~ " " ~ marks %}{% endif %}
+        {% if alone %}{% set small = small|merge(fields) %}{% elseif isDelivery and fields|length > 0 %}{% set small = small|merge([(tag ? tag ~ " - " : "") ~ fields|join(", ")]) %}{% endif %}
+        {% if asset.assetsAssignments_comment and (alone or isDelivery) %}{% set notes = notes|merge([(alone or not tag ? "" : tag ~ ": ") ~ asset.assetsAssignments_comment]) %}{% endif %}
+    {% endif %}
+{% endfor %}
+{% if alone and tags|length > 0 and not isDelivery %}{% set name = name ~ " " ~ (first.publishedNameShown ? "" : first.assets_tag|aTag) %}{% endif %}
+{ cells: {
+    quantity: "{{ type.totals.quantity }}",
+    item: { text: [ {{ name|trim|jsString }}{% for line in small %}, { text: {{ ("\n" ~ line)|jsString }}, fontSize: 7.5, color: "#666666" }{% endfor %} ] },
+    {% if GET['showAll'] and isDelivery %}tags: {{ tags|join(", ")|jsString }},{% endif %}
+    {% if GET['comments'] %}notes: {{ notes|join("\n")|jsString }},{% endif %}
+    {% if GET['masses'] and type.totals.mass > 0 %}mass: {{ type.totals.mass|mass|jsString }},{% endif %}
+    {% if showPrices %}{% if each is not null %}each: {{ each|money|jsString }},{% endif %} price: {{ type.totals.price|money|jsString }},{% endif %}
+    {% if showDiscounts %}discount: {{ type.totals.discountPrice|money|jsString }},{% endif %}
+    tick: docBlocks.tickBox(), out: docBlocks.tickBox(), in: docBlocks.tickBox(),
+} },
+{% if GET['showAll'] and not alone and not isDelivery %}{% for asset in type.assets %}
+    {% set text = asset.publishedNameShown ? "" : asset.assets_tag|aTag %}
+    {% if GET['flagsBlocks'] %}{% for flag in asset.flagsblocks.FLAG %}{% set text = text ~ " [F]" %}{% endfor %}{% for flag in asset.flagsblocks.BLOCK %}{% set text = text ~ " [B]" %}{% endfor %}{% endif %}
+    {% if asset.assetsAssignments_linkedTo %}{% set text = text ~ " [L]" %}{% endif %}
+    {% if asset.assetTypes_definableFields_ARRAY|length > 0 %}{% for field in asset.assetTypes_definableFields|split(",") %}{% if field != "" %}{% set text = text ~ "\n" ~ field ~ ": " ~ asset['asset_definableFields_' ~ loop.index] %}{% endif %}{% endfor %}{% endif %}
+    { sub: true, cells: {
+        quantity: "{{ asset.assetsAssignments_quantity }}",
+        item: { text: [ {{ text|trim|jsString }}{% if showRates and asset.rateBreakdownText %}, { text: {{ ("\n" ~ asset.rateBreakdownText)|jsString }}, fontSize: 7.5, color: "#666666" }{% endif %} ], margin: [8, 0, 0, 0] },
+        {% if GET['comments'] %}notes: {{ asset.assetsAssignments_comment|jsString }},{% endif %}
+        {% if GET['masses'] and asset.mass > 0 %}mass: {{ asset.mass|mass|jsString }},{% endif %}
+        {% if showPrices %}each: {{ asset.unitPrice|money|jsString }}, price: {{ asset.price|money|jsString }},{% endif %}
+        {% if showDiscounts %}discount: {{ asset.discountPrice|money|jsString }},{% endif %}
+        tick: docBlocks.tickBox(),
+    } },
+{% endfor %}{% endif %}

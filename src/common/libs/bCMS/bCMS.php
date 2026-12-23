@@ -855,6 +855,11 @@ function moneyLocale($currency = null)
   return ["USD" => "en_US", "CAD" => "en_CA", "AUD" => "en_AU", "NZD" => "en_NZ"][$currency] ?? "en_GB";
 }
 const DOCUMENT_TYPES = ["invoice", "quote", "deliveryNote"];
+//What is put before the number of each type of numbered document unless the business chooses otherwise (see DocumentNumbers). A type added here gets a prefix setting, prefix_<type>
+const DOCUMENT_PREFIXES = ["invoice" => "INV-", "quote" => "Q-", "deliveryNote" => "DN-"];
+const DOCUMENT_PREFIX_LENGTH = 20;
+//How documents are laid out: as they always were ("current"), or with boxed tables in one of three styles (project/twigIncludes/pdfBlocks.twig)
+const DOCUMENT_LAYOUTS = ["current" => "Current", "ruled" => "Ruled", "accent" => "Accent", "soft" => "Soft"];
 //The contact details printed at the top - the client's (each party printed) and the business's own. They were one option, "addresses", until they were split
 const DOCUMENT_ADDRESS_OPTIONS = ["clientAddress", "clientEmail", "clientPhone", "clientWebsite", "ourAddress", "ourEmail", "ourPhone", "ourWebsite"];
 //The tick boxes on the generate PDF form that defaults can be saved for
@@ -875,6 +880,10 @@ const DOCUMENT_LABELS = [
   "grandTotal" => "Grand Total", "grandTotalOutstanding" => "Grand Total Outstanding", "signature" => "Signature", "date" => "Date", "preparedFor" => "Prepared for", "preparedBy" => "Prepared by",
   "stampPaid" => "Paid", "stampCredit" => "In Credit", "stampNoBalance" => "No Balance Due", "stampPartPaid" => "Part Paid", "stampOverdue" => "Overdue", "stampPaidOn" => "Paid on", "stampCreditOf" => "Credit of",
   "mailPaymentsTo" => "Mail payments to",
+  //Only on the boxed layouts
+  "client" => "Client", "billTo" => "Bill To", "deliverTo" => "Deliver To", "number" => "Number", "accountManager" => "Account Manager", "status" => "Status", "terms" => "Terms",
+  "quantity" => "Qty", "description" => "Description", "assetTags" => "Asset Tags", "weight" => "Weight", "priceExtended" => "Price Extended", "totalWeight" => "Total Weight",
+  "checkedOut" => "Out", "checkedIn" => "In", "receivedBy" => "Received by", "returnedTo" => "Returned to", "dateTime" => "Date and time",
 ];
 //Free text settings and how long each can be. Those ending _ are one for each type of document
 const DOCUMENT_TEXTS = ["headerText" => 100, "footerText" => 100, "deliveryNoteFooter" => 5000];
@@ -915,8 +924,8 @@ function documentDefaultsFromInput($defaults, $input)
 function documentSettingsNormalise($stored)
 {
   if (!is_array($stored)) $stored = [];
-  $settings = ["pageSize" => "A4", "firstPage" => ($stored['firstPage'] ?? false) === true, "logoAlign" => "center", "logoSize" => "medium", "coverLayout" => "standard", "coverAlign" => "center", "accentColour" => "", "dateFormat" => DOCUMENT_DATE_FORMATS[0], "timeFormat" => DOCUMENT_TIME_FORMATS[0]];
-  foreach (["pageSize" => ["A4", "LETTER"], "logoAlign" => ["left", "center", "right"], "logoSize" => array_keys(DOCUMENT_LOGO_WIDTHS), "coverLayout" => ["standard", "custom"], "coverAlign" => ["left", "center", "right", "justify"], "dateFormat" => DOCUMENT_DATE_FORMATS, "timeFormat" => DOCUMENT_TIME_FORMATS] as $key => $allowed) {
+  $settings = ["pageSize" => "A4", "layout" => "current", "firstPage" => ($stored['firstPage'] ?? false) === true, "logoAlign" => "center", "logoSize" => "medium", "coverLayout" => "standard", "coverAlign" => "center", "accentColour" => "", "dateFormat" => DOCUMENT_DATE_FORMATS[0], "timeFormat" => DOCUMENT_TIME_FORMATS[0]];
+  foreach (["pageSize" => ["A4", "LETTER"], "layout" => array_keys(DOCUMENT_LAYOUTS), "logoAlign" => ["left", "center", "right"], "logoSize" => array_keys(DOCUMENT_LOGO_WIDTHS), "coverLayout" => ["standard", "custom"], "coverAlign" => ["left", "center", "right", "justify"], "dateFormat" => DOCUMENT_DATE_FORMATS, "timeFormat" => DOCUMENT_TIME_FORMATS] as $key => $allowed) {
     if (isset($stored[$key]) and in_array($stored[$key], $allowed, true)) $settings[$key] = $stored[$key];
   }
   if (isset($stored['accentColour']) and is_string($stored['accentColour']) and preg_match('/^#[0-9a-fA-F]{6}$/', $stored['accentColour'])) $settings['accentColour'] = $stored['accentColour'];
@@ -927,6 +936,9 @@ function documentSettingsNormalise($stored)
     foreach (DOCUMENT_TYPES as $type) {
       $settings[$key][$type] = (is_array($stored[$key] ?? null) and isset($stored[$key][$type]) and is_string($stored[$key][$type])) ? $stored[$key][$type] : "";
     }
+  }
+  foreach (DOCUMENT_PREFIXES as $type => $default) {
+    $settings['prefix'][$type] = (is_array($stored['prefix'] ?? null) and is_string($stored['prefix'][$type] ?? null)) ? $stored['prefix'][$type] : $default;
   }
   foreach (DOCUMENT_LABELS as $key => $default) {
     $settings['labels'][$key] = (is_array($stored['labels'] ?? null) and isset($stored['labels'][$key]) and is_string($stored['labels'][$key])) ? $stored['labels'][$key] : "";
@@ -952,7 +964,7 @@ function documentSettingsFromInput($settings, $input)
     if (!isset($input[$key]) or !is_string($input[$key])) return null;
     return mb_substr(trim($input[$key]), 0, $limit);
   };
-  foreach (["pageSize" => "Page size", "logoAlign" => "Logo position", "logoSize" => "Logo size", "coverLayout" => "Cover page layout", "coverAlign" => "Cover page alignment", "dateFormat" => "Date format", "timeFormat" => "Time format", "accentColour" => "Colour"] as $key => $name) {
+  foreach (["pageSize" => "Page size", "layout" => "Document layout", "logoAlign" => "Logo position", "logoSize" => "Logo size", "coverLayout" => "Cover page layout", "coverAlign" => "Cover page alignment", "dateFormat" => "Date format", "timeFormat" => "Time format", "accentColour" => "Colour"] as $key => $name) {
     if (!isset($input[$key])) continue;
     $attempt = documentSettingsNormalise([$key => $input[$key]]);
     if ($attempt[$key] !== $input[$key]) return $name . " not recognised";
@@ -975,6 +987,9 @@ function documentSettingsFromInput($settings, $input)
     $chosen = array_filter(explode(",", $input["parties_" . $type]), fn($party) => $party !== "");
     if (count(array_diff($chosen, array_keys(DOCUMENT_PARTIES))) > 0) return "Party to print not recognised";
     $settings['parties'][$type] = array_values(array_filter(array_keys(DOCUMENT_PARTIES), fn($party) => in_array($party, $chosen, true)));
+  }
+  foreach (DOCUMENT_PREFIXES as $type => $default) {
+    if ($text("prefix_" . $type, DOCUMENT_PREFIX_LENGTH) !== null) $settings['prefix'][$type] = $text("prefix_" . $type, DOCUMENT_PREFIX_LENGTH);
   }
   foreach (DOCUMENT_LABELS as $key => $default) {
     if ($text("label_" . $key, 50) !== null) $settings['labels'][$key] = $text("label_" . $key, 50);
@@ -1020,15 +1035,22 @@ function documentParties($project, $type, $settings)
   $parties = [];
   foreach (array_keys(DOCUMENT_PARTIES) as $party) {
     if (!in_array($party, $chosen, true)) continue;
+    $isClient = false; //The client, printed in place of a ship-to
     if ($party == "billTo") $found = $billTo;
     elseif ($party == "shipTo" and $venue) {
       $behalf = $client($project['shipToClients_id'] ?? null) ?: $billTo;
-      $parties[] = ["key" => $party, "name" => $venue['locations_name'], "onBehalfOf" => $behalf ? $behalf['clients_name'] : "", "address" => $venue['locations_address'], "website" => $behalf['clients_website'] ?? null, "email" => $behalf['clients_email'] ?? null, "phone" => $behalf['clients_phone'] ?? null];
+      $parties[] = ["key" => $party, "isVenue" => true, "name" => $venue['locations_name'], "onBehalfOf" => $behalf ? $behalf['clients_name'] : "", "address" => $venue['locations_address'], "website" => $behalf['clients_website'] ?? null, "email" => $behalf['clients_email'] ?? null, "phone" => $behalf['clients_phone'] ?? null];
       continue;
     }
-    elseif ($party == "shipTo") $found = $client($project['shipToClients_id'] ?? null) ?: (in_array("billTo", $chosen, true) ? null : $billTo);
+    elseif ($party == "shipTo") {
+      $found = $client($project['shipToClients_id'] ?? null);
+      if (!$found and !in_array("billTo", $chosen, true)) {
+        $found = $billTo;
+        $isClient = true;
+      }
+    }
     else $found = $client($project['carrierClients_id'] ?? null);
-    if ($found) $parties[] = ["key" => $party, "name" => $found['clients_name'], "onBehalfOf" => null, "address" => $found['clients_address'], "website" => $found['clients_website'], "email" => $found['clients_email'], "phone" => $found['clients_phone']];
+    if ($found) $parties[] = ["key" => $party, "isClient" => $isClient, "name" => $found['clients_name'], "onBehalfOf" => null, "address" => $found['clients_address'], "website" => $found['clients_website'], "email" => $found['clients_email'], "phone" => $found['clients_phone']];
   }
   foreach ($parties as &$printed) $printed['label'] = (count($parties) > 1 and $printed['key'] != "billTo") ? ($settings['labels'][$printed['key']] ?? DOCUMENT_PARTIES[$printed['key']]) : "";
   return $parties;
@@ -1132,6 +1154,52 @@ function documentName($type, $fallback)
 {
   $settings = documentSettingsStored();
   return (isset($settings['names'][$type]) and $settings['names'][$type] !== "") ? $settings['names'][$type] : $fallback;
+}
+/**
+ * A document's reference as it is printed: the business's template for this type of document with the project's number,
+ * the document's version (how many have been stored for the project) and its number swapped in, or "v2" if it has no
+ * template. The boxed layouts, which print the document's number, use that instead of the version.
+ *
+ * @param array|null $document The number (DocumentNumbers), or null if the document has none
+ */
+function documentReference($settings, $type, $projectId, $version, $document = null)
+{
+  $template = $settings['reference'][$type] ?? "";
+  if ($template === "" and $document and $settings['layout'] !== "current") return DocumentNumbers::printed($document);
+  return strtr($template !== "" ? $template : "v{version}", [
+    "{project}" => $projectId, "{version}" => $version,
+    "{prefix}" => $document ? $document['documents_prefix'] : "", "{number}" => $document ? $document['documents_number'] : "",
+  ]);
+}
+/**
+ * The boxes at the top of a document in one of the boxed layouts, in order: each with a title, and "party" (from
+ * documentParties()), "venue" (true, for the project's venue) or "ours" (where to mail payments). A delivery note's
+ * venue is where it is delivered to, unless the project says it ships to someone else.
+ */
+function documentPartyBoxes($project, $type, $settings, $showVenue, $mailPaymentsTo = null)
+{
+  $labels = $settings['labels'];
+  $isDelivery = $type == "deliveryNote";
+  $boxes = [];
+  $deliverTo = $venueShown = false;
+  foreach (documentParties($project, $type, $settings) as $party) {
+    //The client is printed as the ship-to when the project has none
+    $isShipTo = ($party['key'] == "shipTo" and (!empty($party['isVenue']) or empty($party['isClient'])));
+    if ($party['key'] == "carrier") $title = $labels['carrier'];
+    elseif ($isShipTo) $title = $isDelivery ? $labels['deliverTo'] : $labels['shipTo'];
+    else $title = $type == "invoice" ? $labels['billTo'] : $labels['client'];
+    if ($isShipTo) $deliverTo = true;
+    if (!empty($party['isVenue'])) $venueShown = true;
+    $boxes[] = ["key" => $party['key'], "title" => $title, "party" => $party];
+  }
+  if ($showVenue and !$venueShown and ($project['projectsTypes_config_venue'] ?? 0) == 1 and !empty($project['locations_name'])) {
+    $venue = ["key" => "venue", "title" => ($isDelivery and !$deliverTo) ? $labels['deliverTo'] : $labels['venue'], "venue" => true];
+    //Who it is for, where it goes, then who carries it
+    $carrier = array_search("carrier", array_column($boxes, "key"), true);
+    array_splice($boxes, $carrier === false ? count($boxes) : $carrier, 0, [$venue]);
+  }
+  if ($mailPaymentsTo) $boxes[] = ["key" => "mailPaymentsTo", "title" => $labels['mailPaymentsTo'], "ours" => $mailPaymentsTo];
+  return $boxes;
 }
 /**
  * One line of formatted text as pdfmake text runs: **bold**, *italic* (or _italic_) and ***both***

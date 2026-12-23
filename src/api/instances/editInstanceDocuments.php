@@ -94,7 +94,23 @@ Requires Instance Permission BUSINESS:BUSINESS_SETTINGS:EDIT
  *     @OA\Parameter(
  *         name="intro_invoice",
  *         in="query",
- *         description="Text for the start of an invoice (also intro_quote and intro_deliveryNote). cover_ (text for the cover page), signature_ (the label of a signature line at the end, empty for none) and reference_ (the reference to print, where {project} is the project's number and {version} the document's version) work the same way",
+ *         description="Text for the start of an invoice (also intro_quote and intro_deliveryNote). cover_ (text for the cover page), signature_ (the label of a signature line at the end, empty for none) and reference_ (the reference to print, where {prefix} and {number} are the document's, {project} is the project's number and {version} the document's version) work the same way",
+ *         required="false", 
+ *         @OA\Schema(
+ *             type="string"), 
+ *         ), 
+ *     @OA\Parameter(
+ *         name="layout",
+ *         in="query",
+ *         description="current, ruled, accent or soft",
+ *         required="false", 
+ *         @OA\Schema(
+ *             type="string"), 
+ *         ), 
+ *     @OA\Parameter(
+ *         name="prefix_invoice",
+ *         in="query",
+ *         description="What is printed before the number of an invoice (also prefix_quote and prefix_deliveryNote), up to 20 characters. Can be empty",
  *         required="false", 
  *         @OA\Schema(
  *             type="string"), 

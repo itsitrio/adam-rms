@@ -24,7 +24,7 @@ if ($argv[1] !== "snapshot") exit("Unknown command\n");
 $instance = (int) $argv[2];
 $byInstance = ["instancePositions", "clients", "clientsBrands", "instancesAddresses", "crewRates", "locations", "manufacturers", "assetCategoriesGroups", "assetCategories", "assetTypes",
     "assetGroups", "assets", "projectsTypes", "projectsStatuses", "assetsAssignmentsStatus", "projects", "maintenanceJobs",
-    "maintenanceJobsStatuses", "assetHolds", "assetsMovements", "cmsPages", "modules", "signupCodes", "s3files", "usersPersonas", "expenses", "liabilities", "dashboardLayouts", "vendors"];
+    "maintenanceJobsStatuses", "assetHolds", "assetsMovements", "cmsPages", "modules", "signupCodes", "s3files", "usersPersonas", "expenses", "liabilities", "dashboardLayouts", "documents", "vendors"];
 $children = [ // table => SQL picking the rows that belong to the business through a parent row
     "assetsBarcodes" => "assets_id IN (SELECT assets_id FROM assets WHERE instances_id = ?)",
     "assetsBarcodesScans" => "assetsBarcodes_id IN (SELECT assetsBarcodes_id FROM assetsBarcodes JOIN assets USING (assets_id) WHERE instances_id = ?)",
