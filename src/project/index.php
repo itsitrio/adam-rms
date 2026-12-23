@@ -47,6 +47,13 @@ if ($AUTH->instancePermissionCheck("PROJECTS:EDIT:CLIENT")) {
     $DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
     $PAGEDATA['clients'] = $DBLIB->get("clients", null, ["clients_id", "clients_name", "clients_archived", "clients_isCarrier"]);
 
+    //Vendors that can be the carrier, besides the clients that can: those marked as carriers, and the one it has
+    $DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
+    $DBLIB->where("vendors_deleted", 0);
+    $DBLIB->where("((vendors_isCarrier = 1 AND vendors_archived = 0) OR vendors_id = ?)", [$PAGEDATA['project']['carrierVendors_id'] ?? 0]);
+    $DBLIB->orderBy("vendors_name", "ASC");
+    $PAGEDATA['carrierVendors'] = $DBLIB->get("vendors", null, ["vendors_id", "vendors_name"]);
+
     //The brands the project can have: its client's, and the shared ones
     $DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
     if ($PAGEDATA['project']['clients_id']) $DBLIB->where("(clients_id IS NULL OR clients_id = ?)", [$PAGEDATA['project']['clients_id']]);
@@ -56,14 +63,13 @@ if ($AUTH->instancePermissionCheck("PROJECTS:EDIT:CLIENT")) {
     $PAGEDATA['clientBrands'] = $DBLIB->get("clientsBrands", null, ["clientsBrands_id", "clients_id", "clientsBrands_name"]);
 }
 
-//The ship-to's and carrier's address and contact details, for the overview - as the documents print them, so only the business's own clients
-$PAGEDATA['projectParties'] = ["shipTo" => null, "carrier" => null];
-foreach (["shipTo" => "shipToClients_id", "carrier" => "carrierClients_id"] as $party => $column) {
-    if (!$PAGEDATA['project'][$column]) continue;
-    $DBLIB->where("clients_id", $PAGEDATA['project'][$column]);
+//The ship-to's and carrier's address and contact details, for the overview - as the documents print them, so only the business's own clients and vendors
+$PAGEDATA['projectParties'] = ["shipTo" => null, "carrier" => projectCarrier($PAGEDATA['project'])];
+if ($PAGEDATA['project']['shipToClients_id']) {
+    $DBLIB->where("clients_id", $PAGEDATA['project']['shipToClients_id']);
     $DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
     $DBLIB->where("clients_deleted", 0);
-    $PAGEDATA['projectParties'][$party] = $DBLIB->getOne("clients", ["clients_name", "clients_address", "clients_email", "clients_phone", "clients_website"]);
+    $PAGEDATA['projectParties']['shipTo'] = $DBLIB->getOne("clients", ["clients_name", "clients_address", "clients_email", "clients_phone", "clients_website"]);
 }
 
 //Edit Options - Locations list

@@ -343,12 +343,21 @@
                                                     {% if deliverToVenue %}<div class="small mt-1 text-muted" id="projectShipToVenueHint">Until a venue is chosen, documents use {{ projectParties.shipTo ? "this" : "the" }} client's address</div>{% endif %}
                                                     {% if projectParties.shipTo %}{{ overview.contactDetails("projectShipToDetails", projectParties.shipTo, "this ship-to") }}{% elseif not project.shipToClients_id and not deliverToVenue %}<div class="small mt-1" id="projectShipToDetails">Deliveries go to the client's address</div>{% endif %}
                                                     {% endif %}
-                                                        <p class="text-sm mt-2 mb-1">Carrier <small>(clients marked as carriers)</small></p>
+                                                        <p class="text-sm mt-2 mb-1">Carrier <small>(clients {{ carrierVendors|length > 0 ? "and vendors " }}marked as carriers)</small></p>
                                                         <select class="form-control" id="editProjectCarrier">
                                                             <option value="">No carrier</option>
+                                                            {% if carrierVendors|length > 0 %}
+                                                                <optgroup label="Vendors">
+                                                                {% for vendor in carrierVendors %}
+                                                                    <option value="vendor-{{ vendor.vendors_id }}" {{ project.carrierVendors_id == vendor.vendors_id ? 'selected' }}>{{ vendor.vendors_name }}</option>
+                                                                {% endfor %}
+                                                                </optgroup>
+                                                                <optgroup label="Clients">
+                                                            {% endif %}
                                                             {% for client in clients|filter(c => c.clients_isCarrier == 1 and (c.clients_archived == 0 or c.clients_id == project.carrierClients_id)) %}
                                                                 <option value="{{ client.clients_id }}" {{ project.carrierClients_id == client.clients_id ? 'selected' }}>{{ client.clients_name }}</option>
                                                             {% endfor %}
+                                                            {% if carrierVendors|length > 0 %}</optgroup>{% endif %}
                                                         </select>
                                                     {% if projectParties.carrier %}{{ overview.contactDetails("projectCarrierDetails", projectParties.carrier, "this carrier") }}{% endif %}
                                                         <p class="text-sm mt-2 mb-1">Waybill / tracking reference</p>
@@ -1359,7 +1368,8 @@
                 ajaxcall("projects/changeShipping.php", {"projects_shipToVenue": $(this).is(":checked") ? "1" : "0", "projects_id": "{{ project.projects_id }}"}, function () { location.reload(); });
             });
             $('#editProjectCarrier').on("change", function () {
-                ajaxcall("projects/changeShipping.php", {"carrierClients_id": $(this).val(), "projects_id": "{{ project.projects_id }}"}, function () { location.reload(); });
+                var vendor = /^vendor-(\d+)$/.exec($(this).val());
+                ajaxcall("projects/changeShipping.php", $.extend({"projects_id": "{{ project.projects_id }}"}, vendor ? {"carrierVendors_id": vendor[1]} : {"carrierClients_id": $(this).val()}), function () { location.reload(); });
             });
             $('#editProjectTracking').on("change", function () {
                 ajaxcall("projects/changeShipping.php", {"projects_trackingReference": $(this).val(), "projects_id": "{{ project.projects_id }}"}, function () { location.reload(); });

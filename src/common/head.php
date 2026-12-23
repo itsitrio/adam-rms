@@ -908,6 +908,7 @@ $CSP = [
         ["value" => "https://cdnjs.cloudflare.com", "comment" => "Browser fetches source maps from CDN scripts"],
     ],
     "frame-src" => [
+        ["value" => "'self'", "comment" => "Pages that make a PDF, inside the page that needs it"],
         ["value" => "https://www.youtube.com", "comment" => "Training modules allow youtube embed"]
     ],
     "object-src" => [

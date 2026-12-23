@@ -20,6 +20,7 @@ export type Tenant = {
   clientBrandId: number;
   /** Not linked to a client */
   vendorId: number;
+  vendorPaperworkId: number;
   /** One of the business's addresses besides its main one (instancesAddresses) */
   businessAddressId: number;
   locationId: number;
@@ -154,7 +155,7 @@ export class Session {
   }
 
   /** A multipart POST, for endpoints that take a file upload */
-  async upload(endpoint: string, files: Record<string, { name: string; mimeType: string; buffer: Buffer }>) {
+  async upload(endpoint: string, files: Record<string, string | number | { name: string; mimeType: string; buffer: Buffer }>) {
     return result(await this.request.post(endpoint, { multipart: files }));
   }
 

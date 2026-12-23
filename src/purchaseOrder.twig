@@ -39,6 +39,7 @@
                 {% endfor %}
                 <a class="btn btn-default btn-sm poPdf" href="{{ CONFIG.ROOTURL }}/purchaseOrderPdf.php?id={{ po.purchaseOrders_id }}&preview=1" target="_blank"><i class="far fa-eye"></i> Preview</a>
                 <a class="btn btn-default btn-sm poPdf" id="poGeneratePdf" href="{{ CONFIG.ROOTURL }}/purchaseOrderPdf.php?id={{ po.purchaseOrders_id }}" target="_blank"><i class="fas fa-file-pdf"></i> Generate PDF</a>
+                {% if SEND and not SEND.unavailable %}<button type="button" class="btn btn-default btn-sm poPdf" id="poSend"><i class="fas fa-paper-plane"></i> {{ SEND.label }}</button>{% endif %}
                 {% if "PURCHASE_ORDERS:DELETE"|instancePermissions and not po.status.issued %}<button type="button" class="btn btn-outline-danger btn-sm" id="poDelete"><i class="fas fa-trash"></i> Delete</button>{% endif %}
             </div>
             {% if po.status.issued and po.status.editable %}
@@ -50,6 +51,9 @@
             {% elseif not po.status.editable %}
                 <p class="text-muted small mt-2 mb-0">Reopen this purchase order to change it.</p>
             {% endif %}
+            {% if SEND and SEND.unavailable %}<p class="text-muted small mt-2 mb-0" id="poSendUnavailable">Purchase orders can't be emailed from here. {{ SEND.unavailable }}. Generate the PDF and send it yourself.</p>{% endif %}
+            {% if lastSent %}<p class="small mt-2 mb-0" id="poSentTo"><i class="fas fa-envelope" aria-hidden="true"></i> Sent {{ lastSent.purchaseOrderEmails_sent|localDate("datetime") }} to {{ lastSent.purchaseOrderEmails_to }}{% if lastSent.documents_id != po.documents_id %}. <b>That was {{ lastSent.numberPrinted }}, not {{ po.numberPrinted }}.</b>{% endif %}</p>{% endif %}
+            {% if lastResponse %}<p class="small mt-2 mb-0" id="poVendorResponse"><i class="fas fa-reply" aria-hidden="true"></i> {{ lastResponse.purchaseOrderEmails_responseName }} {{ lastResponse.purchaseOrderEmails_response == "confirmed" ? "confirmed" : "declined or asked for a change to" }} {{ lastResponse.numberPrinted }} on {{ lastResponse.purchaseOrderEmails_responded|localDate("datetime") }}{% if lastResponse.purchaseOrderEmails_responseNote %}: {{ lastResponse.purchaseOrderEmails_responseNote }}{% endif %}</p>{% endif %}
         </div>
         {% endif %}
         <div class="card-body">
@@ -75,6 +79,7 @@
                             <div class="flex-grow-1 poPayee" data-kind="user" style="min-width: 0;"><select class="form-control" id="poUser" aria-label="Team member">{% if po.purchaseOrders_payeeUser %}<option value="{{ po.purchaseOrders_payeeUser }}" selected>{{ po.purchaseOrders_payeeName }}</option>{% endif %}</select></div>
                             <input type="text" class="form-control poPayee" data-kind="name" id="poName" aria-label="Name" maxlength="500" placeholder="A name, without adding a vendor" value="{{ payeeKind == "name" ? po.purchaseOrders_payeeName }}">
                         </div>
+                        {% if "VENDORS:VIEW"|instancePermissions %}{% include "twigIncludes/purchaseOrderPayee.twig" %}{% endif %}
                     </div>
                     {{ macros.text(po, "purchaseOrders_payeeContact", "Contact", 200, null, 'data-payee-detail') }}
                     {{ macros.text(po, "purchaseOrders_payeeEmail", "Email", 500, null, 'data-payee-detail') }}
@@ -463,4 +468,5 @@ $(document).ready(function () {
     {% endif %}
 });
 </script>
+{% if not isNew and SEND and not SEND.unavailable %}{% include 'twigIncludes/purchaseOrderSend.twig' %}{% endif %}
 {% endblock %}

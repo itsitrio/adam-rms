@@ -8,6 +8,8 @@ $purchaseOrder = purchaseOrderById($_GET['id'] ?? null);
 if (!$purchaseOrder) die($TWIG->render('404.twig', $PAGEDATA));
 
 $PAGEDATA['purchaseOrder'] = $purchaseOrder;
+//One that only asks for a quote mustn't look like an order
+$PAGEDATA['TITLE'] = $purchaseOrder['purchaseOrders_status'] == "quoteRequested" ? "Request for Quote" : $purchaseOrder['type']['title'];
 $PAGEDATA['lines'] = purchaseOrderLinesPrinted(purchaseOrderLines($purchaseOrder['purchaseOrders_id']));
 $PAGEDATA['totals'] = purchaseOrderTotalsFor($purchaseOrder, $PAGEDATA['lines']);
 
@@ -16,12 +18,14 @@ $PAGEDATA['DOCUMENTS'] = documentSettings();
 if ($PAGEDATA['DOCUMENTS']['layout'] == "current") $PAGEDATA['DOCUMENTS']['layout'] = "ruled";
 
 $PAGEDATA['PREVIEW'] = isset($_GET['preview']);
+//Shown in a hidden frame by the purchase order's page, which emails the PDF
+$PAGEDATA['SEND'] = isset($_GET['send']);
 $PAGEDATA['STOREDOCUMENT'] = (!$PAGEDATA['PREVIEW'] and $CONFIG['FILES_ENABLED'] == "Enabled" and $AUTH->data['instance']['instances_storageEnabled'] == 1 and $AUTH->instancePermissionCheck("PURCHASE_ORDERS:EDIT"));
 $PAGEDATA['INSTANCELOGO'] = $AUTH->data['instance']['instances_logo'] ? $bCMS->s3DataUri($AUTH->data['instance']['instances_logo']) : false;
 $PAGEDATA['OURDETAILS'] = documentOurDetails();
 $PAGEDATA['TERMSTEXT'] = documentFormattedText($PAGEDATA['DOCUMENTS']['poTerms'], [
     "{vendor}" => $purchaseOrder['purchaseOrders_payeeName'], "{project}" => (string) $purchaseOrder['projects_name'], "{business}" => $AUTH->data['instance']['instances_name'],
-    "{manager}" => (string) $purchaseOrder['accountManagerName'], "{managerEmail}" => (string) $purchaseOrder['accountManagerEmail'], "{document}" => $purchaseOrder['type']['title'],
+    "{manager}" => (string) $purchaseOrder['accountManagerName'], "{managerEmail}" => (string) $purchaseOrder['accountManagerEmail'], "{document}" => $PAGEDATA['TITLE'],
     "{date}" => date($PAGEDATA['DOCUMENTS']['dateFormat']), "{documentNumber}" => $purchaseOrder['numberPrinted'],
 ], $PAGEDATA['DOCUMENTS']['contentWidth'], $PAGEDATA['DOCUMENTS']['accentColour'] ?: "#000000");
 

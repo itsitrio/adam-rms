@@ -397,12 +397,14 @@ function purchaseOrderStatusPermission(array $purchaseOrder, string $status): st
  *
  * @param string $note added to the history, such as why, or who confirmed it
  * @param int|null $instanceId the business, if nobody is logged in to it
+ * @param array $only columns and the values they must still have for it to be changed, such as its documents_id
  * @return string|null what's wrong, or null if it worked
  */
-function purchaseOrderSetStatus(int $id, string $status, string $note = "", ?int $instanceId = null): ?string
+function purchaseOrderSetStatus(int $id, string $status, string $note = "", ?int $instanceId = null, array $only = []): ?string
 {
-    return purchaseOrderTransaction($id, $instanceId, function ($purchaseOrder) use ($id, $status, $note) {
+    return purchaseOrderTransaction($id, $instanceId, function ($purchaseOrder) use ($id, $status, $note, $only) {
         global $DBLIB, $AUTH, $bCMS;
+        foreach ($only as $column => $value) if ((string) $purchaseOrder[$column] !== (string) $value) return "The purchase order has been changed";
         if (!in_array($status, purchaseOrderNextStatuses($purchaseOrder), true)) return "A purchase order that is " . strtolower($purchaseOrder['status']['name']) . " can't be changed to " . strtolower(PURCHASE_ORDER_STATUSES[$status]['name'] ?? "that");
         $update = ["purchaseOrders_status" => $status, "purchaseOrders_statusBefore" => PURCHASE_ORDER_STATUSES[$status]['editable'] ? null : $purchaseOrder['purchaseOrders_status']];
         if (PURCHASE_ORDER_STATUSES[$status]['issued'] and !$purchaseOrder['status']['issued']) {
@@ -413,6 +415,11 @@ function purchaseOrderSetStatus(int $id, string $status, string $note = "", ?int
         if ($refused !== null) return $refused;
         $DBLIB->where("purchaseOrders_id", $id);
         if (!$DBLIB->update("purchaseOrders", $update)) throw new Exception("Could not change the purchase order's status");
+        if ($status == "cancelled") {
+            //The links the vendor was emailed to confirm it (purchaseOrderEmails.php) stay dead if it is reopened
+            $DBLIB->where("purchaseOrders_id", $id);
+            $DBLIB->update("purchaseOrderEmails", ["purchaseOrderEmails_tokenHash" => null]);
+        }
         $bCMS->auditLog("STATUS", "purchaseOrders", $purchaseOrder['status']['name'] . " to " . PURCHASE_ORDER_STATUSES[$status]['name'] . (trim($note) !== "" ? ": " . trim($note) : ""), $AUTH->login ? $AUTH->data['users_userid'] : null, null, null, $id);
         return null;
     });

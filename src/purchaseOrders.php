@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/common/headSecure.php';
-require_once __DIR__ . '/common/libs/bCMS/purchaseOrders.php';
+require_once __DIR__ . '/common/libs/bCMS/purchaseOrderEmails.php';
 
 $PAGEDATA['pageConfig'] = ["TITLE" => "Purchase Orders", "BREADCRUMB" => false];
 
@@ -11,6 +11,7 @@ foreach (["q", "status", "type", "vendor", "project"] as $filter) $PAGEDATA['fil
 $page = (isset($_GET['page']) and is_string($_GET['page'])) ? max(1, min(1000000, intval($_GET['page']))) : 1;
 $list = purchaseOrdersList($PAGEDATA['filters'], $page);
 $PAGEDATA['purchaseOrders'] = $list['purchaseOrders'];
+$PAGEDATA['sent'] = purchaseOrdersLastSent(array_column($list['purchaseOrders'], "purchaseOrders_id"));
 $PAGEDATA['pagination'] = ["page" => $page, "total" => $list['pages']];
 
 //What each filter can be: the vendors and projects are those that have purchase orders, and the ones being filtered by

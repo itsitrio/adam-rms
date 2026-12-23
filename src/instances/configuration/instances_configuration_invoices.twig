@@ -286,6 +286,28 @@
                                 </div>
                             </div>
                             <small class="form-text text-muted mt-n2">Each adds a line to sign and date at the end of the purchase order; leave one empty for none. The preview doesn't show purchase orders: open one and choose Preview.</small>
+                            <hr/>
+                            <h5>Emails</h5>
+                            <p class="text-muted small">What the email says when you send a purchase order from its page, where you can still change it. <code>{number}</code>, <code>{document}</code>, <code>{vendor}</code>, <code>{contact}</code>, <code>{project}</code>, <code>{total}</code>, <code>{requiredBy}</code>, <code>{business}</code>, <code>{sender}</code>, <code>{manager}</code>, <code>{managerEmail}</code> and <code>{date}</code> are swapped for its details. A line whose details are all empty is left out. Leave a box empty to go back to the usual wording.</p>
+                            {% for kind, name in {poEmail: "Purchase order", poQuoteEmail: "Request for quote"} %}
+                            <div class="form-group">
+                                <label for="documents_{{ kind }}Subject">{{ name }} subject</label>
+                                <input type="text" class="form-control" name="{{ kind }}Subject" id="documents_{{ kind }}Subject" maxlength="200" value="{{ stored[kind ~ 'Subject'] ?: constant('DOCUMENT_EMAIL_DEFAULTS')[kind ~ 'Subject'] }}">
+                            </div>
+                            <div class="form-group">
+                                <label for="documents_{{ kind }}Message">{{ name }} message</label>
+                                <textarea class="form-control" name="{{ kind }}Message" id="documents_{{ kind }}Message" rows="14" maxlength="5000">{{ stored[kind ~ 'Message'] ?: constant('DOCUMENT_EMAIL_DEFAULTS')[kind ~ 'Message'] }}</textarea>
+                            </div>
+                            {% endfor %}
+                            <div class="form-group mb-0">
+                                <div class="form-check">
+                                    <input type="hidden" name="poConfirmLink" value="false">
+                                    <input class="form-check-input" type="checkbox" name="poConfirmLink" value="true" id="documentsPoConfirmLink" {{ stored.poConfirmLink ? 'checked' }}>
+                                    <label class="form-check-label" for="documentsPoConfirmLink">Let vendors confirm purchase orders from the email</label>
+                                </div>
+                                <small class="form-text text-muted">Adds a link to the email of an issued purchase order. It opens a page, without logging in, that shows that purchase order and lets the vendor confirm it or ask for a change. Anyone who has the link can use it. It works for 60 days, or until the purchase order is revised or cancelled. Turning this off stops every link.</small>
+                            </div>
+                            {% include "instances/configuration/vendorPaperworkSettings.twig" %}
                         </div>
                         <div class="tab-pane fade" id="documentsPane_wording" role="tabpanel" aria-labelledby="documentsTab_wording">
                             <p class="text-muted">Change any of the words printed on the documents. Leave one empty to keep it as it is.</p>

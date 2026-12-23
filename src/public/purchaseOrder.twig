@@ -1,0 +1,149 @@
+{# A purchase order for the vendor it was emailed to, without logging in (public/purchaseOrder.php). It has no scripts, and says no more than the PDF does #}
+{# Text with formatting, from documentFormattedText() #}
+{% macro formatted(node) %}{% from _self import formatted %}
+{%- if node.ul is defined %}<ul>{% for item in node.ul %}<li>{{ formatted(item) }}</li>{% endfor %}</ul>
+{%- elseif node.ol is defined %}<ol>{% for item in node.ol %}<li>{{ formatted(item) }}</li>{% endfor %}</ol>
+{%- elseif node.canvas is defined %}<hr/>
+{%- else %}{% set text %}{% if node.text is iterable %}{% for run in node.text %}{{ formatted(run) }}{% endfor %}{% else %}{{ node.text|nl2br }}{% endif %}{% endset %}{% if node.bold ?? false %}<b>{% endif %}{% if node.italics ?? false %}<i>{% endif %}{{ text }}{% if node.italics ?? false %}</i>{% endif %}{% if node.bold ?? false %}</b>{% endif %}
+{%- endif %}{% endmacro %}
+{% from _self import formatted %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <meta name="robots" content="noindex, nofollow">
+    <title>{{ INSTANCE ? PO.type.title ~ " " ~ PO.numberPrinted ~ " - " ~ INSTANCE.instances_name : "Link not found" }}</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/4.4.1/css/bootstrap.min.css" integrity="sha512-znmTf4HNoF9U6mfB6KlhAShbRvbt4CvCaHoNV0gyssfToNQ/9A0eNdUbvsSwOIUoJdMjFG2ndSvr0Lo3ZpsTqQ==" crossorigin="anonymous"/>
+    <style>
+        body { background: #f4f4f4; }
+        .document { max-width: 960px; }
+        .document, .document td, .document th { overflow-wrap: anywhere; }
+        .document th, .document dt { font-size: .8rem; }
+        .document .sub td { border-top: 0; padding-top: 0; color: #555; }
+        .document .amount { text-align: right; overflow-wrap: normal; white-space: nowrap; }
+        .logo { max-width: 180px; max-height: 80px; }
+        .lines { white-space: pre-line; }
+        @media (max-width: 575.98px) {
+            .items thead { display: none; }
+            .items tr, .items td { display: block; border: 0; }
+            .items td { padding: 0; text-align: left !important; }
+            .items td:empty { display: none; }
+            .items td[data-label]::before { content: attr(data-label) ": "; color: #555; }
+            .items .item { border-top: 1px solid #dee2e6; padding-top: .5rem; margin-top: .5rem; }
+        }
+    </style>
+</head>
+<body>
+<main class="container document py-3">
+{% if not INSTANCE %}
+    <div class="card"><div class="card-body text-center py-5">
+        <h1 class="h4">This link doesn't work</h1>
+        <p class="mb-0">It may have expired, or the purchase order may have been changed or cancelled since it was sent to you. Please contact whoever sent it.</p>
+    </div></div>
+{% else %}
+    {% set labels = DOCUMENTS.labels %}{% set currency = INSTANCE.instances_config_currency %}{% set kind = PO.purchaseOrders_type %}
+    {% if ERROR %}<div class="alert alert-danger" id="error" role="alert">{{ ERROR }}</div>{% endif %}
+    {% if PO.purchaseOrders_status == "confirmed" %}
+        <div class="alert alert-success" id="answered" role="status">{% if ANSWER and ANSWER.response == "confirmed" %}<b>Confirmed.</b> {{ ANSWER.name }} confirmed this purchase order on {{ ANSWER.when|businessDate("datetime") }}. {{ INSTANCE.instances_name }} has been told.{% else %}This purchase order has been confirmed.{% endif %}</div>
+    {% elseif PO.purchaseOrders_status != "issued" %}
+        <div class="alert alert-info" id="answered" role="status">This purchase order can't be answered here any more. Please contact {{ INSTANCE.instances_name }} about it.</div>
+    {% elseif ANSWER and ANSWER.response == "declined" %}
+        <div class="alert alert-info" id="answered" role="status"><b>Your message has been sent.</b> {{ ANSWER.name }} declined, or asked for a change, on {{ ANSWER.when|businessDate("datetime") }}{% if ANSWER.note %}:<div class="lines">{{ ANSWER.note }}</div>{% else %}.{% endif %}</div>
+    {% endif %}
+    <div class="card mb-3">
+        <div class="card-body">
+            <div class="row mb-3">
+                <div class="col-sm-6">
+                    {% if INSTANCE.instances_logo %}{% set logo = INSTANCE.instances_logo|s3URL %}{% if logo %}<img class="logo mb-2" src="{{ logo }}" alt="">{% endif %}{% endif %}
+                    <div><b>{{ INSTANCE.instances_name }}</b></div>
+                    <div class="lines small">{{ [INSTANCE.instances_address, INSTANCE.instances_phone, INSTANCE.instances_email, INSTANCE.instances_website]|filter(line => line)|join("\n") }}</div>
+                </div>
+                <div class="col-sm-6 text-sm-right mt-3 mt-sm-0">
+                    <h1 class="h4 mb-1"{% if DOCUMENTS.accentColour %} style="border-bottom: 2px solid {{ DOCUMENTS.accentColour }};"{% endif %}>{{ PO.type.title }}</h1>
+                    <div class="h5" id="number">{{ PO.numberPrinted }}</div>
+                    {% if HASPDF %}<a class="btn btn-outline-secondary btn-sm" id="pdf" href="{{ ADDRESS }}&amp;pdf=1">Download PDF</a>{% endif %}
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-sm-6 mb-3">
+                    <div class="small text-muted">{{ labels.vendor }}</div>
+                    <b>{{ PO.purchaseOrders_payeeName }}</b>
+                    <div class="lines small">{{ [PO.purchaseOrders_payeeContact, PO.purchaseOrders_payeeAddress, PO.purchaseOrders_payeePhone, PO.purchaseOrders_payeeEmail]|filter(line => line)|join("\n") }}</div>
+                </div>
+                {% if PO.purchaseOrders_shipToName or PO.purchaseOrders_shipToAddress %}
+                <div class="col-sm-6 mb-3">
+                    <div class="small text-muted">{{ kind in ['labor', 'service'] ? labels.venue : labels.shipTo }}</div>
+                    <b>{{ PO.purchaseOrders_shipToName }}</b>
+                    <div class="lines small">{{ PO.purchaseOrders_shipToAddress }}</div>
+                </div>
+                {% endif %}
+            </div>
+            <dl class="row small mb-2">
+                {% for detail in [
+                    [labels.accountManager, PO.accountManagerName ~ (PO.accountManagerEmail ? "\n" ~ PO.accountManagerEmail)], [labels.enteredBy, PO.enteredByName], [labels.terms, PO.purchaseOrders_terms],
+                    [labels.orderDate, PO.purchaseOrders_orderDate ? PO.purchaseOrders_orderDate|date(DOCUMENTS.dateFormat)], [labels.requiredBy, PO.purchaseOrders_requiredDate ? PO.purchaseOrders_requiredDate|date(DOCUMENTS.dateFormat)], [labels.project, PO.projects_name],
+                ] %}{% if detail[1] %}<div class="col-6 col-md-4 mb-2"><dt>{{ detail[0] }}</dt><dd class="mb-0 lines">{{ detail[1] }}</dd></div>{% endif %}{% endfor %}
+            </dl>
+            {% if PO.purchaseOrders_vendorNotes %}<div class="border rounded p-2 mb-3"><div class="small text-muted">{{ labels.notes }}</div><div class="lines">{{ PO.purchaseOrders_vendorNotes }}</div></div>{% endif %}
+            <table class="table table-sm items">
+                <thead><tr>
+                    <th>{{ labels.quantity }}</th>{% if kind == "goods" %}<th>{{ labels.partNumber }}</th>{% endif %}<th>{{ labels.description }}</th>{% if kind == "labor" %}<th>{{ labels.timeQuantity }}</th>{% else %}<th>{{ labels.unit }}</th>{% endif %}
+                    <th class="amount">{{ kind == "goods" ? labels.unitCost : labels.rate }}</th>{% if kind == "labor" %}<th class="amount">{{ labels.cost }}</th>{% endif %}<th class="amount">{{ kind == "labor" ? labels.costExtended : labels.extended }}</th>
+                </tr></thead>
+                <tbody>
+                {% for i, line in LINES %}
+                    {% set under = [] %}
+                    {% if line.purchaseOrderLines_notes %}{% set under = under|merge([line.purchaseOrderLines_notes]) %}{% endif %}
+                    {% if kind == "labor" and (line.purchaseOrderLines_start or line.purchaseOrderLines_end) %}
+                        {% set start = line.purchaseOrderLines_start %}{% set end = line.purchaseOrderLines_end %}
+                        {% set under = under|merge([(start ? start|date(DOCUMENTS.dateTimeFormat)) ~ " - " ~ (end ? end|date(start and start|date('Y-m-d') == end|date('Y-m-d') ? DOCUMENTS.timeFormat : DOCUMENTS.dateTimeFormat))]) %}
+                    {% endif %}
+                    {% for subrow in line.subrows %}{% set under = under|merge([subrow.purchaseOrderLines_description]) %}{% endfor %}
+                    <tr class="item">
+                        <td data-label="{{ labels.quantity }}">{{ line.purchaseOrderLines_quantity|quantity }}</td>
+                        {% if kind == "goods" %}<td{% if line.purchaseOrderLines_partNumber %} data-label="{{ labels.partNumber }}"{% endif %}>{{ line.purchaseOrderLines_partNumber }}</td>{% endif %}
+                        <td><span class="lines">{{ line.purchaseOrderLines_description }}</span>{% for text in under %}<div class="lines small text-muted">{{ text }}</div>{% endfor %}</td>
+                        {% if kind == "labor" %}<td{% if line.purchaseOrderLines_timeQuantity is not null %} data-label="{{ labels.timeQuantity }}"{% endif %}>{{ line.purchaseOrderLines_timeQuantity|quantity }}</td>
+                        {% else %}<td{% if line.purchaseOrderLines_unit %} data-label="{{ labels.unit }}"{% endif %}>{{ line.purchaseOrderLines_unit }}</td>{% endif %}
+                        <td class="amount" data-label="{{ kind == "goods" ? labels.unitCost : labels.rate }}">{{ (line.purchaseOrderLines_rate ?? 0)|money(currency) }}{{ kind == "labor" and line.purchaseOrderLines_unit ? "/" ~ line.purchaseOrderLines_unit }}</td>
+                        {% if kind == "labor" %}<td class="amount" data-label="{{ labels.cost }}">{{ TOTALS.lines[i].cost|money(currency) }}</td>{% endif %}
+                        <td class="amount" data-label="{{ kind == "labor" ? labels.costExtended : labels.extended }}">{{ TOTALS.lines[i].extended|money(currency) }}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            <div class="row justify-content-end"><div class="col-sm-6 col-md-5">
+                <table class="table table-sm table-borderless" id="totals">
+                    <tr><td>{{ labels.subtotal }}</td><td class="amount">{{ TOTALS.subtotal|money(currency) }}</td></tr>
+                    <tr><td>{{ labels.salesTax }}{{ PO.purchaseOrders_taxRate is not null ? " (" ~ PO.purchaseOrders_taxRate|quantity ~ "%)" }}</td><td class="amount">{{ TOTALS.tax|money(currency) }}</td></tr>
+                    <tr><td>{{ labels.shipping }}</td><td class="amount">{{ TOTALS.shipping|money(currency) }}</td></tr>
+                    <tr class="border-top"><td><b>{{ labels.total }}</b></td><td class="amount"><b>{{ TOTALS.total|money(currency) }}</b></td></tr>
+                </table>
+            </div></div>
+            {% if TERMSTEXT|length > 0 %}<div class="small border-top pt-3" id="terms">{% for node in TERMSTEXT %}<div class="mb-2">{{ formatted(node) }}</div>{% endfor %}</div>{% endif %}
+        </div>
+    </div>
+    {% if PO.purchaseOrders_status == "issued" %}
+    <form class="card" method="POST" action="{{ ADDRESS }}">
+        <div class="card-body">
+            <h2 class="h5">Your answer</h2>
+            <div class="form-group">
+                <label for="name">Your name</label>
+                <input type="text" class="form-control" name="name" id="name" maxlength="200" autocomplete="name" value="{{ TYPED.name }}" required>
+            </div>
+            <div class="form-group">
+                <label for="note">Note</label>
+                <textarea class="form-control" name="note" id="note" rows="3" maxlength="2000" aria-describedby="noteHelp">{{ TYPED.note }}</textarea>
+                <small class="form-text text-muted" id="noteHelp">Optional. If you're declining or need a change, say what.</small>
+            </div>
+            <button type="submit" class="btn btn-success mb-2" name="answer" value="confirmed" id="confirm">Confirm purchase order</button>
+            <button type="submit" class="btn btn-outline-secondary mb-2" name="answer" value="declined" id="decline">Decline or request a change</button>
+            <p class="small text-muted mb-0">{{ INSTANCE.instances_name }} is sent your name and note, and your IP address is kept with them.</p>
+        </div>
+    </form>
+    {% endif %}
+{% endif %}
+</main>
+</body>
+</html>

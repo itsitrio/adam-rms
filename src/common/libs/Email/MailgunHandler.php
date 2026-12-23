@@ -6,7 +6,7 @@ require_once __dir__ . '/EmailHandler.php';
  */
 class MailgunEmailHandler extends EmailHandler
 {
-  public static function sendEmail($user, $subject, $body): bool
+  public static function sendEmail($user, $subject, $body, array $options = []): bool
   {
     global $CONFIG, $bCMS, $CONFIGCLASS;
 
@@ -22,16 +22,21 @@ class MailgunEmailHandler extends EmailHandler
     $userName = $bCMS->cleanString($user["userData"]["users_name1"] .  ' ' . $user["userData"]["users_name2"]);
     $params = array(
       "html" => $body,
-      "from" => $CONFIG['PROJECT_NAME'] . " <" . $CONFIGCLASS->get('EMAILS_FROMEMAIL') . ">",
-      "to" => $userName . " <" . $user["userData"]["users_email"] . ">",
-      "subject" => $bCMS->cleanString($subject),
+      "from" => parent::from($options),
+      "to" => $options['to'] ?? $userName . " <" . $user["userData"]["users_email"] . ">",
+      "subject" => parent::subject($subject, $options),
     );
+    if (!empty($options['text'])) $params['text'] = $options['text'];
+    if (!empty($options['cc'])) $params['cc'] = $options['cc'];
+    if (!empty($options['replyTo'])) $params['h:Reply-To'] = parent::quotedName($options['replyTo'][1]) . " <" . $options['replyTo'][0] . ">";
+    foreach ($options['attachments'] ?? [] as $attachment) $params['attachment'][] = ["fileContent" => $attachment['data'], "filename" => $attachment['name']];
 
     $response = $mgClient->messages()->send($emailFromDomain, $params);
 
     if ($response->getStatusCode() == 200) {
-      return parent::logEmail($user, $subject, $body);
+      return parent::logEmail($user, $subject, $body, $options);
     }
+    self::$lastError = "Mailgun answered " . $response->getStatusCode() . " " . $response->getMessage();
     return false;
   }
 }

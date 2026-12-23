@@ -21,6 +21,7 @@ export const businessPages: PageCase[] = [
   { url: () => "/clients.php" },
   { url: (t) => `/client.php?id=${t.clientId}` },
   { url: () => "/vendors.php" },
+  { url: (t) => `/vendor.php?id=${t.vendorId}` },
   { url: () => "/purchaseOrders.php" },
   { url: () => "/purchaseOrder.php" },
   { url: (t) => `/purchaseOrder.php?id=${t.purchaseOrderId}` },

@@ -3,6 +3,9 @@
  * Vendors, and the client one can be linked to. A linked pair is one company that the business both buys from and
  * hires to: two records, edited separately unless vendors_syncWithClient is on, when a change to a detail both have
  * (VENDOR_SHARED_FIELDS) is written to the other.
+ *
+ * A vendor can also be linked to the user of the business who is the same person, such as a freelancer who is on crews
+ * and is paid as a vendor. vendorForUser() finds the vendor to pay for a user.
  */
 
 //The details a vendor and a client both have: vendors_name and clients_name, and so on
@@ -20,6 +23,10 @@ function vendorFieldsFromPost(): array
         $value = trim($_POST[$field]);
         if (($field == "vendors_notes" ? strlen($value) : mb_strlen($value)) > $limit) finish(false, ["code" => "PARAM-ERROR", "message" => "One of the vendor's details is too long"]);
         $fields[$field] = $value === "" ? null : $value;
+    }
+    if (isset($_POST['vendors_isCarrier'])) {
+        if ($_POST['vendors_isCarrier'] !== "1" and $_POST['vendors_isCarrier'] !== "0") finish(false, ["code" => "PARAM-ERROR", "message" => "Carrier has to be 1 or 0"]);
+        $fields['vendors_isCarrier'] = (int) $_POST['vendors_isCarrier'];
     }
     if (array_key_exists("vendors_name", $fields) and $fields['vendors_name'] === null) finish(false, ["code" => "PARAM-ERROR", "message" => "Please enter the vendor's name"]);
     return $fields;
@@ -61,6 +68,50 @@ function vendorsOfClients(array $clientIds): array
     $DBLIB->where("vendors_deleted", 0);
     $DBLIB->where("clients_id", $clientIds, "IN");
     return array_column($DBLIB->get("vendors", null, ["clients_id", "vendors_id", "vendors_name", "vendors_syncWithClient"]), null, "clients_id");
+}
+
+/** The business's clients that a vendor can be linked to: those that don't have a vendor already */
+function clientsWithoutVendor(): array
+{
+    global $DBLIB, $AUTH;
+    $DBLIB->where("clients.instances_id", $AUTH->data['instance']['instances_id']);
+    $DBLIB->where("clients.clients_deleted", 0);
+    $DBLIB->where("clients.clients_archived", 0);
+    $DBLIB->join("vendors", "vendors.clients_id=clients.clients_id AND vendors.vendors_deleted=0", "LEFT");
+    $DBLIB->where("vendors.vendors_id", null, "IS");
+    $DBLIB->orderBy("clients.clients_name", "ASC");
+    return $DBLIB->get("clients", null, ["clients.clients_id", "clients.clients_name"]);
+}
+
+/**
+ * The vendor of the current business that a user is paid as: a row of vendors, or null if they aren't linked to one or
+ * it is archived. To make a purchase order for someone on a crew, pass its vendors_id to purchaseOrderPayee() rather
+ * than the user's ID, so that the address, terms and so on come from the vendor:
+ *
+ *   $vendor = vendorForUser($userId);
+ *   $payee = purchaseOrderPayee($vendor['vendors_id'] ?? null, $vendor ? null : $userId, null);
+ *
+ * It doesn't check permissions.
+ */
+function vendorForUser($userId): ?array
+{
+    global $DBLIB, $AUTH;
+    if (!is_scalar($userId) or !ctype_digit((string) $userId)) return null;
+    $DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
+    $DBLIB->where("vendors_deleted", 0);
+    $DBLIB->where("vendors_archived", 0);
+    $DBLIB->where("users_userid", $userId);
+    return $DBLIB->getOne("vendors") ?: null;
+}
+
+/** The user a vendor (its row) is linked to, as users_userid and name, or null if there isn't one or they have left the business */
+function vendorUser(array $vendor): ?array
+{
+    global $DBLIB, $AUTH, $bCMS;
+    if (!$vendor['users_userid'] or !$bCMS->userIsInInstance($vendor['users_userid'], $AUTH->data['instance']['instances_id'])) return null;
+    $DBLIB->where("users_userid", $vendor['users_userid']);
+    $user = $DBLIB->getOne("users", ["users_userid", "users_name1", "users_name2"]);
+    return ["users_userid" => $user['users_userid'], "name" => trim($user['users_name1'] . " " . $user['users_name2'])];
 }
 
 /** The shared details of one record of a pair, named as the other's columns */

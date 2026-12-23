@@ -94,5 +94,11 @@ $PAGEDATA['mfa'] = mfa::settings($PAGEDATA['user']['users_userid'], $PAGEDATA['u
 //Which business they start in when they log in, for users in more than one
 $PAGEDATA['instancesForLogin'] = $PAGEDATA['user']['users_userid'] == $AUTH->data['users_userid'] ? $AUTH->memberInstances() : [];
 
+//The vendor they are paid as
+if ($AUTH->data['instance'] and $AUTH->instancePermissionCheck("VENDORS:VIEW")) {
+   require_once __DIR__ . '/common/libs/bCMS/vendors.php';
+   $PAGEDATA['vendor'] = vendorForUser($PAGEDATA['user']['users_userid']);
+}
+
 echo $TWIG->render('user.twig', $PAGEDATA);
 ?>

@@ -1,0 +1,142 @@
+{#
+ The dialog that adds and edits a vendor, and the scripts of the buttons that open it and archive or restore a vendor, on
+ vendors.php and vendor.php. Include it once. The buttons are
+ <button class="vendorEditButton" data-vendor="(the vendor's row as JSON, with clients_id and clients_name)">,
+ <button class="vendorArchiveButton" data-id=""> and <button class="vendorUnarchiveButton" data-id="">.
+#}
+{% set canEdit = "VENDORS:EDIT"|instancePermissions %}
+{% set canSync = canEdit and "CLIENTS:EDIT"|instancePermissions %}
+{% if canEdit or "VENDORS:CREATE"|instancePermissions %}
+<div class="modal fade" id="vendorModal" role="dialog" aria-labelledby="vendorModalTitle">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title" id="vendorModalTitle"></h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+            </div>
+            <div class="modal-body">
+                <form id="vendorForm">
+                    {% for field in [
+                        {name: "vendors_name", label: "Name", type: "text", limit: 500},
+                        {name: "vendors_contactName", label: "Contact", type: "text", limit: 200},
+                        {name: "vendors_address", label: "Address", type: "textarea", limit: 500, rows: 4},
+                        {name: "vendors_website", label: "Website", type: "text", limit: 500},
+                        {name: "vendors_phone", label: "Phone", type: "tel", limit: 500},
+                        {name: "vendors_email", label: "Email", type: "text", limit: 500},
+                        {name: "vendors_terms", label: "Terms", type: "text", limit: 200, placeholder: "Net 30"},
+                        {name: "vendors_notes", label: "Notes", type: "textarea", rows: 3},
+                    ] %}
+                    <div class="input-group" style="margin-bottom: 5px;">
+                        <div class="input-group-prepend"><label class="input-group-text" for="{{ field.name }}">{{ field.label }}</label></div>
+                        {% if field.type == "textarea" %}
+                        <textarea class="form-control" rows="{{ field.rows }}" id="{{ field.name }}" name="{{ field.name }}"{% if field.limit is defined %} maxlength="{{ field.limit }}"{% endif %}></textarea>
+                        {% else %}
+                        <input type="{{ field.type }}" class="form-control" id="{{ field.name }}" name="{{ field.name }}" maxlength="{{ field.limit }}"{% if field.placeholder is defined %} placeholder="{{ field.placeholder }}"{% endif %}>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" id="vendorIsCarrier">
+                        <label class="form-check-label" for="vendorIsCarrier">A carrier (can be chosen to deliver a project)</label>
+                    </div>
+                </form>
+                <div id="vendorSync">
+                    {% if canSync %}
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" id="vendorSyncWithClient">
+                        <label class="form-check-label" for="vendorSyncWithClient">Keep details in sync with the linked client<span id="vendorSyncClient"></span></label>
+                    </div>
+                    <small class="text-muted">Saving either one then changes the name, address, phone, email and website of both. Turning this on replaces the client's with the ones here.</small>
+                    {% else %}
+                    <small class="text-muted" id="vendorSyncNote">Kept in sync with the linked client: saving changes the client's name, address, phone, email and website too.</small>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="modal-footer justify-content-between">
+                <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" id="vendorSave">Save</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+<script>
+    $(document).ready(function () {
+        {% if canEdit or "VENDORS:CREATE"|instancePermissions %}
+        var editing = null;
+        function openVendor(vendor) {
+            editing = vendor;
+            $("#vendorModalTitle").text(vendor ? "Edit " + vendor.vendors_name : "Add a vendor");
+            $("#vendorForm [name]").each(function () {
+                $(this).val(vendor ? vendor[this.name] : "");
+            });
+            $("#vendorIsCarrier").prop("checked", !!vendor && vendor.vendors_isCarrier == 1);
+            var synced = vendor && vendor.vendors_syncWithClient == 1;
+            $("#vendorSync").toggle(!!(vendor && vendor.clients_id{% if not canSync %} && synced{% endif %}));
+            $("#vendorSyncWithClient").prop("checked", synced);
+            $("#vendorSyncClient").text(vendor && vendor.clients_name ? ", " + vendor.clients_name : "");
+            $("#vendorModal").modal("show");
+        }
+        $("#newVendorButton").click(function () { openVendor(null); });
+        $(".vendorEditButton").click(function () { openVendor(JSON.parse($(this).attr("data-vendor"))); });
+        function saveVendor() {
+            var data = {};
+            $.each($("#vendorForm").serializeArray(), function (i, field) { data[field.name] = field.value; });
+            data.vendors_isCarrier = $("#vendorIsCarrier").prop("checked") ? 1 : 0;
+            if (!data.vendors_name.trim()) {
+                $("#vendors_name").focus();
+                return;
+            }
+            if (editing) {
+                data.vendors_id = editing.vendors_id;
+                if (editing.clients_id && $("#vendorSyncWithClient").length) data.vendors_syncWithClient = $("#vendorSyncWithClient").prop("checked") ? 1 : 0;
+            }
+            ajaxcall(editing ? "vendors/edit.php" : "vendors/new.php", data, function () {
+                location.reload();
+            }, false);
+        }
+        $("#vendorSave").click(saveVendor);
+        $("#vendorForm").submit(function (event) {
+            event.preventDefault();
+            saveVendor();
+        });
+        {% endif %}
+        {% if canEdit %}
+        $(".vendorArchiveButton").click(function () {
+            var id = $(this).data("id");
+            bootbox.confirm({
+                title: "Are you sure you want to archive this vendor?",
+                message: "This will not delete the vendor, but will take it off the lists you choose vendors from.",
+                buttons: {
+                    confirm: {label: 'Yes', className: 'btn-danger'},
+                    cancel: {label: 'No', className: 'btn-success'}
+                },
+                callback: function (result) {
+                    if (result) {
+                        ajaxcall("vendors/archive.php", {"vendors_id": id}, function () {
+                            location.reload();
+                        });
+                    }
+                }
+            });
+        });
+        $(".vendorUnarchiveButton").click(function () {
+            var id = $(this).data("id");
+            bootbox.confirm({
+                message: "Are you sure you want to restore this vendor?",
+                buttons: {
+                    confirm: {label: 'Yes', className: 'btn-danger'},
+                    cancel: {label: 'No', className: 'btn-success'}
+                },
+                callback: function (result) {
+                    if (result) {
+                        ajaxcall("vendors/unarchive.php", {"vendors_id": id}, function () {
+                            location.reload();
+                        });
+                    }
+                }
+            });
+        });
+        {% endif %}
+    });
+</script>

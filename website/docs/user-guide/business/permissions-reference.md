@@ -124,6 +124,8 @@ When building a role group, start with the "View" permissions for each area it n
 | Vendors – View | `VENDORS:VIEW` |  |  |
 | Vendors – Create | `VENDORS:CREATE` | `VENDORS:VIEW` |  |
 | Vendors – Edit | `VENDORS:EDIT` | `VENDORS:VIEW` |  |
+| Vendors – Paperwork: View | `VENDORS:PAPERWORK:VIEW` | `VENDORS:VIEW` | Includes tax forms such as W-9s |
+| Vendors – Paperwork: Edit | `VENDORS:PAPERWORK:EDIT` | `VENDORS:PAPERWORK:VIEW` | Includes tax forms such as W-9s |
 
 ### Purchase Orders
 
@@ -132,7 +134,7 @@ When building a role group, start with the "View" permissions for each area it n
 | Purchase Orders – View | `PURCHASE_ORDERS:VIEW` |  |  |
 | Purchase Orders – Create | `PURCHASE_ORDERS:CREATE` | `PURCHASE_ORDERS:VIEW` |  |
 | Purchase Orders – Edit | `PURCHASE_ORDERS:EDIT` | `PURCHASE_ORDERS:VIEW` |  |
-| Purchase Orders – Issue | `PURCHASE_ORDERS:ISSUE` | `PURCHASE_ORDERS:VIEW` | Also needed to change what an issued purchase order says |
+| Purchase Orders – Issue | `PURCHASE_ORDERS:ISSUE` | `PURCHASE_ORDERS:VIEW` | Also needed to change what an issued purchase order says, and to email one |
 | Purchase Orders – Delete | `PURCHASE_ORDERS:DELETE` | `PURCHASE_ORDERS:VIEW` |  |
 
 ### Locations

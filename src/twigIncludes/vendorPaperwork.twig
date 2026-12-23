@@ -1,0 +1,122 @@
+{# A vendor's forms and certificates, on its page. Only included for businesses that keep them, and for those who can see them #}
+{% set canEditPaperwork = "VENDORS:PAPERWORK:EDIT"|instancePermissions %}
+<div class="card" id="vendorPaperwork">
+    <div class="card-header">
+        <h3 class="card-title">Paperwork</h3>
+        {% if canEditPaperwork %}<div class="card-tools"><button type="button" class="btn btn-default btn-sm paperworkEditButton"><i class="fas fa-plus"></i> Add</button></div>{% endif %}
+    </div>
+    <div class="card-body table-responsive p-0">
+        {% if paperwork|length > 0 %}
+        <table class="table table-striped table-stack mb-0">
+            <thead><tr><th>Paperwork</th><th>Received</th><th>Expires</th><th>Notes</th><th></th></tr></thead>
+            <tbody>
+            {% for record in paperwork %}
+                <tr data-paperwork-id="{{ record.vendorPaperwork_id }}">
+                    <td class="stack-title">{{ record.name }}</td>
+                    <td class="stack-meta"{% if record.vendorPaperwork_received %} data-label="Received"{% endif %}>{{ record.vendorPaperwork_received|localDate("date") }}</td>
+                    <td class="stack-meta"{% if record.vendorPaperwork_expires %} data-label="Expires"{% endif %}>
+                        {{- record.vendorPaperwork_expires|localDate("date") }}
+                        {%- if record.days is not null and record.days < 0 %} <span class="badge badge-danger">Expired</span>{% elseif record.days is not null and record.days <= constant('VENDOR_PAPERWORK_WARNING_DAYS') %} <span class="badge badge-warning">{{ record.days == 0 ? "Today" : record.days ~ " day" ~ (record.days == 1 ? "" : "s") ~ " left" }}</span>{% endif -%}
+                    </td>
+                    <td class="stack-meta">{{ record.vendorPaperwork_notes|nl2br }}</td>
+                    <td class="stack-end text-right text-nowrap">
+                        {% if record.storedFile %}<a href="{{ record.storedFile|s3URL }}" target="_blank" class="btn btn-default btn-sm" title="Open the file" aria-label="Open the file of {{ record.name }}"><i class="fas fa-cloud-download-alt"></i></a>{% endif %}
+                        {% if canEditPaperwork %}
+                        <button type="button" class="btn btn-default btn-sm paperworkEditButton" title="Edit" aria-label="Edit {{ record.name }}" data-record="{{ record|json_encode }}"><i class="fas fa-edit"></i></button>
+                        <button type="button" class="btn btn-danger btn-sm paperworkDeleteButton" title="Delete" aria-label="Delete {{ record.name }}" data-id="{{ record.vendorPaperwork_id }}"><i class="fas fa-trash"></i></button>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p class="text-muted m-3">None yet</p>
+        {% endif %}
+    </div>
+</div>
+{% if canEditPaperwork %}
+<div class="modal fade" id="paperworkModal" role="dialog" aria-labelledby="paperworkTitle">
+    <div class="modal-dialog">
+        <form class="modal-content" id="paperworkForm" autocomplete="off">
+            <div class="modal-header">
+                <h4 class="modal-title" id="paperworkTitle"></h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="vendorPaperwork_type">What it is</label>
+                    <select class="form-control" name="vendorPaperwork_type" id="vendorPaperwork_type">
+                        {% for type, names in constant('VENDOR_PAPERWORK_TYPES') %}<option value="{{ type }}">{{ names[0] }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="form-group" id="paperworkLabel">
+                    <label for="vendorPaperwork_label">Name</label>
+                    <input type="text" class="form-control" name="vendorPaperwork_label" id="vendorPaperwork_label" maxlength="100" placeholder="Such as: Business license">
+                </div>
+                <div class="form-row">
+                    <div class="form-group col-sm-6"><label for="vendorPaperwork_received">Received</label><input type="date" class="form-control" name="vendorPaperwork_received" id="vendorPaperwork_received"></div>
+                    <div class="form-group col-sm-6"><label for="vendorPaperwork_expires">Expires</label><input type="date" class="form-control" name="vendorPaperwork_expires" id="vendorPaperwork_expires"><small class="form-text text-muted">The last day it's valid. Leave empty if it doesn't expire.</small></div>
+                </div>
+                {% if paperworkFilesOn %}
+                <div class="form-group">
+                    <label for="paperworkFile">File</label>
+                    <input type="file" class="form-control-file" name="file" id="paperworkFile" accept="{% for extension in constant('VENDOR_PAPERWORK_EXTENSIONS') %}{{ loop.first ? "" : "," }}.{{ extension }}{% endfor %}">
+                    <small class="form-text text-muted" id="paperworkReplaces">Choosing a file replaces the one there is.</small>
+                </div>
+                {% endif %}
+                <div class="form-group mb-0">
+                    <label for="vendorPaperwork_notes">Notes</label>
+                    <textarea class="form-control" name="vendorPaperwork_notes" id="vendorPaperwork_notes" rows="2"></textarea>
+                    <small class="form-text text-muted">Don't type tax ID numbers here: the form itself is the record.</small>
+                </div>
+            </div>
+            <div class="modal-footer justify-content-between">
+                <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+                <button type="submit" class="btn btn-primary" id="paperworkSave">Save</button>
+            </div>
+        </form>
+    </div>
+</div>
+<script>
+    $(document).ready(function () {
+        var form = $("#paperworkForm"), id = null;
+        function showLabel() { $("#paperworkLabel").toggle($("#vendorPaperwork_type").val() === "other"); }
+        $("#vendorPaperwork_type").on("change", showLabel);
+        $(".paperworkEditButton").click(function () {
+            var record = $(this).attr("data-record") ? JSON.parse($(this).attr("data-record")) : null;
+            id = record ? record.vendorPaperwork_id : null;
+            form[0].reset();
+            if (record) form.find("select, input:not([type=file]), textarea").each(function () { $(this).val(record[this.name]); });
+            $("#paperworkTitle").text(record ? "Edit " + record.name : "Add paperwork");
+            $("#paperworkReplaces").toggle(!!record && !!record.storedFile);
+            showLabel();
+            $("#paperworkModal").modal("show");
+        });
+        form.on("submit", function (e) {
+            e.preventDefault();
+            var data = new FormData(form[0]);
+            data.append(id ? "vendorPaperwork_id" : "vendors_id", id || {{ vendor.vendors_id }});
+            $("#paperworkSave").prop("disabled", true);
+            function failed(message) {
+                $("#paperworkSave").prop("disabled", false);
+                bootbox.alert($("<div>").text(message).html());
+            }
+            $.ajax({
+                url: "{{ CONFIG.ROOTURL }}/api/vendors/paperwork/save.php", type: "POST", data: data, processData: false, contentType: false,
+                success: function (result) {
+                    if (result && result.result) location.reload();
+                    else failed((result && result.error && result.error.message) || "That couldn't be saved. The file may be too large.");
+                },
+                error: function () { failed("That couldn't be saved. Check your connection and try again."); }
+            });
+        });
+        $(".paperworkDeleteButton").click(function () {
+            var record = $(this).data("id");
+            bootbox.confirm("Delete this paperwork and its file?", function (yes) {
+                if (yes) ajaxcall("vendors/paperwork/delete.php", { vendorPaperwork_id: record }, function () { location.reload(); });
+            });
+        });
+    });
+</script>
+{% endif %}

@@ -80,6 +80,7 @@ const readCases: ReadCase[] = [
   { endpoint: "/api/instances/crewRates/list.php", params: () => ({}), shows: (t) => `${t.marker} rate card role` },
   { endpoint: "/api/clients/brands/list.php", params: (t) => ({ clients_id: t.clientId }), shows: (t) => `${t.marker} brand` },
   { endpoint: "/api/purchaseOrders/list.php", params: () => ({}), shows: (t) => `${t.marker} payee` },
+  { endpoint: "/api/vendors/payee.php", params: (t) => ({ vendors_id: t.vendorId }), shows: (t) => `${t.marker} vendor` },
   { endpoint: "/api/vendors/search.php", params: () => ({ term: "E2E_TENANT" }), shows: (t) => `${t.marker} vendor` },
 ];
 
@@ -97,7 +98,7 @@ const pageCases: PageCase[] = [
   { file: "clients.php", url: () => `/clients.php`, shows: (t) => `${t.marker} client` },
   { file: "client.php", url: (t) => `/client.php?id=${t.clientId}`, shows: (t) => `${t.marker} brand` },
   { file: "vendors.php", url: () => `/vendors.php`, shows: (t) => `${t.marker} vendor` },
-  { file: "vendors.php", label: "one vendor", url: (t) => `/vendors.php?id=${t.vendorId}`, shows: (t) => `${t.marker} vendor notes` },
+  { file: "vendor.php", url: (t) => `/vendor.php?id=${t.vendorId}`, shows: (t) => `${t.marker} vendor notes` },
   { file: "purchaseOrders.php", url: () => `/purchaseOrders.php`, shows: (t) => `${t.marker} payee` },
   { file: "purchaseOrder.php", url: (t) => `/purchaseOrder.php?id=${t.purchaseOrderId}`, shows: (t) => `${t.marker} purchase order line` },
   { file: "purchaseOrderPdf.php", url: (t) => `/purchaseOrderPdf.php?id=${t.purchaseOrderId}&preview=1`, shows: (t) => `${t.marker} purchase order line` },
@@ -387,6 +388,8 @@ const linkCases: LinkCase[] = [
   { endpoint: "/api/projects/changeShipping.php", params: (t, a) => ({ projects_id: a.projectId, shipToClients_id: t.clientId }), label: "ship-to", linked: (b, a) => ["SELECT COUNT(*) n FROM projects WHERE projects_id = ? AND shipToClients_id = ?", [a.projectId, b.clientId]] },
   { endpoint: "/api/projects/changeBrand.php", params: (t, a) => ({ projects_id: a.projectId, clientsBrands_id: t.clientBrandId }), linked: (b, a) => ["SELECT COUNT(*) n FROM projects WHERE projects_id = ? AND clientsBrands_id = ?", [a.projectId, b.clientBrandId]] },
   { endpoint: "/api/clients/brands/new.php", params: (t) => ({ clients_id: t.clientId, clientsBrands_name: "Brand by e2e" }), linked: (b, a) => ["SELECT COUNT(*) n FROM clientsBrands WHERE instances_id = ? AND clients_id = ?", [a.instanceId, b.clientId]] },
+  { endpoint: "/api/vendors/linkUser.php", label: "user", params: (t, a) => ({ vendors_id: a.vendorId, users_userid: t.users.full.id }), linked: (b, a) => ["SELECT COUNT(*) n FROM vendors WHERE vendors_id = ? AND users_userid = ?", [a.vendorId, b.users.full.id]] },
+  { endpoint: "/api/vendors/linkUser.php", label: "vendor", params: (t, a) => ({ vendors_id: t.vendorId, users_userid: a.users.full.id }), linked: (b, a) => ["SELECT COUNT(*) n FROM vendors WHERE vendors_id = ? AND users_userid = ?", [b.vendorId, a.users.full.id]] },
   { endpoint: "/api/vendors/link.php", label: "client", params: (t, a) => ({ vendors_id: a.vendorId, clients_id: t.clientId }), linked: (b, a) => ["SELECT COUNT(*) n FROM vendors WHERE vendors_id = ? AND clients_id = ?", [a.vendorId, b.clientId]] },
   { endpoint: "/api/vendors/link.php", label: "vendor", params: (t, a) => ({ vendors_id: t.vendorId, clients_id: a.clientId }), linked: (b, a) => ["SELECT COUNT(*) n FROM vendors WHERE vendors_id = ? AND clients_id = ?", [b.vendorId, a.clientId]] },
   { endpoint: "/api/purchaseOrders/edit.php", label: "vendor", params: (t, a) => ({ purchaseOrders_id: a.purchaseOrderId, vendors_id: t.vendorId }), linked: (b, a) => ["SELECT COUNT(*) n FROM purchaseOrders WHERE purchaseOrders_id = ? AND vendors_id = ?", [a.purchaseOrderId, b.vendorId]] },
