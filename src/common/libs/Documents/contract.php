@@ -187,6 +187,24 @@ function documentChangesForDisplay(array $changes, bool $forClient = false, stri
     return $groups;
 }
 
+const DOCUMENT_SEARCH_TEXT_LENGTH = 16000; //Bytes: a very long document can only be found by its first few hundred lines
+
+/** What to keep in documents_searchText, so that a document can be found by what its lines say without reading its snapshot */
+function documentSearchText(array $texts): ?string
+{
+    $texts = array_unique(array_filter(array_map(fn($text) => trim((string) $text), $texts), fn($text) => $text !== ""));
+    return $texts ? mb_strcut(implode("\n", $texts), 0, DOCUMENT_SEARCH_TEXT_LENGTH, "UTF-8") : null;
+}
+
+/** documentSearchText() for a snapshot: its projects, and the lines it is about - those an invoice bills, those a change order changes, or all of them */
+function documentSnapshotSearchText(array $snapshot): ?string
+{
+    if (isset($snapshot['invoice'])) $lines = array_column($snapshot['invoice']['billed'], "line");
+    elseif (isset($snapshot['changes'])) $lines = array_filter(array_merge(array_column($snapshot['changes'], "before"), array_column($snapshot['changes'], "after")));
+    else $lines = $snapshot['lines'];
+    return documentSearchText(array_merge(array_column($snapshot['projects'], "name"), array_column($lines, "description")));
+}
+
 /** Notes a document's snapshot on the row that take() reserved for it. A change order starts as a draft, $basedOn what it changes. Returns the snapshot's hash, for documentSnapshotHash() */
 function documentSnapshotSave(int $documentId, array $snapshot, ?int $basedOn = null): string
 {
@@ -194,7 +212,7 @@ function documentSnapshotSave(int $documentId, array $snapshot, ?int $basedOn = 
     $json = json_encode($snapshot, JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE);
     $DBLIB->where("documents_id", $documentId);
     $DBLIB->where("documents_reserved", 1); //What a stored document said never changes
-    if (!$DBLIB->update("documents", ["documents_snapshot" => $json, "documents_total" => $snapshot['totals']['total'], "documents_basedOn" => $basedOn, "documents_status" => $basedOn === null ? null : "draft"])) throw new Exception("Could not save what the document says");
+    if (!$DBLIB->update("documents", ["documents_snapshot" => $json, "documents_searchText" => documentSnapshotSearchText($snapshot), "documents_total" => $snapshot['totals']['total'], "documents_basedOn" => $basedOn, "documents_status" => $basedOn === null ? null : "draft"])) throw new Exception("Could not save what the document says");
     return md5($json);
 }
 

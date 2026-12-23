@@ -73,7 +73,7 @@
 				{% endif %}
 			{% endfor %}
 			{% for file in quotes|filter(file => file.s3files_id not in listed) %}
-				<li>
+				<li data-file="{{ file.s3files_id }}">
 					<span class="handle"><i class="fa {{ file.s3files_extension|fontAwesomeFile }}"></i></span>
 					<span class="text">{{ file.s3files_name }} - {{ file.s3files_meta_uploaded|localDate("datetime") }}</span>
 					<small class="text-muted">Earlier copy</small>

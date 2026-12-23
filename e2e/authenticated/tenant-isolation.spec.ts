@@ -106,6 +106,9 @@ const pageCases: PageCase[] = [
   { file: "purchaseOrder.php", url: (t) => `/purchaseOrder.php?id=${t.purchaseOrderId}`, shows: (t) => `${t.marker} purchase order line` },
   { file: "purchaseOrder.php", label: "receipts", url: (t) => `/purchaseOrder.php?id=${t.subrentalOrderId}`, shows: (t) => `${t.marker} receipt note` },
   { file: "purchaseOrderPdf.php", url: (t) => `/purchaseOrderPdf.php?id=${t.purchaseOrderId}&preview=1`, shows: (t) => `${t.marker} purchase order line` },
+  { file: "documents.php", label: "number", url: () => `/documents.php?q=9000000`, shows: (t) => `${t.marker} payee` }, // both have one with this number
+  { file: "documents.php", label: "CSV", url: () => `/documents.php?sort=number&format=csv`, shows: (t) => `${t.marker} payee` },
+  { file: "search.php", label: "document number", url: () => `/search.php?term=9000000`, shows: (t) => `${t.marker} payee` },
   { file: "vendorBill.php", url: (t) => `/vendorBill.php?id=${t.vendorBillId}`, shows: (t) => `${t.marker} invoice note` },
   { file: "location/index.php", url: () => `/location/`, shows: (t) => `${t.marker} location` },
   { file: "maintenance/index.php", url: () => `/maintenance/`, shows: (t) => `${t.marker} maintenance job` },
@@ -148,7 +151,7 @@ const pageCases: PageCase[] = [
   // The search box finds the business's records, and a search with a quote in it stays a search rather than ending
   // the LIKE '...' and adding an OR that drops the business filter
   ...([
-    ["project/list.php", "project"], ["location/index.php", "location"], ["clients.php", "client"], ["vendors.php", "vendor"], ["purchaseOrders.php", "payee"],
+    ["project/list.php", "project"], ["location/index.php", "location"], ["clients.php", "client"], ["vendors.php", "vendor"], ["purchaseOrders.php", "payee"], ["documents.php", "project"],
     ["instances/signupCodes.php", "signup code"], ["instances/projectTypes.php", "project type"],
   ] as const).flatMap(([file, record]) => [
     { file, label: "search", url: () => `/${file.replace(/index\.php$/, "")}?q=E2E_TENANT`, shows: (t: Tenant) => `${t.marker} ${record}` },

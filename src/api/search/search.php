@@ -12,6 +12,7 @@ try {
     //Run the search
     $search = new Search();
     $results = $search->search($term, $limit, $offset);
+    $results['documents'] = $search->documents($term);
     finish(true, null, $results);
 }
 catch (ParseError $e) {
@@ -27,7 +28,7 @@ catch (Exception $e) {
 /** @OA\Get(
  *     path="/search/search.php", 
  *     summary="Global Search", 
- *     description="Search for a term across the whole RMS
+ *     description="Search for a term across the whole RMS. Numbered documents, such as invoices and purchase orders, are in ""documents"", with those that have the number searched for first
 ", 
  *     operationId="search", 
  *     tags={"search"}, 
