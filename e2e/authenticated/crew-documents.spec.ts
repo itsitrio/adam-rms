@@ -1,4 +1,5 @@
 import vm from "vm";
+import type { Locator } from "@playwright/test";
 import { cacheCdn } from "../cdn";
 import { login } from "../fixtures";
 import { newProject } from "../projects";
@@ -201,6 +202,14 @@ test("only someone who can set crew prices can change how crew are printed, whic
   expect(crewRow(crew)).toEqual(before);
 });
 
+// Bootstrap ignores a click on a dialog's close button while the dialog is still fading in, so try until it has closed
+async function closeModal(modal: Locator) {
+  await expect(async () => {
+    if (await modal.isVisible()) await modal.locator(".close").click({ timeout: 1000 }).catch(() => {});
+    await expect(modal).toBeHidden({ timeout: 2000 });
+  }).toPass();
+}
+
 test("the crew form sets the name and estimate, and the generate form offers the options for quotes and invoices", async ({ page, asA, tenants: { a, password } }) => {
   await cacheCdn(page.context());
   await login(page, a.users.full.email, password);
@@ -224,8 +233,7 @@ test("the crew form sets the name and estimate, and the generate form offers the
   await row.locator(".editCrewAssignment").click();
   await expect(form.getByLabel("Name on quotes and invoices")).toHaveValue("1");
   await expect(form.getByLabel("Estimate - client pays actuals")).toBeChecked();
-  await form.locator(".close").click();
-  await expect(form).toBeHidden();
+  await closeModal(form);
 
   await openTab(page, "#file-view");
   const modal = page.locator("#pdfGenerateModal");
@@ -236,7 +244,6 @@ test("the crew form sets the name and estimate, and the generate form offers the
     await expect(modal.getByLabel("Crew names")).toBeVisible({ visible: offered });
     await expect(modal.getByLabel("Crew names")).toHaveValue("");
     if (offered) await modal.getByLabel("Crew names").selectOption("Hide all");
-    await modal.locator(".close").click();
-    await expect(modal).toBeHidden();
+    await closeModal(modal);
   }
 });
