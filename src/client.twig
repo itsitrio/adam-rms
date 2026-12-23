@@ -1,5 +1,8 @@
 {% extends "assets/template.twig" %}
 {% block content %}
+    {% set canLinkVendors = "VENDORS:EDIT"|instancePermissions and "VENDORS:VIEW"|instancePermissions %}
+    {% set canCopyToVendor = "VENDORS:CREATE"|instancePermissions and "VENDORS:VIEW"|instancePermissions %}
+    {% set showVendorLink = canLinkVendors or (canCopyToVendor and not client.vendor) %}
     <div class="row">
         <div class="col-12">
             <div class="card">
@@ -8,6 +11,7 @@
                     <div class="card-tools">
                         <a href="{{ CONFIG.ROOTURL }}/clients.php" class="btn btn-default btn-sm">All clients</a>
                         {% if "PROJECTS:VIEW"|instancePermissions %}<a href="{{ CONFIG.ROOTURL }}/project/list.php?client={{ client.clients_id }}" class="btn btn-default btn-sm">Projects</a>{% endif %}
+                        {% if showVendorLink %}<button type="button" class="btn btn-default btn-sm vendorClientLinkButton" title="Copy or link to a vendor" data-id="{{ client.clients_id }}" data-name="{{ client.clients_name }}" data-linked-id="{{ client.vendor.vendors_id ?? '' }}" data-linked-name="{{ client.vendor.vendors_name ?? '' }}" data-sync="{{ client.vendor.vendors_syncWithClient ?? 0 }}"><i class="fas fa-link"></i> Vendor</button>{% endif %}
                     </div>
                 </div>
                 <div class="card-body">
@@ -17,6 +21,7 @@
                             {% if client.clients_phone %}<p class="mb-1"><i class="fas fa-phone fa-fw"></i> {{ client.clients_phone }}</p>{% endif %}
                             {% if client.clients_website %}<p class="mb-1"><i class="fas fa-globe fa-fw"></i> <a href="{{ client.clients_website }}" target="_blank">{{ client.clients_website }}</a></p>{% endif %}
                             {% if client.clients_address %}<p class="mb-1"><i class="fas fa-map-marker-alt fa-fw"></i> {{ client.clients_address|nl2br }}</p>{% endif %}
+                            {% if client.vendor %}<p class="mb-1" id="clientVendor"><i class="fas fa-store fa-fw"></i> Also a vendor: <a href="{{ CONFIG.ROOTURL }}/vendors.php?id={{ client.vendor.vendors_id }}">{{ client.vendor.vendors_name }}</a>{% if client.vendor.vendors_syncWithClient %} <small class="text-muted">(details kept in sync)</small>{% endif %}</p>{% endif %}
                             {% if client.clients_notes %}<p class="text-muted">{{ client.clients_notes|nl2br }}</p>{% endif %}
                         </div>
                         <div class="col-md-6">
@@ -186,4 +191,5 @@
         });
     </script>
     {% endif %}
+    {% if showVendorLink %}{% include "twigIncludes/vendorClientLink.twig" with {side: "client"} %}{% endif %}
 {% endblock %}

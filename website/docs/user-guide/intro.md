@@ -35,7 +35,7 @@ Whoever runs your installation, and the people who manage your business in it, d
 ## Running your business
 
 - [Business settings](./business/business-settings) and [user management](./business/user-management)
-- [Clients](./business/clients), [locations](./business/locations), [payments](./business/ledger) and [reports](./business/reports)
+- [Clients](./business/clients), [vendors](./business/vendors), [locations](./business/locations), [payments](./business/ledger) and [reports](./business/reports)
 - [Business utilities](./business/business-utilities) and the [permissions reference](./business/permissions-reference)
 - [CMS pages](./cms/cms-pages), [custom dashboards](./cms/custom-dashboards) and [public sites](./cms/public-sites)
 - [Training](./training/training.md)

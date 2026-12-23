@@ -16,7 +16,7 @@ $instanceRoleTemplates = [
   ],
   'project-manager' => [
     'name' => 'Project manager',
-    'description' => 'Plans and runs projects: kit, crew, clients, locations and quotes. Sees payments without recording them.',
+    'description' => 'Plans and runs projects: kit, crew, clients, vendors, locations and quotes. Sees payments without recording them.',
     'actions' => [
       'PROJECTS:VIEW', 'PROJECTS:CREATE', 'PROJECTS:ARCHIVE',
       'PROJECTS:EDIT:NAME', 'PROJECTS:EDIT:DESCRIPTION_AND_SUB_PROJECTS', 'PROJECTS:EDIT:DATES', 'PROJECTS:EDIT:STATUS', 'PROJECTS:EDIT:PROJECT_TYPE',
@@ -32,6 +32,7 @@ $instanceRoleTemplates = [
       'ASSETS:ASSET_FILE_ATTACHMENTS:VIEW', 'ASSETS:ASSET_TYPE_FILE_ATTACHMENTS:VIEW',
       'ASSETS:ASSET_GROUPS:CREATE', 'ASSETS:ASSET_GROUPS:EDIT', 'ASSETS:ASSET_GROUPS:EDIT:ASSETS_WITHIN_GROUP', 'ASSETS:ASSET_GROUPS:DELETE:ASSETS_WITHIN_GROUP',
       'CLIENTS:VIEW', 'CLIENTS:CREATE', 'CLIENTS:EDIT',
+      'VENDORS:VIEW', 'VENDORS:CREATE', 'VENDORS:EDIT',
       'LOCATIONS:VIEW', 'LOCATIONS:CREATE', 'LOCATIONS:EDIT', 'LOCATIONS:LOCATION_BARCODES:VIEW',
       'LOCATIONS:LOCATION_FILE_ATTACHMENTS:VIEW', 'LOCATIONS:LOCATION_FILE_ATTACHMENTS:CREATE',
       'MAINTENANCE_JOBS:VIEW',
@@ -74,7 +75,7 @@ $instanceRoleTemplates = [
   ],
   'finance' => [
     'name' => 'Finance',
-    'description' => 'Payments, prices and discounts, expenses, liabilities, the ledger and reports (revenue, costs and profit), plus clients.',
+    'description' => 'Payments, prices and discounts, expenses, liabilities, the ledger and reports (revenue, costs and profit), plus clients and vendors.',
     'actions' => [
       'PROJECTS:VIEW', 'PROJECTS:EDIT:INVOICE_NOTES', 'PROJECTS:EDIT:PAYMENT_COLLECTION',
       'PROJECTS:PROJECT_PAYMENTS:VIEW', 'PROJECTS:PROJECT_PAYMENTS:CREATE', 'PROJECTS:PROJECT_PAYMENTS:DELETE',
@@ -84,16 +85,17 @@ $instanceRoleTemplates = [
       'FINANCE:LIABILITIES:VIEW', 'FINANCE:LIABILITIES:EDIT',
       'REPORTS:VIEW',
       'CLIENTS:VIEW', 'CLIENTS:CREATE', 'CLIENTS:EDIT',
+      'VENDORS:VIEW', 'VENDORS:CREATE', 'VENDORS:EDIT',
       'BUSINESS:BUSINESS_STATS:VIEW',
     ],
   ],
   'view-only' => [
     'name' => 'View only',
-    'description' => 'Looks at projects, assets, clients, locations and maintenance jobs without changing anything.',
+    'description' => 'Looks at projects, assets, clients, vendors, locations and maintenance jobs without changing anything.',
     'actions' => [
       'PROJECTS:VIEW', 'PROJECTS:PROJECT_CREW:VIEW',
       'ASSETS:ASSET_BARCODES:VIEW', 'ASSETS:ASSET_BARCODES:VIEW:SCAN_IN_APP', 'ASSETS:ASSET_FILE_ATTACHMENTS:VIEW', 'ASSETS:ASSET_TYPE_FILE_ATTACHMENTS:VIEW',
-      'CLIENTS:VIEW',
+      'CLIENTS:VIEW', 'VENDORS:VIEW',
       'LOCATIONS:VIEW', 'LOCATIONS:LOCATION_BARCODES:VIEW', 'LOCATIONS:LOCATION_FILE_ATTACHMENTS:VIEW',
       'MAINTENANCE_JOBS:VIEW',
       'TRAINING:VIEW',

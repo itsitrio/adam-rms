@@ -57,7 +57,7 @@ async function rolesPage(page: Page, a: Tenant, password: string) {
 
   // Areas in plain words, with how many of each are on; codes hidden until asked for
   await expect(page.locator(".permissionsArea .permissionsAreaToggle > .font-weight-bold")).toHaveText([
-    "Projects", "Assets", "Clients", "Locations", "Maintenance jobs", "Finance", "Reports", "Training", "Files", "CMS", "Business",
+    "Projects", "Assets", "Clients", "Vendors", "Locations", "Maintenance jobs", "Finance", "Reports", "Training", "Files", "CMS", "Business",
   ]);
   const locations = area(page, "Locations");
   await expect(locations.locator(".permissionsAreaToggle")).toContainText("1 of 6 on");
@@ -103,7 +103,7 @@ async function rolesPage(page: Page, a: Tenant, password: string) {
   await expect(page.locator("#permissionsOne .permissionItem:not(.d-none)")).toHaveCount(4);
   await expect(page.locator(".permissionsArea:not(.d-none)")).toHaveCount(1);
   await page.locator("#permissionsFind").fill("");
-  await expect(page.locator(".permissionsArea:not(.d-none)")).toHaveCount(11);
+  await expect(page.locator(".permissionsArea:not(.d-none)")).toHaveCount(12);
 
   // The compare view shows every role, in step with the other view; a tick there saves and shows in the other
   await page.locator("#permissionsCompareTab").click();
@@ -132,7 +132,7 @@ test("someone who can only view a business's roles sees them without being able 
   await cacheCdn(page.context());
   await login(page, a.users.limited.email, password);
   await page.goto("/instances/permissions.php");
-  await expect(page.locator(".permissionsArea")).toHaveCount(11);
+  await expect(page.locator(".permissionsArea")).toHaveCount(12);
   await expect(page.locator("#addNewInstancePosition")).toHaveCount(0);
   await expect(page.locator("#permissionsStatus")).toHaveText("You can view these but not change them");
   expect(await page.locator(".permissionToggle").count()).toBeGreaterThan(137);

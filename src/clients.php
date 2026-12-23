@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/common/headSecure.php';
+require_once __DIR__ . '/common/libs/bCMS/vendors.php';
 use Money\Currency;
 use Money\Money;
 
@@ -43,6 +44,7 @@ if (strlen($PAGEDATA['search']) > 0) {
 $clients = $DBLIB->arraybuilder()->paginate('clients', $page, ["*"]);
 $PAGEDATA['pagination'] = ["page" => $page, "total" => $DBLIB->totalPages];
 
+$linkedVendors = $AUTH->instancePermissionCheck("VENDORS:VIEW") ? vendorsOfClients(array_column($clients, "clients_id")) : [];
 $PAGEDATA['clients'] = [];
 foreach ($clients as $client) {
 	$DBLIB->where("clients_id", $client['clients_id']);
@@ -71,6 +73,7 @@ foreach ($clients as $client) {
 		$client['totalOutstanding'] = $client['totalOutstanding']->add(new Money($project['finance']['projectsFinanceCache_grandTotal'], new Currency($AUTH->data['instance']['instances_config_currency'])));
 	}
 
+	$client['vendor'] = $linkedVendors[$client['clients_id']] ?? null;
 	$PAGEDATA['clients'][] = $client;
 }
 
