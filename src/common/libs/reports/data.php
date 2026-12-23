@@ -4,12 +4,12 @@
  * leaves out soft-deleted records.
  *
  * How the money is counted, which every report shares:
- * - A project's revenue is what it bills (its equipment after discounts, plus its sales, additional hire and staff
+ * - A project's revenue is what it bills (its equipment after discounts, plus its sales, subrental and staff
  *   lines), taken from its finance cache - the figures the project's Finance tab works out. A project whose finances
  *   have never been worked out (it has never been opened) has no cache; the reports list these so they can be.
  * - Only projects whose status is at the Won stage of the sales pipeline, and whose project type has finance turned
  *   on, are revenue. Revenue belongs to the date the project's delivery ends - when the work has been done.
- * - Costs are what the business pays: the cost recorded against each sales, additional hire and staff line, what crew
+ * - Costs are what the business pays: the cost recorded against each sales, subrental and staff line, what crew
  *   who aren't charged for (so have no staff line) cost, repairs, depreciation of assets that have a purchase cost, and
  *   overheads (expenses).
  */
@@ -209,7 +209,7 @@ function reportClientName($project)
 
 /**
  * Lines of the payments table for the business's projects - each with its total (amount x quantity) and, for sales,
- * additional hire and staff lines, its cost (cost x quantity, or null if no cost has been recorded).
+ * subrental and staff lines, its cost (cost x quantity, or null if no cost has been recorded).
  *
  * @param array $types payments_type values
  * @param array|null $projectIds only these projects, or null for all

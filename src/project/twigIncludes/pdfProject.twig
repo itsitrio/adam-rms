@@ -516,7 +516,7 @@
                 [
                     { text: "Equipment Total", style: { bold: true } },
                     { text: "{{ FINANCIALS.prices.total|money|escape("js") }}", style: { alignment: 'right' } },
-                    { text: "Sub Hires" },
+                    { text: {{ subrentalLabel('Subrentals', DOCUMENTS)|jsString }} },
                     { text: "{{ FINANCIALS.payments.subHire.total|money|escape("js") }}", style: { alignment: 'right' } },
                 ],
                 {% if showPayments %}

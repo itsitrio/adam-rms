@@ -61,7 +61,7 @@ A linked client and vendor can be kept in sync, so that changing those details o
 
 ## A client's page {#a-clients-page}
 
-Click the chart button next to a client's name to open their page. It shows their contact details and totals across all their projects: **Projects**, **Assets supplied**, **Total** (what they were charged for equipment, sales, staff and sub-hires), **Total paid** and **To pay**. **Projects** at the top right lists their projects.
+Click the chart button next to a client's name to open their page. It shows their contact details and totals across all their projects: **Projects**, **Assets supplied**, **Total** (what they were charged for equipment, sales, staff and subrentals), **Total paid** and **To pay**. **Projects** at the top right lists their projects.
 
 ![A client's page, showing contact details, totals for the client's projects and an Event brands table](/img/screenshots/client.png)
 

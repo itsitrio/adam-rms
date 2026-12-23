@@ -126,7 +126,7 @@ stack: [
                 {% for line in FINANCIALS.quote.lines %}{% include 'project/twigIncludes/assetList/lineItemBoxedPDF.twig' %}{% set units = units + line.projectsQuoteLines_quantity %}{% endfor %}
             {% endif %}
         {% endif %}
-        {# Additional hires and sales under who supplies them; staff in one list in date order, as who supplies them isn't for the client #}
+        {# Subrentals and sales under who supplies them; staff in one list in date order, as who supplies them isn't for the client #}
         {% for ledger, option in {subHire: ['subHires', labels.additionalHires], sales: ['sales', labels.sales], staff: ['staff', labels.staff]} %}
             {% set lines = FINANCIALS.payments[ledger].ledger %}
             {% if hasFinance and GET[option[0]] and lines|length > 0 %}

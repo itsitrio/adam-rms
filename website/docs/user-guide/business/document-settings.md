@@ -90,6 +90,10 @@ Each quote, invoice and delivery note you generate gets a number. Your business 
 
 Any of the words printed on the documents can be changed, such as "Our Reference", "Equipment", "Grand Total", the payment stamps ("Paid", "Part Paid", "Overdue" and so on) and "Mail payments to". Leave a box empty to keep the word as it is.
 
+### Subrentals {#subrentals}
+
+**Subrental Items** is the heading for equipment you hire in from another company for a project. If you give it your own wording, such as "Cross Hire", AnthroRMS uses that in place of "Subrental" everywhere: on documents, on a project's [Finance tab](../projects/finance#adding-costs) and in [reports](./reports).
+
 ## Default options when generating
 
 When you generate a document from a project, you choose options such as whether it has a cover page. To start with the same options every time, set them while generating one and click **Save these options as my default**, or, with permission to edit the business settings, **Save these options as the default for everyone**. Defaults are kept separately for quotes, invoices and delivery notes, and your own defaults go on top of the business's. **Go back to the business's defaults** clears yours. See [Project finance](../projects/finance).

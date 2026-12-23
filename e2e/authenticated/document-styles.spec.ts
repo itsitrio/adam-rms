@@ -231,7 +231,7 @@ test("quotes, invoices and delivery notes can be made in each of the boxed layou
   for (const piece of [
     "|Venue|", "|Deliver|Start|Finish|Collect|", "|Terms|", "|30 days|", "|Notes|Bring the long cables|", "|Qty|Description|Weight|Price|Price Extended|Disc|",
     "|2.00kg|£10.00|£20.00|£15.00|", "|Hired generator|£30.00|£30.00|£30.00|", "|4|Gaffer tape|£2.50|£10.00|£10.00|", "|2|Stage hand|£20.00|£40.00|£40.00|",
-    "|Equipment Subtotal|£20.00|Discounts|-£5.00|Equipment Total|£15.00|Additional Hire Items|£30.00|Sales|£10.00|Staff|£40.00|Grand Total|£95.00|", "|Accepted by|Date",
+    "|Equipment Subtotal|£20.00|Discounts|-£5.00|Equipment Total|£15.00|Subrental Items|£30.00|Sales|£10.00|Staff|£40.00|Grand Total|£95.00|", "|Accepted by|Date",
   ]) expect(quote).toContain(piece);
 
   expect(quote).not.toContain("Payments Received");
@@ -288,4 +288,31 @@ test("quotes, invoices and delivery notes can be made in each of the boxed layou
   await page.getByRole("button", { name: "Create Quote", exact: true }).click();
   await expect(page.locator('#pdfGenerateModal input[name="paymentsReceived"]')).toBeChecked();
   expect(errors).toEqual([]);
+});
+
+test("a business's own wording for subrentals is used on the Finance tab, documents and reports", async ({ asA, tenants: { a } }) => {
+  const { id } = await fullProject(asA, a);
+  const quoteBody = async () => (await asA.page(url(id, "quote", "&subHires=on&finance=on"))).body;
+  const finance = async () => (await asA.page(`/project/?id=${id}`)).body;
+  const report = async () => (await asA.page("/reports/report.php?report=revenue-trend&format=csv")).body;
+
+  let body = await finance();
+  for (const piece of ['<h3 class="card-title">Subrentals</h3>', ">Add Subrental</a>", '<label class="form-check-label">Subrentals</label>']) expect(body).toContain(piece);
+  body = await quoteBody();
+  expect(body).toContain('text: "Subrental Items"');
+  expect(body).toContain('text: "Subrentals"');
+  expect(await report()).toContain("Subrental");
+  expect((await asA.page("/instances/configuration/invoices.php")).body).toMatch(/name="label_additionalHires"[^>]*placeholder="Subrental Items"/);
+
+  await settings(asA, { label_additionalHires: "Cross <b>Hire" });
+  body = await finance();
+  for (const piece of ['<h3 class="card-title">Cross &lt;b&gt;Hire</h3>', ">Add Cross &lt;b&gt;Hire</a>", '<label class="form-check-label">Cross &lt;b&gt;Hire</label>']) expect(body).toContain(piece);
+  expect(body).not.toContain("Cross <b>");
+  expect(body).not.toContain("Subrental");
+  body = await quoteBody();
+  // The section's heading and its line in the totals
+  expect(body.split('text: "Cross \\u003Cb\\u003EHire"')).toHaveLength(3);
+  expect(body).not.toContain("Subrental");
+  expect(await report()).toContain("Cross <b>Hire");
+  expect(await report()).not.toContain("Subrental");
 });

@@ -1087,7 +1087,7 @@
                                 {% endif %}
                                 <div class="form-check">
                                     <input class="form-check-input" type="checkbox" name="subHires" checked>
-                                    <label class="form-check-label">Additional Hires</label>
+                                    <label class="form-check-label">{{ subrentalLabel('Subrentals') }}</label>
                                 </div>
                                 <div class="form-check">
                                     <input class="form-check-input" type="checkbox" name="sales" checked>
@@ -1831,7 +1831,7 @@
                         $("#newPaymentModal-title").html("Add Sales Item");
                         break;
                     case 3:
-                        $("#newPaymentModal-title").html("Add Additional Hire Cost");
+                        $("#newPaymentModal-title").text("Add {{ subrentalLabel()|escape("js") }}");
                         break;
                     case 4:
                         $("#newPaymentModal-title").html("Add Staff cost");

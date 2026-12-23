@@ -7,7 +7,7 @@ use Money\Money;
 use Money\Currencies\ISOCurrencies;
 use Money\Parser\DecimalMoneyParser;
 
-//Edit a line on a project's finance tab - a payment received, sales item, additional hire or staff cost. Its type can't be changed
+//Edit a line on a project's finance tab - a payment received, sales item, subrental or staff cost. Its type can't be changed
 if (!$AUTH->instancePermissionCheck("PROJECTS:PROJECT_PAYMENTS:CREATE")) finish(false, ["code" => "AUTH-ERROR", "message" => "No auth for action"]);
 if (!isset($_POST['formData']) or !is_array($_POST['formData'])) finish(false, ["code" => "PARAM-ERROR", "message" => "No data for action"]);
 
@@ -42,7 +42,7 @@ if ($payment['payments_type'] == 1) {
     if (isset($array['payments_method'])) $update['payments_method'] = $array['payments_method'];
     $update['payments_quantity'] = 1;
 } else {
-    //A sales item, additional hire or staff cost
+    //A sales item, subrental or staff cost
     $quantity = trim($array['payments_quantity'] ?? "");
     if ($quantity === "") $quantity = "1";
     if (!ctype_digit($quantity)) finish(false, ["code" => "PARAM-ERROR", "message" => "The quantity must be a whole number"]);
@@ -78,7 +78,7 @@ else finish(false, ["message" => "Finance Cacher Save failed"]);
 /** @OA\Post(
  *     path="/projects/editPayment.php",
  *     summary="Edit Payment",
- *     description="Edit a payment received, sales item, additional hire or staff cost on a project. Its type can't be changed.
+ *     description="Edit a payment received, sales item, subrental or staff cost on a project. Its type can't be changed.
 Requires Instance Permission PROJECTS:PROJECT_PAYMENTS:CREATE (and FINANCE:PAYMENTS_LEDGER:VIEW to change our cost)
 ",
  *     operationId="editPayment",
@@ -86,6 +86,6 @@ Requires Instance Permission PROJECTS:PROJECT_PAYMENTS:CREATE (and FINANCE:PAYME
  *     @OA\Response(response="200", description="Success", @OA\MediaType(mediaType="application/json", @OA\Schema(type="object",
  *         @OA\Property(property="result", type="boolean", description="Whether the request was successful"),
  *     ))),
- *     @OA\Parameter(name="formData", in="query", description="Form data: payments_id, payments_amount, payments_comment, and payments_quantity, payments_supplier and payments_cost for sales, additional hire and staff lines, or payments_date, payments_reference and payments_method for payments received", required="true", @OA\Schema(type="object")),
+ *     @OA\Parameter(name="formData", in="query", description="Form data: payments_id, payments_amount, payments_comment, and payments_quantity, payments_supplier and payments_cost for sales, subrental and staff lines, or payments_date, payments_reference and payments_method for payments received", required="true", @OA\Schema(type="object")),
  * )
  */

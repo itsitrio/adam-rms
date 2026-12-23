@@ -14,7 +14,7 @@ The **Finance** tab adds up what the project costs the client, records what they
 - **Equipment SubTotal**: the assets' prices before discounts (see [Assets on a Project](./assets#prices-and-rates)), plus any priced note lines on the [quote layout](./documents#quote-layout).
 - **Discounts**: what the discounts take off.
 - **Equipment Total**: the equipment after discounts.
-- **Sales**, **Staffing** and **Additional Hires**: the other lines you've added (see below).
+- **Sales**, **Staffing** and **Subrentals**: the other lines you've added (see below).
 - **SubTotal**: what the project costs the client.
 - **Payments Received to Date**, and the **Grand Total Outstanding** still to pay.
 
@@ -25,7 +25,7 @@ The **Finance** tab adds up what the project costs the client, records what they
 AnthroRMS works out the equipment from the assets on the project. To charge for anything else, click the arrow beside **Add Payment Received** and choose:
 
 - **Add Sales Item**: something the client buys and keeps, such as gel, tape or batteries.
-- **Add Additional Hire**: equipment you hire in from another company for the project.
+- **Add Subrental**: equipment you hire in from another company for the project. If your business has [its own name for these](../business/document-settings#subrentals), such as "Cross Hire", you'll see that instead of "Subrental".
 - **Add Staff Cost**: crew or labor you charge for that isn't on the project's crew. For people on the Crew tab, [give them a price there](./crew#pricing) instead.
 
 Fill in the **Quantity**, the **Supplier**, a **Description** and the **Amount** for one unit, then click **Save changes**. The line's total is the quantity times the amount. You need the **Projects - Project Payments: Create** permission.

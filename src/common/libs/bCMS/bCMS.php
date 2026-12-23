@@ -876,7 +876,7 @@ const DOCUMENT_LABELS = [
   "reference" => "Our Reference", "deliver" => "Deliver", "start" => "Start", "finish" => "Finish", "collect" => "Collect", "invoiceDate" => "Invoice Date", "paymentDue" => "Payment Due",
   "massEstimate" => "Mass Estimate", "valueEstimate" => "Value Estimate", "venue" => "Venue", "notes" => "Notes",
   "equipment" => "Equipment", "item" => "Item", "mass" => "Mass", "price" => "Price", "discount" => "Disc", "otherItems" => "Other Items",
-  "shipTo" => "Ship to", "carrier" => "Carrier", "totalItems" => "Total Items", "additionalHires" => "Additional Hire Items", "sales" => "Sales", "staff" => "Staff", "summary" => "Summary",
+  "shipTo" => "Ship to", "carrier" => "Carrier", "totalItems" => "Total Items", "additionalHires" => "Subrental Items", "sales" => "Sales", "staff" => "Staff", "summary" => "Summary",
   "grandTotal" => "Grand Total", "grandTotalOutstanding" => "Grand Total Outstanding", "signature" => "Signature", "date" => "Date", "preparedFor" => "Prepared for", "preparedBy" => "Prepared by",
   "stampPaid" => "Paid", "stampCredit" => "In Credit", "stampNoBalance" => "No Balance Due", "stampPartPaid" => "Part Paid", "stampOverdue" => "Overdue", "stampPaidOn" => "Paid on", "stampCreditOf" => "Credit of",
   "mailPaymentsTo" => "Mail payments to",
@@ -1154,6 +1154,17 @@ function documentName($type, $fallback)
 {
   $settings = documentSettingsStored();
   return (isset($settings['names'][$type]) and $settings['names'][$type] !== "") ? $settings['names'][$type] : $fallback;
+}
+/**
+ * What a business calls equipment it hires in for a project (payments_type 3): its own wording for them on documents, which
+ * the app's pages and reports use too, or $default if it hasn't any - "Subrental", "Subrentals" or "subrental", as the sentence needs
+ *
+ * @param array|null $settings From documentSettings() or documentSettingsStored(), when not the current business's saved ones
+ */
+function subrentalLabel($default = "Subrental", $settings = null)
+{
+  $label = ($settings ?? documentSettingsStored())['labels']['additionalHires'];
+  return ($label !== "" and $label !== DOCUMENT_LABELS['additionalHires']) ? $label : $default;
 }
 /**
  * A document's reference as it is printed: the business's template for this type of document with the project's number,

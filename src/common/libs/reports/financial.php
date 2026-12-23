@@ -114,12 +114,12 @@ function reportProfitAndLoss(ReportContext $ctx)
     $line("Equipment hire at rates", "equipmentGross", null, 1);
     $line("Less discounts", "discounts", null, 1, true);
     $line("Sales", "sales", null, 1);
-    $line("Additional hire", "subHire", null, 1);
+    $line(subrentalLabel(), "subHire", null, 1);
     $line("Staff", "staff", null, 1);
     $line("Total revenue", "revenue", "subtotal");
     $heading("Direct costs");
     $line("Cost of sales", "salesCost", null, 1);
-    $line("Additional hire from suppliers", "subHireCost", null, 1);
+    $line(subrentalLabel() . " from suppliers", "subHireCost", null, 1);
     $line("Crew and staff", "staffCost", null, 1);
     $line("Total direct costs", "directCosts", "subtotal");
     $line("Gross margin", "grossMargin", "total");
@@ -153,7 +153,7 @@ function reportProfitAndLoss(ReportContext $ctx)
     }
 
     $warnings = [];
-    if ($now['uncostedLines'] > 0) $warnings[] = $now['uncostedLines'] . " sales, additional hire or staff line" . ($now['uncostedLines'] == 1 ? " has" : "s have") . " no cost recorded (" . $ctx->decimal($now['uncostedRevenue']) . " of revenue), so " . ($now['uncostedLines'] == 1 ? "its" : "their") . " cost counts as nothing. Record costs on each project's Finance tab.";
+    if ($now['uncostedLines'] > 0) $warnings[] = $now['uncostedLines'] . " sales, " . subrentalLabel("subrental") . " or staff line" . ($now['uncostedLines'] == 1 ? " has" : "s have") . " no cost recorded (" . $ctx->decimal($now['uncostedRevenue']) . " of revenue), so " . ($now['uncostedLines'] == 1 ? "its" : "their") . " cost counts as nothing. Record costs on each project's Finance tab.";
     if ($now['assetsWithoutCost'] > 0) $warnings[] = $now['assetsWithoutCost'] . " asset" . ($now['assetsWithoutCost'] == 1 ? " has" : "s have") . " no purchase cost and date, so " . ($now['assetsWithoutCost'] == 1 ? "isn't" : "aren't") . " depreciated.";
     if ($now['expenseCount'] == 0) $warnings[] = "No overheads have been recorded for this period.";
 
@@ -223,7 +223,7 @@ function reportProjectProfitability(ReportContext $ctx)
         ],
         "sections" => [["id" => "projects", "title" => "Projects", "columns" => $columns, "rows" => $rows, "totals" => $totals]],
         "warnings" => $totals['uncosted'] > 0 ? [$totals['uncosted'] . " line" . ($totals['uncosted'] == 1 ? " has" : "s have") . " no cost recorded, so " . ($totals['uncosted'] == 1 ? "its" : "their") . " cost counts as nothing and those projects' margins are overstated."] : [],
-        "notes" => ["Margin is revenue less the cost of each project's sales, additional hire and staff lines, and of crew who aren't charged for. Equipment you own has no direct cost - see the profit & loss for depreciation and repairs."],
+        "notes" => ["Margin is revenue less the cost of each project's sales, " . subrentalLabel("subrental") . " and staff lines, and of crew who aren't charged for. Equipment you own has no direct cost - see the profit & loss for depreciation and repairs."],
         "uncalculated" => reportUncalculated($projects),
     ];
 }
@@ -246,7 +246,7 @@ function reportRevenueTrend(ReportContext $ctx)
         return $row;
     }, $months));
     $columns = [reportColumn("monthLabel", "Month"), reportColumn("projects", "Projects", "number", true), reportColumn("equipment", "Equipment", "money", true), reportColumn("sales", "Sales", "money", true),
-        reportColumn("subHire", "Additional hire", "money", true), reportColumn("staff", "Staff", "money", true), reportColumn("total", "Total", "money", true), reportColumn("average", "Average project", "money")];
+        reportColumn("subHire", subrentalLabel(), "money", true), reportColumn("staff", "Staff", "money", true), reportColumn("total", "Total", "money", true), reportColumn("average", "Average project", "money")];
     $totals = reportSumColumns($ctx, $columns, $rows);
     $totals['average'] = $totals['projects'] > 0 ? $totals['total']->divide($totals['projects']) : null;
     $best = null;
@@ -261,7 +261,7 @@ function reportRevenueTrend(ReportContext $ctx)
         "sections" => [["id" => "months", "title" => "Revenue by month", "columns" => $columns, "rows" => $rows, "totals" => $totals,
             "chart" => ["type" => "bars", "stacked" => true, "labels" => array_map(function ($r) { return date("M y", strtotime($r['month'] . "-01")); }, $rows),
                 "series" => [["name" => "Equipment", "values" => array_column($rows, "equipment")], ["name" => "Sales", "values" => array_column($rows, "sales")],
-                    ["name" => "Additional hire", "values" => array_column($rows, "subHire")], ["name" => "Staff", "values" => array_column($rows, "staff")]]]]],
+                    ["name" => subrentalLabel(), "values" => array_column($rows, "subHire")], ["name" => "Staff", "values" => array_column($rows, "staff")]]]]],
         "notes" => ["Each won project's revenue counts in the month its delivery ends."],
         "uncalculated" => reportUncalculated($projects),
     ];

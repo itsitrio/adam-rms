@@ -4,11 +4,11 @@ import { dbQuery, expect, formData, newSession, type Session, type Tenant, test 
 
 /**
  * The reports suite (/reports/). One won project in 2011 - a year no other test uses - with equipment hired at half
- * price, a sales line, a staff line and an additional hire line, part paid, plus an asset bought that year, a repair
+ * price, a sales line, a staff line and a subrental line, part paid, plus an asset bought that year, a repair
  * and an overhead, gives figures every financial report can be checked against:
  *
  *   Equipment £30.00 at rates (3 days at £10.00), less a 50% discount = £15.00
- *   Sales £50.00 (cost £20.00), staff 2 x £100.00 (cost 2 x £60.00), additional hire £40.00 (no cost recorded)
+ *   Sales £50.00 (cost £20.00), staff 2 x £100.00 (cost 2 x £60.00), subrental £40.00 (no cost recorded)
  *   Revenue £305.00, direct costs £140.00, gross margin £165.00
  *   Repair £75.00, depreciation £1,200.00 (bought 1 Jan 2011 for £1,200.00 over 12 months), rent £500.00
  *   Net profit -£1,610.00; £100.00 paid on 10 April, so £205.00 still owed
@@ -122,11 +122,11 @@ test("the financial reports add up one year's revenue, costs, cash and debts", a
   expect(current("Less discounts")).toBe("-15.00");
   expect(current("Sales")).toBe("50.00");
   expect(current("Staff")).toBe("200.00");
-  expect(current("Additional hire")).toBe("40.00");
+  expect(current("Subrental")).toBe("40.00");
   expect(current("Total revenue")).toBe("305.00");
   expect(current("Cost of sales")).toBe("20.00");
   expect(current("Crew and staff")).toBe("120.00");
-  expect(current("Additional hire from suppliers")).toBe("0.00");
+  expect(current("Subrental from suppliers")).toBe("0.00");
   expect(current("Total direct costs")).toBe("140.00");
   expect(current("Gross margin")).toBe("165.00");
   expect(current("Gross margin %")).toBe("54.1%");
@@ -134,11 +134,11 @@ test("the financial reports add up one year's revenue, costs, cash and debts", a
   expect(current("Depreciation")).toBe("1200.00");
   expect(current("Rent")).toBe("500.00");
   expect(current("Net profit")).toBe("-1610.00");
-  expect(pnl.some((r) => r[0].includes("1 sales, additional hire or staff line has no cost recorded"))).toBe(true);
+  expect(pnl.some((r) => r[0].includes("1 sales, subrental or staff line has no cost recorded"))).toBe(true);
 
-  //Costing the additional hire line takes it off the warnings and the margin
+  //Costing the subrental line takes it off the warnings and the margin
   const subHire = dbQuery<{ id: number }>("SELECT payments_id id FROM payments WHERE projects_id = ? AND payments_type = 3", [project])[0].id;
-  await ok(asA.api("/api/projects/changePaymentCost.php", { instances_id: a.instanceId, payments_id: subHire, payments_cost: "25" }), "costing the additional hire");
+  await ok(asA.api("/api/projects/changePaymentCost.php", { instances_id: a.instanceId, payments_id: subHire, payments_cost: "25" }), "costing the subrental");
   const costed = await csv(asA, `report=profit-and-loss&${YEAR}`);
   expect(rowOf(costed, "Gross margin", "Profit & loss account")[0]).toBe("140.00");
   expect(costed.some((r) => r[0].includes("no cost recorded"))).toBe(false);
