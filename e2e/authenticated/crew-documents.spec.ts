@@ -204,6 +204,7 @@ test("only someone who can set crew prices can change how crew are printed, whic
 
 // Bootstrap ignores a click on a dialog's close button while the dialog is still fading in, so try until it has closed
 async function closeModal(modal: Locator) {
+  await expect(modal).toBeVisible();
   await expect(async () => {
     if (await modal.isVisible()) await modal.locator(".close").click({ timeout: 1000 }).catch(() => {});
     await expect(modal).toBeHidden({ timeout: 2000 });
