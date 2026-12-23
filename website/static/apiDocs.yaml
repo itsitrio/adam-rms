@@ -8692,6 +8692,13 @@ paths:
           schema:
             type: string
         -
+          name: crewAssignments_actualQuantity
+          in: query
+          description: 'How many hours or days they really worked, if the client pays for the time quoted: only the cost goes by it. Empty for the same as quoted'
+          required: 'false'
+          schema:
+            type: string
+        -
           name: crewAssignments_priceMode
           in: query
           description: 'direct, percent or amount'
@@ -8879,7 +8886,7 @@ paths:
               schema:
                 properties:
                   result: { description: 'Whether the request was successful', type: boolean }
-                  response: { properties: { hours: { description: 'Regular hours before this shift, as a decimal', type: string }, elsewhere: { description: 'How many of them are on other projects', type: string } }, type: object }
+                  response: { properties: { hours: { description: 'Regular hours before this shift, as a decimal', type: string }, worked: { description: 'The same, going by the time really worked where it has been recorded, which is what the cost goes by', type: string }, elsewhere: { description: 'How many of them are on other projects', type: string } }, type: object }
                 type: object
   /projects/data.php:
     post:
@@ -10051,6 +10058,89 @@ paths:
                 type: object
         '404':
           description: 'Permission Error'
+  /purchaseOrders/invoices/delete.php:
+    post:
+      tags:
+        - purchaseOrders
+      summary: "Delete a Vendor's Invoice"
+      description: "Take a vendor's invoice, and its file, off a purchase order\nRequires Instance Permission PURCHASE_ORDERS:EDIT"
+      operationId: deletePurchaseOrderInvoice
+      parameters:
+        -
+          name: purchaseOrderInvoices_id
+          in: query
+          description: 'The invoice'
+          required: 'true'
+          schema:
+            type: number
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
+        '404':
+          description: 'Permission Error'
+  /purchaseOrders/invoices/save.php:
+    post:
+      tags:
+        - purchaseOrders
+      summary: "Save a Vendor's Invoice"
+      description: "Note an invoice a vendor sent for a purchase order, or change one. A file can be sent as multipart/form-data in the field file; it takes the place of the one there was\nRequires Instance Permission PURCHASE_ORDERS:EDIT"
+      operationId: savePurchaseOrderInvoice
+      parameters:
+        -
+          name: purchaseOrders_id
+          in: query
+          description: 'The purchase order to add it to'
+          required: 'false'
+          schema:
+            type: number
+        -
+          name: purchaseOrderInvoices_id
+          in: query
+          description: 'The invoice to change, instead of adding one'
+          required: 'false'
+          schema:
+            type: number
+        -
+          name: number
+          in: query
+          description: "The vendor's number for it"
+          required: 'true'
+          schema:
+            type: string
+        -
+          name: date
+          in: query
+          description: 'Its date, as YYYY-MM-DD'
+          required: 'true'
+          schema:
+            type: string
+        -
+          name: amount
+          in: query
+          description: 'Its total, as a decimal'
+          required: 'true'
+          schema:
+            type: string
+        -
+          name: note
+          in: query
+          description: 'A note'
+          required: 'false'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
+        '404':
+          description: 'Permission Error'
   /purchaseOrders/lines.php:
     post:
       tags:
@@ -10128,6 +10218,13 @@ paths:
           required: 'false'
           schema:
             type: number
+        -
+          name: show
+          in: query
+          description: 'toReceive for those still waiting for something, toReturn for subrentals with gear to return, or overdue for those with gear that should be back'
+          required: 'false'
+          schema:
+            type: string
         -
           name: page
           in: query
@@ -10319,6 +10416,137 @@ paths:
                   result: { description: 'Whether the request was successful', type: boolean }
                   response: { properties: { purchaseOrders_id: { description: 'Its ID', type: integer }, number: { description: 'Its number, such as LPO-1042', type: string } }, type: object }
                 type: object
+        '404':
+          description: 'Permission Error'
+  /purchaseOrders/receive.php:
+    post:
+      tags:
+        - purchaseOrders
+      summary: 'Receive a Purchase Order'
+      description: "Record that some or all of an issued purchase order has come. More than was ordered can be received, which is pointed out in warnings and in its history. A file, such as a packing slip or timesheet, can be sent as multipart/form-data in the field file\nRequires Instance Permission PURCHASE_ORDERS:RECEIVE. Changing crew entries also needs PROJECTS:PROJECT_CREW:EDIT and permission to set their costs or prices, and adding assets needs ASSETS:CREATE, with ASSETS:ASSET_TYPES:CREATE for a new asset type"
+      operationId: receivePurchaseOrder
+      parameters:
+        -
+          name: purchaseOrders_id
+          in: query
+          description: 'The purchase order'
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: date
+          in: query
+          description: 'When it came, as YYYY-MM-DD'
+          required: 'true'
+          schema:
+            type: string
+        -
+          name: note
+          in: query
+          description: 'A note'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: lines
+          in: query
+          description: "A JSON list of what came: {line: a line's ID, quantity, time: how many hours or days each really took if the line has a time (as ordered without it), assets: to add them to the assets, {type: an asset type's ID, or new: {name, manufacturer, category}, count, together: true for one asset with that quantity}}"
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: crew
+          in: query
+          description: 'A JSON list of the time really worked by crew the purchase order was made from: {source: such as crew:12, time: the hours, days or weeks in all, update: empty to leave their crew entry, cost to change only what they cost, or price to change what the client pays too}'
+          required: 'false'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
+                  response: { properties: { purchaseOrderReceipts_id: { description: 'The new receipt', type: number }, status: { description: "The purchase order's status now", type: string }, assets: { description: 'The IDs of the assets that were added', type: array, items: { type: number } }, warnings: { description: 'Such as a line that more came of than was ordered', type: array, items: { type: string } } }, type: object }
+                type: object
+        '404':
+          description: 'Permission Error'
+  /purchaseOrders/returnToVendor.php:
+    post:
+      tags:
+        - purchaseOrders
+      summary: 'Return a Subrental'
+      description: "Record that rented gear on a subrental purchase order has gone back to its vendor. No more than is out can be returned\nRequires Instance Permission PURCHASE_ORDERS:RECEIVE"
+      operationId: returnPurchaseOrder
+      parameters:
+        -
+          name: purchaseOrders_id
+          in: query
+          description: 'The purchase order'
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: date
+          in: query
+          description: 'When it went back, as YYYY-MM-DD'
+          required: 'true'
+          schema:
+            type: string
+        -
+          name: note
+          in: query
+          description: 'A note'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: lines
+          in: query
+          description: "A JSON list of what went back: {line: a line's ID, quantity}"
+          required: 'true'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
+        '404':
+          description: 'Permission Error'
+  /purchaseOrders/reverseReceipt.php:
+    post:
+      tags:
+        - purchaseOrders
+      summary: 'Reverse a Receipt'
+      description: "Undo a receipt, or a return to the vendor. It stays in the purchase order's history. Crew entries it changed get the time they had back, unless they have been changed since. Assets that were added from it aren't deleted, and are listed in the response\nRequires Instance Permission PURCHASE_ORDERS:RECEIVE"
+      operationId: reversePurchaseOrderReceipt
+      parameters:
+        -
+          name: purchaseOrderReceipts_id
+          in: query
+          description: 'The receipt'
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: reason
+          in: query
+          description: Why
+          required: 'true'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
         '404':
           description: 'Permission Error'
   /purchaseOrders/send.php:
