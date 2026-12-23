@@ -245,7 +245,7 @@ test("the settings page has a tab for each part, one Save for all of it, and a p
     const own = (type: string, footer: string, extra: string[] = []) => [
       `name_${type}`, `prefix_${type}`, `reference_${type}`, `signature_${type}`, `party_${type}_billTo`, `party_${type}_shipTo`, `party_${type}_carrier`, `intro_${type}`, footer, ...extra, `cover_${type}`,
     ];
-    expect(fields.look).toEqual(["layout", "pageSize", "dateFormat", "timeFormat", "logoAlign", "logoSize", "documentsUseAccent", "documentsAccent", "accentColour", "headerText", "footerText", "firstPage", "coverLayout", "coverAlign"]);
+    expect(fields.look).toEqual(["layout", "pageSize", "dateFormat", "timeFormat", "logoAlign", "logoSize", "documentsUseAccent", "documentsAccent", "accentColour", "headerText", "footerText", "firstPage", "showCrewNames", "showSupplierNames", "coverLayout", "coverAlign"]);
     expect(fields.invoice).toEqual(own("invoice", "instances_termsAndPayment", ["mailPaymentsTo"]));
     expect(fields.quote).toEqual(own("quote", "instances_quoteTerms"));
     expect(fields.deliveryNote).toEqual(own("deliveryNote", "deliveryNoteFooter"));

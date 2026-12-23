@@ -4478,6 +4478,20 @@ paths:
           schema:
             type: boolean
         -
+          name: showCrewNames
+          in: query
+          description: 'Whether quotes and invoices print the names of crew who are charged for, unless their entry says otherwise'
+          required: 'false'
+          schema:
+            type: boolean
+        -
+          name: showSupplierNames
+          in: query
+          description: 'Whether quotes and invoices print who supplies subrental and sales lines'
+          required: 'false'
+          schema:
+            type: boolean
+        -
           name: deliveryNoteFooter
           in: query
           description: 'Text for the end of a delivery note'
@@ -8342,6 +8356,12 @@ paths:
               crewAssignments_markupAmount:
                 description: 'Amount over the cost of one unit, when the mode is amount'
                 type: string
+              crewAssignments_showName:
+                description: "Whether quotes and invoices print their name: 1, 0, or empty for the business's default"
+                type: string
+              crewAssignments_estimate:
+                description: '1 if quotes mark their line as an estimate, with the client paying for the actual time worked, or 0'
+                type: number
             type: object
         -
           name: users
@@ -8639,6 +8659,20 @@ paths:
           required: 'false'
           schema:
             type: string
+        -
+          name: crewAssignments_showName
+          in: query
+          description: "Whether quotes and invoices print their name: 1, 0, or empty for the business's default"
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: crewAssignments_estimate
+          in: query
+          description: '1 if quotes mark their line as an estimate, with the client paying for the actual time worked, or 0'
+          required: 'false'
+          schema:
+            type: number
       responses:
         '200':
           description: Success
