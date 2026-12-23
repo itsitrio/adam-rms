@@ -14,7 +14,7 @@ You need the **Projects - Project Crew: Create** permission.
 1. Click **Add Crew**.
 2. In the first box, search for people in your business and pick them. You can add several at once. If someone already works on a project on the same dates, they're marked **Clash with** that project; you can still add them, and they're told about the clash.
 3. To add someone who doesn't use AnthroRMS, such as a freelancer, type their name and choose **Add name:** *their name*.
-4. Enter the **Role**, such as "Lighting operator". Everything else is optional: a **Comment**, when they **Start** and **End**, the **Time** they're needed for in hours or days, and [what they cost and what the client pays](#pricing).
+4. Choose a **Rate card role** to fill in the role and its rates from your business's [rate card](#rate-card), or type the **Role**, such as "Lighting operator". Everything else is optional: a **Comment**, when they **Start** and **End**, the **Time** they're needed for in hours, days or weeks, and [what they cost and what the client pays](#pricing).
 5. Click **Add**. Everyone you picked is added with the same details; edit each person afterwards to change theirs.
 
 People with an account are notified that they've been added. To recruit people instead, see [Crew Vacancies](./crew-vacancies).
@@ -35,24 +35,46 @@ Give someone a price and they go on the quote: AnthroRMS adds a line for them to
 
 When you add or edit someone, fill in:
 
-- **Time**: how many hours or days, such as 8 or 7.5, or **flat rate** for one price for the whole job.
-- **Cost**: what an hour, a day or the job costs your business.
-- **Price is**: **cost plus a percentage**, **cost plus an amount** (added to each hour or day), or **set by hand**. A marked-up price changes when the cost does; one set by hand stays as it is.
-- **Client price**: what the client pays for an hour, a day or the job. It's worked out for you if you're using a markup.
+- **Time**: how many hours, days or weeks, such as 8 or 7.5, or **flat rate** for one price for the whole job.
+- **Cost**: what an hour, a day, a week or the job costs your business.
+- **Price is**: **cost plus a percentage**, **cost plus an amount** (added to each hour, day or week), or **set by hand**. A marked-up price changes when the cost does; one set by hand stays as it is.
+- **Client price**: what the client pays for an hour, a day, a week or the job. It's worked out for you if you're using a markup.
 
 What the client pays in all, what it costs you and your margin (the difference) are shown as you type. The crew list shows the same for each person, with a total at the bottom.
 
-Someone with a cost but no price isn't charged for, and their cost isn't in the [profit reports](../business/reports), which count the lines on the Finance tab.
+Someone with a cost but no price, such as your own staff, isn't charged for. What they cost still comes off your profit in the [reports](../business/reports), but isn't on the Finance tab.
 
 The client's quote and invoice show the role, time and rate, such as "Lighting operator - 8 hours @ $35.00". They never show the person's name or what they cost.
 
 Your business can have a **Default labor markup**, which new crew start with. Set it in the [finance settings](../business/business-settings#finance).
 
+### Rates from the rate card {#rate-card}
+
+Your business can keep a [rate card](../business/business-settings#rate-card) of the roles it often books, with what each costs and what the client pays by the hour, day and week. Choose one as the **Rate card role** when you add or edit someone, and its name and rates are filled in. If you change the time from hours to days or weeks, the rates change to the card's for that.
+
+Anything filled in can be changed for that person, and what you type stays when you change the time's unit. To book a role that isn't on the card, leave **Rate card role** as **None** and type it in. Crew keep the rates they were given: changing the rate card later doesn't change them.
+
+### Overtime, minimum calls and meal penalties {#overtime}
+
+If your business has set [overtime rules](../business/business-settings#overtime), they're applied to crew charged by the hour. AnthroRMS comes with no rules of its own and doesn't check yours against any state's law or union agreement: your business enters the rules that apply to it.
+
+**One entry is one shift.** Overtime and the minimum call count the hours in that entry, so add someone once for each shift they work rather than once with all their hours.
+
+- **Overtime** hours are charged at the hourly rate multiplied by the rule's rate. It applies to both the cost and the client price.
+- A **minimum call** charges a shorter shift as if it were that long.
+- **Meal penalties**: enter how many there were. Each adds the amount in the rules.
+
+A table shows how the total is made up as you type. Afterwards it's under the person in the crew list, and the client's quote and invoice show their side of it under the line, never what it costs you.
+
+Someone uses the rules of their rate card role if it has its own, or else your business's usual rules. To change them for one shift, set **Overtime rules** to **none for this shift** or **set for this shift**.
+
+The rules are kept with each person as they were when they were last saved. If your business or the role changes its rules, crew already on projects stay as they are until someone who can set prices next edits them. The form says when the rules have changed, and shows the new total before you save.
+
 ### Who sees the money
 
 - Prices need the **Projects - Project Payments: View** permission to see, and **Create** to set.
 - Costs, markups and margins also need the **Finance - Payments Ledger: View** permission.
-- The hours or days of someone with a price can only be changed by people who can set prices, as it changes what the client pays. Anyone who can edit crew can still remove them, and their price goes with them.
+- The time, meal penalties and rate card role of someone with a price can only be changed by people who can set prices, as it changes what the client pays. Anyone who can edit crew can still remove them, and their price goes with them.
 - On project types without finance, nobody sees or sets crew prices.
 
 ## Emailing the crew

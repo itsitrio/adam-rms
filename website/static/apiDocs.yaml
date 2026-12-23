@@ -4087,6 +4087,172 @@ paths:
             text/calendar:
               schema:
                 type: string
+  /instances/crewRates/delete.php:
+    post:
+      tags:
+        - crew
+      summary: 'Delete Rate Card Role'
+      description: "Take a role off the business's rate card. Crew already on projects don't change.\nRequires Instance Permission BUSINESS:BUSINESS_SETTINGS:EDIT"
+      operationId: deleteCrewRate
+      parameters:
+        -
+          name: crewRates_id
+          in: query
+          description: 'The role to delete'
+          required: 'true'
+          schema:
+            type: number
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
+  /instances/crewRates/list.php:
+    post:
+      tags:
+        - crew
+      summary: 'Crew Rate Card'
+      description: "The roles on the business's rate card, in order, with their rates in minor units, and the business's default overtime rules. Overtime rules are null where there are none set, and empty for a choice of no rules.\nRequires Instance Permission BUSINESS:BUSINESS_SETTINGS:VIEW (and FINANCE:PAYMENTS_LEDGER:VIEW for what the roles cost)"
+      operationId: listCrewRates
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
+                  response: { properties: { crewRates: { type: array, items: { type: object } }, overtime: { description: "The business's default overtime rules", type: object } }, type: object }
+                type: object
+  /instances/crewRates/overtime.php:
+    post:
+      tags:
+        - crew
+      summary: 'Set Overtime Rules'
+      description: "Set the business's default overtime rules, for hourly crew whose rate card role and own row don't say otherwise. Crew already on projects keep the rules they were last saved with.\nRequires Instance Permission BUSINESS:BUSINESS_SETTINGS:EDIT (and FINANCE:PAYMENTS_LEDGER:VIEW to set mealCost)"
+      operationId: setCrewOvertime
+      parameters:
+        -
+          name: overtime
+          in: query
+          description: 'The rules as JSON: dailyAfter, dailyMultiplier, doubleAfter, doubleMultiplier, minimumHours, mealCost and mealPrice, all optional. Empty for none'
+          required: 'true'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
+  /instances/crewRates/save.php:
+    post:
+      tags:
+        - crew
+      summary: 'Save Rate Card Role'
+      description: "Add a role to the business's rate card, or change one. Only the fields sent are changed, and an empty one is cleared. Crew already on projects keep the rates and overtime rules they have.\nRequires Instance Permission BUSINESS:BUSINESS_SETTINGS:EDIT (and FINANCE:PAYMENTS_LEDGER:VIEW to set what a role costs)"
+      operationId: saveCrewRate
+      parameters:
+        -
+          name: crewRates_id
+          in: query
+          description: 'The role to change. Leave it out to add one'
+          required: 'false'
+          schema:
+            type: number
+        -
+          name: crewRates_name
+          in: query
+          description: "The role's name"
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: crewRates_costHour
+          in: query
+          description: 'What an hour costs the business, as a decimal'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: crewRates_priceHour
+          in: query
+          description: 'What the client is charged for an hour, as a decimal'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: crewRates_costDay
+          in: query
+          description: 'What a day costs'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: crewRates_priceDay
+          in: query
+          description: 'What the client is charged for a day'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: crewRates_costWeek
+          in: query
+          description: 'What a week costs'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: crewRates_priceWeek
+          in: query
+          description: 'What the client is charged for a week'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: crewRates_overtime
+          in: query
+          description: "Empty to use the business's overtime rules, none for no overtime rules, or the role's own as JSON: dailyAfter, dailyMultiplier, doubleAfter, doubleMultiplier, minimumHours, mealCost and mealPrice, all optional"
+          required: 'false'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
+                  response: { properties: { crewRates_id: { type: number } }, type: object }
+                type: object
+  /instances/crewRates/sort.php:
+    post:
+      tags:
+        - crew
+      summary: 'Sort Rate Card'
+      description: "Set the order of the roles on the business's rate card.\nRequires Instance Permission BUSINESS:BUSINESS_SETTINGS:EDIT"
+      operationId: sortCrewRates
+      parameters:
+        -
+          name: order
+          in: query
+          description: "The roles' IDs, in order"
+          required: 'true'
+          schema:
+            type: array
+            items:
+              type: number
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
   /instances/dashboardDefault.php:
     post:
       tags:
@@ -8119,7 +8285,16 @@ paths:
                 description: 'How many hours or days, e.g. 7.5'
                 type: string
               crewAssignments_rateUnit:
-                description: 'What the cost and price are for: hour, day or flat'
+                description: 'What the cost and price are for: hour, day, week or flat'
+                type: string
+              crewRates_id:
+                description: "A role on the business's rate card, which gives the cost and price for the unit unless they're sent"
+                type: number
+              crewAssignments_mealPenalties:
+                description: 'How many meal penalties, for hourly crew'
+                type: number
+              crewAssignments_overtimeOverride:
+                description: "Overtime rules for them alone, as in instances/crewRates/save.php. Empty to use their rate card role's, or the business's"
                 type: string
               crewAssignments_cost:
                 description: 'What one unit costs the business, as a decimal'
@@ -8325,7 +8500,7 @@ paths:
       tags:
         - crew
       summary: 'Edit Crew Assignment'
-      description: "Edit a crew assignment  \nRequires Instance Permission PROJECTS:PROJECT_CREW:EDIT (and PROJECTS:PROJECT_PAYMENTS:CREATE to change a price, or the hours or days of someone with one, with FINANCE:PAYMENTS_LEDGER:VIEW to change a cost or markup).\nOnly the parameters sent are changed; an empty one is cleared. A price adds a Staff line to the project's finances, which follows the assignment.\n"
+      description: "Edit a crew assignment  \nRequires Instance Permission PROJECTS:PROJECT_CREW:EDIT (and PROJECTS:PROJECT_PAYMENTS:CREATE to change a price, or the hours or days of someone with one, with FINANCE:PAYMENTS_LEDGER:VIEW to change a cost or markup).\nOnly the parameters sent are changed; an empty one is cleared. A price adds a Staff line to the project's finances, which follows the assignment. Changing anything about the time, rate or price also applies the current overtime rules, which are otherwise kept as they were when it was last saved.\n"
       operationId: editCrewAssignment
       parameters:
         -
@@ -8373,7 +8548,28 @@ paths:
         -
           name: crewAssignments_rateUnit
           in: query
-          description: 'What the cost and price are for: hour, day or flat'
+          description: 'What the cost and price are for: hour, day, week or flat'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: crewRates_id
+          in: query
+          description: "A role on the business's rate card. A different one fills in the cost and price, unless they're sent"
+          required: 'false'
+          schema:
+            type: number
+        -
+          name: crewAssignments_mealPenalties
+          in: query
+          description: 'How many meal penalties, for hourly crew'
+          required: 'false'
+          schema:
+            type: number
+        -
+          name: crewAssignments_overtimeOverride
+          in: query
+          description: "Overtime rules for them alone, as in instances/crewRates/save.php. Empty to use their rate card role's, or the business's"
           required: 'false'
           schema:
             type: string

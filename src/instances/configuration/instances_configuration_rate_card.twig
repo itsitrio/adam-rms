@@ -1,0 +1,214 @@
+{% extends "assets/settingsTemplate.twig" %}
+{% block htmlIncludes %}
+    <!--Sortable-->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jqueryui/1.12.1/jquery-ui.min.js" integrity="sha256-KM512VNnjElC30ehFwehXjx1YCHPiQkOPmqnrWtpccM=" crossorigin="anonymous"></script>
+    <!-- Resolve conflict in jQuery UI tooltip with Bootstrap tooltip -->
+    <script>
+        $.widget.bridge('uibutton', $.ui.button)
+    </script>
+{% endblock %}
+{% block settings %}
+{% set canEdit = "BUSINESS:BUSINESS_SETTINGS:EDIT"|instancePermissions %}
+{% set units = {"Hour": "hour", "Day": "day", "Week": "week"} %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h3 class="card-title">Crew roles</h3>
+                {% if canEdit %}<button type="button" class="btn btn-default btn-small ml-auto" id="rateAdd">Add a role</button>{% endif %}
+            </div>
+            <div class="card-body p-0">
+                {% if crewRates|length < 1 %}
+                    <p class="text-muted p-3 mb-0">No roles yet. Add the roles you often book, and choosing one for crew on a project fills in its rates.</p>
+                {% else %}
+                <div class="table-responsive">
+                <table class="table table-stack mb-0" id="rateTable">
+                    <thead>
+                        <tr>
+                            {% if canEdit %}<th style="width: 1px;"><span class="sr-only">Order</span></th>{% endif %}
+                            <th>Role</th>
+                            {% for unit in units %}<th class="text-right">Per {{ unit }}</th>{% endfor %}
+                            <th>Overtime</th>
+                            {% if canEdit %}<th></th>{% endif %}
+                        </tr>
+                    </thead>
+                    <tbody id="rateList">
+                    {% for rate in crewRates %}
+                        <tr data-rate="{{ rate.crewRates_id }}">
+                            {% if canEdit %}<td class="handle stack-hide text-nowrap" style="cursor: move;" title="Drag to change the order"><i class="fas fa-ellipsis-v"></i> <i class="fas fa-ellipsis-v"></i></td>{% endif %}
+                            <td class="stack-title">{{ rate.crewRates_name }}</td>
+                            {% for key, unit in units %}
+                            {% set price = attribute(rate, "crewRates_price" ~ key) %}
+                            {% set cost = attribute(rate, "crewRates_cost" ~ key)|default(null) %}
+                            <td class="text-md-right" data-label="Per {{ unit }}">{% if price is not null or cost is not null %}<span>{{ price is not null ? price|money : "No price" }}{% if cost is not null %} <small class="text-muted d-md-block">costs {{ cost|money }}</small>{% endif %}</span>{% endif %}</td>
+                            {% endfor %}
+                            <td class="stack-meta" data-label="Overtime:">{{ rate.overtimeForm == "" ? "Usual rules" : (rate.overtimeForm == "none" ? "None" : "Its own rules") }}</td>
+                            {% if canEdit %}
+                            <td class="text-right text-nowrap stack-end">
+                                {% set details = {"id": rate.crewRates_id, "crewRates_name": rate.crewRates_name, "overtime": rate.overtimeForm} %}
+                                {% for key in units|keys %}
+                                    {% set details = details|merge({("crewRates_price" ~ key): attribute(rate, "crewRates_price" ~ key)|moneyDecimal}) %}
+                                    {% if seeCost %}{% set details = details|merge({("crewRates_cost" ~ key): attribute(rate, "crewRates_cost" ~ key)|moneyDecimal}) %}{% endif %}
+                                {% endfor %}
+                                <button type="button" title="Edit" class="btn btn-sm btn-default rateEdit" data-details="{{ details|json_encode }}"><i class="fa fa-pen"></i></button>
+                                <button type="button" title="Delete" class="btn btn-sm btn-danger rateDelete" data-id="{{ rate.crewRates_id }}"><i class="fa fa-trash"></i></button>
+                            </td>
+                            {% endif %}
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+                </div>
+                {% endif %}
+            </div>
+            <div class="card-footer text-muted small">Crew already on projects keep the rates they were given.</div>
+        </div>
+    </div>
+    <div class="col-12">
+        <form class="card" id="overtimeForm">
+            <div class="card-header">
+                <h3 class="card-title">Overtime rules</h3>
+            </div>
+            <div class="card-body">
+                <p>These are your usual rules, for crew charged by the hour. A role or a single shift can have its own instead. {{ CONFIG.PROJECT_NAME }} comes with no rules of its own, and doesn't know your state's law or your union agreements: enter the ones that apply to you. Leave a rule empty to switch it off.</p>
+                {% include 'project/twigIncludes/overtimeFields.twig' with {'prefix': 'usual', 'costs': seeCost} %}
+                <p class="text-muted small mb-0">Rates are multiplied for both what crew cost and what the client pays. Hours are counted for each shift. Changing these rules doesn't change crew already on projects until they're next edited.</p>
+            </div>
+            {% if canEdit %}
+            <div class="card-footer">
+                <button type="submit" class="btn btn-success float-right">Save</button>
+            </div>
+            {% endif %}
+        </form>
+    </div>
+</div>
+{% if canEdit %}
+<div class="modal fade" id="rateModal">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title"></h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="rateForm">
+                    <input type="hidden" name="crewRates_id">
+                    <div class="form-group">
+                        <label for="rate-name">Role</label>
+                        <input class="form-control" type="text" id="rate-name" name="crewRates_name" maxlength="200" required placeholder="Lighting operator">
+                    </div>
+                    <div class="form-row">
+                        {% for key, unit in units %}
+                        {% for side, name in seeCost ? {"cost": "Cost", "price": "Client price"} : {"price": "Client price"} %}
+                        <div class="form-group {{ seeCost ? "col-6" : "col-sm-4" }}">
+                            <label for="rate-{{ side ~ key }}">{{ name }} per {{ unit }}</label>
+                            <div class="input-group">
+                                <div class="input-group-prepend"><span class="input-group-text">{{ moneySymbol() }}</span></div>
+                                <input class="form-control" type="text" inputmode="decimal" autocomplete="off" id="rate-{{ side ~ key }}" name="crewRates_{{ side ~ key }}">
+                            </div>
+                        </div>
+                        {% endfor %}
+                        {% endfor %}
+                    </div>
+                    <p class="text-muted small">Leave out any you don't use. {% if seeCost %}With a cost and no price, crew get your default labor markup from the <a href="{{ CONFIG.ROOTURL }}/instances/configuration/finance.php">finance settings</a>.{% endif %}</p>
+                    <div class="form-group">
+                        <label for="rate-overtime">Overtime rules</label>
+                        <select class="custom-select" id="rate-overtime" name="crewRates_overtime">
+                            <option value="">your usual rules</option>
+                            <option value="none">none for this role</option>
+                            <option value="own">set for this role</option>
+                        </select>
+                    </div>
+                    <div id="rateRules">{% include 'project/twigIncludes/overtimeFields.twig' with {'prefix': 'rate', 'costs': seeCost} %}</div>
+                </form>
+            </div>
+            <div class="modal-footer justify-content-between">
+                <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+                <button type="submit" form="rateForm" class="btn btn-primary">Save</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+<script>
+    $(document).ready(function () {
+        {% include 'project/twigIncludes/overtimeScript.twig' %}
+        overtimeFill($("#overtimeForm"), JSON.parse("{{ overtime|json_encode|escape('js') }}"));
+        {% if canEdit %}
+        $("#overtimeForm").on("submit", function (event) {
+            event.preventDefault();
+            ajaxcall("instances/crewRates/overtime.php", {"overtime": JSON.stringify(overtimeRead($(this)))}, function () {
+                location.reload();
+            }, false);
+        });
+        var form = $("#rateForm");
+        $("#rate-overtime").change(function () {
+            $("#rateRules").toggle($(this).val() === "own");
+        });
+        function openRate(title, details) {
+            form[0].reset();
+            $("#rateModal .modal-title").text(title);
+            form.find("[name=crewRates_id]").val(details.id || "");
+            $.each(details, function (name, value) {
+                if (name.indexOf("crewRates_") === 0) form.find("[name=" + name + "]").val(value === null ? "" : value);
+            });
+            var own = typeof details.overtime === "object";
+            overtimeFill(form, own ? details.overtime : {});
+            $("#rate-overtime").val(own ? "own" : details.overtime || "").change();
+            $("#rateModal").modal("show");
+        }
+        $("#rateAdd").click(function () {
+            openRate("Add a role", {});
+        });
+        $(".rateEdit").click(function () {
+            openRate("Edit role", $(this).data("details"));
+        });
+        form.on("submit", function (event) {
+            event.preventDefault();
+            var data = {};
+            $.each(form.serializeArray(), function (i, field) { data[field.name] = field.value; });
+            if (data.crewRates_overtime === "own") data.crewRates_overtime = JSON.stringify(overtimeRead(form));
+            ajaxcall("instances/crewRates/save.php", data, function () {
+                location.reload();
+            }, false);
+        });
+        $(".rateDelete").click(function () {
+            var id = $(this).data("id");
+            bootbox.confirm({
+                message: "Are you sure you wish to take this role off the rate card? Crew already on projects won't change.",
+                buttons: {
+                    confirm: {
+                        label: 'Yes',
+                        className: 'btn-danger'
+                    },
+                    cancel: {
+                        label: 'Cancel',
+                        className: 'btn-default'
+                    }
+                },
+                callback: function (result) {
+                    if (result) ajaxcall("instances/crewRates/delete.php", {"crewRates_id": id}, function () {
+                        location.reload();
+                    });
+                }
+            });
+        });
+        $("#rateList").sortable({
+            placeholder: 'sort-highlight',
+            handle: '.handle',
+            forcePlaceholderSize: true,
+            zIndex: 999999,
+            helper: function (event, row) { // Keeps the row's columns as wide as they were while it's dragged
+                row.children().each(function () { $(this).width($(this).width()); });
+                return row;
+            },
+            update: function () {
+                ajaxcall("instances/crewRates/sort.php", {"order": $("#rateList").sortable('toArray', {attribute: 'data-rate'})}, null, true);
+            }
+        });
+        {% endif %}
+    });
+</script>
+{% endblock %}

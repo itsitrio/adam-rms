@@ -291,9 +291,14 @@ function tenant(string $letter): array {
         "projectsQuoteLines_rank" => 1, "projectsQuoteLines_deleted" => 0,
     ], $remembered['quoteLineId'] ?? null);
     $db->prepare("DELETE FROM projectsQuoteAllocations WHERE projectsQuoteSections_id = ?")->execute([$t['quoteSectionId']]);
+    $t['crewRateId'] = upsert("crewRates", "crewRates_id", ["instances_id" => $instance, "crewRates_name" => "$marker rate card role"], [
+        "crewRates_costHour" => 2000, "crewRates_priceHour" => 3000, "crewRates_costDay" => null, "crewRates_priceDay" => null, "crewRates_costWeek" => null, "crewRates_priceWeek" => null,
+        "crewRates_overtime" => null, "crewRates_rank" => 5, "crewRates_deleted" => 0,
+    ], $remembered['crewRateId'] ?? null);
+    $db->prepare("UPDATE instances SET instances_config_overtime = NULL WHERE instances_id = ?")->execute([$instance]);
     $t['crewAssignmentId'] = upsert("crewAssignments", "crewAssignments_id", ["projects_id" => $t['projectId'], "users_userid" => $manager], [
         "crewAssignments_role" => "$marker crew role", "crewAssignments_comment" => "$marker crew comment", "crewAssignments_deleted" => 0,
-        "crewAssignments_personName" => null, "crewAssignments_rank" => 1,
+        "crewAssignments_personName" => null, "crewAssignments_rank" => 1, "crewRates_id" => null,
     ], $remembered['crewAssignmentId'] ?? null);
     $t['vacantRoleId'] = upsert("projectsVacantRoles", "projectsVacantRoles_id", ["projects_id" => $t['projectId'], "projectsVacantRoles_description" => "$marker vacancy description"], [
         "projectsVacantRoles_name" => "$marker vacancy", "projectsVacantRoles_deleted" => 0, "projectsVacantRoles_open" => 1,

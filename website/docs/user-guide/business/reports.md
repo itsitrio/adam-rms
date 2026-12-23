@@ -34,7 +34,7 @@ The page lists only the reports your role allows:
 |---|---|---|
 | Profit & loss | Period close pack | Profit and loss, cash received, billed against collected, aged debtors and the pipeline, in one document for a month or quarter end |
 | | Profit & loss | Revenue, direct costs, gross margin, repairs, depreciation, overheads and net profit, against the previous period and the same period last year |
-| | Project profitability | The margin on each project once the cost of its sales, additional hire and staff lines is taken off |
+| | Project profitability | The margin on each project once the cost of its sales, additional hire, staff lines and crew is taken off |
 | | Monthly revenue | Revenue by month, split into equipment hire, sales, additional hire and staff |
 | | Overheads | Overheads by category and month, and every expense in the period |
 | | Discounts given | How far below its rates equipment was hired out (discounts and custom prices), by client, project manager and project |
@@ -58,7 +58,7 @@ The page lists only the reports your role allows:
 
 - **Revenue** is what won projects bill: projects whose status is at the Won stage of the sales pipeline (see [Project statuses](./business-settings#project-statuses)), in project types with Finance turned on. It counts on the day the project's delivery ends.
 - A project's figures come from its Finance tab and are worked out when the project is opened. If a report covers projects that have never been opened, it lists them; click **Work them out now** to include them.
-- **Direct costs** are what the business pays for the sales, additional hire and staff lines it bills. Record a line's cost in the **Our cost** box when you add it, or with **change** under the line on the project's Finance tab. Clients never see it. Lines without a cost count as costing nothing, and the profit & loss warns you about them.
+- **Direct costs** are what the business pays for the sales, additional hire and staff lines it bills. Record a line's cost in the **Our cost** box when you add it, or with **change** under the line on the project's Finance tab. Clients never see it. [Crew](../projects/crew#pricing) with a cost who the client isn't charged for count too, though they have no line. Lines without a cost count as costing nothing, and the profit & loss warns you about them.
 - **Depreciation** spreads an asset's purchase cost evenly over its life from its purchase date. Set the purchase cost and date on the asset's **Purchase** tab (under Edit). Assets are depreciated over the period in the [finance settings](./business-settings#finance) unless they have their own. Archiving an asset writes off what's left of its value.
 - **Repairs** are the costs recorded on maintenance jobs, counted when the job was opened. Recording a repair's cost needs permission to edit a maintenance job's cost.
 - **Overheads** and the interest and fees on **loans & finance** are recorded on the pages below. Repaying what was borrowed isn't a cost.

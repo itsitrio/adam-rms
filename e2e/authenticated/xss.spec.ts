@@ -54,6 +54,7 @@ const FIELDS: Field[] = [
   f("liabilities", "liabilities_id", "liabilities_notes", (a) => a.liabilityId),
   f("liabilityTransactions", "liabilityTransactions_id", "liabilityTransactions_notes", (a) => a.liabilityTransactionId),
   f("crewAssignments", "crewAssignments_id", "crewAssignments_role", (a) => a.crewAssignmentId),
+  f("crewRates", "crewRates_id", "crewRates_name", (a) => a.crewRateId),
   f("projectsVacantRoles", "projectsVacantRoles_id", "projectsVacantRoles_name", (a) => a.vacantRoleId),
   f("maintenanceJobs", "maintenanceJobs_id", "maintenanceJobs_title", (a) => a.maintenanceJobId),
   f("maintenanceJobs", "maintenanceJobs_id", "maintenanceJobs_faultDescription", (a) => a.maintenanceJobId),

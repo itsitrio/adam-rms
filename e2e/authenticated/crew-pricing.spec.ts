@@ -131,9 +131,9 @@ test("adding and pricing crew on the Crew tab, on a phone", async ({ page, asA, 
     const add = page.locator("#addCrewModal");
     await add.locator(".select2-search__field").fill("Journey Rigger");
     await page.locator(".select2-results__option", { hasText: "Add name: Journey Rigger" }).click();
-    await add.getByLabel("Role").fill("Rigger");
+    await add.getByLabel("Role", { exact: true }).fill("Rigger");
     await add.getByLabel("Starts").fill("2036-10-01T08:00");
-    await add.getByLabel("Time").fill("7.5");
+    await add.getByLabel("Time", { exact: true }).fill("7.5");
     // The business's default markup is filled in, so a cost makes a price
     await add.getByLabel("Cost per hour").fill("28");
     await expect(add.getByLabel("Client price")).toHaveValue("35.00");
@@ -152,12 +152,12 @@ test("adding and pricing crew on the Crew tab, on a phone", async ({ page, asA, 
 
   await row.locator(".editCrewAssignment").click();
   const edit = page.locator("#editCrewModal");
-  await expect(edit.getByLabel("Role")).toHaveValue("Rigger");
+  await expect(edit.getByLabel("Role", { exact: true })).toHaveValue("Rigger");
   await expect(edit.getByLabel("Starts")).toHaveValue("2036-10-01T08:00");
-  await expect(edit.getByLabel("Time")).toHaveValue("7.5");
+  await expect(edit.getByLabel("Time", { exact: true })).toHaveValue("7.5");
   await expect(edit.getByLabel("Markup")).toHaveValue("25");
   await edit.getByLabel("Charged by").selectOption("day");
-  await edit.getByLabel("Time").fill("2");
+  await edit.getByLabel("Time", { exact: true }).fill("2");
   await edit.getByLabel("Price is").selectOption("amount");
   await edit.getByLabel("Markup").fill("12");
   await expect(edit.locator(".crewSummary")).toHaveText("Client pays £80.00, costs you £56.00, margin £24.00 (30%)");
