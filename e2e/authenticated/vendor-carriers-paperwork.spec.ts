@@ -26,7 +26,7 @@ test.afterAll(() => {
 test.afterEach(({ tenants: { a, b } }) => {
   dbQuery("UPDATE vendors SET vendors_deleted = 1, users_userid = NULL WHERE vendors_name LIKE ?", [`${PREFIX}%`]);
   dbQuery("UPDATE clients SET clients_deleted = 1 WHERE clients_name LIKE ?", [`${PREFIX}%`]);
-  dbQuery("UPDATE purchaseOrders SET purchaseOrders_deleted = 1 WHERE instances_id = ? AND purchaseOrders_id != ?", [a.instanceId, a.purchaseOrderId]);
+  dbQuery("UPDATE purchaseOrders SET purchaseOrders_deleted = 1 WHERE instances_id = ? AND purchaseOrders_id NOT IN (?, ?)", [a.instanceId, a.purchaseOrderId, a.subrentalOrderId]);
   dbQuery("UPDATE instances SET instances_config_documents = NULL WHERE instances_id IN (?, ?)", [a.instanceId, b.instanceId]);
 });
 

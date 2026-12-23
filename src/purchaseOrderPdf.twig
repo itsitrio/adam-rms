@@ -76,7 +76,7 @@
                             cost: {{ totals.lines[i].cost|money|jsString }}, extended: {{ totals.lines[i].extended|money|jsString }},
                         } },
                         {% if kind == 'goods' and line.purchaseOrderLines_notes %}{ sub: true, cells: { description: {{ line.purchaseOrderLines_notes|jsString }} } },{% endif %}
-                        {% if kind == 'labor' and (line.purchaseOrderLines_start or line.purchaseOrderLines_end) %}
+                        {% if kind in ['labor', 'subrental'] and (line.purchaseOrderLines_start or line.purchaseOrderLines_end) %}
                             {% set start = line.purchaseOrderLines_start %}{% set end = line.purchaseOrderLines_end %}
                             {% set sameDay = start and end and start|date('Y-m-d') == end|date('Y-m-d') %}
                             { sub: true, cells: { description: {{ ((start ? start|date(DOCUMENTS.dateTimeFormat)) ~ " - " ~ (end ? end|date(sameDay ? DOCUMENTS.timeFormat : DOCUMENTS.dateTimeFormat)))|jsString }} } },

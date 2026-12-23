@@ -38,7 +38,7 @@ The button with an arrow beside the pencil has everything else you can do with a
 
 ## A vendor's page {#vendor-page}
 
-Click a vendor's name to open their page. It shows their details, the client or team member they're linked to, their [paperwork](#paperwork) if your business keeps it, and their latest [purchase orders](./purchase-orders) with the status and total of each. **New PO** starts a purchase order for them. You need permission to view purchase orders to see those.
+Click a vendor's name to open their page. It shows their details, the client or team member they're linked to, their [paperwork](#paperwork) if your business keeps it, and their latest [purchase orders](./purchase-orders) with the status and total of each. Above them is how many you still have [to receive](./purchase-orders#receiving), or have rented gear to return. Their latest invoices are listed too. **New PO** starts a purchase order for them. You need permission to view purchase orders to see those.
 
 The buttons at the top edit or archive the vendor, and link them to a client or a team member.
 

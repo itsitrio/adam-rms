@@ -41,6 +41,13 @@
         <small class="form-text text-muted crewQuantityLocked" style="display: none;">Part of what the client is charged, so only someone who can add project payments can change it.</small>
     </div>
     {% if project.crewMoney.setCost %}
+        {% if actualTime|default(false) %}
+        <div class="form-group col-12 crewActualGroup">
+            <label for="{{ prefix }}-actual">Actual time</label>
+            <input class="form-control crewActual" type="text" inputmode="decimal" autocomplete="off" id="{{ prefix }}-actual" name="crewAssignments_actualQuantity" placeholder="Same as quoted">
+            <small class="form-text text-muted">Only if they worked a different time and the client still pays for the time above. It changes what they cost, not the client price.</small>
+        </div>
+        {% endif %}
         <div class="form-group col-sm-6">
             <label for="{{ prefix }}-cost">Cost <span class="crewPerUnit">per hour</span></label>
             <div class="input-group">

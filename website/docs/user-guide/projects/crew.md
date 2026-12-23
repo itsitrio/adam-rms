@@ -42,6 +42,7 @@ Give someone a price and they go on the quote: AnthroRMS adds a line for them to
 When you add or edit someone, fill in:
 
 - **Time**: how many hours, days or weeks, such as 8 or 7.5, or **flat rate** for one price for the whole job.
+- **Actual time** (when editing): how long they really worked, if it changes what they cost you but not what the client pays. Leave it empty if it's the same. The crew list then shows both, such as "10 hours quoted / 11.5 hours actual". The client's documents never show it. It can be filled in for you when you [receive their purchase order](../business/purchase-orders#actual-hours).
 - **Cost**: what an hour, a day, a week or the job costs your business.
 - **Price is**: **cost plus a percentage**, **cost plus an amount** (added to each hour, day or week), or **set by hand**. A marked-up price changes when the cost does; one set by hand stays as it is.
 - **Client price**: what the client pays for an hour, a day, a week or the job. It's worked out for you if you're using a markup.
@@ -60,7 +61,7 @@ These only change how crew are printed for the client, never what is charged. Yo
 
 - **Identical crew are grouped**: four stagehands with the same time and rate are one line, "4x Stagehand - 10 hours @ $45.00", with their totals added up. Crew are only grouped when everything printed for them is the same: the role, time, rate, any overtime and whether they're an estimate. Dates aren't printed, so the same role on two days is one line too. Untick **Group Identical Crew** when [generating the document](./documents#the-options) to give everyone a line of their own.
 - **Name on quotes and invoices**: **Business default** follows your business's [document settings](../business/document-settings#names), which don't print crew names unless you turn that on. Choose **Show** or **Hide** to decide for this person. Names are listed under the line. Crew whose names are shown are grouped separately from those whose aren't.
-- **Estimate - client pays actuals**: tick it when the time is your best guess and the client will pay for the time actually worked. Their line on the quote is marked **Estimate**, with a note under the staff explaining what that means, and the crew list shows an **Estimate** badge. Invoices don't mention it, as an invoice bills what the entry says: change the person's time to what they worked before you send it.
+- **Estimate - client pays actuals**: tick it when the time is your best guess and the client will pay for the time actually worked. Their line on the quote is marked **Estimate**, with a note under the staff explaining what that means, and the crew list shows an **Estimate** badge. Invoices don't mention it, as an invoice bills what the entry says: change the person's time to what they worked before you send it, or do it as you [receive their purchase order](../business/purchase-orders#actual-hours).
 
 You can change the word "Estimate" and the note in the [document settings](../business/document-settings#wording).
 

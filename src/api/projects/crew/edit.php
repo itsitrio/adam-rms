@@ -121,6 +121,7 @@ Only the parameters sent are changed; an empty one is cleared. A price adds a St
  *     @OA\Parameter(name="crewAssignments_mealPenalties", in="query", description="How many meal penalties, for hourly crew", required="false", @OA\Schema(type="number")),
  *     @OA\Parameter(name="crewAssignments_overtimeOverride", in="query", description="Overtime rules for them alone, as in instances/crewRates/save.php. Empty to use their rate card role's, or the business's", required="false", @OA\Schema(type="string")),
  *     @OA\Parameter(name="crewAssignments_cost", in="query", description="What one unit costs the business, as a decimal", required="false", @OA\Schema(type="string")),
+ *     @OA\Parameter(name="crewAssignments_actualQuantity", in="query", description="How many hours or days they really worked, if the client pays for the time quoted: only the cost goes by it. Empty for the same as quoted", required="false", @OA\Schema(type="string")),
  *     @OA\Parameter(name="crewAssignments_priceMode", in="query", description="direct, percent or amount", required="false", @OA\Schema(type="string")),
  *     @OA\Parameter(name="crewAssignments_price", in="query", description="What the client is charged for one unit, as a decimal, when the mode is direct", required="false", @OA\Schema(type="string")),
  *     @OA\Parameter(name="crewAssignments_markupPercent", in="query", description="Percentage over the cost, when the mode is percent", required="false", @OA\Schema(type="string")),

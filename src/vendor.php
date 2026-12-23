@@ -2,6 +2,7 @@
 require_once __DIR__ . '/common/headSecure.php';
 require_once __DIR__ . '/common/libs/bCMS/purchaseOrders.php';
 require_once __DIR__ . '/common/libs/bCMS/vendorPaperwork.php';
+require_once __DIR__ . '/common/libs/bCMS/purchaseOrderInvoices.php';
 //One vendor: its details, who it is linked to, its purchase orders and its paperwork
 
 if (!$AUTH->instancePermissionCheck("VENDORS:VIEW")) die($TWIG->render('404.twig', $PAGEDATA));
@@ -18,6 +19,10 @@ if ($AUTH->instancePermissionCheck("PURCHASE_ORDERS:VIEW")) {
     $list = purchaseOrdersList(["vendor" => $vendor['vendors_id']], 1, 10);
     $PAGEDATA['purchaseOrders'] = $list['purchaseOrders'];
     $PAGEDATA['morePurchaseOrders'] = $list['pages'] > 1;
+    //However old they are, unlike the list of the latest
+    $PAGEDATA['waiting'] = [];
+    foreach (["toReceive", "toReturn", "overdue"] as $show) $PAGEDATA['waiting'][$show] = purchaseOrdersList(["vendor" => $vendor['vendors_id'], "show" => $show], 1, 1)['pages'];
+    $PAGEDATA['invoices'] = purchaseOrderInvoices($vendor['vendors_id'], "vendors_id", 10);
 }
 
 $PAGEDATA['paperworkOn'] = vendorPaperworkOn();

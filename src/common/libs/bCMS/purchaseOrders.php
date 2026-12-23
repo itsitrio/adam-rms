@@ -59,8 +59,10 @@ const PURCHASE_ORDER_LINE_FIELDS = [
     "purchaseOrderLines_quantity" => "1.000", "purchaseOrderLines_description" => null, "purchaseOrderLines_notes" => null, "purchaseOrderLines_unit" => null,
     "purchaseOrderLines_timeQuantity" => null, "purchaseOrderLines_rate" => null, "purchaseOrderLines_start" => null, "purchaseOrderLines_end" => null, "purchaseOrderLines_partNumber" => null,
 ];
-//What only a labor line has. On other types these are left empty, as they have nowhere to show a time that multiplies the rate
+//What only some types of line have. On others these are left empty: they have nowhere to show a time that multiplies the rate, or dates.
+//A subrental's are when it is rented from and due back
 const PURCHASE_ORDER_LABOR_FIELDS = ["purchaseOrderLines_timeQuantity" => null, "purchaseOrderLines_start" => null, "purchaseOrderLines_end" => null];
+const PURCHASE_ORDER_NOT_SUBRENTAL_FIELDS = ["purchaseOrderLines_timeQuantity" => null];
 const PURCHASE_ORDER_LINE_LIMIT = 500; //Lines on one purchase order, and notes under one line
 const PURCHASE_ORDER_AMOUNT_LIMIT = 100000000000; //The most a rate, a line, the tax or the shipping can be
 const PURCHASE_ORDER_QUANTITY_LIMIT = 1000000;
@@ -200,8 +202,8 @@ function purchaseOrdersWithTotals(array $purchaseOrders): array
 /**
  * A page of the business's purchase orders with their totals, newest first
  *
- * @param array $filters any of status, type, vendor, project and q (part of the number or of who it is for), as sent in a request
- * @return array ["purchaseOrders" => rows as purchaseOrderById() gives, each with "totals" and "quote", "pages" => int]
+ * @param array $filters any of status, type, vendor, project, show (one of PURCHASE_ORDER_SHOWS) and q (part of the number or of who it is for), as sent in a request
+ * @return array ["purchaseOrders" => rows as purchaseOrderById() gives, each with "totals", "quote", "outstanding" and "toReturn", "pages" => int]
  */
 function purchaseOrdersList(array $filters, int $page = 1, int $pageLimit = 20): array
 {
@@ -218,13 +220,18 @@ function purchaseOrdersList(array $filters, int $page = 1, int $pageLimit = 20):
         $where[] = "(CONCAT(documents.documents_prefix, documents.documents_number) LIKE ? OR purchaseOrders.purchaseOrders_payeeName LIKE ? OR purchaseOrders.purchaseOrders_payeeContact LIKE ?)";
         array_push($params, $like, $like, $like);
     }
+    if (is_string($filters['show'] ?? null) and isset(PURCHASE_ORDER_SHOWS[$filters['show']])) {
+        [$show, $values] = purchaseOrdersShow($filters['show']);
+        $where[] = $show;
+        array_push($params, ...$values);
+    }
     $where = implode(" AND ", $where);
     $DBLIB->where("purchaseOrders.instances_id", $AUTH->data['instance']['instances_id']);
     $DBLIB->where("purchaseOrders.purchaseOrders_deleted", 0);
     $DBLIB->where("(" . $where . ")", $params);
     $DBLIB->join("documents", "purchaseOrders.documents_id=documents.documents_id", "LEFT");
     $count = $DBLIB->getValue("purchaseOrders", "COUNT(*)");
-    return ["purchaseOrders" => purchaseOrdersWithQuotes(purchaseOrdersWithTotals(purchaseOrderRows($where, $params, [($page - 1) * $pageLimit, $pageLimit]))), "pages" => intval(ceil($count / $pageLimit))];
+    return ["purchaseOrders" => purchaseOrdersWithReceiving(purchaseOrdersWithQuotes(purchaseOrdersWithTotals(purchaseOrderRows($where, $params, [($page - 1) * $pageLimit, $pageLimit])))), "pages" => intval(ceil($count / $pageLimit))];
 }
 
 /**
@@ -318,7 +325,7 @@ function purchaseOrderUpdate(int $id, array $fields, ?array $lines = null, bool 
 {
     global $DBLIB, $AUTH, $bCMS;
     $fields = purchaseOrderTidy(array_intersect_key($fields, PURCHASE_ORDER_TEXTS + PURCHASE_ORDER_OTHER_FIELDS));
-    return purchaseOrderTransaction($id, null, function ($purchaseOrder) use ($id, $fields, $lines, $mayRevise, $sourcesMayChange) {
+    $result = purchaseOrderTransaction($id, null, function ($purchaseOrder) use ($id, $fields, $lines, $mayRevise, $sourcesMayChange) {
         global $DBLIB, $AUTH, $bCMS;
         if (!$purchaseOrder['status']['editable']) return "This purchase order is " . strtolower($purchaseOrder['status']['name']) . ". Reopen it to change it";
         $before = purchaseOrderTotalsFor($purchaseOrder, purchaseOrderLines($id));
@@ -369,6 +376,12 @@ function purchaseOrderUpdate(int $id, array $fields, ?array $lines = null, bool 
         $bCMS->auditLog($result['revised'] ? "REVISION" : "EDIT", "purchaseOrders", $note, $AUTH->data['users_userid'], null, null, $id);
         return $result;
     });
+    //What has been received may be less than all of it now, or all of it after all
+    if (is_array($result) and in_array("lines", $result['changed'])) {
+        if ($sourcesMayChange) purchaseOrderReceiptsRelink($id);
+        if (count(array_filter(purchaseOrderLines($id), fn($line) => floatval($line['purchaseOrderLines_receivedQuantity']) > 0)) > 0) purchaseOrderUpdateReceived($id, "The lines were changed");
+    }
+    return $result;
 }
 
 /** The statuses a purchase order (its row) can be moved to now */
@@ -544,10 +557,11 @@ function purchaseOrderSaveLines(int $id, string $type, array $lines)
     $source = array_flip(["purchaseOrderLines_sourceType", "purchaseOrderLines_sourceId", "purchaseOrderLines_sourcePart", "purchaseOrderLines_prevailing", "purchaseOrderLines_quotedRate"]);
     foreach (array_values($lines) as $order => $line) {
         $columns = purchaseOrderTidy(array_intersect_key($line, PURCHASE_ORDER_LINE_FIELDS)) + PURCHASE_ORDER_LINE_FIELDS;
-        if ($type != "labor") $columns = array_replace($columns, PURCHASE_ORDER_LABOR_FIELDS);
+        if ($type != "labor") $columns = array_replace($columns, $type == "subrental" ? PURCHASE_ORDER_NOT_SUBRENTAL_FIELDS : PURCHASE_ORDER_LABOR_FIELDS);
         foreach (["purchaseOrderLines_quantity", "purchaseOrderLines_timeQuantity"] as $decimal) if ($columns[$decimal] !== null) $columns[$decimal] = number_format(floatval($columns[$decimal]), 3, ".", "");
         $current = $existing[$line['purchaseOrderLines_id'] ?? ""] ?? null;
-        if ($current and floatval($columns['purchaseOrderLines_quantity']) < floatval($current['purchaseOrderLines_receivedQuantity'])) return "A line's quantity can't be less than what has been received";
+        //One that more came of than was ordered can stay as it is
+        if ($current and floatval($columns['purchaseOrderLines_quantity']) < min(floatval($current['purchaseOrderLines_quantity']), floatval($current['purchaseOrderLines_receivedQuantity']))) return "A line's quantity can't be less than what has been received";
         $lineId = $save($line, $columns + array_intersect_key($line, $source), null, $order);
         if (!$lineId) return "One of the lines has been removed. Reload the page and try again";
         foreach (array_values($line['subrows'] ?? []) as $subOrder => $subrow) {

@@ -1,0 +1,79 @@
+{# The vendor's own invoices noted on a purchase order, and how they compare with what was received (purchaseOrderInvoices.php) #}
+{% set canEditInvoices = "PURCHASE_ORDERS:EDIT"|instancePermissions %}
+<div class="card" id="poInvoices">
+    <div class="card-header">
+        <h3 class="card-title">Vendor's invoices</h3>
+        {% if canEditInvoices %}<div class="card-tools"><button type="button" class="btn btn-default btn-sm poInvoiceEdit"><i class="fas fa-plus"></i> Add</button></div>{% endif %}
+    </div>
+    <div class="card-body p-0">
+        {% if invoices|length > 0 %}
+        <table class="table table-sm table-stack mb-0">
+            <thead><tr><th>Number</th><th>Date</th><th>Note</th><th class="text-right">Total</th><th></th></tr></thead>
+            <tbody>
+            {% for invoice in invoices %}
+                <tr data-invoice="{{ invoice.purchaseOrderInvoices_id }}">
+                    <td class="stack-title">{{ invoice.purchaseOrderInvoices_number }}</td>
+                    <td class="stack-meta">{{ invoice.purchaseOrderInvoices_date|localDate("date") }}</td>
+                    <td class="stack-meta">{{ invoice.purchaseOrderInvoices_note|nl2br }}</td>
+                    <td class="text-md-right" data-label="Total">{{ invoice.purchaseOrderInvoices_amount|money }}</td>
+                    <td class="stack-end text-right text-nowrap">
+                        {% for file in invoice.files %}<a href="{{ file.s3files_id|s3URL }}" target="_blank" class="btn btn-default btn-sm" title="Open the file" aria-label="Open the file of invoice {{ invoice.purchaseOrderInvoices_number }}"><i class="fas fa-paperclip"></i></a> {% endfor %}
+                        {% if canEditInvoices %}
+                        <button type="button" class="btn btn-default btn-sm poInvoiceEdit" title="Edit" aria-label="Edit invoice {{ invoice.purchaseOrderInvoices_number }}" data-invoice="{{ {id: invoice.purchaseOrderInvoices_id, number: invoice.purchaseOrderInvoices_number, date: invoice.purchaseOrderInvoices_date, amount: invoice.purchaseOrderInvoices_amount|moneyDecimal, note: invoice.purchaseOrderInvoices_note}|json_encode }}"><i class="fas fa-edit"></i></button>
+                        <button type="button" class="btn btn-danger btn-sm poInvoiceDelete" title="Delete" aria-label="Delete invoice {{ invoice.purchaseOrderInvoices_number }}" data-id="{{ invoice.purchaseOrderInvoices_id }}"><i class="fas fa-trash"></i></button>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        <p class="m-3" id="poInvoiceMatch">
+            {% if not receiving.isReceived %}<span class="badge badge-warning">Nothing received</span> {{ invoiceMatch.invoiced|money }} has been invoiced, but nothing has been received yet.
+            {% elseif invoiceMatch.difference == 0 %}<span class="badge badge-success">Matches</span> The invoices come to what was received, {{ invoiceMatch.received|money }}.
+            {% else %}<span class="badge badge-warning">Differs by {{ invoiceMatch.difference|abs|money }}</span> {{ invoiceMatch.invoiced|money }} has been invoiced, {{ invoiceMatch.difference > 0 ? "more" : "less" }} than the {{ invoiceMatch.received|money }} received.{% endif %}
+        </p>
+        {% else %}<p class="text-muted m-3">None yet</p>{% endif %}
+    </div>
+</div>
+{% if canEditInvoices %}
+<div class="modal fade" id="poInvoiceModal" role="dialog" aria-labelledby="poInvoiceTitle">
+    <div class="modal-dialog">
+        <form class="modal-content" id="poInvoiceForm" autocomplete="off">
+            <div class="modal-header"><h4 class="modal-title" id="poInvoiceTitle"></h4><button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button></div>
+            <div class="modal-body">
+                <div class="form-group"><label for="poInvoiceNumber">Invoice number</label><input type="text" class="form-control" name="number" id="poInvoiceNumber" maxlength="200" required></div>
+                <div class="form-row">
+                    <div class="form-group col-sm-6"><label for="poInvoiceDate">Date</label><input type="date" class="form-control" name="date" id="poInvoiceDate" required></div>
+                    <div class="form-group col-sm-6"><label for="poInvoiceAmount">Total, {{ moneySymbol() }}</label><input type="text" inputmode="decimal" class="form-control" name="amount" id="poInvoiceAmount" required></div>
+                </div>
+                <div class="form-group"><label for="poInvoiceNote">Note</label><input type="text" class="form-control" name="note" id="poInvoiceNote" maxlength="1000"></div>
+                {% if filesStored %}<div class="form-group mb-0"><label for="poInvoiceFile">File</label><input type="file" class="form-control-file" name="file" id="poInvoiceFile" accept="{% for extension in constant('VENDOR_PAPERWORK_EXTENSIONS') %}{{ loop.first ? "" : "," }}.{{ extension }}{% endfor %}"><small class="form-text text-muted">A new file replaces the one there was.</small></div>{% endif %}
+            </div>
+            <div class="modal-footer justify-content-between"><button type="button" class="btn btn-default" data-dismiss="modal">Close</button><button type="submit" class="btn btn-primary">Save</button></div>
+        </form>
+    </div>
+</div>
+<script>
+$(document).ready(function () {
+    var form = $("#poInvoiceForm"), invoice = null;
+    $(".poInvoiceEdit").click(function () {
+        if (poSaveFirst()) return;
+        invoice = $(this).data("invoice") || null;
+        form[0].reset();
+        if (invoice) $.each(["number", "date", "amount", "note"], function (i, field) { form.find("[name=" + field + "]").val(invoice[field]); });
+        $("#poInvoiceTitle").text(invoice ? "Edit invoice" : "Add the vendor's invoice");
+        $("#poInvoiceModal").modal("show");
+    });
+    form.on("submit", function (e) {
+        e.preventDefault();
+        var data = new FormData(this);
+        data.append(invoice ? "purchaseOrderInvoices_id" : "purchaseOrders_id", invoice ? invoice.id : {{ po.purchaseOrders_id }});
+        poPostForm(form, "invoices/save.php", data);
+    });
+    $(".poInvoiceDelete").click(function () {
+        var id = $(this).data("id");
+        bootbox.confirm("Delete this invoice and its file?", function (yes) { if (yes) ajaxcall("purchaseOrders/invoices/delete.php", {purchaseOrderInvoices_id: id}, function () { location.reload(); }); });
+    });
+});
+</script>
+{% endif %}

@@ -135,6 +135,7 @@ When building a role group, start with the "View" permissions for each area it n
 | Purchase Orders – Create | `PURCHASE_ORDERS:CREATE` | `PURCHASE_ORDERS:VIEW` |  |
 | Purchase Orders – Edit | `PURCHASE_ORDERS:EDIT` | `PURCHASE_ORDERS:VIEW` |  |
 | Purchase Orders – Issue | `PURCHASE_ORDERS:ISSUE` | `PURCHASE_ORDERS:VIEW` | Also needed to change what an issued purchase order says, and to email one |
+| Purchase Orders – Receive | `PURCHASE_ORDERS:RECEIVE` | `PURCHASE_ORDERS:VIEW` | Also to return rented gear, and to reverse either. Changing crew entries or adding assets needs permission for those too |
 | Purchase Orders – Delete | `PURCHASE_ORDERS:DELETE` | `PURCHASE_ORDERS:VIEW` |  |
 
 ### Locations

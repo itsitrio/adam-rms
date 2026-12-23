@@ -317,6 +317,25 @@ function tenant(string $letter): array {
         "purchaseOrderLines_receivedQuantity" => 0, "purchaseOrderLines_deleted" => 0,
     ], $remembered['purchaseOrderLineId'] ?? null);
     $db->prepare("DELETE FROM purchaseOrderLines WHERE purchaseOrders_id = ? AND purchaseOrderLines_id != ?")->execute([$t['purchaseOrderId'], $t['purchaseOrderLineId']]);
+    // A subrental that has partly come, with the vendor's invoice
+    $t['subrentalOrderId'] = upsert("purchaseOrders", "purchaseOrders_id", ["instances_id" => $instance, "purchaseOrders_internalNotes" => "$marker subrental internal notes"], [
+        "purchaseOrders_type" => "subrental", "purchaseOrders_status" => "partReceived", "purchaseOrders_statusBefore" => null, "purchaseOrders_revision" => 1, "projects_id" => null, "vendors_id" => null, "purchaseOrders_payeeName" => "$marker rental house",
+        "purchaseOrders_taxRate" => null, "purchaseOrders_taxAmount" => null, "purchaseOrders_shipping" => 0, "users_userid" => $manager, "purchaseOrders_created" => "2024-01-01 00:00:00", "purchaseOrders_deleted" => 0,
+    ], $remembered['subrentalOrderId'] ?? null);
+    $t['subrentalLineId'] = upsert("purchaseOrderLines", "purchaseOrderLines_id", ["purchaseOrders_id" => $t['subrentalOrderId'], "purchaseOrderLines_partNumber" => "E2E-SEEDED"], [
+        "purchaseOrderLines_parent" => null, "purchaseOrderLines_order" => 0, "purchaseOrderLines_quantity" => 5, "purchaseOrderLines_description" => "$marker rented thing", "purchaseOrderLines_rate" => 1000,
+        "purchaseOrderLines_end" => "2036-12-01 12:00:00", "purchaseOrderLines_receivedQuantity" => 2, "purchaseOrderLines_returnedQuantity" => 0, "purchaseOrderLines_deleted" => 0,
+    ], $remembered['subrentalLineId'] ?? null);
+    $t['purchaseOrderReceiptId'] = upsert("purchaseOrderReceipts", "purchaseOrderReceipts_id", ["purchaseOrders_id" => $t['subrentalOrderId'], "purchaseOrderReceipts_note" => "$marker receipt note"], [
+        "purchaseOrderReceipts_type" => "receipt", "purchaseOrderReceipts_date" => "2024-01-02", "users_userid" => $manager, "purchaseOrderReceipts_created" => "2024-01-02 00:00:00", "purchaseOrderReceipts_deleted" => 0,
+        "purchaseOrderReceipts_reversed" => null, "purchaseOrderReceipts_reversedBy" => null, "purchaseOrderReceipts_reversedReason" => null,
+    ], $remembered['purchaseOrderReceiptId'] ?? null);
+    upsert("purchaseOrderReceiptLines", "purchaseOrderReceiptLines_id", ["purchaseOrderReceipts_id" => $t['purchaseOrderReceiptId'], "purchaseOrderLines_id" => $t['subrentalLineId']], ["purchaseOrderReceiptLines_quantity" => 2]);
+    $db->prepare("DELETE FROM purchaseOrderReceipts WHERE purchaseOrders_id = ? AND purchaseOrderReceipts_id != ?")->execute([$t['subrentalOrderId'], $t['purchaseOrderReceiptId']]);
+    $t['purchaseOrderInvoiceId'] = upsert("purchaseOrderInvoices", "purchaseOrderInvoices_id", ["purchaseOrders_id" => $t['subrentalOrderId'], "purchaseOrderInvoices_number" => "$marker invoice"], [
+        "purchaseOrderInvoices_date" => "2024-01-03", "purchaseOrderInvoices_amount" => 2000, "purchaseOrderInvoices_note" => "$marker invoice note", "users_userid" => $manager, "purchaseOrderInvoices_created" => "2024-01-03 00:00:00", "purchaseOrderInvoices_deleted" => 0,
+    ], $remembered['purchaseOrderInvoiceId'] ?? null);
+    $db->prepare("DELETE FROM purchaseOrderInvoices WHERE purchaseOrders_id = ? AND purchaseOrderInvoices_id != ?")->execute([$t['subrentalOrderId'], $t['purchaseOrderInvoiceId']]);
 
     $t['quoteSectionId'] = upsert("projectsQuoteSections", "projectsQuoteSections_id", ["projects_id" => $t['projectId'], "projectsQuoteSections_name" => "$marker quote section"], [
         "projectsQuoteSections_rank" => 1, "projectsQuoteSections_deleted" => 0,

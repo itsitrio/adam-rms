@@ -17,7 +17,7 @@
     #poLines label { font-size: .75rem; margin-bottom: 0; }
     #poLines .form-group { margin-bottom: .5rem; }
     #poLines .poExtended { padding-top: .3rem; }
-    #poForm:not([data-type=labor]) .poFor-labor, #poForm:not([data-type=goods]) .poFor-goods { display: none; }
+    #poForm:not([data-type=labor]) .poFor-labor:not(.poFor-subrental), #poForm:not([data-type=goods]) .poFor-goods, #poForm:not([data-type=labor]):not([data-type=subrental]) .poFor-subrental { display: none; }
     #poTotals td { padding: .25rem .5rem; }
 </style>
 {% if sources.labels|default([])|length > 0 %}{% include 'twigIncludes/purchaseOrderSources.twig' %}{% endif %}
@@ -34,6 +34,8 @@
         {% if not isNew %}
         <div class="card-body pb-0">
             <div class="form-page-buttons mt-0" id="poActions">
+                {% if canReceive|default(false) %}<button type="button" class="btn btn-sm {{ po.purchaseOrders_status == 'received' ? 'btn-default' : 'btn-primary' }}" id="poReceive"><i class="fas fa-box-open"></i> Receive</button>{% endif %}
+                {% if canReceive|default(false) and po.purchaseOrders_type == "subrental" and receiving.rows|filter(row => row.out|default(0) > 0)|length > 0 %}<button type="button" class="btn btn-sm btn-primary" id="poReturn"><i class="fas fa-undo"></i> Return to vendor</button>{% endif %}
                 {% for status, name in next %}
                     <button type="button" class="btn btn-sm {{ status == 'issued' ? 'btn-primary' : (status == 'cancelled' ? 'btn-outline-danger' : 'btn-default') }} poStatusButton" data-status="{{ status }}" data-name="{{ name }}">{{ not po.status.editable ? name : ({issued: po.status.issued ? 'Mark as issued' : 'Issue', closed: 'Close', cancelled: 'Cancel'}[status] ?? ('Mark as ' ~ name|lower)) }}</button>
                 {% endfor %}
@@ -179,8 +181,10 @@
     </div>
 </form>
 {% if not isNew %}
+{% if receiving is defined %}{% include 'twigIncludes/purchaseOrderReceiving.twig' %}{% endif %}
 <div class="row">
     <div class="col-lg-6">
+        {% if invoices is defined %}{% include 'twigIncludes/purchaseOrderInvoices.twig' %}{% endif %}
         <div class="card" id="poDocuments">
             <div class="card-header"><h3 class="card-title">Documents</h3></div>
             <div class="card-body p-0">
@@ -254,8 +258,8 @@
             <div class="form-group col-6 col-md-2 text-md-right"><label class="d-block">Extended</label><div class="poExtended"></div></div>
         </div>
         <div class="form-row">
-            <div class="form-group col-6 col-md-3 poFor-labor"><label>Starts</label><input type="datetime-local" class="form-control form-control-sm" data-field="start"></div>
-            <div class="form-group col-6 col-md-3 poFor-labor"><label>Ends</label><input type="datetime-local" class="form-control form-control-sm" data-field="end"></div>
+            <div class="form-group col-6 col-md-3 poFor-labor poFor-subrental"><label>Starts</label><input type="datetime-local" class="form-control form-control-sm" data-field="start"></div>
+            <div class="form-group col-6 col-md-3 poFor-labor poFor-subrental"><label>Ends</label><input type="datetime-local" class="form-control form-control-sm" data-field="end"></div>
             <div class="form-group col-12 col-md"><label>Notes</label><textarea rows="1" class="form-control form-control-sm" data-field="notes"></textarea></div>
         </div>
         <div class="poSubrows pl-3"></div>
@@ -291,10 +295,12 @@ $(document).ready(function () {
     var dirty = false;
 
     //Lines
+    function nameDates(rows) { rows.find("[data-field=end]").prev("label").text(form.attr("data-type") === "subrental" ? "Due back" : "Ends"); }
     function addLine(line) {
         var row = $(document.getElementById("poLineTemplate").content.cloneNode(true)).children();
         row.data("id", line ? line.id : "");
         if (line) $.each(line, function (field, value) { row.find("[data-field=" + field + "]").val(value === null ? "" : value); });
+        nameDates(row);
         row.find("[data-field]").each(function () { $(this).attr("aria-label", $(this).prev("label").text()); });
         $("#poLines").append(row);
         if (line && line.source) purchaseSourceLine(row, line, canEditPrinted);
@@ -331,7 +337,7 @@ $(document).ready(function () {
             var row = $(this), line = { id: row.data("id") };
             row.find("[data-field]").each(function () {
                 //What the type has no place for isn't sent
-                var hiddenFor = $(this).closest(".poFor-labor, .poFor-goods");
+                var hiddenFor = $(this).closest(".poFor-labor, .poFor-goods, .poFor-subrental");
                 line[$(this).data("field")] = hiddenFor.length && !hiddenFor.hasClass("poFor-" + form.attr("data-type")) ? "" : $(this).val();
             });
             line.subrows = row.find(".poSubrow").map(function () { return { id: $(this).data("id"), description: $(this).find("input").val() }; }).get();
@@ -363,7 +369,7 @@ $(document).ready(function () {
     }
     showTotals();
     form.on("input change", "input, select, textarea", changed);
-    $("#purchaseOrders_type").on("change", function () { form.attr("data-type", this.value); showTotals(); });
+    $("#purchaseOrders_type").on("change", function () { form.attr("data-type", this.value); nameDates($("#poLines")); showTotals(); });
 
     //Who it is for
     var payeeChanged = false;
@@ -448,6 +454,7 @@ $(document).ready(function () {
         if (dirty) bootbox.alert("Save your changes first.");
         return dirty;
     }
+    window.poSaveFirst = saveFirst; //For the forms of twigIncludes/purchaseOrderReceiving.twig and purchaseOrderInvoices.twig
     $(".poPdf").click(function (e) { if (saveFirst()) e.preventDefault(); });
     var status;
     $(".poStatusButton").click(function () {

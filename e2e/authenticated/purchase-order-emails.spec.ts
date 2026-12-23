@@ -32,7 +32,7 @@ test.beforeEach(() => {
 /** The purchase orders these tests make are put away, so the first page of the list stays the seeded one */
 test.afterEach(({ tenants: { a, b } }) => {
   for (const t of [a, b]) {
-    dbQuery("UPDATE purchaseOrders SET purchaseOrders_deleted = 1 WHERE instances_id = ? AND purchaseOrders_id != ?", [t.instanceId, t.purchaseOrderId]);
+    dbQuery("UPDATE purchaseOrders SET purchaseOrders_deleted = 1 WHERE instances_id = ? AND purchaseOrders_id NOT IN (?, ?)", [t.instanceId, t.purchaseOrderId, t.subrentalOrderId]);
     dbQuery("UPDATE instances SET instances_config_documents = NULL WHERE instances_id = ?", [t.instanceId]);
   }
 });

@@ -21,6 +21,9 @@ require_once __DIR__ . '/purchaseOrderSources.php';
  *    as daily overtime or double time, and not hours added to reach a minimum call.
  *  - Regular hours past the threshold in the assignment's own saved rules are its weekly overtime. If two assignments in a
  *    week have different rules, each is judged by its own.
+ *  - It's done once with the hours quoted, and again with the hours really worked where those have been recorded
+ *    (crewAssignments_actualQuantity). What a client pays goes by the first, so it never moves because of the second.
+ *    Where they differ the second is saved as crewAssignments_actualWeeklyOvertime, which the cost goes by.
  */
 
 /**
@@ -66,7 +69,7 @@ function crewWeekOf($start): ?array
     return [$first->format("Y-m-d 00:00:00"), $first->modify("+7 days")->format("Y-m-d 00:00:00")];
 }
 
-/** A person's assignments in a week, in the order their hours count. "counted" is whether they do, and "regular" is how many, in hundredths */
+/** A person's assignments in a week, in the order their hours count. "counted" is whether they do, "regular" is how many, in hundredths, and "regularWorked" is that for the hours really worked */
 function crewWeekEntries(string $person, array $week): array
 {
     global $DBLIB, $AUTH;
@@ -87,9 +90,23 @@ function crewWeekEntries(string $person, array $week): array
         if (crewWeekPerson($entry) !== $person) continue; //Names are compared here, as the database would take José and Jose to be the same
         $entry['counted'] = ($entry['crewAssignments_rateUnit'] == "hour" and !in_array($entry['projectsStatuses_pipelineStage'], ["LOST", "CANCELLED"]));
         $entry['regular'] = $entry['counted'] ? crewRegularHundredths($entry['crewAssignments_quantity'], crewRulesDecode($entry['crewAssignments_overtime'])) : 0;
+        $entry['regularWorked'] = $entry['counted'] ? crewRegularHundredths(crewCostQuantity($entry), crewRulesDecode($entry['crewAssignments_overtime'])) : 0;
         $entries[] = $entry;
     }
     return $entries;
+}
+
+/** The weekly overtime of each of crewWeekEntries(), by assignment ID, in hundredths. $hours is which of their hours to count: "regular" or "regularWorked" */
+function crewWeekOvertime(array $entries, string $hours): array
+{
+    $worked = 0;
+    $overtime = [];
+    foreach ($entries as $entry) {
+        $rules = crewRulesDecode($entry['crewAssignments_overtime']);
+        $overtime[$entry['crewAssignments_id']] = isset($rules['weeklyAfter']) ? max(0, min($entry[$hours], $worked + $entry[$hours] - crewHundredths($rules['weeklyAfter']))) : 0;
+        $worked += $entry[$hours];
+    }
+    return $overtime;
 }
 
 /**
@@ -113,13 +130,16 @@ function crewWeeksSync(array $changes, array $syncIds = [], $removedId = null): 
     }
     if ($removedId !== null) $syncIds[] = $removedId;
     foreach ($weeks as [$person, $week]) {
-        $worked = 0;
-        foreach (crewWeekEntries($person, $week) as $entry) {
-            $rules = crewRulesDecode($entry['crewAssignments_overtime']);
-            $overtime = isset($rules['weeklyAfter']) ? max(0, min($entry['regular'], $worked + $entry['regular'] - crewHundredths($rules['weeklyAfter']))) : 0;
-            $worked += $entry['regular'];
-            if ($overtime === crewHundredths($entry['crewAssignments_weeklyOvertime'])) continue;
-            $update = ["crewAssignments_weeklyOvertime" => number_format($overtime / 100, 2, ".", "")];
+        $entries = crewWeekEntries($person, $week);
+        $quoted = crewWeekOvertime($entries, "regular");
+        $worked = crewWeekOvertime($entries, "regularWorked");
+        foreach ($entries as $entry) {
+            $id = $entry['crewAssignments_id'];
+            $actual = $worked[$id] === $quoted[$id] ? null : $worked[$id];
+            $update = [];
+            if ($quoted[$id] !== crewHundredths($entry[CREW_WEEKLY_FIELD])) $update[CREW_WEEKLY_FIELD] = number_format($quoted[$id] / 100, 2, ".", "");
+            if ($actual !== ($entry[CREW_ACTUAL_WEEKLY_FIELD] === null ? null : crewHundredths($entry[CREW_ACTUAL_WEEKLY_FIELD]))) $update[CREW_ACTUAL_WEEKLY_FIELD] = $actual === null ? null : number_format($actual / 100, 2, ".", "");
+            if (count($update) == 0) continue;
             $DBLIB->where("crewAssignments_id", $entry['crewAssignments_id']);
             if (!$DBLIB->update("crewAssignments", $update)) return false;
             $bCMS->auditLog("WEEKLY-OVERTIME", "crewAssignments", json_encode($update), $AUTH->data['users_userid'], null, $entry['projects_id'], $entry['crewAssignments_id']);

@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/common/headSecure.php';
 require_once __DIR__ . '/common/libs/bCMS/projectFinance.php';
+require_once __DIR__ . '/common/libs/bCMS/purchaseOrderReceiving.php';
 
 use Money\Currency;
 use Money\Money;
@@ -103,6 +104,8 @@ foreach ($assets as $asset) {
         }
         $asset['assignments'][$key] = $assignment;
     }
+
+    $asset['purchaseOrder'] = $PAGEDATA['asset']['oneasset'] ? purchaseOrderOfAsset($asset) : null;
 
     //Files
     $asset['files'] = $bCMS->s3List(4, $asset['assets_id']);

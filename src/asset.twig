@@ -73,6 +73,11 @@
                             <li class="list-group-item">
                                 <b>Week Rate</b> <span class="float-right text-primary">{{ (assets[0]['assets_weekRate'] ?: asset.assetTypes_weekRate)|money(ASSET_INSTANCE['instances_config_currency']) }}</span>
                             </li>
+                            {% if assets[0].purchaseOrder %}
+                            <li class="list-group-item" id="assetPurchaseOrder">
+                                <b>Purchased on</b> <span class="float-right text-right"><a href="{{ CONFIG.ROOTURL }}/purchaseOrder.php?id={{ assets[0].purchaseOrder.purchaseOrders_id }}">{{ assets[0].purchaseOrder.number }}</a><br><small class="text-muted">Received {{ assets[0].purchaseOrder.receipt.purchaseOrderReceipts_date|localDate("date") }}</small></span>
+                            </li>
+                            {% endif %}
                             <li class="list-group-item" id="assetCurrentPlace">
                                 <b>Now</b>
                                 <span class="float-right text-right">{% include 'twigIncludes/assetWhere.twig' with {'movement': assets[0]['currentPlace'], 'CONFIG': CONFIG} only %}</span>

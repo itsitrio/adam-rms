@@ -48,6 +48,7 @@
   "authenticated/permissions.spec.ts": 61,
   "authenticated/personas.spec.ts": 4,
   "authenticated/po-from-lines.spec.ts": 22,
+  "authenticated/po-receiving.spec.ts": 15,
   "authenticated/project-assets.spec.ts": 3,
   "authenticated/project-finance.spec.ts": 10,
   "authenticated/project-overview.spec.ts": 13,

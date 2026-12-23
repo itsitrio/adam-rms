@@ -32,15 +32,16 @@ $time = $typed === "" ? false : strtotime($typed);
 if ($time === false) finish(false, ["code" => "PARAM-ERROR", "message" => "The start must be a date and time"]);
 $start = date("Y-m-d H:i:s", $time);
 
-$hours = $elsewhere = 0;
+$hours = $worked = $elsewhere = 0;
 $person = crewWeekPerson($assignment);
 if ($person !== null) foreach (crewWeekEntries($person, crewWeekOf($start)) as $entry) {
     //Only what's counted before this one. A new one comes after any that start at the same time
     if ($entry['crewAssignments_id'] == $id or $entry['crewAssignments_start'] > $start or ($id !== null and $entry['crewAssignments_start'] == $start and $entry['crewAssignments_id'] > $id)) continue;
     $hours += $entry['regular'];
+    $worked += $entry['regularWorked'];
     if ($entry['projects_id'] != $project['projects_id']) $elsewhere += $entry['regular'];
 }
-finish(true, null, ["hours" => number_format($hours / 100, 2, ".", ""), "elsewhere" => number_format($elsewhere / 100, 2, ".", "")]);
+finish(true, null, ["hours" => number_format($hours / 100, 2, ".", ""), "worked" => number_format($worked / 100, 2, ".", ""), "elsewhere" => number_format($elsewhere / 100, 2, ".", "")]);
 
 /** @OA\Post(
  *     path="/projects/crew/weekHours.php",
@@ -59,6 +60,7 @@ Requires Instance Permission PROJECTS:PROJECT_CREW:CREATE or PROJECTS:PROJECT_CR
  *                 @OA\Property(property="result", type="boolean", description="Whether the request was successful"),
  *                 @OA\Property(property="response", type="object",
  *                     @OA\Property(property="hours", type="string", description="Regular hours before this shift, as a decimal"),
+ *                     @OA\Property(property="worked", type="string", description="The same, going by the time really worked where it has been recorded, which is what the cost goes by"),
  *                     @OA\Property(property="elsewhere", type="string", description="How many of them are on other projects"),
  *                 ),
  *             ),
