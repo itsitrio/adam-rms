@@ -55,6 +55,12 @@ A note under the overview says how many lines are muted. Your business can have 
 
 For assets, use [Hide from quotes & invoices](./documents#hiding-lines-from-quotes-and-invoices) instead.
 
+## Budget vs actual {#budget}
+
+**Budget vs actual** compares what the project was planned to cost with what has been ordered, received, billed and paid, for labor, subrentals, sales and other expenses, and its planned margin with its actual one. Something that costs more than planned by over 10%, or the percentage your business chose, is flagged. [Reports](../business/reports#budget-vs-actual) explains each figure, and compares many projects at once.
+
+You need permission to see what crew and lines cost, and to view vendor bills.
+
 ## Recording a payment
 
 When the client pays:

@@ -18,7 +18,7 @@ $PAGEDATA['periodLabel'] = reportPeriodLabel($ctx, $definition, $PAGEDATA['DOCUM
 $PAGEDATA['generated'] = date($PAGEDATA['DOCUMENTS']['dateFormat'] . " " . $PAGEDATA['DOCUMENTS']['timeFormat']);
 $PAGEDATA['groups'] = REPORT_GROUPS;
 //The link to this report with the same options, for the print and download buttons
-$PAGEDATA['query'] = http_build_query(array_intersect_key($_GET, array_flip(["report", "period", "start", "end", "asAt", "horizon", "inactive", "detail", "client"])));
+$PAGEDATA['query'] = http_build_query(array_intersect_key($_GET, array_flip(["report", "period", "start", "end", "asAt", "horizon", "inactive", "detail", "client", "manager", "status", "project", "year", "threshold"])));
 $PAGEDATA['pageConfig'] = ["TITLE" => $definition['title'], "BREADCRUMB" => false];
 
 $format = (isset($_GET['format']) and is_string($_GET['format'])) ? $_GET['format'] : "page";

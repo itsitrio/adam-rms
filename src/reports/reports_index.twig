@@ -34,6 +34,12 @@
                                     <div class="text-muted small">Loans, equipment bought on finance or credit, and money lent by suppliers or members - with their repayments, interest and fees.</div>
                                 </li>
                             {% endif %}
+                            {% if groupKey == "cash" and "FINANCE:REPORTS:VIEW"|instancePermissions and ("FINANCE:PAYMENTS_LEDGER:VIEW"|instancePermissions or "VENDOR_BILLS:VIEW"|instancePermissions) %}
+                                <li class="list-group-item">
+                                    <a href="{{ CONFIG.ROOTURL }}/reports/accounting.php" id="reportLink_accounting"><strong>Accounting export</strong></a>
+                                    <div class="text-muted small">Invoices, bills and payments as a CSV file to import into accounting software.</div>
+                                </li>
+                            {% endif %}
                         </ul>
                     </div>
                 </div>

@@ -17,16 +17,19 @@
                 {% if definition.params|length > 0 %}
                     <form method="get" class="form-inline" id="reportOptions">
                         <input type="hidden" name="report" value="{{ reportKey }}"/>
-                        {% if "client" in definition.params %}
+                        {% if "client" in definition.params and not form.project|default(null) %}
                             <label class="mr-2" for="reportClient">Client</label>
                             <select name="client" id="reportClient" class="form-control form-control-sm mr-3 mb-2" style="max-width: 260px;">
-                                <option value="">Choose a client…</option>
+                                <option value="">{{ reportKey == "client-statement" ? "Choose a client…" : "All clients" }}</option>
                                 {% for client in form.clients %}
                                     <option value="{{ client.clients_id }}" {{ form.client == client.clients_id ? "selected" }}>{{ client.clients_name }}{{ client.clients_archived ? " (archived)" }}</option>
                                 {% endfor %}
                             </select>
                         {% endif %}
-                        {% if "period" in definition.params %}
+                        {% if form.project|default(null) %}
+                            <input type="hidden" name="project" value="{{ form.project.id }}"/>
+                            <span class="mr-3 mb-2">Only <a href="{{ CONFIG.ROOTURL }}/project/?id={{ form.project.id }}">{{ form.project.name }}</a> <a href="{{ CONFIG.ROOTURL }}/reports/report.php?report={{ reportKey }}" class="ml-2" id="reportAllProjects">Show all projects</a></span>
+                        {% elseif "period" in definition.params %}
                             <label class="mr-2" for="reportPeriod">Period</label>
                             <select name="period" id="reportPeriod" class="form-control form-control-sm mr-2 mb-2">
                                 {% for key, preset in form.presets %}
@@ -59,7 +62,26 @@
                                 <label class="custom-control-label" for="reportDetail">List every asset</label>
                             </div>
                         {% endif %}
-                        <button type="submit" class="btn btn-sm btn-primary mb-2">Run report</button>
+                        {% for param, label in {manager: "Project manager", status: "Status"} %}
+                            {% if param in definition.params and not form.project|default(null) %}
+                                <label class="mr-2" for="report_{{ param }}">{{ label }}</label>
+                                <select name="{{ param }}" id="report_{{ param }}" class="form-control form-control-sm mr-3 mb-2" style="max-width: 200px;">
+                                    <option value="">{{ param == "manager" ? "Anyone" : "Won projects" }}</option>
+                                    {% for value, name in param == "manager" ? form.managers : form.statuses %}<option value="{{ value }}" {{ form[param] is not null and form[param] == value ~ "" ? "selected" }}>{{ name }}</option>{% endfor %}
+                                </select>
+                            {% endif %}
+                        {% endfor %}
+                        {% if "year" in definition.params %}
+                            <label class="mr-2" for="reportYear">Year</label>
+                            <select name="year" id="reportYear" class="form-control form-control-sm mr-3 mb-2">
+                                {% for value, name in form.years %}<option value="{{ value }}" {{ form.year == value ~ "" ? "selected" }}>{{ name }}</option>{% endfor %}
+                            </select>
+                        {% endif %}
+                        {% if "threshold" in definition.params %}
+                            <label class="mr-2" for="reportThreshold">Paid at least</label>
+                            <input type="text" inputmode="decimal" name="threshold" id="reportThreshold" class="form-control form-control-sm mr-3 mb-2" style="width: 100px;" value="{{ form.threshold }}"/>
+                        {% endif %}
+                        {% if not form.project|default(null) %}<button type="submit" class="btn btn-sm btn-primary mb-2">Run report</button>{% endif %}
                     </form>
                 {% endif %}
                 <p class="mb-0"><strong>{{ USERDATA.instance.instances_name }}</strong> &middot; <span id="reportPeriodLabel">{{ periodLabel }}</span></p>

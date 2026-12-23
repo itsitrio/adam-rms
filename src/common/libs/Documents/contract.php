@@ -187,14 +187,16 @@ function documentChangesForDisplay(array $changes, bool $forClient = false, stri
     return $groups;
 }
 
-/** Notes a document's snapshot on the row that take() reserved for it. A change order starts as a draft, $basedOn what it changes. Returns the snapshot's hash, for documentSnapshotHash() */
+/** Notes a document's snapshot on the row that take() reserved for it, and what its projects are expected to cost (projectBudget.php), which nothing that prints it has. A change order starts as a draft, $basedOn what it changes. Returns the snapshot's hash, for documentSnapshotHash() */
 function documentSnapshotSave(int $documentId, array $snapshot, ?int $basedOn = null): string
 {
     global $DBLIB;
+    require_once __DIR__ . '/../bCMS/projectBudget.php';
     $json = json_encode($snapshot, JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE);
+    $costs = json_encode((object) projectPlannedCosts(array_column($snapshot['projects'], "id")));
     $DBLIB->where("documents_id", $documentId);
     $DBLIB->where("documents_reserved", 1); //What a stored document said never changes
-    if (!$DBLIB->update("documents", ["documents_snapshot" => $json, "documents_total" => $snapshot['totals']['total'], "documents_basedOn" => $basedOn, "documents_status" => $basedOn === null ? null : "draft"])) throw new Exception("Could not save what the document says");
+    if (!$DBLIB->update("documents", ["documents_snapshot" => $json, "documents_costs" => $costs, "documents_total" => $snapshot['totals']['total'], "documents_basedOn" => $basedOn, "documents_status" => $basedOn === null ? null : "draft"])) throw new Exception("Could not save what the document says");
     return md5($json);
 }
 

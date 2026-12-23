@@ -122,6 +122,12 @@ Under **Required from every vendor**, choose any that a vendor should always hav
 - **Don't allow payments to vendors with missing paperwork**: recording a payment is refused until everything required is in and hasn't expired. It only matters while you track vendor paperwork.
 - **Close finished purchase orders automatically**: when everything on one has been received, billed and paid. Voiding a payment later doesn't open it again.
 
+### Budgets, reminders and accounting {#purchasing-reports}
+
+- **Flag a project's costs once they are over plan by more than**: how far its actual cost can be over what was planned before [Budget vs actual](./reports#budget-vs-actual) flags it. 10% to start with.
+- **Remind people of draft purchase orders after**: how many days until a draft purchase order counts as old, on the dashboard and in the list. 7 to start with.
+- **Account codes**: the code your accounting software has for each kind of money, such as labor cost or equipment revenue. The [accounting export](./reports#accounting-export) puts them on its rows. They're all empty to start with.
+
 These are all off to start with.
 
 ### Emails {#purchase-order-emails}

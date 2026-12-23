@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/csv.php';
+require_once __DIR__ . '/moneyInput.php';
 
 /**
  * The reports suite: which reports there are, the options each takes (its period, a client, ...), and turning a
@@ -24,6 +25,7 @@ require_once __DIR__ . '/sales.php';
 require_once __DIR__ . '/assets.php';
 require_once __DIR__ . '/operations.php';
 require_once __DIR__ . '/liabilities.php';
+require_once __DIR__ . '/purchasing.php';
 
 const REPORT_GROUPS = [
     "finance" => ["name" => "Profit & loss", "icon" => "fas fa-balance-scale"],
@@ -35,7 +37,9 @@ const REPORT_GROUPS = [
 
 /**
  * Every report. params: the options it takes - period, asAt, client, horizon (months ahead), inactive (months
- * without a booking), detail (list every asset)
+ * without a booking), detail (list every asset), manager, status (won projects, all of them, or one status), project
+ * (only it, whatever its dates), year (a calendar year), financialYear (a financial year can be chosen as the year too),
+ * threshold (an amount)
  */
 function reportDefinitions()
 {
@@ -46,6 +50,8 @@ function reportDefinitions()
             "description" => "Revenue, direct costs, gross margin, repairs, depreciation, overheads and net profit, compared with the previous period and the same period last year."],
         "project-profitability" => ["title" => "Project profitability", "group" => "finance", "permission" => "FINANCE:REPORTS:VIEW", "params" => ["period"], "defaultPeriod" => "fy-to-date", "builder" => "reportProjectProfitability",
             "description" => "The margin on each project once the cost of its sales, " . subrentalLabel("subrental") . " and staff lines is taken off."],
+        "budget-vs-actual" => ["title" => "Budget vs actual", "group" => "finance", "permission" => "FINANCE:REPORTS:VIEW", "params" => ["period", "client", "manager", "status", "project"], "defaultPeriod" => "fy-to-date", "builder" => "reportBudgetVsActual",
+            "description" => "What projects were planned to cost and bring in, next to what has been ordered, received, billed and paid, with the ones over budget pointed out."],
         "revenue-trend" => ["title" => "Monthly revenue", "group" => "finance", "permission" => "FINANCE:REPORTS:VIEW", "params" => ["period"], "defaultPeriod" => "last-12", "builder" => "reportRevenueTrend",
             "description" => "Revenue by month, split into equipment hire, sales, " . subrentalLabel("subrental") . " and staff."],
         "expenses" => ["title" => "Overheads", "group" => "finance", "permission" => "FINANCE:EXPENSES:VIEW", "params" => ["period"], "defaultPeriod" => "fy-to-date", "builder" => "reportExpensesReport",
@@ -54,6 +60,10 @@ function reportDefinitions()
             "description" => "How far below its rates equipment was hired out - discounts and custom prices - by client, project manager and project."],
         "liabilities" => ["title" => "Loans & finance", "group" => "finance", "permission" => "FINANCE:LIABILITIES:VIEW", "params" => ["asAt"], "builder" => "reportLiabilitiesReport",
             "description" => "What the business owes on loans, finance and credit - borrowed, paid off, interest and fees, what's still owed, and the repayments due over the next year."],
+        "vendor-spend" => ["title" => "Vendor spend by year", "group" => "cash", "permission" => "FINANCE:REPORTS:VIEW", "params" => ["year", "financialYear"], "builder" => "reportVendorSpend",
+            "description" => "What each vendor, and everyone else you pay through purchase orders and bills, was paid and billed in a year, by type of purchase order."],
+        "1099-candidates" => ["title" => "1099 candidates", "group" => "cash", "permission" => "FINANCE:REPORTS:VIEW", "params" => ["year", "threshold"], "builder" => "report1099Candidates",
+            "description" => "For US businesses: who was paid enough for labor and services in a calendar year to look at for a 1099, and whether their W-9 is on file."],
         "cash-receipts" => ["title" => "Cash received", "group" => "cash", "permission" => "FINANCE:REPORTS:VIEW", "params" => ["period"], "defaultPeriod" => "last-month", "builder" => "reportCashReceipts",
             "description" => "Payments received by month, payment method and client, and every payment in the period."],
         "aged-debtors" => ["title" => "Aged debtors", "group" => "cash", "permission" => "FINANCE:REPORTS:VIEW", "params" => [], "builder" => "reportAgedDebtors",
@@ -181,6 +191,45 @@ function reportReadParams(ReportContext $ctx, $definition, $input)
         }
         $form['client'] = $ctx->params['client'] ? $ctx->params['client']['clients_id'] : null;
     }
+    $chosen = fn($name) => (isset($input[$name]) and is_string($input[$name])) ? $input[$name] : "";
+    if (in_array("manager", $definition['params'])) {
+        $form['managers'] = array_filter(array_column(reportProjects($ctx), "managerName", "projects_manager"));
+        asort($form['managers']);
+        $ctx->params['manager'] = $form['manager'] = isset($form['managers'][$chosen("manager")]) ? $chosen("manager") : null;
+        $ctx->params['managerName'] = $form['managers'][$chosen("manager")] ?? null;
+    }
+    if (in_array("status", $definition['params'])) {
+        $DBLIB->where("instances_id", $ctx->instanceId);
+        $DBLIB->where("projectsStatuses_deleted", 0);
+        $DBLIB->orderBy("projectsStatuses_rank", "ASC");
+        $form['statuses'] = ["all" => "Any status"] + array_column($DBLIB->get("projectsStatuses", null, ["projectsStatuses_id", "projectsStatuses_name"]), "projectsStatuses_name", "projectsStatuses_id");
+        $ctx->params['status'] = $form['status'] = isset($form['statuses'][$chosen("status")]) ? $chosen("status") : null;
+        $ctx->params['statusName'] = $form['statuses'][$chosen("status")] ?? null;
+    }
+    if (in_array("project", $definition['params'])) {
+        $ctx->params['project'] = reportProjects($ctx)[$chosen("project")] ?? null;
+        $form['project'] = $ctx->params['project'] ? ["id" => $ctx->params['project']['projects_id'], "name" => $ctx->params['project']['projects_name']] : null;
+    }
+    if (in_array("year", $definition['params'])) {
+        //"2026" is a calendar year and "fy2026" the financial year that starts in 2026
+        $firstMonth = max(1, min(12, intval($ctx->instance['instances_config_financialYearStart'] ?? 1)));
+        $financial = (in_array("financialYear", $definition['params']) and $firstMonth > 1);
+        $thisYear = intval(substr($ctx->today, 0, 4));
+        $year = preg_match('/^(fy)?(20\d\d)$/D', $chosen("year"), $match) ? $chosen("year") : (string) $thisYear;
+        $isFinancial = ($financial and ($match[1] ?? "") === "fy");
+        if (!$isFinancial) $year = substr($year, -4);
+        $form['years'] = [];
+        foreach (array_unique([...range($thisYear, $thisYear - 6), intval(substr($year, -4))]) as $choice) $form['years'][(string) $choice] = (string) $choice;
+        if ($financial) foreach (array_unique([...range($thisYear, $thisYear - 6), intval(substr($year, -4))]) as $choice) $form['years']["fy" . $choice] = "Financial year " . $choice . "/" . substr((string) ($choice + 1), 2);
+        $form['year'] = $year;
+        $ctx->start = sprintf("%s-%02d-01", substr($year, -4), $isFinancial ? $firstMonth : 1);
+        $ctx->end = date("Y-m-d", strtotime($ctx->start . " +1 year -1 day"));
+    }
+    if (in_array("threshold", $definition['params'])) {
+        $threshold = moneyInputParse($chosen("threshold") !== "" ? $chosen("threshold") : "600", $ctx->currency->getCode());
+        $ctx->params['threshold'] = $ctx->money(($threshold === false or $threshold === null) ? moneyInputParse("600", $ctx->currency->getCode()) : $threshold);
+        $form['threshold'] = $ctx->decimal($ctx->params['threshold']);
+    }
     return $form;
 }
 
@@ -188,7 +237,8 @@ function reportReadParams(ReportContext $ctx, $definition, $input)
 function reportPeriodLabel(ReportContext $ctx, $definition, $dateFormat)
 {
     $parts = [];
-    if (in_array("period", $definition['params'])) $parts[] = date($dateFormat, strtotime($ctx->start)) . " – " . date($dateFormat, strtotime($ctx->end));
+    if (!empty($ctx->params['project'])) return $ctx->params['project']['projects_name'];
+    if (in_array("period", $definition['params']) or in_array("year", $definition['params'])) $parts[] = date($dateFormat, strtotime($ctx->start)) . " – " . date($dateFormat, strtotime($ctx->end));
     if (in_array("asAt", $definition['params'])) $parts[] = "As at " . date($dateFormat, strtotime($ctx->asAt));
     if (in_array("horizon", $definition['params'])) $parts[] = "Next " . $ctx->params['horizon'] . " months";
     if (in_array("inactive", $definition['params'])) $parts[] = "Not booked for " . $ctx->params['inactive'] . " months";

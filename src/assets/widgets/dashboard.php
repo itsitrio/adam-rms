@@ -41,6 +41,8 @@ class dashboardLayout
         "goingOut" => ["name" => "Going out and coming back", "description" => "Projects whose kit leaves or returns in the next 7 days", "width" => "third", "permissions" => ["PROJECTS:VIEW"]],
         "needsAttention" => ["name" => "Needs attention", "description" => "Overdue returns, quotes awaiting a reply and booked kit with open maintenance", "width" => "third", "permissions" => ["PROJECTS:VIEW"]],
         "moneyOwed" => ["name" => "Money owed", "description" => "What clients owe and what is overdue", "width" => "third", "permissions" => ["FINANCE:PAYMENTS_LEDGER:VIEW"]],
+        "purchaseOrdersToDo" => ["name" => "Purchase orders", "description" => "What is still to be received, subrentals to give back and old drafts", "width" => "third", "permissions" => ["PURCHASE_ORDERS:VIEW"]],
+        "vendorBillsToDo" => ["name" => "Vendor bills", "description" => "Bills to approve and pay, and what has been received but not billed", "width" => "third", "permissions" => ["VENDOR_BILLS:VIEW"]],
         "myShifts" => ["name" => "My shifts and crew vacancies", "description" => "Your upcoming crew roles, and vacancies you could apply for", "width" => "third", "permissions" => []],
         "inventoryTotal" => ["name" => "Assets", "description" => "The total value and mass of your assets", "width" => "quarter", "permissions" => ["BUSINESS:BUSINESS_STATS:VIEW"]],
         "storageUsage" => ["name" => "Storage usage", "description" => "How much file storage your business has used", "width" => "quarter", "permissions" => ["BUSINESS:BUSINESS_STATS:VIEW"]],

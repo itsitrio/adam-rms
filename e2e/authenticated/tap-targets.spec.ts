@@ -19,6 +19,11 @@ const pages = (t: Tenant) => [
   "/newAsset.php",
   "/assets.php",
   "/",
+  "/purchaseOrders.php",
+  `/purchaseOrder.php?template=${t.purchaseOrderTemplateId}`,
+  "/reports/report.php?report=budget-vs-actual&status=all",
+  "/reports/report.php?report=1099-candidates&year=2024&threshold=0.01",
+  "/reports/accounting.php",
 ];
 /** Pages a wide table still pushes sideways on a phone, so not checked for that (none since the Holds table stacks on phones) */
 const scrollsSideways: string[] = [];

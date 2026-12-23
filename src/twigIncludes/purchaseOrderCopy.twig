@@ -1,0 +1,65 @@
+{# Duplicating a purchase order, and saving it as a template (common/libs/bCMS/purchaseOrderTemplates.php) #}
+<div class="modal fade" id="poDuplicateModal" role="dialog" aria-labelledby="poDuplicateTitle">
+    <div class="modal-dialog">
+        <form class="modal-content" id="poDuplicateForm">
+            <div class="modal-header"><h4 class="modal-title" id="poDuplicateTitle">Duplicate {{ po.number }}</h4><button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button></div>
+            <div class="modal-body">
+                <p>Makes a new draft with its own number, for the same vendor and with the same lines, terms and notes to the vendor. What was received and billed isn't copied.</p>
+                {% if "PROJECTS:VIEW"|instancePermissions %}
+                <div class="form-group">
+                    <label for="poDuplicateProject">Project</label>
+                    <select class="form-control" name="projects_id" id="poDuplicateProject">
+                        <option value="">None</option>
+                        {% for project in projects %}<option value="{{ project.projects_id }}">{{ project.projects_name }}</option>{% endfor %}
+                    </select>
+                    <small class="form-text text-muted">{% if sources.labels|default([])|length > 0 %}Lines that came from a project are copied as ordinary lines. They don't follow the project, as its lines are already on {{ po.number }}.{% else %}Its lines aren't added to the project's own.{% endif %}</small>
+                </div>
+                {% endif %}
+                {% if firstDate %}
+                <div class="form-group mb-0">
+                    <label for="poDuplicateDate">Move its dates to start on</label>
+                    <input type="date" class="form-control" name="firstDate" id="poDuplicateDate">
+                    <small class="form-text text-muted">The first date on {{ po.number }} is {{ firstDate|localDate("date") }}. Leave this empty to leave the dates out.</small>
+                </div>
+                {% endif %}
+            </div>
+            <div class="modal-footer justify-content-between"><button type="button" class="btn btn-default" data-dismiss="modal">Back</button><button type="submit" class="btn btn-primary">Duplicate</button></div>
+        </form>
+    </div>
+</div>
+<div class="modal fade" id="poTemplateModal" role="dialog" aria-labelledby="poTemplateTitle">
+    <div class="modal-dialog">
+        <form class="modal-content" id="poTemplateForm">
+            <div class="modal-header"><h4 class="modal-title" id="poTemplateTitle">Save as template</h4><button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button></div>
+            <div class="modal-body">
+                <p>New purchase orders can start with the lines, terms, notes to the vendor, tax and shipping of {{ po.number }}. Its dates and project aren't kept.</p>
+                <div class="form-group"><label for="poTemplateName">Name</label><input type="text" class="form-control" name="name" id="poTemplateName" maxlength="200" placeholder="Such as: Weekly truck rental" required></div>
+                <div class="custom-control custom-checkbox"><input type="checkbox" class="custom-control-input" name="keepPayee" value="1" id="poTemplatePayee" checked><label class="custom-control-label" for="poTemplatePayee">Always for {{ po.purchaseOrders_payeeName }}</label></div>
+            </div>
+            <div class="modal-footer justify-content-between"><button type="button" class="btn btn-default" data-dismiss="modal">Back</button><button type="submit" class="btn btn-primary">Save template</button></div>
+        </form>
+    </div>
+</div>
+<script>
+$(document).ready(function () {
+    function send(form, path, done) {
+        var data = { purchaseOrders_id: {{ po.purchaseOrders_id }} };
+        $.each(form.serializeArray(), function (i, field) { data[field.name] = field.value; });
+        ajaxcall("purchaseOrders/" + path, data, done, false);
+    }
+    $("#poDuplicateProject").select2({ theme: "bootstrap4", width: "100%", dropdownParent: $("#poDuplicateModal") });
+    $("#poDuplicate").click(function () { if (!window.poSaveFirst()) $("#poDuplicateModal").modal("show"); });
+    $("#poSaveTemplate").click(function () { if (!window.poSaveFirst()) $("#poTemplateModal").modal("show"); });
+    $("#poDuplicateForm").on("submit", function (e) {
+        e.preventDefault();
+        send($(this), "duplicate.php", function (result) { location.href = "{{ CONFIG.ROOTURL }}/purchaseOrder.php?id=" + result.response.purchaseOrders_id; });
+    });
+    $("#poTemplateForm").on("submit", function (e) {
+        e.preventDefault();
+        send($(this), "newTemplate.php", function () {
+            $("#poTemplateModal").modal("hide");
+            Swal.fire({ toast: true, position: "top-end", type: "success", title: "Template saved", showConfirmButton: false, timer: 3000 });
+        });
+    });
+});
+</script>

@@ -624,13 +624,14 @@ function purchaseOrdersWithReceiving(array $purchaseOrders): array
 }
 
 //What the list of purchase orders can be narrowed to, besides their own details
-const PURCHASE_ORDER_SHOWS = ["toReceive" => "To receive", "toReturn" => "Subrentals to return", "overdue" => "Overdue subrentals"];
+const PURCHASE_ORDER_SHOWS = ["toReceive" => "To receive", "toReturn" => "Subrentals to return", "overdue" => "Overdue subrentals", "oldDrafts" => "Old drafts"];
 
 /** The SQL and parameters for one of PURCHASE_ORDER_SHOWS, to match purchaseOrdersWithReceiving() */
 function purchaseOrdersShow(string $show): array
 {
     $line = fn($where) => "EXISTS (SELECT 1 FROM purchaseOrderLines WHERE purchaseOrderLines.purchaseOrders_id = purchaseOrders.purchaseOrders_id AND purchaseOrderLines_deleted = 0 AND purchaseOrderLines_parent IS NULL AND " . $where . ")";
     if ($show == "toReceive") return ["purchaseOrders.purchaseOrders_status IN ('" . implode("','", PURCHASE_ORDER_TO_RECEIVE) . "') AND " . $line("purchaseOrderLines_receivedQuantity < purchaseOrderLines_quantity"), []];
+    if ($show == "oldDrafts") return ["purchaseOrders.purchaseOrders_status = 'draft' AND purchaseOrders.purchaseOrders_created < ?", [date("Y-m-d H:i:s", strtotime("-" . documentSettingsStored()['poDraftDays'] . " days"))]];
     return ["purchaseOrders.purchaseOrders_type = 'subrental' AND purchaseOrders.purchaseOrders_status IN ('" . implode("','", PURCHASE_ORDER_RECEIVABLE) . "') AND " . $line("purchaseOrderLines_receivedQuantity > purchaseOrderLines_returnedQuantity" . ($show == "overdue" ? " AND purchaseOrderLines_end < ?" : "")), $show == "overdue" ? [date("Y-m-d 00:00:00")] : []];
 }
 

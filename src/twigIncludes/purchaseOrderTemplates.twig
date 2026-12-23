@@ -1,0 +1,43 @@
+{# The business's purchase order templates: to start a new one from, rename and delete #}
+<div class="modal fade" id="poTemplates" role="dialog" aria-labelledby="poTemplatesTitle">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header"><h4 class="modal-title" id="poTemplatesTitle">Purchase order templates</h4><button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button></div>
+            <div class="modal-body p-0">
+                {% if templates|length > 0 %}
+                <ul class="list-group list-group-flush">
+                    {% for template in templates %}
+                    <li class="list-group-item d-flex flex-wrap align-items-center" data-template-id="{{ template.purchaseOrderTemplates_id }}" data-name="{{ template.purchaseOrderTemplates_name }}">
+                        <div class="flex-grow-1 mr-2" style="min-width: 12rem; flex-basis: 0;">
+                            <b class="text-break">{{ template.purchaseOrderTemplates_name }}</b>
+                            <div class="small text-muted">{{ template.type.name }} &middot; {{ template.content.lines|length }} line{{ template.content.lines|length == 1 ? "" : "s" }}{% if template.content.fields.purchaseOrders_payeeName|default(null) %} &middot; {{ template.content.fields.purchaseOrders_payeeName }}{% endif %}</div>
+                        </div>
+                        <div class="form-page-buttons mt-0">
+                            {% if "PURCHASE_ORDERS:CREATE"|instancePermissions %}<a class="btn btn-sm btn-primary" href="{{ CONFIG.ROOTURL }}/purchaseOrder.php?template={{ template.purchaseOrderTemplates_id }}">Use</a>{% endif %}
+                            {% if "PURCHASE_ORDERS:EDIT"|instancePermissions %}
+                            <button type="button" class="btn btn-sm btn-default poTemplateRename" aria-label="Rename {{ template.purchaseOrderTemplates_name }}">Rename</button>
+                            <button type="button" class="btn btn-sm btn-outline-danger poTemplateDelete" aria-label="Delete {{ template.purchaseOrderTemplates_name }}">Delete</button>
+                            {% endif %}
+                        </div>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <p class="text-muted p-3 mb-0">There are no templates yet. Open a purchase order that you make often and choose Save as template.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    $("#poTemplates").on("click", ".poTemplateRename, .poTemplateDelete", function () {
+        var item = $(this).closest("[data-template-id]"), id = item.data("template-id"), name = item.attr("data-name");
+        var done = function () { location.reload(); };
+        if ($(this).hasClass("poTemplateRename")) bootbox.prompt({ title: "Rename template", value: name, maxlength: 200, callback: function (typed) {
+            if (typed !== null) ajaxcall("purchaseOrders/editTemplate.php", { purchaseOrderTemplates_id: id, name: typed }, done, false);
+        } });
+        else bootbox.confirm({ title: "Delete template", message: $("<div>").text("Delete " + name + "? The purchase orders made from it stay.").html(), callback: function (yes) {
+            if (yes) ajaxcall("purchaseOrders/deleteTemplate.php", { purchaseOrderTemplates_id: id }, done, false);
+        } });
+    });
+</script>

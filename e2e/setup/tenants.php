@@ -342,6 +342,12 @@ function tenant(string $letter): array {
     upsert("purchaseOrderReceiptLines", "purchaseOrderReceiptLines_id", ["purchaseOrderReceipts_id" => $t['purchaseOrderReceiptId'], "purchaseOrderLines_id" => $t['subrentalLineId']], ["purchaseOrderReceiptLines_quantity" => 2]);
     $db->prepare("DELETE FROM purchaseOrderReceipts WHERE purchaseOrders_id = ? AND purchaseOrderReceipts_id != ?")->execute([$t['subrentalOrderId'], $t['purchaseOrderReceiptId']]);
     // The vendor's bill for what came, one that is approved and isn't for a purchase order, and a credit from the same vendor
+    //A template for purchase orders
+    $t['purchaseOrderTemplateId'] = upsert("purchaseOrderTemplates", "purchaseOrderTemplates_id", ["instances_id" => $instance, "purchaseOrderTemplates_name" => "$marker template"], [
+        "users_userid" => $manager, "purchaseOrderTemplates_type" => "goods", "purchaseOrderTemplates_created" => "2024-01-01 00:00:00", "purchaseOrderTemplates_deleted" => 0,
+        "purchaseOrderTemplates_content" => json_encode(["fields" => ["purchaseOrders_type" => "goods", "purchaseOrders_payeeName" => "$marker template payee"], "lines" => [["purchaseOrderLines_description" => "$marker template line", "purchaseOrderLines_quantity" => 1, "subrows" => []]]]),
+    ], $remembered['purchaseOrderTemplateId'] ?? null);
+    $db->prepare("DELETE FROM purchaseOrderTemplates WHERE instances_id = ? AND purchaseOrderTemplates_id != ?")->execute([$instance, $t['purchaseOrderTemplateId']]);
     foreach (["vendorBillId" => ["invoice", "awaiting", 2000, $t['subrentalOrderId']], "approvedBillId" => ["repair bill", "approved", 1500, null]] as $key => [$name, $status, $amount, $order]) {
         $t[$key] = upsert("vendorBills", "vendorBills_id", ["instances_id" => $instance, "vendorBills_number" => "$marker $name"], [
             "vendors_id" => null, "vendorBills_payeeUser" => null, "vendorBills_payeeName" => "$marker rental house", "vendorBills_status" => $status, "vendorBills_statusReason" => null, "vendorBills_date" => "2024-01-03", "vendorBills_dueDate" => "2024-02-02",

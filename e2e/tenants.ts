@@ -69,6 +69,7 @@ export type Tenant = {
   subrentalLineId: number;
   purchaseOrderReceiptId: number;
   /** A bill for what came on that, awaiting approval; an approved one for £15 that is an expense; and a £5 credit, all from the same vendor */
+  purchaseOrderTemplateId: number;
   vendorBillId: number;
   approvedBillId: number;
   vendorCreditId: number;

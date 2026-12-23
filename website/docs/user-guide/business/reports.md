@@ -1,7 +1,7 @@
 ---
 sidebar_position: 34
 title: Reports
-help_for: [reports/index.php, reports/report.php, reports/expenses.php, reports/liabilities.php, reports/liability.php]
+help_for: [reports/index.php, reports/report.php, reports/expenses.php, reports/liabilities.php, reports/liability.php, reports/accounting.php]
 ---
 
 # Reports
@@ -15,6 +15,8 @@ help_for: [reports/index.php, reports/report.php, reports/expenses.php, reports/
 The page lists only the reports your role allows:
 
 - **Financial reports** (everything in Profit & loss, Cash & debtors and Sales & clients, and Asset return) need permission to view financial reports, which also needs permission to view the payments ledger.
+- **1099 candidates** shows whether a W-9 is on file only to people who can also view vendor paperwork.
+- **Accounting export** needs permission to view financial reports. Vendor bills and payments are only in it for people who can also view vendor bills.
 - **Utilisation, Dead stock, Asset register, Maintenance** and **Crew workload** need permission to view reports.
 - **Overheads** needs permission to view expenses, and adding, changing or deleting them needs permission to edit expenses.
 - **Loans & finance** needs permission to view liabilities, and recording them needs permission to edit liabilities.
@@ -35,6 +37,7 @@ The page lists only the reports your role allows:
 | Profit & loss | Period close pack | Profit and loss, cash received, billed against collected, aged debtors and the pipeline, in one document for a month or quarter end |
 | | Profit & loss | Revenue, direct costs, gross margin, repairs, depreciation, overheads and net profit, against the previous period and the same period last year |
 | | Project profitability | The margin on each project once the cost of its sales, subrental, staff lines and crew is taken off |
+| | Budget vs actual | What projects were planned to cost and bring in, next to what has been ordered, received, billed and paid |
 | | Monthly revenue | Revenue by month, split into equipment hire, sales, subrental and staff |
 | | Overheads | Overheads by category and month, and every expense in the period |
 | | Discounts given | How far below its rates equipment was hired out (discounts and custom prices), by client, project manager and project |
@@ -43,6 +46,8 @@ The page lists only the reports your role allows:
 | | Aged debtors | What each client owes, by how long it's been overdue, with collections and write-offs shown separately |
 | | Billed against collected | What was earned each month next to what was paid |
 | | Collections & write-offs | Projects in collections or written off, and how much is at risk or lost |
+| | Vendor spend by year | What each vendor, and everyone else you pay, was paid and billed in a year, by type of purchase order |
+| | 1099 candidates | For US businesses: who was paid enough for labor and services to look at for a 1099 |
 | Sales & clients | Client statement | A statement of account for one client (billed, paid and owed) to send them |
 | | Client league table | Revenue by client, share of the total, average job size, how long they take to pay and what they owe |
 | | Pipeline & forecast | Won work, opportunities and leads by month for the months ahead |
@@ -64,6 +69,53 @@ The page lists only the reports your role allows:
 - **Overheads** and the interest and fees on **loans & finance** are recorded on the pages below. Repaying what was borrowed isn't a cost.
 
 The financial year, how long assets are depreciated over, and the payment terms are set in **Settings > Finance**.
+
+## Budget vs actual {#budget-vs-actual}
+
+Compares projects with their plans. Choose a **Period** (projects whose delivery ends in it), **Client**, **Project manager** and **Status**: won projects to start with. The same figures for one project are on its [Finance tab](../projects/finance#budget).
+
+Costs are split into **Labor**, **Subrentals**, **Sales and consumables** (with goods you order) and **Other expenses** (with services you order).
+
+| Column | What it is |
+|---|---|
+| Planned | What the project's lines were expected to cost when the accepted quote, or its latest accepted change order, was made. Crew are at the time quoted. Without an accepted quote, or with one made before the app kept this, it's what the lines are expected to cost now |
+| Committed | Issued purchase orders for the project, with sales tax and shipping |
+| Received | What has come of those purchase orders, at their rates, with crew at the time they really worked |
+| Billed | Vendors' bills for them, and expenses on bills for the project, without drafts and void bills |
+| Paid | What has been paid of those bills, with discounts taken |
+| Actual | What the project's lines cost now, with crew at the time they worked. Where the vendor has delivered or billed more than that, it's the larger amount. Expenses on approved bills are added |
+| Variance | Actual less planned |
+
+Each cost counts once. **Committed**, **Received**, **Billed** and **Paid** are stages of the same purchase, so they aren't added together. Goods bought on a purchase order that wasn't made from the project's lines are taken to be for the lines of the same kind that aren't on one, so only what's over those lines' cost adds to **Actual**.
+
+**Contract** is what the client accepted, or what the project comes to if there's no accepted quote. **Project now** is what it comes to today, **Invoiced** is what its invoices bill, without deposits and void ones, and **Received** is what the client has paid. **Planned margin** is the contract less planned costs, and **Actual margin** is what the project comes to now less actual costs.
+
+**Over plan** marks what costs more than planned by over 10%. Your business can choose another percentage in its [document settings](./document-settings#purchasing-reports).
+
+## Vendor spend and 1099 candidates {#vendor-spend}
+
+**Vendor spend by year** goes by the date of each payment, so one on December 31 and one on January 1 are in different years. Choose a calendar year, or a financial year if yours doesn't start in January. It includes team members and names typed in without a vendor. What was paid is split by the type of purchase order each bill was for. **Not on a purchase order** has expenses, and payments that haven't been put to a bill.
+
+**1099 candidates** lists who was paid at least the amount in **Paid at least** in a calendar year for labor and services, and for anything that isn't on a purchase order, as that could be either. It says how much was paid by card, whether there's an address, and, if your business tracks [vendor paperwork](./vendors#paperwork), whether their W-9 is **On file**, **Expired** or **Missing**.
+
+:::note
+It's a list to start from, not tax advice. The amount that has to be reported has changed for recent years, so check it with your accountant and change **Paid at least** to match. The app never stores or shows tax IDs. They're on the W-9 itself.
+:::
+
+## Accounting export {#accounting-export}
+
+**Accounting export**, under Cash & debtors, downloads your invoices, payments received, vendor bills, vendor payments and credits as a CSV file for importing into accounting software. Choose a **Period**, and **What**: everything in one file, or one kind.
+
+It's a generic CSV file, not a certified integration with any accounting software. Try a short period first, and don't import the same period twice.
+
+- Each line of a document is a row. Rows with the same **Document ID** are one document, and their amounts add up to its total. **Type** says what kind of document it is.
+- Dates are written as 2026-12-31, and amounts as 1234.50 with their currency in the next column.
+- Amounts are what the document says, so a bill and the payment of it are both positive.
+- **Applies to** is the invoice or bill that a payment or credit is for.
+- **Category** says what the money is for. **Account code** is your own code for it, if your business has set one in its [document settings](./document-settings#purchasing-reports).
+- Drafts, void invoices and bills, bills that haven't been approved and voided payments aren't in it.
+
+The app doesn't work out sales tax on your invoices, so only vendor bills have rows for it.
 
 ## Recording overheads
 
