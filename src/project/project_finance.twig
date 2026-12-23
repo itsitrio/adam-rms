@@ -433,7 +433,7 @@
 						<tbody>
 							{% for payment in FINANCIALS.payments.received.ledger %}
 								<tr>
-									<td>{{ payment.payments_reference }}</td>
+									<td>{{ payment.payments_reference }}{% if payment.documents_id and projectInvoices.numbers[payment.documents_id] is defined %}<small class="d-block text-muted">For {{ projectInvoices.numbers[payment.documents_id] }}</small>{% endif %}</td>
 									<td>{{ payment.payments_date|localDate("datetimeSeconds") }}</td>
 									<td>{{ payment.payments_method }}</td>
 									<td>{{ payment.payments_comment|nl2br }}</td>
@@ -444,7 +444,7 @@
 											</button>
 										{% endif %}
 										{% if "PROJECTS:PROJECT_PAYMENTS:CREATE"|instancePermissions %}
-											<button title="Edit" class="btn btn-sm btn-default editPaymentButton" data-payment="{{ {"payments_id": payment.payments_id, "payments_type": payment.payments_type, "payments_quantity": payment.payments_quantity, "payments_supplier": payment.payments_supplier, "payments_comment": payment.payments_comment, "payments_amount": payment.payments_amount|moneyDecimal, "payments_cost": ("FINANCE:PAYMENTS_LEDGER:VIEW"|instancePermissions and payment.payments_cost is not null) ? payment.payments_cost|moneyDecimal : "", "payments_date": payment.payments_date, "payments_reference": payment.payments_reference, "payments_method": payment.payments_method}|json_encode }}">
+											<button title="Edit" class="btn btn-sm btn-default editPaymentButton" data-payment="{{ {"payments_id": payment.payments_id, "payments_type": payment.payments_type, "payments_quantity": payment.payments_quantity, "payments_supplier": payment.payments_supplier, "payments_comment": payment.payments_comment, "payments_amount": payment.payments_amount|moneyDecimal, "payments_cost": ("FINANCE:PAYMENTS_LEDGER:VIEW"|instancePermissions and payment.payments_cost is not null) ? payment.payments_cost|moneyDecimal : "", "payments_date": payment.payments_date, "payments_reference": payment.payments_reference, "payments_method": payment.payments_method, "documents_id": payment.documents_id, "invoice": projectInvoices.numbers[payment.documents_id] ?? ""}|json_encode }}">
 												<i class="fa fa-pen"></i>
 											</button>
 										{% endif %}

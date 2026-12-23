@@ -62,6 +62,16 @@
                                 <td colspan="3" class="text-right text-muted stack-end">Not calculated yet</td>
                             {% endif %}
                         </tr>
+                        {% for invoice in project.invoices %}
+                        <tr class="receivablesInvoice small">
+                            <td class="stack-title pl-4" colspan="2">{{ invoice.printed }} <span class="text-muted">{{ constant('INVOICE_KINDS')[invoice.documents_kind] }}</span></td>
+                            <td class="stack-hide" colspan="2"><span class="badge badge-{{ constant('INVOICE_STATUSES')[invoice.state].badge }}">{{ constant('INVOICE_STATUSES')[invoice.state].name }}</span></td>
+                            <td class="stack-meta" data-label="Due">{% if invoice.documents_dueDate %}<span{% if invoice.documents_dueDate < "now"|date("Y-m-d") %} class="text-danger"{% endif %}>{{ invoice.documents_dueDate|localDate }}</span>{% endif %}</td>
+                            <td class="text-right stack-hide">{{ invoice.documents_total|money }}</td>
+                            <td class="text-right stack-hide">{{ (invoice.paid + invoice.credit)|money }}</td>
+                            <td class="text-right stack-end">{{ invoice.balance|money }}</td>
+                        </tr>
+                        {% endfor %}
                     {% endfor %}
                     </tbody>
                 </table>

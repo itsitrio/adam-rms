@@ -19,7 +19,7 @@ Your business can rename the documents (for example "Quotation" or "Estimate" in
 
 Every PDF you generate is kept in its card on the tab, newest first, so you can see what the client was sent and when. Each has its [number](../business/document-settings#numbers), such as "Q-1042": generating it again keeps the number and adds a revision, "Q-1042 R2". A draft printout has no number. Kept documents count towards your business's file storage.
 
-For a quote, [**Number**](#revisions) chooses whether it's a new revision.
+For a quote, [**Number**](#revisions) chooses whether it's a new revision. An invoice is for everything on the project, unless you open its choices to make a [partial, deposit or final invoice](#invoices).
 
 ### The options
 
@@ -37,6 +37,7 @@ For a quote, [**Number**](#revisions) chooses whether it's a new revision.
 - For quotes only, **Show Payments Received**: lists the payments you've already received under the subtotal, as an invoice does, and prints what's left to pay. It starts unticked, so a quote's grand total is for everything it quotes and payments aren't mentioned. It needs **Financial Totals** ticked too.
 - For invoices only:
   - **Invoice & Payment Due Dates**: prints when the invoice was issued and when it's due.
+  - **Project Account Summary**, **Previously Invoiced**, **Lines of Previous Invoices** and **Not Yet Invoiced**: see [what an invoice prints about the others](#invoice-sections).
   - **Payment Status Stamp**: marks the invoice Paid, Part Paid, Overdue, No Balance Due or In Credit, from the payments received.
   - **Lock in the due date when generating the PDF**: keeps the invoice's issue date and due date on the project, so later changes to the project's dates or your payment terms don't move them. Needs the **Projects: Edit - Payment Collection** permission. It applies when you click Generate PDF, not to a draft. Once locked, it shows **Due date locked in** with the date; unlock it from the [Finance tab](./finance#payment-collection).
 
@@ -87,6 +88,71 @@ Good to know:
 - Payments received don't affect the contract.
 - To take back an acceptance, first take back any change orders accepted after it.
 - Change orders need your installation to store files, and an accepted quote that was made since AnthroRMS started keeping what quotes said.
+
+## Invoices {#invoices}
+
+Most projects need one invoice: click **Create Invoice**, then **Generate PDF**, and it's for everything on the project. If the project changes before you send it, generate it again and it becomes "INV-12 R2".
+
+When you've sent it to the client, click **Mark as sent** on the **Invoices** card. From then on it isn't revised: if the project changes, the next invoice is a new one for the difference. If nothing has changed, generating it again prints the same invoice.
+
+### Partial, deposit and final invoices {#partial-invoices}
+
+To invoice in stages, click **Partial, deposit or final invoice** at the top of the options and choose **What to invoice**. You can make as many as you like, in any order.
+
+- **Everything not yet invoiced**: whatever earlier invoices haven't billed.
+- **Chosen lines**: tick the lines to bill. Each shows its total, what's been invoiced and what's left. Bill all that's left, a **Quantity**, or an **Amount**.
+- **A percentage of what's left** or **A fixed amount of what's left**: spread over every line in proportion, so the lines always add up to exactly that amount.
+- **Deposit**: an amount, or a percentage of the project's total, that isn't for any particular lines. See [Deposits](#deposits).
+- **Final**: everything that's left, less all the deposits and credit the project has.
+
+**Due** is when the invoice is due. Leave it blank to use your business's payment terms. **Number** lets you revise an earlier draft or print an invoice again instead of making a new one.
+
+Nothing can be invoiced twice. If a line's price goes up, or lines are added, the difference is left to invoice. If a line gets cheaper or is removed after it was invoiced, the next invoice takes the difference off. That way the invoices always add up to the project's total.
+
+### Deposits {#deposits}
+
+A deposit isn't income from particular lines: it's money held toward the project. Once it's [paid](./finance#recording-a-payment), it's credit for the invoices after it, starting with the earliest.
+
+When you make a later invoice, **Deposit credit available** shows how much there is. AnthroRMS applies as much as the invoice needs. Type a different amount to apply less, or tick **Keep all deposits and credit for the final invoice**. A final invoice always uses all the credit that's left, up to what it comes to. Credit applied is printed on the invoice and reduces its balance due.
+
+Payments that aren't for a particular invoice are credit too. An invoice prints the credit there was when it was made.
+
+### What an invoice prints about the others {#invoice-sections}
+
+These are for the client's information, and don't change what the invoice is for:
+
+- **Project Account Summary**: the project's total (the contract total, if the client [accepted a quote](#accepted)), what's been invoiced to date, this invoice, what isn't invoiced yet, deposits, payments and the balance due.
+- **Previously Invoiced**: the number, date and amount of each earlier invoice. **Lines of Previous Invoices** adds what each one billed.
+- **Not Yet Invoiced**: the lines still to come and their amounts, marked as not part of this invoice.
+
+They're ticked for you when you make a partial, deposit or final invoice, and unticked for an ordinary one. Save your options as a default to change that. You can [change their headings](../business/document-settings#wording).
+
+### The Invoices card
+
+The top of the **Invoices** card shows the project's total, what's been invoiced and what hasn't, the payments received, the credit available and what's outstanding. Each invoice has its kind, total, what's been paid, its balance and due date, its PDF, and its status:
+
+- **Draft**: not sent yet, so it can be revised.
+- **Sent**: with the client. An invoice changes to **Part paid** and **Paid** by itself as payments and credit cover it.
+- **Void**: canceled.
+
+You can also:
+
+- **What it billed**: see its lines.
+- **Record payment**: add a payment for that invoice.
+- **Mark as sent** or **Mark as draft**.
+- **Void**: cancel an invoice, giving a reason. What it billed can be invoiced again, and any payments for it become credit on the project. It stays in the list, and can't be brought back.
+
+Seeing amounts needs the **Projects - Project Payments: View** permission. Choosing what an invoice bills, marking one as sent and recording payments need **Create** as well, and voiding one needs **Delete**. Anyone who can open the project can make its first invoice for everything.
+
+### Invoices from before {#untracked-invoices}
+
+Invoices made before AnthroRMS kept what they bill are marked **Not tracked**. They count as having billed nothing, and a note on the card says so. The next ordinary invoice replaces the latest of them, as "INV-9 R2", for the whole project. To make a partial, deposit or final invoice instead, you're asked to confirm that the old ones are left out. If one of them is still good and you don't want to replace it, don't invoice its lines again.
+
+### Good to know
+
+- With **Include Sub-Projects** ticked, an invoice bills the sub-projects' lines too, and they can't be billed again from the sub-project.
+- Lines [hidden from invoices](#hiding-lines-from-quotes-and-invoices) but still charged for are printed together as "Other Items" on partial invoices.
+- Partial invoices need your installation to store files. A draft printout isn't kept and bills nothing.
 
 ## Call sheets {#call-sheets}
 

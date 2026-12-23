@@ -878,7 +878,7 @@ const DOCUMENT_LAYOUTS = ["current" => "Current", "ruled" => "Ruled", "accent" =
 //The contact details printed at the top - the client's (each party printed) and the business's own. They were one option, "addresses", until they were split
 const DOCUMENT_ADDRESS_OPTIONS = ["clientAddress", "clientEmail", "clientPhone", "clientWebsite", "ourAddress", "ourEmail", "ourPhone", "ourWebsite"];
 //The tick boxes on the generate PDF form that defaults can be saved for
-const DOCUMENT_OPTIONS = ["instancelogo", ...DOCUMENT_ADDRESS_OPTIONS, "pmdetails", "totalmass", "totalvalue", "venue", "invoiceNotes", "assets", "showAll", "flagsBlocks", "checkboxes", "comments", "masses", "publishedNames", "mergePublishedNames", "finance", "prices", "discounts", "rateBreakdown", "subHires", "sales", "staff", "groupCrew", "paymentTerms", "dueDate", "paymentStamp", "paymentsReceived", "coverPage", "revisionNote"];
+const DOCUMENT_OPTIONS = ["instancelogo", ...DOCUMENT_ADDRESS_OPTIONS, "pmdetails", "totalmass", "totalvalue", "venue", "invoiceNotes", "assets", "showAll", "flagsBlocks", "checkboxes", "comments", "masses", "publishedNames", "mergePublishedNames", "finance", "prices", "discounts", "rateBreakdown", "subHires", "sales", "staff", "groupCrew", "paymentTerms", "dueDate", "paymentStamp", "paymentsReceived", "coverPage", "revisionNote", "projectAccount", "previouslyInvoiced", "previouslyInvoicedLines", "notYetInvoiced"];
 //The parties a document can print at the top left, and which a business prints on each type of document unless it chooses otherwise
 const DOCUMENT_PARTIES = ["billTo" => "Bill to", "shipTo" => "Ship to", "carrier" => "Carrier"];
 const DOCUMENT_PARTY_DEFAULTS = ["invoice" => ["billTo"], "quote" => ["billTo"], "deliveryNote" => ["shipTo", "carrier"], "changeOrder" => ["billTo"], "callSheet" => []];
@@ -896,6 +896,12 @@ const DOCUMENT_LABELS = [
   "stampPaid" => "Paid", "stampCredit" => "In Credit", "stampNoBalance" => "No Balance Due", "stampPartPaid" => "Part Paid", "stampOverdue" => "Overdue", "stampPaidOn" => "Paid on", "stampCreditOf" => "Credit of",
   "mailPaymentsTo" => "Mail payments to",
   "estimate" => "Estimate", "estimateNote" => "Lines marked Estimate are our best estimate; you will be billed for actual hours worked.",
+  //Only on invoices, about what they bill and the project's other invoices
+  "partialInvoice" => "Partial Invoice", "depositInvoice" => "Deposit Invoice", "finalInvoice" => "Final Invoice", "deposit" => "Deposit", "lineTotal" => "Line Total", "thisInvoice" => "This Invoice", "invoiceAdjustment" => "Adjustment to an earlier invoice",
+  "invoiceTotal" => "Invoice Total", "creditApplied" => "Deposits and Credit Applied", "invoicePayments" => "Payments Received", "balanceDue" => "Balance Due",
+  "previouslyInvoiced" => "Previously Invoiced", "notYetInvoiced" => "Not Yet Invoiced", "notYetInvoicedNote" => "For information only - not part of this invoice.",
+  "projectAccount" => "Project Account", "projectTotal" => "Project Total", "contractTotal" => "Contract Total", "changesSince" => "Changes Since", "invoicedToDate" => "Invoiced to Date",
+  "depositsReceived" => "Deposits Received", "creditUsed" => "Applied on This Invoice", "creditRemaining" => "Credit Remaining", "paymentsToDate" => "Payments Received to Date",
   "supersedes" => "Revision {revision} - supersedes Revision {previous} dated {date}",
   //Only on change orders
   "changeTo" => "Changes to", "addedLines" => "Added", "removedLines" => "Removed", "changedLines" => "Changed", "otherAdjustments" => "Other adjustments", "wasPrice" => "Was", "nowPrice" => "Now", "change" => "Change",
@@ -912,7 +918,7 @@ const DOCUMENT_LABELS = [
 ];
 //How long each label can be, where it isn't DOCUMENT_LABEL_LENGTH
 const DOCUMENT_LABEL_LENGTH = 50;
-const DOCUMENT_LABEL_LENGTHS = ["estimateNote" => 300, "supersedes" => 200];
+const DOCUMENT_LABEL_LENGTHS = ["estimateNote" => 300, "supersedes" => 200, "notYetInvoicedNote" => 200];
 //Tick box settings, and what they are unless the business chooses otherwise. The names are those printed on quotes and invoices (crewDocuments.php), and startMuted is for new crew and finance lines (purchaseOrderSources.php)
 const DOCUMENT_SWITCHES = ["firstPage" => false, "showCrewNames" => false, "showSupplierNames" => true, "startMuted" => false, "poConfirmLink" => false, "vendorPaperwork" => false];
 //Free text settings and how long each can be. Those ending _ are one for each type of document

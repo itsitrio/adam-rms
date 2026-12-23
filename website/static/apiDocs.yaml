@@ -9049,6 +9049,138 @@ paths:
                 properties:
                   result: { description: 'Whether the request was successful', type: boolean }
                 type: object
+  /projects/documents/invoiceChoices.php:
+    post:
+      tags:
+        - projects
+      summary: 'Choose What an Invoice Bills'
+      description: "Each of a project's lines with what has been invoiced and is left of it, and what an invoice would come to with the choices given. Makes nothing. Amounts are in minor units\nRequires Instance Permissions PROJECTS:VIEW, PROJECTS:PROJECT_PAYMENTS:VIEW and PROJECTS:PROJECT_PAYMENTS:CREATE\n"
+      operationId: projectInvoiceChoices
+      parameters:
+        -
+          name: projects_id
+          in: query
+          description: 'Project ID'
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: subProjects
+          in: query
+          description: "1 to bill its sub-projects' lines too"
+          required: 'false'
+          schema:
+            type: number
+        -
+          name: invoiceKind
+          in: query
+          description: 'full (everything not yet invoiced, the default), lines, percent, amount, deposit or final'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: invoiceLines
+          in: query
+          description: 'For lines: their keys separated by commas, each alone for all that is left of it, or followed by =q and a quantity or =a and an amount, such as asset:12,payment:4=q2,crew:9=a100.00'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: invoicePercent
+          in: query
+          description: "For percent, of what is left to invoice. For deposit, of the project's total"
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: invoiceAmount
+          in: query
+          description: 'For amount or deposit'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: invoiceCredit
+          in: query
+          description: "How much of the project's credit to use. As much as it can if left out"
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: invoiceHold
+          in: query
+          description: '1 to use no credit, and keep it for the final invoice'
+          required: 'false'
+          schema:
+            type: number
+        -
+          name: invoiceDue
+          in: query
+          description: 'When it is due, as YYYY-MM-DD'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: numbering
+          in: query
+          description: 'new, or revise: or same: and the number of an invoice'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: legacyOk
+          in: query
+          description: '1 if invoices from before AnthroRMS kept what they bill can be left out of account'
+          required: 'false'
+          schema:
+            type: number
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
+                type: object
+  /projects/documents/setInvoiceStatus.php:
+    post:
+      tags:
+        - projects
+      summary: 'Set Invoice Status'
+      description: "Mark an invoice as a draft or sent, or void it. What a void invoice billed can be invoiced again, and what was paid on it becomes credit on the project. Voiding can't be undone\nRequires Instance Permission PROJECTS:PROJECT_PAYMENTS:CREATE, or PROJECTS:PROJECT_PAYMENTS:DELETE to void it\n"
+      operationId: setProjectInvoiceStatus
+      parameters:
+        -
+          name: documents_id
+          in: query
+          description: 'The newest revision of the invoice'
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: status
+          in: query
+          description: 'draft, sent or void'
+          required: 'true'
+          schema:
+            type: string
+        -
+          name: reason
+          in: query
+          description: 'Why it is void, up to 1000 characters. Needed for void'
+          required: 'false'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
+                type: object
   /projects/documents/setStatus.php:
     post:
       tags:
@@ -9152,7 +9284,7 @@ paths:
         -
           name: formData
           in: query
-          description: 'Form data: payments_id, payments_amount, payments_comment, and payments_quantity, payments_supplier and payments_cost for sales, subrental and staff lines, or payments_date, payments_reference and payments_method for payments received'
+          description: 'Form data: payments_id, payments_amount, payments_comment, and payments_quantity, payments_supplier and payments_cost for sales, subrental and staff lines, or payments_date, payments_reference, payments_method and documents_id (the invoice it is for, or empty for the project as a whole) for payments received'
           required: 'true'
           schema:
             type: object
@@ -9363,6 +9495,9 @@ paths:
               payments_type:
                 description: 'Payment Type'
                 type: string
+              documents_id:
+                description: 'For a payment received, the invoice it is for. Leave out for the project as a whole'
+                type: number
               projectsPayments_notes:
                 description: 'Payment Notes'
                 type: string
@@ -11253,14 +11388,14 @@ paths:
         -
           name: snapshot
           in: query
-          description: "For a quote or change order, the hash of what it says, from project/projectInvoice.php. Refused if that isn't what is on record for its number"
+          description: "For an invoice, quote or change order, the hash of what it says, from project/projectInvoice.php. Refused if that isn't what is on record for its number"
           required: 'false'
           schema:
             type: string
         -
           name: same
           in: query
-          description: "1 to replace the PDF of the project's newest quote revision, rather than confirming a new number"
+          description: "1 to replace the PDF of the project's newest quote revision, or of an invoice, rather than confirming a new number"
           required: 'false'
           schema:
             type: number

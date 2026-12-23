@@ -32,6 +32,7 @@
   "authenticated/hidden-lines.spec.ts": 7,
   "authenticated/image-processing.spec.ts": 44,
   "authenticated/image-reprocess.spec.ts": 30,
+  "authenticated/invoices.spec.ts": 32,
   "authenticated/journeys.spec.ts": 14,
   "authenticated/liabilities-form.spec.ts": 5,
   "authenticated/liabilities.spec.ts": 1,

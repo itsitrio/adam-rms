@@ -47,8 +47,8 @@ const documents = (project: number, type: Type) => dbQuery<Document>(
 const counter = (t: Tenant) => dbQuery<{ n: number }>("SELECT instances_documentCounter n FROM instances WHERE instances_id = ?", [t.instanceId])[0].n;
 
 /** What the page that makes the PDF was told: the version of the document and the number reserved for it */
-async function open(session: Session, project: number, type: Type) {
-  const page = await session.page(url(project, type, "&upload=true"));
+async function open(session: Session, project: number, type: Type, options = "") {
+  const page = await session.page(url(project, type, `&upload=true${options}`));
   expect(page.status).toBe(200);
   const sent = (name: string) => page.body.match(new RegExp(`formData\\.append\\("${name}", "([^"]*)"\\)`))![1];
   return { body: page.body, id: sent("documents_id"), version: sent("fileNumber") };
@@ -304,12 +304,15 @@ test("change orders and call sheets can be made in every layout", async ({ page,
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   const text: Record<string, string> = {};
+  expect((await store(asA, id, "invoice", await open(asA, id, "invoice", "&invoiceKind=deposit&invoiceAmount=10.00"))).result).toBe(true);
   for (const layout of ["ruled", "current", "accent", "soft"]) {
     await settings(asA, { layout });
     for (const type of ["changeOrder", "callSheet"] as const) {
       const made = await printed(page, url(id, type, "&preview=1&vacancies=on"));
       expect(made, `${layout} ${type}`).toBe(text[type] ??= made);
     }
+    const partial = await printed(page, url(id, "invoice", "&preview=1&invoiceKind=percent&invoicePercent=50&projectAccount=on&previouslyInvoiced=on&notYetInvoiced=on&paymentStamp=on"));
+    for (const piece of ["|Partial Invoice|", "|Balance Due|", "|Project Account|", "|Previously Invoiced|", "|Not Yet Invoiced|"]) expect(partial, layout).toContain(piece);
   }
   expect(errors).toEqual([]);
   for (const piece of ["|Change Order Number: CO-####|", "|4 to 5|Gaffer tape|", "|£10.00|£12.50|+£2.50|", "|Previous Contract Total|£95.00|Net Change|+£2.50|Revised Contract Total|£97.50|Approved by|Date"]) expect(text.changeOrder).toContain(piece);

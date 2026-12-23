@@ -9,7 +9,8 @@
         //How many pages the cover takes: one, and one more for each new page its text asks for
         var coverPages = {{ GET['coverPage'] ? 1 + COVERTEXT|filter(node => node.pageBreak is defined)|length : 0 }};
         {% set boxed = DOCUMENTS.layout != 'current' %}
-        {% if boxed %}{% include 'project/twigIncludes/pdfBlocks.twig' %}{% endif %}
+        {% set printInvoice = INVOICE and (not INVOICE.plain or GET['projectAccount'] or GET['previouslyInvoiced'] or GET['notYetInvoiced']) %}
+        {% if boxed or printInvoice %}{% include 'project/twigIncludes/pdfBlocks.twig' %}{% endif %}
         {% set projectTemplate = 'project/twigIncludes/' ~ ({changeOrder: 'pdfChangeOrder.twig', callSheet: 'pdfCallSheet.twig'}[documentType] ?? (boxed ? 'pdfProjectBoxed.twig' : 'pdfProject.twig')) %}
         var docDefinition = {
             content: [
@@ -23,7 +24,7 @@
                 {% include projectTemplate %}
                 {% for child in CHILDREN %}
                     { text: "", pageBreak: 'after' },
-                    {% include projectTemplate with {"project": child.project, "FINANCIALS": child.FINANCIALS} %}
+                    {% include projectTemplate with {"project": child.project, "FINANCIALS": child.FINANCIALS, "printInvoice": false} %}
                 {% endfor %}
             ],
             header: function(currentPage) { 

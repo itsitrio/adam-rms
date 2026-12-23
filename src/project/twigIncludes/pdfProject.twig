@@ -62,7 +62,7 @@
     {% endif %}
     {% if SUPERSEDES %}{ text: {{ SUPERSEDES|jsString }}, style: { alignment: "right" } },{% endif %}
     " ",
-    {% set paymentStamp = (documentType == "invoice" and GET['paymentStamp'] and "PROJECTS:PROJECT_PAYMENTS:VIEW"|instancePermissions and project.projectsTypes_config_finance == 1) ? invoicePaymentStamp(project, FINANCIALS) : null %}
+    {% set paymentStamp = (documentType == "invoice" and GET['paymentStamp'] and "PROJECTS:PROJECT_PAYMENTS:VIEW"|instancePermissions and project.projectsTypes_config_finance == 1) ? (INVOICE and not INVOICE.plain ? INVOICE.stamp : invoicePaymentStamp(project, FINANCIALS)) : null %}
     {% if paymentStamp %}
     {
         columns: [
@@ -553,6 +553,7 @@
         layout: 'noBorders',
     },
     {% endif %}
+    {% if printInvoice %}{% include 'project/twigIncludes/pdfInvoice.twig' %}{% endif %}
     {% if MAILPAYMENTSTO %}
     {
         stack: [
