@@ -130,7 +130,7 @@
                                         </details>
                                         {% endif %}
                                     </td>
-                                    <td class="stack-meta">{{ document.type }}{% if document.kind %} <span class="badge badge-light border">{{ document.kind }}</span>{% endif %}</td>
+                                    <td class="stack-meta">{{ document.type }}{% if document.kind %} <span class="badge badge-secondary">{{ document.kind }}</span>{% endif %}</td>
                                     <td class="stack-meta">{% if document.status %}<span class="badge badge-{{ document.status.badge }}">{{ document.status.name }}</span>{% endif %}</td>
                                     <td class="stack-meta">{% if document.project %}{% if document.project.url %}<a href="{{ CONFIG.ROOTURL }}{{ document.project.url }}">{{ document.project.name }}</a>{% else %}{{ document.project.name }}{% endif %}{% endif %}</td>
                                     <td class="stack-meta">{% if document.party %}{% if document.party.url %}<a href="{{ CONFIG.ROOTURL }}{{ document.party.url }}">{{ document.party.name }}</a>{% else %}{{ document.party.name }}{% endif %}{% endif %}</td>

@@ -49,7 +49,7 @@ $function = new TwigFunction('generate_result_tag', function ($result) {
         case "page":
             return ["primary", "CMS Page"];
         case "vendor":
-            return ["teal", "Vendor"];
+            return ["navy", "Vendor"];
         case "user":
             return ["secondary", "User"];
         default:
