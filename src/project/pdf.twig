@@ -63,60 +63,12 @@
             },
             compress: true,
         };
-        try {
-            var pdf = pdfMake.createPdf(docDefinition);
-            {% if PREVIEW %}
-            pdf.getBlob((blob) => {
-                document.body.innerHTML = '<iframe id="pdfPreview" style="position:fixed;top:0;left:0;width:100%;height:100%;border:0;"></iframe>';
-                document.getElementById("pdfPreview").src = URL.createObjectURL(blob) + "#toolbar=0&navpanes=0&view=FitH";
-                document.body.dataset.previewBytes = blob.size;
-            });
-            {% elseif not STOREDOCUMENT %}
-            pdf.download("{{ project['projects_name']|escape("js") }} - Draft {{ GET['fileType']|escape("js") }}.pdf", function() {
-                // Firefox takes a bit longer to do file actions, so delay closing this tab a little
-                setTimeout(() => {window.close()}, 100)
-            });
-            {% else %}
-            pdf.getBlob((blob) => {
-                var formData = new FormData();
-                formData.append("file", blob, {type: "application/pdf"});
-                formData.append("type","{{ GET['type'] }}");
-                formData.append("fileNumber", "{{ fileNumber|escape("js") }}");
-                formData.append("documents_id", "{{ DOCUMENTNUMBER.documents_id }}");
-                formData.append("id", "{{ project['projects_id'] }}");
-                var oReq = new XMLHttpRequest();
-                oReq.open("POST", "{{CONFIG.ROOTURL}}/api/s3files/uploadProjectInvoice.php", true);
-                oReq.onload = function (oEvent) {
-                    var response = JSON.parse(oReq.responseText);
-                    console.log(response)
-                    if (response.error && response.error.code && response.error.code == "AUTH") {
-                        //They need to login again - token probably expired
-                        location.reload();
-                    } else if (response.error && response.error.code) {
-                        alert(response.error.message);
-                    } else if (response.result && response.response && response.response.url) {
-                        //Download the file that was just stored. Making the PDF a second time doesn't give the same
-                        //document: pdfmake moves the lines it has already drawn (the accent rule, signature lines)
-                        var link = document.createElement("a");
-                        link.href = URL.createObjectURL(blob);
-                        link.download = "{{ project['projects_name']|escape("js") }} - {{ GET['fileType']|escape("js") }} {{ DOCUMENTNUMBERPRINTED|escape("js") }}.pdf";
-                        document.body.appendChild(link);
-                        link.click();
-                        // Firefox takes a bit longer to do file actions, so delay closing this tab a little
-                        setTimeout(() => {window.close()}, 500);
-                    } else {
-                        alert("Error loading PDF");
-                    }
-                };
-                oReq.onerror = function(error) {
-                    alert("Error creating invoice");
-                }
-                oReq.send(formData);
-            });
-            {% endif %}
-        } catch(err) {
-            alert(err.message);
-        }
+        {% set name = project['projects_name'] ~ " - " %}
+        {% include 'project/twigIncludes/pdfOutput.twig' with {
+            draftName: name ~ "Draft " ~ GET['fileType'], storedName: name ~ GET['fileType'] ~ " " ~ DOCUMENTNUMBERPRINTED,
+            uploadTo: "s3files/uploadProjectInvoice.php",
+            uploadFields: {type: GET['type'], fileNumber: fileNumber, documents_id: DOCUMENTNUMBER.documents_id ?? '', id: project['projects_id']}
+        } %}
     });
     </script>
 </head>

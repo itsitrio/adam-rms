@@ -6,6 +6,7 @@
     {% set canSeeClients = "CLIENTS:VIEW"|instancePermissions %}
     {% set canLink = canEdit and canSeeClients %}
     {% set canCopy = "CLIENTS:CREATE"|instancePermissions %}
+    {% set canSeePurchaseOrders = "PURCHASE_ORDERS:VIEW"|instancePermissions %}
     <div class="row">
         <div class="col-lg-12">
             <div class="card ">
@@ -73,7 +74,7 @@
                                     <th>Terms</th>
                                     {% if canSeeClients %}<th>Client</th>{% endif %}
                                     <th>Notes</th>
-                                    {% if canEdit or canCopy %}<th></th>{% endif %}
+                                    {% if canEdit or canCopy or canSeePurchaseOrders %}<th></th>{% endif %}
                                 </tr>
                             </thead>
                             <tbody>
@@ -98,9 +99,12 @@
                                     </td>
                                     {% endif %}
                                     <td class="stack-hide">{{ vendor.vendors_notes|nl2br }}</td>
-                                    {% if canEdit or canCopy %}
+                                    {% if canEdit or canCopy or canSeePurchaseOrders %}
                                     <td class="stack-end">
                                         <div class="btn-group">
+                                            {% if canSeePurchaseOrders %}
+                                                <a class="btn btn-default btn-sm" href="{{ CONFIG.ROOTURL }}/purchaseOrders.php?vendor={{ vendor.vendors_id }}" title="Purchase orders" aria-label="Purchase orders"><i class="fas fa-file-invoice"></i></a>
+                                            {% endif %}
                                             {% if canLink or (canCopy and not vendor.clients_id) %}
                                                 <button type="button" class="btn btn-default btn-sm vendorClientLinkButton" title="Copy or link to a client" aria-label="Copy or link to a client" data-id="{{ vendor.vendors_id }}" data-name="{{ vendor.vendors_name }}" data-linked-id="{{ canSeeClients ? vendor.clients_id }}" data-linked-name="{{ canSeeClients ? vendor.clients_name }}" data-sync="{{ vendor.vendors_syncWithClient }}"><i class="fas fa-link"></i></button>
                                             {% endif %}

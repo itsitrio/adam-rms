@@ -125,6 +125,16 @@ When building a role group, start with the "View" permissions for each area it n
 | Vendors – Create | `VENDORS:CREATE` | `VENDORS:VIEW` |  |
 | Vendors – Edit | `VENDORS:EDIT` | `VENDORS:VIEW` |  |
 
+### Purchase Orders
+
+| Permission | Code | Requires | Notes |
+|---|---|---|---|
+| Purchase Orders – View | `PURCHASE_ORDERS:VIEW` |  |  |
+| Purchase Orders – Create | `PURCHASE_ORDERS:CREATE` | `PURCHASE_ORDERS:VIEW` |  |
+| Purchase Orders – Edit | `PURCHASE_ORDERS:EDIT` | `PURCHASE_ORDERS:VIEW` |  |
+| Purchase Orders – Issue | `PURCHASE_ORDERS:ISSUE` | `PURCHASE_ORDERS:VIEW` | Also needed to change what an issued purchase order says |
+| Purchase Orders – Delete | `PURCHASE_ORDERS:DELETE` | `PURCHASE_ORDERS:VIEW` |  |
+
 ### Locations
 
 | Permission | Code | Needs | Notes |
