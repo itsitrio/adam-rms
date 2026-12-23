@@ -28,6 +28,7 @@ $byInstance = ["instancePositions", "clients", "clientsBrands", "instancesAddres
 $children = [ // table => SQL picking the rows that belong to the business through a parent row
     "assetsBarcodes" => "assets_id IN (SELECT assets_id FROM assets WHERE instances_id = ?)",
     "purchaseOrderLines" => "purchaseOrders_id IN (SELECT purchaseOrders_id FROM purchaseOrders WHERE instances_id = ?)",
+    "purchaseOrderEmails" => "purchaseOrders_id IN (SELECT purchaseOrders_id FROM purchaseOrders WHERE instances_id = ?)",
     "assetsBarcodesScans" => "assetsBarcodes_id IN (SELECT assetsBarcodes_id FROM assetsBarcodes JOIN assets USING (assets_id) WHERE instances_id = ?)",
     "assetsAssignments" => "projects_id IN (SELECT projects_id FROM projects WHERE instances_id = ?)",
     "projectsNotes" => "projects_id IN (SELECT projects_id FROM projects WHERE instances_id = ?)",

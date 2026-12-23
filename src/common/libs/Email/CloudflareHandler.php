@@ -8,7 +8,7 @@ require_once __DIR__ . '/EmailHandler.php';
  */
 class CloudflareEmailHandler extends EmailHandler
 {
-  public static function sendEmail($user, $subject, $body): bool
+  public static function sendEmail($user, $subject, $body, array $options = []): bool
   {
     global $CONFIG, $bCMS, $CONFIGCLASS;
 
@@ -27,12 +27,17 @@ class CloudflareEmailHandler extends EmailHandler
 
     $url = "https://api.cloudflare.com/client/v4/accounts/" . rawurlencode($accountId) . "/email/sending/send";
 
-    $payload = json_encode([
-      "to" => $user["userData"]["users_email"],
-      "from" => $CONFIG['PROJECT_NAME'] . " <" . $CONFIGCLASS->get('EMAILS_FROMEMAIL') . ">",
-      "subject" => $bCMS->cleanString($subject),
+    $email = [
+      "to" => $options['to'] ?? $user["userData"]["users_email"],
+      "from" => isset($options['fromName']) ? ["address" => $CONFIGCLASS->get('EMAILS_FROMEMAIL'), "name" => $options['fromName']] : parent::from($options),
+      "subject" => parent::subject($subject, $options),
       "html" => $body,
-    ]);
+    ];
+    if (!empty($options['text'])) $email['text'] = $options['text'];
+    if (!empty($options['cc'])) $email['cc'] = $options['cc'];
+    if (!empty($options['replyTo'])) $email['reply_to'] = ["address" => $options['replyTo'][0], "name" => $options['replyTo'][1]];
+    foreach ($options['attachments'] ?? [] as $attachment) $email['attachments'][] = ["content" => base64_encode($attachment['data']), "filename" => $attachment['name'], "type" => $attachment['type'], "disposition" => "attachment"];
+    $payload = json_encode($email);
 
     if ($payload === false) {
       trigger_error("Cloudflare Email: Failed to encode email payload as JSON: " . json_last_error_msg(), E_USER_WARNING);
@@ -55,6 +60,7 @@ class CloudflareEmailHandler extends EmailHandler
     curl_close($ch);
 
     if ($responseBody === false) {
+      self::$lastError = $curlError;
       trigger_error("Cloudflare Email API request failed: " . $curlError, E_USER_WARNING);
       return false;
     }
@@ -62,6 +68,7 @@ class CloudflareEmailHandler extends EmailHandler
     $response = json_decode($responseBody, true);
 
     if (json_last_error() !== JSON_ERROR_NONE) {
+      self::$lastError = "Cloudflare Email API error (HTTP $httpCode)";
       $trimmedResponseBody = trim($responseBody);
       if (strlen($trimmedResponseBody) > 500) {
         $trimmedResponseBody = substr($trimmedResponseBody, 0, 500) . "...";
@@ -74,7 +81,7 @@ class CloudflareEmailHandler extends EmailHandler
       return false;
     }
     if ($httpCode >= 200 && $httpCode < 300 && isset($response['success']) && $response['success'] === true) {
-      return parent::logEmail($user, $subject, $body);
+      return parent::logEmail($user, $subject, $body, $options);
     }
 
     // Build a meaningful error message from the API response
@@ -85,6 +92,7 @@ class CloudflareEmailHandler extends EmailHandler
       }, $response['errors']);
       $errorMessage .= " - " . implode("; ", $errors);
     }
+    self::$lastError = $errorMessage;
     trigger_error($errorMessage, E_USER_WARNING);
     return false;
   }

@@ -249,7 +249,7 @@ test("the settings page has a tab for each part, one Save for all of it, and a p
     expect(fields.invoice).toEqual(own("invoice", "instances_termsAndPayment", ["mailPaymentsTo"]));
     expect(fields.quote).toEqual(own("quote", "instances_quoteTerms"));
     expect(fields.deliveryNote).toEqual(own("deliveryNote", "deliveryNoteFooter"));
-    expect(fields.purchaseOrder).toEqual(["prefix_poLabor", "prefix_poSubrental", "prefix_poService", "prefix_poGoods", "poTerms", "poSignature", "poVendorSignature"]);
+    expect(fields.purchaseOrder).toEqual(["prefix_poLabor", "prefix_poSubrental", "prefix_poService", "prefix_poGoods", "poTerms", "poSignature", "poVendorSignature", "poEmailSubject", "poEmailMessage", "poQuoteEmailSubject", "poQuoteEmailMessage", "poConfirmLink"]);
     expect(fields.wording.length).toBeGreaterThan(10);
     expect(fields.wording.filter((name) => !name.startsWith("label_"))).toEqual([]);
     // "Mail payments to" is the Invoice tab's alone

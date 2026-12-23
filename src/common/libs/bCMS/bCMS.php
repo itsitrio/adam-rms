@@ -891,7 +891,14 @@ const DOCUMENT_LABELS = [
   "partNumber" => "Part No.", "unit" => "Unit", "unitCost" => "Unit Cost", "extended" => "Extended", "subtotal" => "Subtotal", "salesTax" => "Sales Tax", "shipping" => "Shipping", "total" => "Total",
 ];
 //Free text settings and how long each can be. Those ending _ are one for each type of document
-const DOCUMENT_TEXTS = ["headerText" => 100, "footerText" => 100, "deliveryNoteFooter" => 5000, "poTerms" => 5000, "poSignature" => 50, "poVendorSignature" => 50];
+const DOCUMENT_TEXTS = ["headerText" => 100, "footerText" => 100, "deliveryNoteFooter" => 5000, "poTerms" => 5000, "poSignature" => 50, "poVendorSignature" => 50, "poEmailSubject" => 200, "poEmailMessage" => 5000, "poQuoteEmailSubject" => 200, "poQuoteEmailMessage" => 5000];
+//What the emails that send a purchase order say if the business hasn't written its own (see purchaseOrderEmailDraft())
+const DOCUMENT_EMAIL_DEFAULTS = [
+  "poEmailSubject" => "{document} {number} from {business}",
+  "poEmailMessage" => "Hello {contact},\n\nPlease find attached {document} {number}.\n\nProject: {project}\nRequired by: {requiredBy}\nTotal: {total}\n\nIf anything isn't right, please reply to this email.\n\nThank you,\n{sender}\n{business}",
+  "poQuoteEmailSubject" => "Request for quote {number} from {business}",
+  "poQuoteEmailMessage" => "Hello {contact},\n\nCould you please quote for what is listed in the attached document? This is not an order.\n\nProject: {project}\nRequired by: {requiredBy}\n\nPlease reply to this email with your prices and availability.\n\nThank you,\n{sender}\n{business}",
+];
 const DOCUMENT_TEXTS_BY_TYPE = ["names" => 50, "intro" => 2000, "signature" => 50, "reference" => 50, "cover" => 30000];
 /**
  * Tick box defaults as stored, keeping only real options with true/false values
@@ -929,7 +936,7 @@ function documentDefaultsFromInput($defaults, $input)
 function documentSettingsNormalise($stored)
 {
   if (!is_array($stored)) $stored = [];
-  $settings = ["pageSize" => "A4", "layout" => "current", "firstPage" => ($stored['firstPage'] ?? false) === true, "logoAlign" => "center", "logoSize" => "medium", "coverLayout" => "standard", "coverAlign" => "center", "accentColour" => "", "dateFormat" => DOCUMENT_DATE_FORMATS[0], "timeFormat" => DOCUMENT_TIME_FORMATS[0]];
+  $settings = ["pageSize" => "A4", "layout" => "current", "firstPage" => ($stored['firstPage'] ?? false) === true, "poConfirmLink" => ($stored['poConfirmLink'] ?? false) === true, "logoAlign" => "center", "logoSize" => "medium", "coverLayout" => "standard", "coverAlign" => "center", "accentColour" => "", "dateFormat" => DOCUMENT_DATE_FORMATS[0], "timeFormat" => DOCUMENT_TIME_FORMATS[0]];
   foreach (["pageSize" => ["A4", "LETTER"], "layout" => array_keys(DOCUMENT_LAYOUTS), "logoAlign" => ["left", "center", "right"], "logoSize" => array_keys(DOCUMENT_LOGO_WIDTHS), "coverLayout" => ["standard", "custom"], "coverAlign" => ["left", "center", "right", "justify"], "dateFormat" => DOCUMENT_DATE_FORMATS, "timeFormat" => DOCUMENT_TIME_FORMATS] as $key => $allowed) {
     if (isset($stored[$key]) and in_array($stored[$key], $allowed, true)) $settings[$key] = $stored[$key];
   }
@@ -975,7 +982,9 @@ function documentSettingsFromInput($settings, $input)
     if ($attempt[$key] !== $input[$key]) return $name . " not recognised";
     $settings[$key] = $input[$key];
   }
-  if (isset($input['firstPage'])) $settings['firstPage'] = ($input['firstPage'] === "true" or $input['firstPage'] === "1");
+  foreach (["firstPage", "poConfirmLink"] as $key) {
+    if (isset($input[$key])) $settings[$key] = ($input[$key] === "true" or $input[$key] === "1");
+  }
   foreach (DOCUMENT_TEXTS as $key => $limit) {
     if ($text($key, $limit) !== null) $settings[$key] = $text($key, $limit);
   }
