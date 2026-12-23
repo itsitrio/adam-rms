@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../apiHeadSecure.php';
+require_once __DIR__ . '/../../common/libs/bCMS/vendors.php';
 
 if (!$AUTH->instancePermissionCheck("CLIENTS:EDIT")) die("404");
 
@@ -9,6 +10,10 @@ foreach ($_POST['formData'] as $item) {
 }
 if (strlen($array['clients_id']) <1) finish(false, ["code" => "PARAM-ERROR", "message"=> "No data for action"]);
 unset($array['instances_id']); //Records can't be moved to another business
+//The switch to keep a client in sync with its linked vendor is the vendor's
+$vendor = vendorsOfClients([intval($array['clients_id'])])[intval($array['clients_id'])] ?? null;
+$syncChange = vendorSyncChange($vendor, $array['vendors_syncWithClient'] ?? null);
+unset($array['vendors_syncWithClient']);
 
 $DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
 $DBLIB->where("clients_deleted", 0);
@@ -17,12 +22,13 @@ $project = $DBLIB->update("clients", $array);
 if (!$project) finish(false);
 
 $bCMS->auditLog("EDIT", "clients", json_encode($array), $AUTH->data['users_userid']);
+if ($vendor) finishVendorSync($vendor['vendors_id'], "clients", $syncChange);
 finish(true);
 
 /** @OA\Post(
  *     path="/clients/edit.php", 
  *     summary="Edit Client", 
- *     description="Edit a client  
+ *     description="Edit a client. If it is kept in sync with its linked vendor, its name, address, phone, email and website are written to the vendor too.
 Requires Instance Permission CLIENTS:EDIT", 
  *     operationId="editClient", 
  *     tags={"clients"}, 
@@ -107,6 +113,11 @@ Requires Instance Permission CLIENTS:EDIT",
  *                 property="clients_notes", 
  *                 type="string", 
  *                 description="The notes of the client",
+ *             ),
+ *             @OA\Property(
+ *                 property="vendors_syncWithClient", 
+ *                 type="number", 
+ *                 description="1 to keep the client and its linked vendor in sync, which first overwrites the vendor's details with the client's; 0 to stop. Changing it needs VENDORS:EDIT as well.",
  *             ),
  *         ),
  *     ), 

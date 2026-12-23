@@ -118,6 +118,13 @@ const writeCases: ApiCase[] = [
   { endpoint: "/api/clients/brands/new.php", permission: "CLIENTS:EDIT", params: (a) => ({ clients_id: a.clientId, clientsBrands_name: "Brand by e2e" }) },
   { endpoint: "/api/clients/brands/edit.php", permission: "CLIENTS:EDIT", params: (a) => ({ clients_id: a.clientId, clientsBrands_id: a.clientBrandId, clientsBrands_name: "Renamed by e2e" }) },
   { endpoint: "/api/clients/brands/delete.php", permission: "CLIENTS:EDIT", params: (a) => ({ clients_id: a.clientId, clientsBrands_id: a.clientBrandId }) },
+  // Vendors
+  { endpoint: "/api/vendors/new.php", permission: "VENDORS:CREATE", params: () => ({ vendors_name: "New by e2e" }) },
+  { endpoint: "/api/vendors/edit.php", permission: "VENDORS:EDIT", params: (a) => ({ vendors_id: a.vendorId, vendors_name: "Renamed by e2e" }) },
+  { endpoint: "/api/vendors/archive.php", permission: "VENDORS:EDIT", params: (a) => ({ vendors_id: a.vendorId }) },
+  { endpoint: "/api/vendors/link.php", permission: "VENDORS:EDIT", params: (a) => ({ vendors_id: a.vendorId, clients_id: a.clientId }) },
+  { endpoint: "/api/vendors/copyFromClient.php", permission: "VENDORS:CREATE", params: (a) => ({ clients_id: a.clientId }) },
+  { endpoint: "/api/vendors/copyToClient.php", permission: "CLIENTS:CREATE", params: (a) => ({ vendors_id: a.vendorId }) },
   { endpoint: "/api/projects/changeBrand.php", permission: "PROJECTS:EDIT:CLIENT", params: (a) => ({ projects_id: a.projectId, clientsBrands_id: "" }) },
   { endpoint: "/api/projects/changeShipping.php", permission: "PROJECTS:EDIT:CLIENT", params: (a) => ({ projects_id: a.projectId, projects_trackingReference: "" }) },
   { endpoint: "/api/projects/changeBusinessAddress.php", permission: "PROJECTS:EDIT:CLIENT", params: (a) => ({ projects_id: a.projectId, instancesAddresses_id: a.businessAddressId }) },
@@ -190,6 +197,7 @@ const refusedPages: { file: string; url: string | ((a: Tenant) => string); permi
     ["instances/customCategories.php", "ASSETS:ASSET_CATEGORIES:VIEW"], ["instances/projectStatuses.php", "PROJECTS:PROJECT_STATUSES:VIEW"],
     ["instances/projectTypes.php", "PROJECTS:PROJECT_TYPES:VIEW"], ["instances/signupCodes.php", "BUSINESS:USER_SIGNUP_CODES:VIEW"],
   ].map(([file, permission]) => ({ file, url: `/${file}`, permission })),
+  { file: "vendors.php", url: "/vendors.php", permission: "VENDORS:VIEW" },
   { file: "project/crew/vacancies.php", url: "/project/crew/vacancies.php", permission: "PROJECTS:PROJECT_CREW:VIEW:VIEW_AND_APPLY_FOR_CREW_ROLES" },
 ];
 const NOT_FOUND = "Oops! Page not found.";

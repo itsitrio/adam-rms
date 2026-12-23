@@ -20,6 +20,7 @@ export const businessPages: PageCase[] = [
   { url: (t) => `/assets.php?project=${t.projectId}&view=table` },
   { url: () => "/clients.php" },
   { url: (t) => `/client.php?id=${t.clientId}` },
+  { url: () => "/vendors.php" },
   { url: () => "/ledger.php" },
   { url: () => "/receivables.php" },
   { url: () => "/reports/" },

@@ -18,7 +18,7 @@ The list is in alphabetical order, 20 clients to a page.
 
 | Column | What it shows |
 |---|---|
-| **Name** | The client's name. Click it to see the client's projects (if you can view projects). A **Carrier** badge marks clients that deliver projects. The chart button next to the name opens the [client's page](#a-clients-page). |
+| **Name** | The client's name. Click it to see the client's projects (if you can view projects). A **Carrier** badge marks clients that deliver projects. The chart button next to the name opens the [client's page](#a-clients-page). A **Vendor** badge links to the client's [vendor](#vendors), if it has one. |
 | **Address** | A map button that opens the address in Google Maps, if the client has one |
 | **Phone**, **Email**, **Website** | Contact details |
 | **Notes** | Anything written about the client |
@@ -53,6 +53,12 @@ Click the edit button (the pencil) at the end of the client's row. You can chang
 
 Click the orange archive button on the client's row and confirm. An archived client isn't deleted and its projects aren't changed, but it can't be chosen for new projects. To bring one back, tick **Show archived clients**, then click the green button on its row.
 
+## Clients you also buy from {#vendors}
+
+If a client is also one of your [vendors](./vendors), click the link button (the chain) on their row, or **Vendor** at the top of their page. **Copy to vendor** creates a vendor with the client's name, address, phone, email and website, linked to the client. You can also link a vendor you already have.
+
+A linked client and vendor can be kept in sync, so that changing those details on one changes them on the other: tick **Keep details in sync with the linked vendor** when editing the client. See [keeping their details in sync](./vendors#sync).
+
 ## A client's page {#a-clients-page}
 
 Click the chart button next to a client's name to open their page. It shows their contact details and totals across all their projects: **Projects**, **Assets supplied**, **Total** (what they were charged for equipment, sales, staff and sub-hires), **Total paid** and **To pay**. **Projects** at the top right lists their projects.
@@ -74,6 +80,7 @@ To tag a project, choose its brand from the **Event brand** list on the project'
 
 ## Related pages
 
+- [Vendors](./vendors), who you buy from
 - [Payments](./ledger), every payment received
 - [Receivables](./receivables), what clients owe on finished work
 - [Reports](./reports), including a client statement and a client league table

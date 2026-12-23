@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/common/headSecure.php';
+require_once __DIR__ . '/common/libs/bCMS/vendors.php';
 use Money\Currency;
 use Money\Money;
 
@@ -10,6 +11,7 @@ $DBLIB->where("clients.clients_deleted", 0);
 $DBLIB->where("clients.clients_id", $_GET['id']);
 $PAGEDATA['client'] = $DBLIB->getone("clients", ["clients_id", "clients_name", "clients_archived", "clients_address", "clients_phone", "clients_email", "clients_website", "clients_notes"]);
 if (!$PAGEDATA['client']) die($TWIG->render('404.twig', $PAGEDATA));
+$PAGEDATA['client']['vendor'] = $AUTH->instancePermissionCheck("VENDORS:VIEW") ? (vendorsOfClients([$PAGEDATA['client']['clients_id']])[$PAGEDATA['client']['clients_id']] ?? null) : null;
 
 $PAGEDATA['pageConfig'] = ["TITLE" => $PAGEDATA['client']['clients_name'], "BREADCRUMB" => false];
 
