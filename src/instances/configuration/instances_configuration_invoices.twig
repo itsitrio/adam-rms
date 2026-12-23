@@ -10,9 +10,9 @@
 {% import _self as macros %}
 {% set documents = documentSettings() %}
 {% set stored = documentSettingsStored() %}
-{% set types = {"invoice": "Invoice", "quote": "Quote", "deliveryNote": "Delivery note"} %}
-{% set namePlaceholders = {"invoice": "Invoice", "quote": "Quotation", "deliveryNote": "Delivery Note"} %}
-{% set signaturePlaceholders = {"invoice": "None", "quote": "e.g. Accepted by", "deliveryNote": "e.g. Received by"} %}
+{% set types = {"invoice": "Invoice", "quote": "Quote", "deliveryNote": "Delivery note", "changeOrder": "Change order", "callSheet": "Call sheet"} %}
+{% set namePlaceholders = constant('DOCUMENT_NAMES') %}
+{% set signaturePlaceholders = {"invoice": "None", "quote": "e.g. Accepted by", "deliveryNote": "e.g. Received by", "changeOrder": documents.labels.approvedBy, "callSheet": "None"} %}
 {% set canEdit = "BUSINESS:BUSINESS_SETTINGS:EDIT"|instancePermissions %}
 <style>
     #documentsTabs { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; }
@@ -63,7 +63,7 @@
                                         <option value="{{ layout }}" {{ documents.layout == layout ? 'selected' }}>{{ name }}</option>
                                     {% endfor %}
                                 </select>
-                                <small class="form-text text-muted"><b>Ruled</b>, <b>Accent</b> and <b>Soft</b> print the document's number, boxes for the client and venue, and everything in one table. Ruled has thin black lines and no fills, Accent fills the headings with your accent color, and Soft has gray headings and fewer lines. In these the logo is always at the top left. Purchase orders use Ruled when this is Current.</small>
+                                <small class="form-text text-muted"><b>Ruled</b>, <b>Accent</b> and <b>Soft</b> print the document's number, boxes for the client and venue, and everything in one table. Ruled has thin black lines and no fills, Accent fills the headings with your accent color, and Soft has gray headings and fewer lines. In these the logo is always at the top left. Purchase orders, change orders and call sheets use Ruled when this is Current.</small>
                             </div>
                             <h6 class="documentsHeading text-muted text-uppercase font-weight-bold mt-2">Page</h6>
                             <div class="form-row">
@@ -186,6 +186,7 @@
                                     <label for="documentsName_{{ type }}">Called</label>
                                     <input type="text" class="form-control" name="name_{{ type }}" id="documentsName_{{ type }}" maxlength="50" value="{{ stored.names[type] }}" placeholder="{{ namePlaceholders[type] }}">
                                 </div>
+                                {% if type != "callSheet" %}
                                 <div class="form-group col-sm-6 col-xl-3">
                                     <label for="documentsPrefix_{{ type }}">Number prefix</label>
                                     <input type="text" class="form-control" name="prefix_{{ type }}" id="documentsPrefix_{{ type }}" maxlength="{{ constant('DOCUMENT_PREFIX_LENGTH') }}" value="{{ stored.prefix[type] }}">
@@ -194,11 +195,16 @@
                                     <label for="documentsReference_{{ type }}">Reference</label>
                                     <input type="text" class="form-control" name="reference_{{ type }}" id="documentsReference_{{ type }}" maxlength="50" value="{{ stored.reference[type] }}" placeholder="v{version}">
                                 </div>
+                                {% endif %}
                                 <div class="form-group col-sm-6 col-xl-3">
                                     <label for="documentsSignature_{{ type }}">Signature line</label>
                                     <input type="text" class="form-control" name="signature_{{ type }}" id="documentsSignature_{{ type }}" maxlength="50" value="{{ stored.signature[type] }}" placeholder="{{ signaturePlaceholders[type] }}">
                                 </div>
                             </div>
+                            {% if type == "callSheet" %}
+                            <small class="form-text text-muted mt-n2 mb-3">Lists a project's crew and when they are called, without any prices. Call sheets aren't numbered; each has a version, which counts up each time one is generated for the project. The signature line adds a line to sign and date at the end; leave it empty for none.</small>
+                            {% else %}
+                            {% if type == "changeOrder" %}<p class="text-muted small mb-1">Lists what has changed on a project since the client accepted its quote. It always has a line to sign.</p>{% endif %}
                             <small class="form-text text-muted mt-n2 mb-3">Every document that is stored gets a number, counted across all your documents and printed after its prefix, such as {{ constant('DOCUMENT_PREFIXES')[type] }}1042. Generating it again for the same project keeps the number and adds a revision, such as {{ constant('DOCUMENT_PREFIXES')[type] }}1042 R2. The reference is your own pattern to print: <code>{prefix}</code> and <code>{number}</code> are the document's, <code>{project}</code> is the project's number and <code>{version}</code> counts up each time the document is generated, so <code>{prefix}{number}-{version}</code> gives {{ constant('DOCUMENT_PREFIXES')[type] }}1042-2. The signature line adds a line to sign and date at the end of the document; leave it empty for none.</small>
                             <div class="form-group">
                                 <label class="d-block mb-1">Parties printed at the top</label>
@@ -207,13 +213,19 @@
                                 {% endfor %}
                                 <small class="form-text text-muted">Who is named at the top left of the document. A project's client is who is billed; it can also have a ship-to client and a carrier. If a project has no ship-to, the client is printed in its place.</small>
                             </div>
+                            {% endif %}
                             <div class="form-group">
                                 {{ macros.formattedLabel("Opening text", "documentsIntro_" ~ type) }}
                                 <textarea class="form-control" name="intro_{{ type }}" id="documentsIntro_{{ type }}" rows="3" maxlength="2000">{{ stored.intro[type] }}</textarea>
                                 <small class="form-text text-muted">Printed at the start of the document.</small>
                             </div>
                             <div class="form-group">
-                                {% if type == "deliveryNote" %}
+                                {% if type in ["changeOrder", "callSheet"] %}
+                                    {% set footerField = type == "changeOrder" ? "changeOrderTerms" : "callSheetFooter" %}
+                                    {{ macros.formattedLabel(type == "changeOrder" ? "Terms" : "Footer", "documents_" ~ footerField) }}
+                                    <textarea class="form-control" name="{{ footerField }}" id="documents_{{ footerField }}" rows="4" maxlength="5000">{{ stored[footerField] }}</textarea>
+                                    <small class="form-text text-muted">Printed at the end of the document{{ type == "changeOrder" ? ", before the line to sign" }}.</small>
+                                {% elseif type == "deliveryNote" %}
                                     {{ macros.formattedLabel("Footer", "documentsDeliveryNoteFooter") }}
                                     <textarea class="form-control" name="deliveryNoteFooter" id="documentsDeliveryNoteFooter" rows="4" maxlength="5000">{{ documents.deliveryNoteFooter }}</textarea>
                                     <small class="form-text text-muted">Printed at the end of the document. Footers run on to further pages when they are long.</small>
@@ -253,11 +265,13 @@
                                 </small>
                             </div>
                             {% endif %}
+                            {% if type not in ["changeOrder", "callSheet"] %}
                             <div class="form-group mb-0">
                                 {{ macros.formattedLabel("Cover page text", "documentsCover_" ~ type) }}
                                 <textarea class="form-control" name="cover_{{ type }}" id="documentsCover_{{ type }}" rows="8" maxlength="30000">{{ stored.cover[type] }}</textarea>
                                 <small class="form-text text-muted">Printed on the cover page, when one is ticked while generating the document. What else the cover page shows is under Look &amp; layout.</small>
                             </div>
+                            {% endif %}
                         </div>
                         {% endfor %}
                         <div class="tab-pane fade" id="documentsPane_purchaseOrder" role="tabpanel" aria-labelledby="documentsTab_purchaseOrder">
@@ -313,10 +327,10 @@
                             <p class="text-muted">Change any of the words printed on the documents. Leave one empty to keep it as it is.</p>
                             <div class="form-row" id="documentLabels">
                                 {% for key, default in documentLabels() %}
-                                    <div class="form-group {{ key == "estimateNote" ? "col-12" : "col-md-4" }}">
+                                    <div class="form-group {{ key in ["estimateNote", "supersedes"] ? "col-12" : "col-md-4" }}">
                                         <label class="mb-0 small" for="documentsLabel_{{ key }}">{{ default }}</label>
                                         <input type="text" class="form-control form-control-sm" name="label_{{ key }}" id="documentsLabel_{{ key }}" maxlength="{{ constant('DOCUMENT_LABEL_LENGTHS')[key] ?? constant('DOCUMENT_LABEL_LENGTH') }}" value="{{ stored.labels[key] }}" placeholder="{{ default }}">
-                                        {% if key == "additionalHires" %}<small class="form-text text-muted">Equipment you hire in for a project. Also used on the Finance tab and in reports.</small>{% endif %}
+                                        {% if key == "additionalHires" %}<small class="form-text text-muted">Equipment you hire in for a project. Also used on the Finance tab and in reports.</small>{% elseif key == "supersedes" %}<small class="form-text text-muted">On revised quotes and change orders. The words in braces are swapped for the revision, the one it replaces and that one's date.</small>{% endif %}
                                     </div>
                                 {% endfor %}
                             </div>
@@ -351,6 +365,8 @@
                         <option value="quote">Quote</option>
                         <option value="invoice">Invoice</option>
                         <option value="deliveryNote">Delivery note</option>
+                        {% if "PROJECTS:PROJECT_PAYMENTS:VIEW"|instancePermissions %}<option value="changeOrder">Change order</option>{% endif %}
+                        {% if "PROJECTS:PROJECT_CREW:VIEW"|instancePermissions %}<option value="callSheet">Call sheet</option>{% endif %}
                     </select>
                     {% endif %}
                     <button type="button" class="btn btn-tool ml-2" id="documentPreviewClose" aria-label="Close the preview" title="Close the preview"><i class="fas fa-times"></i></button>
@@ -412,7 +428,7 @@
             e.preventDefault();
             var data = {};
             $.each($("#documentSettings").serializeArray(), function (i, field) { data[field.name] = field.value; });
-            $.each(["invoice", "quote", "deliveryNote"], function (i, type) {
+            $.each(["invoice", "quote", "deliveryNote", "changeOrder"], function (i, type) {
                 data["parties_" + type] = $(".documentParty[data-type=" + type + "]:checked").map(function () { return $(this).data("party"); }).get().join(",");
             });
             ajaxcall("instances/editInstanceDocuments.php", data, function () {
@@ -456,7 +472,8 @@
                 var boxedDelivery = type == "deliveryNote" && $("#documentsLayoutStyle").val() != "current" ? { showAll: true, comments: true, checkboxes: true } : {};
                 var options = $.extend({}, previewOptions, boxedDelivery, previewDefaults[type]);
                 if (type == "deliveryNote") options = $.extend(options, { finance: false, prices: false, discounts: false, groupCrew: false });
-                options.coverPage = $("#documentPreviewCover").prop("checked");
+                if (type == "changeOrder" || type == "callSheet") options = { instancelogo: true, vacancies: true };
+                else options.coverPage = $("#documentPreviewCover").prop("checked");
                 var query = "id={{ previewProject.projects_id }}&type=" + type + "&preview=1";
                 $.each(options, function (name, on) { if (on) query += "&" + name + "=on"; });
                 var form = $("#documentPreviewForm").empty().attr("action", "{{ CONFIG.ROOTURL }}/project/projectInvoice.php?" + query);
@@ -470,7 +487,7 @@
         }
         //The preview follows the tab: a document's own tab shows that document; the others keep the one last shown
         function documentPreviewType(type) {
-            if ($("#documentPreviewType").val() === type) return;
+            if ($("#documentPreviewType").val() === type || !$('#documentPreviewType option[value="' + type + '"]').length) return;
             $("#documentPreviewType").val(type);
             documentPreviewRefresh();
         }

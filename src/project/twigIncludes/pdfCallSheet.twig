@@ -1,0 +1,43 @@
+{# A call sheet: who is working on the project, when and where (CALLSHEET, from callSheet()). It never has money on it. pdfBlocks.twig draws it #}
+{% set labels = DOCUMENTS.labels %}
+{% set hasVenue = project.projectsTypes_config_venue == 1 and project.locations_name %}
+{
+fontSize: 9,
+stack: [
+    {% include 'project/twigIncludes/pdfDocumentHeader.twig' with {lines: [("now"|date(DOCUMENTS.dateFormat)) ~ " - v" ~ fileNumber]} %}
+    docBlocks.partyBoxes([
+        {% if hasVenue %}{ title: {{ labels.venue|jsString }}, lines: [{ text: {{ project.locations_name|jsString }}, bold: true }, {{ project.locations_address|jsString }}] },{% endif %}
+        {% for contact in CALLSHEET.contacts %}
+        { title: {{ (labels[contact.title] ~ (contact.title == 'venue' ? " - " ~ labels.contacts))|jsString }}, lines: [{ text: {{ contact.name|jsString }}, bold: true }, {% for line in contact.lines %}{{ line|jsString }}, {% endfor %}] },
+        {% endfor %}
+    ]),
+    docBlocks.strip([
+        {% for label, column in constant('DOCUMENT_SNAPSHOT_DATES') %}
+            {% if project[column] %}{ label: {{ labels[label]|jsString }}, value: {{ project[column]|date(DOCUMENTS.dateTimeFormat)|jsString }} },{% endif %}
+        {% endfor %}
+    ]),
+    {% if INTROTEXT|length > 0 %}{ stack: {{ INTROTEXT|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP'))|raw }}, margin: [ 0, 4, 0, 0 ] },{% endif %}
+    {% if project.projects_callSheetNotes %}docBlocks.note({{ labels.notes|jsString }}, {{ project.projects_callSheetNotes|jsString }}),{% endif %}
+    docBlocks.lineTable([
+        { key: "time", label: {{ labels.callTime|jsString }}, width: 96 },
+        { key: "role", label: {{ labels.role|jsString }} },
+        { key: "person", label: {{ labels.person|jsString }} },
+        {% if CALLSHEET.hasPhones %}{ key: "phone", label: {{ labels.phone|jsString }}, width: 80 },{% endif %}
+        { key: "notes", label: {{ labels.notes|jsString }}, width: 120 },
+    ], [
+        {% for day in CALLSHEET.days %}
+        { section: {{ (day.date ? day.date|date("l") ~ ", " ~ day.date|date(DOCUMENTS.dateFormat) : labels.timeToConfirm)|jsString }} },
+        {% for crew in day.crew %}
+            {# The time alone on the day itself, with the date for any other day #}
+            {% set times = [] %}
+            {% for time in [crew.start, crew.end]|filter(time => time) %}{% set times = times|merge([time|date(time|date('Y-m-d') == day.date ? DOCUMENTS.timeFormat : DOCUMENTS.dateTimeFormat)]) %}{% endfor %}
+            { cells: {
+                time: {{ times|join(" - ")|jsString }}, role: {{ crew.role|jsString }}, phone: {{ crew.phone|jsString }}, notes: {{ crew.comment|jsString }},
+                person: { text: {{ (crew.name ?? labels.openRole)|jsString }}{% if crew.name is null %}, bold: true{% endif %} },
+            } },
+        {% endfor %}
+        {% endfor %}
+    ]),
+    {% if FOOTERTEXT|length > 0 %}{ stack: {{ FOOTERTEXT|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP'))|raw }}, fontSize: 8, margin: [ 0, 16, 0, 0 ] },{% endif %}
+    {% if DOCUMENTS.signature.callSheet %}docBlocks.signatures([{{ DOCUMENTS.signature.callSheet|jsString }}, {{ labels.date|jsString }}]),{% endif %}
+] },

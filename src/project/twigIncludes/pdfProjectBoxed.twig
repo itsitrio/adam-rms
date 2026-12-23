@@ -28,6 +28,7 @@ stack: [
             {% if DOCUMENTNUMBERPRINTED %}{{ (GET['fileType'] ~ ' ' ~ labels.number ~ ': ' ~ DOCUMENTNUMBERPRINTED)|jsString }},{% endif %}
             {# The business's own reference, or the version where documents have no number #}
             {% if fileNumber and (DOCUMENTS.reference[documentType] or not DOCUMENTNUMBERPRINTED) %}{{ documentReference(DOCUMENTS, documentType, project.projects_id, fileNumber, DOCUMENTNUMBER)|jsString }},{% endif %}
+            {% if SUPERSEDES %}{ text: {{ SUPERSEDES|jsString }}, fontSize: 8 },{% endif %}
             {{ project.projects_name|jsString }},
         ],
     }),

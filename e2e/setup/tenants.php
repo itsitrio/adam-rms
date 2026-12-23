@@ -232,7 +232,7 @@ function tenant(string $letter): array {
     $project = [
         "projects_manager" => $manager, "projects_deleted" => 0, "projects_archived" => 0, "clients_id" => $t['clientId'], "clientsBrands_id" => $t['clientBrandId'], "locations_id" => $t['locationId'], "instancesAddresses_id" => null,
         "projectsStatuses_id" => $t['projectStatusIds']['first'], "projectsTypes_id" => $t['projectTypeId'], "projects_status_follow_parent" => 0,
-        "projects_invoiceNotes" => "$marker invoice notes", "projects_deliveryNotes" => "$marker delivery notes",
+        "projects_invoiceNotes" => "$marker invoice notes", "projects_deliveryNotes" => "$marker delivery notes", "projects_callSheetNotes" => "$marker call sheet notes",
         "projects_dates_use_start" => "2030-01-02 09:00:00", "projects_dates_use_end" => "2030-01-04 18:00:00",
         "projects_dates_deliver_start" => "2030-01-01 09:00:00", "projects_dates_deliver_end" => "2030-01-05 18:00:00",
         "projects_dates_finances_days" => null, "projects_dates_finances_weeks" => null, "projects_defaultDiscount" => 0,
@@ -304,6 +304,13 @@ function tenant(string $letter): array {
     $db->prepare("UPDATE purchaseOrders SET documents_id = ? WHERE purchaseOrders_id = ?")->execute([$t['purchaseOrderDocumentId'], $t['purchaseOrderId']]);
     // What tests added to it
     $db->prepare("DELETE FROM documents WHERE purchaseOrders_id = ? AND documents_id != ?")->execute([$t['purchaseOrderId'], $t['purchaseOrderDocumentId']]);
+    // A quote with nothing on it, which nobody has accepted
+    $t['quoteDocumentId'] = upsert("documents", "documents_id", ["instances_id" => $instance, "documents_number" => 9000001, "documents_revision" => 1], [
+        "documents_type" => "quote", "documents_prefix" => "Q-", "projects_id" => $t['projectId'], "purchaseOrders_id" => null, "s3files_id" => null,
+        "users_userid" => $manager, "documents_created" => "2024-01-01 00:00:00", "documents_reserved" => 0, "documents_deleted" => 0,
+        "documents_snapshot" => json_encode(["version" => 1, "type" => "quote", "currency" => "GBP", "date" => "2024-01-01", "projects" => [], "subProjects" => false, "options" => [], "lines" => [], "totals" => ["equipment" => 0, "subHire" => 0, "sales" => 0, "staff" => 0, "total" => 0, "received" => 0]]),
+        "documents_total" => 0, "documents_basedOn" => null, "documents_status" => null, "documents_acceptedDate" => null, "documents_acceptedName" => null, "documents_acceptedNote" => null, "documents_acceptedRecorded" => null, "documents_acceptedUser" => null,
+    ], $remembered['quoteDocumentId'] ?? null);
     $t['purchaseOrderLineId'] = upsert("purchaseOrderLines", "purchaseOrderLines_id", ["purchaseOrders_id" => $t['purchaseOrderId'], "purchaseOrderLines_partNumber" => "E2E-SEEDED"], [
         "purchaseOrderLines_parent" => null, "purchaseOrderLines_order" => 0, "purchaseOrderLines_quantity" => 2, "purchaseOrderLines_description" => "$marker purchase order line", "purchaseOrderLines_notes" => null,
         "purchaseOrderLines_unit" => "hour", "purchaseOrderLines_timeQuantity" => 10, "purchaseOrderLines_rate" => 4500, "purchaseOrderLines_start" => null, "purchaseOrderLines_end" => null,

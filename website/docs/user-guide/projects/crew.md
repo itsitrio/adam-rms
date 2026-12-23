@@ -119,6 +119,10 @@ The rules are kept with each person as they were when they were last saved. If y
 
 Click **Email Crew** to see the crew's names and email addresses ready to copy, and **Launch Email Client** to start an email to all of them in your email app. You need the **Projects - Project Crew: View - Email Crew** permission.
 
+## Call sheets {#call-sheet}
+
+Click **Call Sheet** to make a PDF of who is needed when, day by day, with the venue, contacts and your notes. It never shows prices. Email Crew can't attach it for you, so download it and attach it yourself. See [Call sheets](./documents#call-sheets).
+
 ## Crew role vacancies {#crew-recruitment}
 
 The **Crew Role Vacancies** card beside the list shows the project's open vacancies you can apply for. Click **More Info and Apply** (or **More Info and Sign Up**) to see a role and apply. With the **Projects - Project Crew: Edit - Crew Recruitment** permission, click **Manage** to advertise roles. See [Crew Vacancies](./crew-vacancies).

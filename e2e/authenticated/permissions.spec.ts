@@ -18,6 +18,8 @@ const writeCases: ApiCase[] = [
   { endpoint: "/api/projects/changeName.php", permission: "PROJECTS:EDIT:NAME", params: (a) => ({ projects_id: a.projectId, projects_name: "Renamed by e2e" }) },
   { endpoint: "/api/projects/changePaymentCollection.php", permission: "PROJECTS:EDIT:PAYMENT_COLLECTION", params: (a) => ({ projects_id: a.projectId, projects_collectionStatus: "COLLECTIONS", projects_paymentDueDate: "2030-02-01" }) },
   { endpoint: "/api/projects/changeInvoiceDueDate.php", permission: "PROJECTS:EDIT:PAYMENT_COLLECTION", params: (a) => ({ projects_id: a.projectId, action: "lock", projects_invoiceDueDate: "2030-02-01" }) },
+  { endpoint: "/api/projects/changeCallSheetNotes.php", permission: "PROJECTS:PROJECT_CREW:EDIT", params: (a) => ({ projects_id: a.projectId, projects_callSheetNotes: "Changed by e2e" }) },
+  { endpoint: "/api/projects/documents/setStatus.php", permission: "PROJECTS:PROJECT_PAYMENTS:CREATE", params: (a) => ({ documents_id: a.quoteDocumentId, status: "accepted", date: "2030-01-05", name: "Accepted by e2e" }) },
   { endpoint: "/api/projects/changePublishedNames.php", permission: "PROJECTS:PROJECT_ASSETS:EDIT:QUOTE_SECTIONS_AND_LINES", params: (a) => ({ projects_id: a.projectId, projects_publishedNames: 1 }) },
   { endpoint: "/api/projects/changeStatus.php", permission: "PROJECTS:EDIT:STATUS", params: (a) => ({ projects_id: a.projectId, projectsStatuses_id: a.projectStatusIds.second }) },
   { endpoint: "/api/projects/archive.php", permission: "PROJECTS:ARCHIVE", params: (a) => ({ projects_id: a.projectId }) },
@@ -178,6 +180,8 @@ const writeCases: ApiCase[] = [
 // Pages the limited user must get the 404 page for
 const refusedPages: { file: string; url: string | ((a: Tenant) => string); permission: string }[] = [
   { file: "project/new.php", url: "/project/new.php", permission: "PROJECTS:CREATE" },
+  { file: "project/projectInvoice.php (call sheet)", url: (a) => `/project/projectInvoice.php?id=${a.projectId}&type=callSheet`, permission: "PROJECTS:PROJECT_CREW:VIEW" },
+  { file: "project/projectInvoice.php (change order)", url: (a) => `/project/projectInvoice.php?id=${a.projectId}&type=changeOrder`, permission: "PROJECTS:PROJECT_PAYMENTS:VIEW" },
   { file: "newAsset.php", url: "/newAsset.php", permission: "ASSETS:CREATE" },
   { file: "ledger.php", url: "/ledger.php", permission: "FINANCE:PAYMENTS_LEDGER:VIEW" },
   { file: "receivables.php", url: "/receivables.php", permission: "FINANCE:PAYMENTS_LEDGER:VIEW" },

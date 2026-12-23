@@ -97,6 +97,7 @@ date_default_timezone_set($CONFIG['TIMEZONE']);
 require_once __DIR__ . '/libs/bCMS/bCMS.php';
 require_once __DIR__ . '/libs/bCMS/receivables.php';
 require_once __DIR__ . '/libs/Documents/DocumentNumbers.php';
+require_once __DIR__ . '/libs/Documents/contract.php';
 $GLOBALS['bCMS'] = new bCMS;
 require_once __DIR__ . '/libs/FileStorage/FileStorage.php';
 $CONFIG['FILES_STORAGE_DRIVER'] = FileStorage::configured()->name(); //So every check of it (in Twig and the upload endpoints) agrees with the driver actually used

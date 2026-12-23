@@ -112,6 +112,8 @@ export const businessPages: PageCase[] = [
   { url: (t) => `/project/projectInvoice.php?id=${t.projectId}` },
   { url: (t) => `/project/projectInvoice.php?id=${t.projectId}&type=quote` },
   { url: (t) => `/project/projectInvoice.php?id=${t.projectId}&type=deliveryNote` },
+  { url: (t) => `/project/projectInvoice.php?id=${t.projectId}&type=changeOrder` },
+  { url: (t) => `/project/projectInvoice.php?id=${t.projectId}&type=callSheet&vacancies=on&phones=on` },
   { url: () => "/project/crew/vacancies.php" },
   { url: (t) => `/project/crew/vacantCrew.php?id=${t.projectId}` },
   { url: (t) => `/project/crew/vacancy.php?id=${t.vacantRoleId}` },

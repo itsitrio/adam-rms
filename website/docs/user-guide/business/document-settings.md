@@ -6,12 +6,13 @@ help_for: [instances/configuration/invoices.php]
 
 # Document settings
 
-**Settings > Documents**, in the **Money & documents** group of the settings menu, controls how your quotes, invoices, delivery notes and [purchase orders](./purchase-orders) look and what they say. Anyone who can view the business settings can open it; saving needs permission to edit the business settings.
+**Settings > Documents**, in the **Money & documents** group of the settings menu, controls how your quotes, invoices, delivery notes, [change orders](../projects/documents#change-orders), [call sheets](../projects/documents#call-sheets) and [purchase orders](./purchase-orders) look and what they say. Anyone who can view the business settings can open it; saving needs permission to edit the business settings.
 
-The settings are on six tabs:
+The settings are on eight tabs:
 
 - **Look & layout**: what every document shares
 - **Invoice**, **Quote** and **Delivery note**: what each one says
+- **Change order** and **Call sheet**: the same for those
 - **Purchase orders**: their number prefixes, terms, signature lines and emails
 - **Wording**: the words printed on all of them
 
@@ -19,7 +20,7 @@ One **Save** at the bottom saves every tab.
 
 ## Previewing
 
-**Preview**, next to **Save**, shows one of your projects' documents with the settings as they are on the page, saved or not. It sits beside the settings on a wide screen, and over the page on a smaller one. Choose **Quote**, **Invoice** or **Delivery note** at its top, and tick **Cover page** to include one. The preview appears once the business has a project. It doesn't show purchase orders: use **Preview** on a purchase order instead.
+**Preview**, next to **Save**, shows one of your projects' documents with the settings as they are on the page, saved or not. It sits beside the settings on a wide screen, and over the page on a smaller one. Choose **Quote**, **Invoice**, **Delivery note**, **Change order** or **Call sheet** at its top, and tick **Cover page** to include one. The preview appears once the business has a project. If the project has no accepted quote, the change order previews as if everything had been added. The preview doesn't show purchase orders: use **Preview** on a purchase order instead.
 
 ## Look & layout
 
@@ -32,7 +33,7 @@ One **Save** at the bottom saves every tab.
 - **Accent**: like Ruled, with the headings filled with your accent color. Without an accent color they're dark blue.
 - **Soft**: light gray headings, and no vertical lines between the columns.
 
-Purchase orders have no Current design, so they use Ruled until you choose another.
+Purchase orders, change orders and call sheets have no Current design, so they use Ruled until you choose another.
 
 Ruled, Accent and Soft share the same arrangement: your logo and address at the top left, the document's name and [number](#numbers) at the top right, boxes for the client and the venue, strips for the dates, status and payment terms, then everything in one table with the totals under it. All the options for generating a document work in every layout. In these layouts:
 
@@ -69,6 +70,13 @@ Each document's tab has:
 - **Opening text**: printed at the start of the document.
 - **Footer**: printed at the end. On quotes and invoices it's printed when payment terms are ticked while generating the document. The preview shows the quote and invoice footers as they were last saved.
 - **Cover page text**: printed on the cover page, when one is ticked while generating the document.
+
+### Change order and Call sheet {#change-order-and-call-sheet}
+
+These have the same settings, apart from:
+
+- **Change order**: has **Terms**, printed at the end, in place of the footer. It always has a line to sign, "Approved by" unless you give it another label, and no cover page.
+- **Call sheet**: has no number, so no prefix or reference, and no parties to choose or cover page.
 
 ### Start muted {#start-muted}
 
@@ -131,17 +139,18 @@ A line is left out if everything in it that would be replaced is empty. For exam
 
 ## Document numbers {#numbers}
 
-Each quote, invoice and delivery note you generate gets a number, and each [purchase order](./purchase-orders) gets one when you create it. Your business has one count for all of them, so if a quote is Q-1042 the next new document, of any kind, is 1043.
+Each quote, invoice, delivery note and change order you generate gets a number, and each [purchase order](./purchase-orders) gets one when you create it. Your business has one count for all of them, so if a quote is Q-1042 the next new document, of any kind, is 1043.
 
-- Generating the same kind of document again for a project keeps its number and adds a revision: "Q-1042", then "Q-1042 R2".
-- The number is printed after the **Number prefix** on the document's tab: "Q-", "INV-" and "DN-" to start with. Changing a prefix affects documents you generate from then on.
+- Generating the same kind of document again for a project keeps its number and adds a revision: "Q-1042", then "Q-1042 R2". For a quote you can also [make the same revision again or start a new number](../projects/documents#revisions).
+- Call sheets aren't numbered.
+- The number is printed after the **Number prefix** on the document's tab: "Q-", "INV-", "DN-" and "CO-" to start with. Changing a prefix affects documents you generate from then on.
 - Previews and draft printouts don't use up a number. Neither do documents generated while your business has no file storage, as no copy is kept.
 - The Ruled, Accent and Soft layouts print the number at the top. In the Current layout, add it with `{prefix}{number}` in the **Reference**.
 - The number is shown beside each document on the project's [Documents tab](../projects/documents). Documents from before there were numbers don't have one.
 
 ## Wording {#wording}
 
-Any of the words printed on the documents can be changed, such as "Our Reference", "Equipment", "Grand Total", the payment stamps ("Paid", "Part Paid", "Overdue" and so on) and "Mail payments to". Leave a box empty to keep the word as it is. "Estimate" and the note about lines marked Estimate are for [crew whose time is an estimate](../projects/crew#client-documents), on quotes only.
+Any of the words printed on the documents can be changed, such as "Our Reference", "Equipment", "Grand Total", the payment stamps ("Paid", "Part Paid", "Overdue" and so on) and "Mail payments to". Leave a box empty to keep the word as it is. "Estimate" and the note about lines marked Estimate are for [crew whose time is an estimate](../projects/crew#client-documents), on quotes and change orders only. "Revision {revision} - supersedes Revision {previous} dated {date}" is the line a [revised quote](../projects/documents#revisions) can print; the parts in braces are filled in.
 
 ### Subrentals {#subrentals}
 
