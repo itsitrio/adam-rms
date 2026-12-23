@@ -77,7 +77,7 @@
                                     <td class="stack-title"><a href="{{ CONFIG.ROOTURL }}/purchaseOrder.php?id={{ purchaseOrder.purchaseOrders_id }}" class="stack-link">{{ purchaseOrder.numberPrinted }}</a></td>
                                     <td class="stack-title">{{ purchaseOrder.purchaseOrders_payeeName }}</td>
                                     <td class="stack-meta">{{ purchaseOrder.type.name }}</td>
-                                    <td class="stack-meta"><span class="badge badge-{{ purchaseOrder.status.badge }}">{{ purchaseOrder.status.name }}</span></td>
+                                    <td class="stack-meta"><span class="badge badge-{{ purchaseOrder.status.badge }}">{{ purchaseOrder.status.name }}</span>{% include 'twigIncludes/purchaseOrderQuoteBadge.twig' %}</td>
                                     <td class="stack-meta">{{ purchaseOrder.projects_name }}</td>
                                     <td class="stack-meta">{{ purchaseOrder.purchaseOrders_orderDate|localDate("date") }}</td>
                                     <td class="stack-meta"{% if purchaseOrder.purchaseOrders_requiredDate %} data-label="Required by"{% endif %}>{{ purchaseOrder.purchaseOrders_requiredDate|localDate("date") }}</td>

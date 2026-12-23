@@ -23,6 +23,11 @@ if (isset($_GET['id'])) {
     if (!$purchaseOrder) die($TWIG->render('404.twig', $PAGEDATA));
     $id = $purchaseOrder['purchaseOrders_id'];
     $PAGEDATA['lines'] = purchaseOrderLines($id);
+    $PAGEDATA['sources'] = purchaseOrderSourcesForPage($purchaseOrder, $PAGEDATA['lines']);
+    if ($PAGEDATA['sources']['quote'] !== null) {
+        $hasCrew = count(array_filter(array_keys($PAGEDATA['sources']['labels']), fn($source) => str_starts_with($source, "crew:"))) > 0;
+        $PAGEDATA['canChoose'] = ($AUTH->instancePermissionCheck("PURCHASE_ORDERS:EDIT") and purchaseOrderCostAccess(intval($purchaseOrder['projects_id']))['setCost'] and (!$hasCrew or $AUTH->instancePermissionCheck("PROJECTS:PROJECT_CREW:EDIT")));
+    }
     $PAGEDATA['next'] = [];
     foreach (purchaseOrderNextStatuses($purchaseOrder) as $status) {
         if ($AUTH->instancePermissionCheck(purchaseOrderStatusPermission($purchaseOrder, $status))) $PAGEDATA['next'][$status] = (purchaseOrderCanReopen($purchaseOrder) ? "Reopen as " : "") . PURCHASE_ORDER_STATUSES[$status]['name'];

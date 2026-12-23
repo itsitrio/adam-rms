@@ -1,0 +1,184 @@
+{# Choosing a project's crew and finance lines (purchaseLineCheck.twig) to make purchase orders from, ask vendors to quote for, or mute #}
+<style>
+    #purchaseBar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1035; display: none; background: var(--theme-surface, #fff); border-top: 1px solid var(--theme-border, #dee2e6); padding: .5rem 1rem calc(.5rem + env(safe-area-inset-bottom)); }
+    .purchaseMuted > td { opacity: .6; }
+    .purchaseMuted > td .badge, .purchaseMuted > td .btn { opacity: 1; }
+</style>
+<div id="purchaseBar" role="region" aria-label="Selected lines">
+    <div class="d-flex flex-wrap align-items-center justify-content-center" style="gap: .5rem;">
+        <span id="purchaseBarCount" aria-live="polite"></span>
+        {% if canPurchaseLines %}
+        <button type="button" class="btn btn-primary btn-sm purchaseFromLines">Create purchase order</button>
+        <button type="button" class="btn btn-default btn-sm purchaseFromLines" data-mode="quotes">Request quotes</button>
+        {% endif %}
+        {% if canMuteLines %}
+        <button type="button" class="btn btn-default btn-sm purchaseMute" data-muted="1">Mute</button>
+        <button type="button" class="btn btn-default btn-sm purchaseMute" data-muted="0">Unmute</button>
+        {% endif %}
+        <button type="button" class="btn btn-link btn-sm" id="purchaseBarClear">Clear</button>
+    </div>
+</div>
+{% if canPurchaseLines %}
+<div class="modal fade" id="purchaseModal" role="dialog" aria-labelledby="purchaseModalTitle">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header"><h4 class="modal-title" id="purchaseModalTitle">Purchase orders from project lines</h4><button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button></div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <div class="custom-control custom-radio"><input type="radio" class="custom-control-input" id="purchaseModeOrder" name="purchaseMode" value="order"><label class="custom-control-label" for="purchaseModeOrder">Create purchase orders <span class="text-muted">- a draft for each vendor or person</span></label></div>
+                    <div class="custom-control custom-radio"><input type="radio" class="custom-control-input" id="purchaseModeQuotes" name="purchaseMode" value="quotes"><label class="custom-control-label" for="purchaseModeQuotes">Request quotes <span class="text-muted">- ask several vendors to price the same lines, then choose one</span></label></div>
+                </div>
+                <div class="table-responsive" style="max-height: 45vh;">
+                    <table class="table table-sm mb-0" id="purchaseModalLines">
+                        <thead><tr><th style="width: 1px;"></th><th>Line</th><th>For</th><th class="text-right">Cost</th></tr></thead>
+                        <tbody>
+                        {% for key, line in purchaseLines %}
+                            <tr>
+                                <td><input type="checkbox" class="purchaseModalCheck" id="purchaseModal-{{ key|replace({':': '-'}) }}" value="{{ key }}"></td>
+                                <td><label class="font-weight-normal mb-0" for="purchaseModal-{{ key|replace({':': '-'}) }}">{{ line.name }}{% if line.who %}, {{ line.who }}{% endif %}</label>{% if line.purchaseOrder %} <small class="text-muted">on {{ line.purchaseOrder.number }}</small>{% endif %}</td>
+                                <td>{% if line.payee %}{{ line.payee.label }}{% else %}<span class="text-muted">Nobody yet</span>{% endif %}</td>
+                                <td class="text-right">{% if line.total is not null %}{{ line.total|money }}{% else %}<span class="text-muted">None</span>{% endif %}</td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="form-row mt-3">
+                    <div class="form-group col-md-6" id="purchaseTypeGroup">
+                        <label for="purchaseType">Sales and staff lines are</label>
+                        <select class="custom-select" id="purchaseType"><option value="goods">Goods</option><option value="service">A service</option></select>
+                    </div>
+                    <div class="form-group col-md-6" id="purchasePayeeGroup">
+                        <label for="purchasePayee">Lines for nobody yet are for</label>
+                        <select class="form-control" id="purchasePayee"></select>
+                    </div>
+                    <div class="form-group col-12" id="purchaseQuoteGroup">
+                        <label for="purchaseQuoteFrom">Ask</label>
+                        <select class="form-control" id="purchaseQuoteFrom" multiple></select>
+                        <small class="form-text text-muted">Vendors, or type a name and press Enter. Your own costs aren't on what they get.</small>
+                    </div>
+                </div>
+                <p class="mb-0" id="purchaseSummary" aria-live="polite"></p>
+            </div>
+            <div class="modal-footer justify-content-between"><button type="button" class="btn btn-default" data-dismiss="modal">Back</button><button type="button" class="btn btn-primary" id="purchaseCreate">Create</button></div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% set linesForScript = {} %}
+{% for key, line in purchaseLines %}
+    {% set linesForScript = linesForScript|merge({(key): {type: line.poType, payee: line.payee ? line.payee.label : null, vendor: line.vendors_id, onPo: line.purchaseOrder ? line.purchaseOrder.number : null}}) %}
+{% endfor %}
+<script>
+$(document).ready(function () {
+    var lines = {{ linesForScript|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP') b-or constant('JSON_FORCE_OBJECT'))|raw }};
+    var project = {{ project.projects_id }};
+
+    // Vendors to choose from. With names, one that's typed in can be chosen too
+    function vendorPicker(select, options) {
+        select.select2($.extend({
+            theme: "bootstrap4", width: "100%", dropdownParent: select.closest(".modal"),
+            {% if "VENDORS:VIEW"|instancePermissions %}ajax: {
+                url: "{{ CONFIG.ROOTURL }}/api/vendors/search.php", dataType: "json", type: "POST", delay: 250,
+                data: function (params) { return {term: params.term || ""}; },
+                processResults: function (data) { return {results: $.map((data && data.result && data.response) || [], function (vendor) { return {id: (options.tags ? "vendor:" : "") + vendor.vendors_id, text: vendor.vendors_name}; })}; }
+            }{% endif %}
+        }, options));
+    }
+    $(".purchaseVendor").each(function () { vendorPicker($(this), {placeholder: "None", allowClear: true}); });
+    function showVendor(form, key) {
+        var line = lines[key] || {};
+        var select = form.find(".purchaseVendor").empty().append(new Option("", ""));
+        if (line.vendor) select.append(new Option(line.payee, line.vendor, true, true));
+        select.trigger("change.select2");
+        form.find(".purchaseStartMuted").toggle(!key).find("input").prop("disabled", !!key);
+    }
+    $(".editCrewAssignment").click(function () { showVendor($("#editCrewModal-form"), "crew:" + $(this).data("crew").id); });
+    $(".newPayment").click(function () { showVendor($("#newPaymentModal-form"), null); });
+    $(".editPaymentButton").click(function () { showVendor($("#newPaymentModal-form"), "payment:" + $(this).data("payment").payments_id); });
+
+    // Choosing lines. Crew are on both the Crew and Finance tabs, so both boxes change
+    var chosen = [];
+    function choose(keys) {
+        chosen = keys;
+        $(".purchaseLineCheck").each(function () { $(this).prop("checked", $.inArray($(this).data("line"), chosen) > -1); });
+        $("#purchaseBarCount").text(chosen.length + (chosen.length === 1 ? " line selected" : " lines selected"));
+        $("#purchaseBar").toggle(chosen.length > 0);
+    }
+    choose([]);
+    $(".purchaseLineCheck").on("change", function () {
+        var key = $(this).data("line");
+        choose(this.checked ? chosen.concat([key]) : $.grep(chosen, function (other) { return other !== key; }));
+    });
+    $("#purchaseBarClear").click(function () { choose([]); });
+    $(".purchaseMute").click(function () {
+        ajaxcall("projects/setMuted.php", {projects_id: project, sources: JSON.stringify(chosen), muted: $(this).data("muted")}, function () { location.reload(); }, false);
+    });
+    $(".purchaseLineUpdate").click(function () {
+        var id = $(this).data("purchase-order");
+        bootbox.confirm("Update " + $(this).data("number") + " to match the project? It has been issued, so this makes a new revision.", function (yes) {
+            if (yes) ajaxcall("purchaseOrders/updateFromLines.php", {purchaseOrders_id: id}, function () { location.reload(); }, false);
+        });
+    });
+    {% if canPurchaseLines %}
+
+    // What will be made. The server's purchaseOrderCreateFromSources() is what counts
+    var types = {labor: "Labor", subrental: "Subrental", service: "Service", goods: "Goods"};
+    vendorPicker($("#purchasePayee"), {tags: true, placeholder: "Choose a vendor or type a name", allowClear: true});
+    vendorPicker($("#purchaseQuoteFrom"), {tags: true, placeholder: "Choose vendors or type names"});
+    function mode() { return $("input[name=purchaseMode]:checked").val(); }
+    function modalLines() { return $(".purchaseModalCheck:checked").map(function () { return this.value; }).get(); }
+    function show() {
+        var quotes = mode() === "quotes";
+        $(".purchaseModalCheck").each(function () {
+            var taken = !quotes && lines[this.value].onPo !== null;
+            if (taken) this.checked = false;
+            this.disabled = taken;
+        });
+        var keys = modalLines(), other = $("#purchaseType").val(), made = {}, count = 0, missing = false, needsType = false, needsPayee = false;
+        var payee = $("#purchasePayee").select2("data")[0];
+        var payees = $("#purchaseQuoteFrom").select2("data");
+        $.each(keys, function (i, key) {
+            var line = lines[key], type = types[line.type || other];
+            if (!line.type) needsType = true;
+            var who = quotes ? $.map(payees, function (from) { return from.text; }) : [line.payee || (payee && payee.id ? payee.text : null)];
+            if (!line.payee) needsPayee = true;
+            $.each(who, function (j, name) {
+                if (name === null) { missing = true; return; }
+                made[type + " for " + name] = true;
+            });
+        });
+        $("#purchaseTypeGroup").toggle(needsType);
+        $("#purchasePayeeGroup").toggle(!quotes && needsPayee);
+        $("#purchaseQuoteGroup").toggle(quotes);
+        made = Object.keys(made);
+        count = made.length;
+        var text = keys.length < 1 ? "Choose at least one line." : (quotes && payees.length < 1 ? "Choose who to ask." : (missing ? "Choose who the lines for nobody yet are for." : "This makes " + (count === 1 ? "1 purchase order" : count + " purchase orders") + ": " + made.join("; ") + "."));
+        $("#purchaseSummary").text(text);
+        $("#purchaseCreate").prop("disabled", missing || count < 1).text(quotes ? "Request quotes" : "Create");
+    }
+    $(".purchaseFromLines").click(function () {
+        $("#purchaseMode" + ($(this).data("mode") === "quotes" ? "Quotes" : "Order")).prop("checked", true);
+        $(".purchaseModalCheck").each(function () { this.checked = $.inArray(this.value, chosen) > -1; });
+        show();
+        $("#purchaseModal").modal("show");
+    });
+    $("#purchaseModal").on("change", "input, select", show);
+    $("#purchaseCreate").click(function () {
+        var data = {projects_id: project, sources: JSON.stringify(modalLines()), type: $("#purchaseType").val()};
+        if (mode() === "quotes") data.quoteFrom = JSON.stringify($("#purchaseQuoteFrom").val());
+        else data.payee = $("#purchasePayee").val() || "";
+        $(this).prop("disabled", true);
+        ajaxcall("purchaseOrders/createFromLines.php", data, function (result) {
+            var made = result.response.purchaseOrders;
+            if (made.length === 1) location.href = "{{ CONFIG.ROOTURL }}/purchaseOrder.php?id=" + made[0].purchaseOrders_id;
+            else {
+                history.replaceState(null, "", "#file-view"); // Where the project's purchase orders are listed
+                location.reload();
+            }
+        }, false);
+        setTimeout(show, 2000);
+    });
+    {% endif %}
+});
+</script>

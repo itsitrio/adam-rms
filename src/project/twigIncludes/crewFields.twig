@@ -17,6 +17,7 @@
         <label for="{{ prefix }}-comment">Comment</label>
         <textarea class="form-control" rows="2" id="{{ prefix }}-comment" name="crewAssignments_comment" maxlength="500" placeholder="Making their own way to the venue. Designated first aider"></textarea>
     </div>
+    {% include 'project/twigIncludes/purchaseLineFields.twig' with {'mutedName': mutedName|default(null), 'vendorHint': "Only if a company supplies them. A purchase order is made out to it instead of to them."} %}
     <div class="form-group col-sm-6">
         <label for="{{ prefix }}-start">Starts</label>
         <input class="form-control" type="datetime-local" id="{{ prefix }}-start" name="crewAssignments_start" max="2037-12-31T23:59">

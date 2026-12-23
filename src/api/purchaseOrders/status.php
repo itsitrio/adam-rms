@@ -12,7 +12,7 @@ if (!is_string($status) or !isset(PURCHASE_ORDER_STATUSES[$status])) finish(fals
 if (!$AUTH->instancePermissionCheck(purchaseOrderStatusPermission($purchaseOrder, $status))) finish(false, ["code" => "AUTH-ERROR", "message" => "You don't have permission to change the purchase order to this status"]);
 $note = is_string($_POST['note'] ?? null) ? mb_substr($_POST['note'], 0, 500) : "";
 
-$error = purchaseOrderSetStatus($purchaseOrder['purchaseOrders_id'], $status, $note);
+$error = purchaseOrderSourcesLocked(fn() => purchaseOrderSetStatus($purchaseOrder['purchaseOrders_id'], $status, $note)); //Reopening one takes its project lines back
 if ($error !== null) finish(false, ["code" => "PARAM-ERROR", "message" => $error]);
 finish(true);
 

@@ -8,7 +8,7 @@ $purchaseOrder = purchaseOrderById($_GET['id'] ?? null);
 if (!$purchaseOrder) die($TWIG->render('404.twig', $PAGEDATA));
 
 $PAGEDATA['purchaseOrder'] = $purchaseOrder;
-$PAGEDATA['lines'] = purchaseOrderLines($purchaseOrder['purchaseOrders_id']);
+$PAGEDATA['lines'] = purchaseOrderLinesPrinted(purchaseOrderLines($purchaseOrder['purchaseOrders_id']));
 $PAGEDATA['totals'] = purchaseOrderTotalsFor($purchaseOrder, $PAGEDATA['lines']);
 
 $PAGEDATA['DOCUMENTS'] = documentSettings();

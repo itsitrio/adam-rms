@@ -209,6 +209,16 @@
                                     <small class="form-text text-muted">Printed at the end of the document, when payment terms are ticked while generating it. Footers run on to further pages when they are long. The preview shows this footer as it was last saved.</small>
                                 {% endif %}
                             </div>
+                            {% if type == "quote" %}
+                            <div class="form-group">
+                                <div class="form-check">
+                                    <input type="hidden" name="startMuted" value="false">
+                                    <input class="form-check-input" type="checkbox" name="startMuted" value="true" id="documentsStartMuted" {{ documents.startMuted ? 'checked' }}>
+                                    <label class="form-check-label" for="documentsStartMuted">New crew and finance lines start muted</label>
+                                    <small class="form-text text-muted">A muted line is on the project to plan and buy, but isn't on quotes or invoices or in their totals until someone unmutes it. You can change it for each line as you add it.</small>
+                                </div>
+                            </div>
+                            {% endif %}
                             {% if type == "invoice" %}
                             {# Which of the business's addresses invoices say to send payments to - see the Addresses card in the basic settings #}
                             {% set addresses = businessAddresses() %}

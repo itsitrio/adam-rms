@@ -718,6 +718,7 @@
                         </div>
                         <input class="form-control" type="text" name="payments_supplier">
                     </div>
+                    <div class="newPaymentModal-nonPaymentOnly">{% include 'project/twigIncludes/purchaseLineFields.twig' with {'prefix': 'newPaymentModal', 'mutedName': 'payments_muted', 'vendorHint': "Who a purchase order for it is made out to. The client doesn't see it, unlike the supplier."} %}</div>
                     <div class="input-group" style="margin-bottom: 5px;">
                         <div class="input-group-prepend"><span class="input-group-text">Description</span></div>
                         <textarea class="form-control" rows="3" name="payments_comment"  placeholder=""></textarea>
@@ -787,7 +788,7 @@
                                 <label for="addCrewModal-users">People</label>
                                 <select class="form-control" multiple="multiple" id="addCrewModal-users" placeholder="Enter names here"></select>
                             </div>
-                            {% include 'project/twigIncludes/crewFields.twig' with {'prefix': 'addCrewModal'} %}
+                            {% include 'project/twigIncludes/crewFields.twig' with {'prefix': 'addCrewModal', 'mutedName': 'crewAssignments_muted'} %}
                         </form>
                     </div>
                     <div class="modal-footer justify-content-between">
@@ -844,7 +845,7 @@
         </div>
     {% endif %}
     {% if CONFIG.FILES_ENABLED == "Enabled" and USERDATA.instance.instances_storageEnabled == 1 and "PROJECTS:PROJECT_PAYMENTS:VIEW:FILE_ATTACHMENTS"|instancePermissions %}
-    {% for payment in []|merge(FINANCIALS.payments.received.ledger)|merge(FINANCIALS.payments.sales.ledger)|merge(FINANCIALS.payments.subHire.ledger)|merge(FINANCIALS.payments.staff.ledger) %}
+    {% for payment in []|merge(FINANCIALS.payments.received.ledger)|merge(FINANCIALS.payments.sales.ledger)|merge(FINANCIALS.payments.subHire.ledger)|merge(FINANCIALS.payments.staff.ledger)|merge(FINANCIALS.payments.sales.muted|default([]))|merge(FINANCIALS.payments.subHire.muted|default([]))|merge(FINANCIALS.payments.staff.muted|default([])) %}
         <div class="modal fade" id="filesModal{{ payment.payments_id }}">
             <div class="modal-dialog modal-lg">
                 <div class="modal-content">
@@ -2172,6 +2173,7 @@
         });
     </script>
 {% include 'project/twigIncludes/refreshRatesScript.twig' %}
+{% if purchaseLines|length > 0 or "PROJECTS:PROJECT_PAYMENTS:CREATE"|instancePermissions or "PROJECTS:PROJECT_CREW:CREATE"|instancePermissions %}{% include 'project/twigIncludes/purchaseOrderFromLines.twig' %}{% endif %}
 {% embed 'assets/templates/fileBoxJS.twig' %}
 
     {% endembed %}

@@ -21,6 +21,7 @@ use Money\Formatter\DecimalMoneyFormatter;
 
 require_once __DIR__ . '/../bCMS/projectFinance.php';
 require_once __DIR__ . '/../bCMS/crewPricing.php';
+require_once __DIR__ . '/../bCMS/purchaseOrderSources.php';
 
 const REPORT_PAYMENT_TYPES = [1 => "received", 2 => "sales", 3 => "subHire", 4 => "staff"];
 
@@ -209,7 +210,8 @@ function reportClientName($project)
 
 /**
  * Lines of the payments table for the business's projects - each with its total (amount x quantity) and, for sales,
- * subrental and staff lines, its cost (cost x quantity, or null if no cost has been recorded).
+ * subrental and staff lines, its cost (cost x quantity, or null if no cost has been recorded). A muted line isn't charged
+ * for, and is only here once there's a purchase order for it, for its cost.
  *
  * @param array $types payments_type values
  * @param array|null $projectIds only these projects, or null for all
@@ -229,7 +231,14 @@ function reportPayments(ReportContext $ctx, array $types, $projectIds = null, $s
     if ($end !== null) $DBLIB->where("payments.payments_date", $end . " 23:59:59", "<=");
     $DBLIB->orderBy("payments.payments_date", "ASC");
     $rows = $DBLIB->get("payments", null, ["payments.*", "projects.projects_name", "projects.projects_deleted", "projects.clients_id", "clients.clients_name"]);
+    $muted = array_column(array_filter($rows, fn($row) => $row['payments_muted'] == 1), "payments_id");
+    $crew = purchaseOrderCrewOfPayments($muted);
+    $sources = [];
+    foreach ($muted as $id) $sources[$id] = isset($crew[$id]) ? "crew:" . $crew[$id] : "payment:" . $id;
+    $purchased = purchaseOrderSourcesPurchased($sources, $ctx->instanceId);
+    $rows = array_values(array_filter($rows, fn($row) => !isset($sources[$row['payments_id']]) or in_array($sources[$row['payments_id']], $purchased, true)));
     foreach ($rows as $key => $row) {
+        if ($row['payments_muted'] == 1) $rows[$key]['payments_amount'] = $row['payments_amount'] = 0;
         $quantity = intval($row['payments_quantity']) > 0 ? intval($row['payments_quantity']) : 1;
         $rows[$key]['quantityCounted'] = $quantity;
         $rows[$key]['total'] = $ctx->money($row['payments_amount'])->multiply($quantity);
@@ -241,7 +250,7 @@ function reportPayments(ReportContext $ctx, array $types, $projectIds = null, $s
 
 /**
  * What crew that aren't charged for cost, in total by project. Crew with a price have a staff line on their project with
- * their cost on it, which reportPayments() counts, so they aren't here.
+ * their cost on it, which reportPayments() counts, so they aren't here. Nor are any that are muted, without a purchase order.
  *
  * @param array $projectIds the projects to look at
  * @return array projects_id => Money, for the projects with any
@@ -257,7 +266,11 @@ function reportUnchargedCrewCosts(ReportContext $ctx, array $projectIds)
     $DBLIB->where("crewAssignments.payments_id", NULL, "IS");
     $DBLIB->where("crewAssignments.crewAssignments_cost", NULL, "IS NOT");
     $costs = [];
-    foreach ($DBLIB->get("crewAssignments", null, ["crewAssignments.*"]) as $crew) {
+    $rows = $DBLIB->get("crewAssignments", null, ["crewAssignments.*"]);
+    $muted = array_map(fn($crew) => "crew:" . $crew['crewAssignments_id'], array_filter($rows, fn($crew) => $crew['crewAssignments_muted'] == 1));
+    $notPurchased = array_diff($muted, purchaseOrderSourcesPurchased($muted, $ctx->instanceId));
+    foreach ($rows as $crew) {
+        if (in_array("crew:" . $crew['crewAssignments_id'], $notPurchased, true)) continue;
         $costs[$crew['projects_id']] = ($costs[$crew['projects_id']] ?? $ctx->zero())->add($ctx->money(crewAssignmentBreakdown($crew)['costTotal']));
     }
     return $costs;

@@ -76,6 +76,14 @@ Requires Instance Permission BUSINESS:BUSINESS_SETTINGS:EDIT
  *             type="boolean"), 
  *         ), 
  *     @OA\Parameter(
+ *         name="startMuted",
+ *         in="query",
+ *         description="Whether new crew and finance lines start muted: true or false",
+ *         required="false", 
+ *         @OA\Schema(
+ *             type="boolean"), 
+ *         ), 
+ *     @OA\Parameter(
  *         name="deliveryNoteFooter",
  *         in="query",
  *         description="Text for the end of a delivery note",

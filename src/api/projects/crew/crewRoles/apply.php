@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../../../apiHeadSecure.php';
+require_once __DIR__ . '/../../../../common/libs/bCMS/purchaseOrderSources.php';
 
 if (!$AUTH->instancePermissionCheck("PROJECTS:PROJECT_CREW:VIEW:VIEW_AND_APPLY_FOR_CREW_ROLES")) die("404");
 
@@ -49,6 +50,7 @@ if ($role['projectsVacantRoles_firstComeFirstServed']) {
         "projects_id" => $role["projects_id"],
         "users_userid" => $AUTH->data['users_userid'],
         "crewAssignments_role" => $role['projectsVacantRoles_name'],
+        "crewAssignments_muted" => purchaseSourceStartsMuted(null),
         "projectsVacantRolesApplications_id" => $insert
     ]);
     if (!$insert) finish(false, ["message"=>"Application received, but there was a problem assigning you to the project - please contact the project manager"]);

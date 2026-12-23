@@ -247,7 +247,7 @@ test("the settings page has a tab for each part, one Save for all of it, and a p
     ];
     expect(fields.look).toEqual(["layout", "pageSize", "dateFormat", "timeFormat", "logoAlign", "logoSize", "documentsUseAccent", "documentsAccent", "accentColour", "headerText", "footerText", "firstPage", "coverLayout", "coverAlign"]);
     expect(fields.invoice).toEqual(own("invoice", "instances_termsAndPayment", ["mailPaymentsTo"]));
-    expect(fields.quote).toEqual(own("quote", "instances_quoteTerms"));
+    expect(fields.quote).toEqual(own("quote", "instances_quoteTerms", ["startMuted"]));
     expect(fields.deliveryNote).toEqual(own("deliveryNote", "deliveryNoteFooter"));
     expect(fields.purchaseOrder).toEqual(["prefix_poLabor", "prefix_poSubrental", "prefix_poService", "prefix_poGoods", "poTerms", "poSignature", "poVendorSignature"]);
     expect(fields.wording.length).toBeGreaterThan(10);

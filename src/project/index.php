@@ -23,9 +23,13 @@ $PAGEDATA['COLLECTION']['statuses'] = PROJECT_COLLECTION_STATUSES;
 
 //Purchase orders made for the project
 if ($AUTH->instancePermissionCheck("PURCHASE_ORDERS:VIEW")) {
-    require_once __DIR__ . '/../common/libs/bCMS/purchaseOrders.php';
-    $PAGEDATA['purchaseOrders'] = purchaseOrdersWithTotals(purchaseOrderRows("purchaseOrders.projects_id = ?", [$PAGEDATA['project']['projects_id']]));
+    $PAGEDATA['purchaseOrders'] = purchaseOrdersWithQuotes(purchaseOrdersWithTotals(purchaseOrderRows("purchaseOrders.projects_id = ?", [$PAGEDATA['project']['projects_id']])));
 }
+//Each crew and finance line's vendor and purchase orders, and what the user can do with them
+$PAGEDATA['purchaseLines'] = array_filter(purchaseOrderProjectLines($PAGEDATA['project']['projects_id'], $PAGEDATA['project']['crewMoney']['seeCost']), fn($line) => $line['type'] == "crew" ? $AUTH->instancePermissionCheck("PROJECTS:PROJECT_CREW:VIEW") : $PAGEDATA['project']['crewMoney']['seePrice']);
+if (!$AUTH->instancePermissionCheck("PURCHASE_ORDERS:VIEW")) $PAGEDATA['purchaseLines'] = array_map(fn($line) => array_replace($line, ["purchaseOrder" => null, "differs" => false, "quotes" => []]), $PAGEDATA['purchaseLines']);
+$PAGEDATA['canPurchaseLines'] = ($AUTH->instancePermissionCheck("PURCHASE_ORDERS:CREATE") and $PAGEDATA['project']['crewMoney']['seeCost']);
+$PAGEDATA['canMuteLines'] = $PAGEDATA['project']['crewMoney']['setPrice'];
 
 //AuditLog
 $DBLIB->where("auditLog.auditLog_deleted", 0);

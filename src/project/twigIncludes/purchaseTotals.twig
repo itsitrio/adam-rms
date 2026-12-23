@@ -1,0 +1,9 @@
+{# Under the Finance tab's totals: what the lines cost, and what muted lines have been left out #}
+{% set muted = [] %}
+{% for key in ["sales", "subHire", "staff"] %}{% set muted = muted|merge(FINANCIALS.payments[key].muted|default([])) %}{% endfor %}
+{% if FINANCIALS.costs is defined or muted|length > 0 %}
+<div class="px-3 py-2 small text-muted border-top" id="purchaseTotals">
+    {% if FINANCIALS.costs is defined %}<div>Sales, staff, {{ subrentalLabel("subrentals") }} and crew cost you <b id="purchaseCosts">{{ FINANCIALS.costs|money }}</b></div>{% endif %}
+    {% if muted|length > 0 %}<div>{{ muted|length }} muted line{{ muted|length == 1 ? " isn't" : "s aren't" }} in what the client is charged.{% if FINANCIALS.costs is defined %} What a muted line costs is counted once it's on a purchase order.{% endif %}</div>{% endif %}
+</div>
+{% endif %}

@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../reports/moneyInput.php';
 require_once __DIR__ . '/vendors.php';
+require_once __DIR__ . '/purchaseOrderSources.php';
 
 use Money\Currency;
 use Money\Money;
@@ -200,7 +201,7 @@ function purchaseOrdersWithTotals(array $purchaseOrders): array
  * A page of the business's purchase orders with their totals, newest first
  *
  * @param array $filters any of status, type, vendor, project and q (part of the number or of who it is for), as sent in a request
- * @return array ["purchaseOrders" => rows as purchaseOrderById() gives, each with "totals", "pages" => int]
+ * @return array ["purchaseOrders" => rows as purchaseOrderById() gives, each with "totals" and "quote", "pages" => int]
  */
 function purchaseOrdersList(array $filters, int $page = 1, int $pageLimit = 20): array
 {
@@ -223,7 +224,7 @@ function purchaseOrdersList(array $filters, int $page = 1, int $pageLimit = 20):
     $DBLIB->where("(" . $where . ")", $params);
     $DBLIB->join("documents", "purchaseOrders.documents_id=documents.documents_id", "LEFT");
     $count = $DBLIB->getValue("purchaseOrders", "COUNT(*)");
-    return ["purchaseOrders" => purchaseOrdersWithTotals(purchaseOrderRows($where, $params, [($page - 1) * $pageLimit, $pageLimit])), "pages" => intval(ceil($count / $pageLimit))];
+    return ["purchaseOrders" => purchaseOrdersWithQuotes(purchaseOrdersWithTotals(purchaseOrderRows($where, $params, [($page - 1) * $pageLimit, $pageLimit]))), "pages" => intval(ceil($count / $pageLimit))];
 }
 
 /**
@@ -309,19 +310,23 @@ function purchaseOrderCreate(array $fields, array $lines = [])
  *   and _sourceId if it was made from something, and "subrows": the notes under it, each with
  *   purchaseOrderLines_description and purchaseOrderLines_id likewise. Its lines that aren't there are deleted
  * @param bool $mayRevise false to refuse a change that would make a new revision
+ * @param bool $sourcesMayChange whether $lines can change what comes from the project's lines (purchaseOrderSources.php).
+ *   Otherwise that is put back as it was
  * @return array|string ["changed" => names of what changed, "revised" => bool, "revision" => int], or what's wrong
  */
-function purchaseOrderUpdate(int $id, array $fields, ?array $lines = null, bool $mayRevise = true)
+function purchaseOrderUpdate(int $id, array $fields, ?array $lines = null, bool $mayRevise = true, bool $sourcesMayChange = false)
 {
     global $DBLIB, $AUTH, $bCMS;
     $fields = purchaseOrderTidy(array_intersect_key($fields, PURCHASE_ORDER_TEXTS + PURCHASE_ORDER_OTHER_FIELDS));
-    return purchaseOrderTransaction($id, null, function ($purchaseOrder) use ($id, $fields, $lines, $mayRevise) {
+    return purchaseOrderTransaction($id, null, function ($purchaseOrder) use ($id, $fields, $lines, $mayRevise, $sourcesMayChange) {
         global $DBLIB, $AUTH, $bCMS;
         if (!$purchaseOrder['status']['editable']) return "This purchase order is " . strtolower($purchaseOrder['status']['name']) . ". Reopen it to change it";
         $before = purchaseOrderTotalsFor($purchaseOrder, purchaseOrderLines($id));
         $changes = array_filter($fields, fn($value, $field) => ($value === null) !== ($purchaseOrder[$field] === null) or (string) $value !== (string) $purchaseOrder[$field], ARRAY_FILTER_USE_BOTH);
         $changed = [];
         foreach (array_keys($changes) as $field) $changed[] = PURCHASE_ORDER_TEXTS[$field][1] ?? PURCHASE_ORDER_OTHER_FIELDS[$field];
+        $refused = purchaseOrderSourcesRefuse($purchaseOrder, $changes);
+        if ($refused !== null) return $refused;
 
         if (isset($changes['purchaseOrders_type'])) {
             if (!isset(PURCHASE_ORDER_TYPES[$changes['purchaseOrders_type']])) return "Choose what type of purchase order it is";
@@ -337,6 +342,7 @@ function purchaseOrderUpdate(int $id, array $fields, ?array $lines = null, bool 
         }
         if ($lines !== null) {
             $type = $changes['purchaseOrders_type'] ?? $purchaseOrder['purchaseOrders_type'];
+            if (!$sourcesMayChange) $lines = purchaseOrderKeepSources($purchaseOrder, $lines);
             $saved = purchaseOrderSaveLines($id, $type, $lines);
             if (is_string($saved)) return $saved;
             if ($saved) $changed[] = "lines";
@@ -355,6 +361,7 @@ function purchaseOrderUpdate(int $id, array $fields, ?array $lines = null, bool 
         if (count($changes) > 0) {
             $DBLIB->where("purchaseOrders_id", $id);
             if (!$DBLIB->update("purchaseOrders", $changes)) throw new Exception("Could not save the purchase order");
+            if (array_intersect_key($changes, ["vendors_id" => 1, "purchaseOrders_payeeUser" => 1, "purchaseOrders_payeeName" => 1])) purchaseOrderPayeeChanged(array_replace($purchaseOrder, $changes));
         }
         $after = purchaseOrderTotalsFor(array_replace($purchaseOrder, $changes), purchaseOrderLines($id));
         $note = ($result['revised'] ? "Revision " . $result['revision'] . ": changed " : "Changed ") . implode(", ", $changed);
@@ -402,6 +409,8 @@ function purchaseOrderSetStatus(int $id, string $status, string $note = "", ?int
             if (count(purchaseOrderLines($id)) == 0) return "Add a line before issuing the purchase order";
             if (!$purchaseOrder['purchaseOrders_orderDate']) $update['purchaseOrders_orderDate'] = date("Y-m-d");
         }
+        $refused = purchaseOrderSourcesStatus($purchaseOrder, $status);
+        if ($refused !== null) return $refused;
         $DBLIB->where("purchaseOrders_id", $id);
         if (!$DBLIB->update("purchaseOrders", $update)) throw new Exception("Could not change the purchase order's status");
         $bCMS->auditLog("STATUS", "purchaseOrders", $purchaseOrder['status']['name'] . " to " . PURCHASE_ORDER_STATUSES[$status]['name'] . (trim($note) !== "" ? ": " . trim($note) : ""), $AUTH->login ? $AUTH->data['users_userid'] : null, null, null, $id);
@@ -525,7 +534,7 @@ function purchaseOrderSaveLines(int $id, string $type, array $lines)
         }
         return $lineId;
     };
-    $source = array_flip(["purchaseOrderLines_sourceType", "purchaseOrderLines_sourceId"]);
+    $source = array_flip(["purchaseOrderLines_sourceType", "purchaseOrderLines_sourceId", "purchaseOrderLines_sourcePart", "purchaseOrderLines_prevailing", "purchaseOrderLines_quotedRate"]);
     foreach (array_values($lines) as $order => $line) {
         $columns = purchaseOrderTidy(array_intersect_key($line, PURCHASE_ORDER_LINE_FIELDS)) + PURCHASE_ORDER_LINE_FIELDS;
         if ($type != "labor") $columns = array_replace($columns, PURCHASE_ORDER_LABOR_FIELDS);
@@ -665,7 +674,8 @@ function purchaseOrderDate($value, string $format)
 /**
  * The lines in a request, checked and ready for purchaseOrderUpdate(), or null if none were sent. Ends the request if one
  * isn't valid. They are sent as "lines", a JSON list of {id, quantity, description, notes, unit, timeQuantity, rate, start,
- * end, partNumber, subrows: [{id, description}]}. Anything can be left out; the money and quantities are as typed.
+ * end, partNumber, quote, subrows: [{id, description}]}. Anything can be left out; the money and quantities are as typed.
+ * "quote" is what the vendor quoted for one unit, on a line that is their quote for one of the project's.
  */
 function purchaseOrderLinesFromPost(): ?array
 {
@@ -703,6 +713,10 @@ function purchaseOrderLinesFromPost(): ?array
         $row['purchaseOrderLines_quantity'] = $row['purchaseOrderLines_quantity'] ?? "1.000";
         $row['purchaseOrderLines_rate'] = moneyInputParse($line['rate'] ?? null, $currency);
         if ($row['purchaseOrderLines_rate'] === false or $row['purchaseOrderLines_rate'] > PURCHASE_ORDER_AMOUNT_LIMIT) $invalid("The rate" . $on . "isn't an amount");
+        if (array_key_exists("quote", $line)) {
+            $row['purchaseOrderLines_quotedRate'] = moneyInputParse($line['quote'], $currency);
+            if ($row['purchaseOrderLines_quotedRate'] === false or $row['purchaseOrderLines_quotedRate'] > PURCHASE_ORDER_AMOUNT_LIMIT) $invalid("The quote" . $on . "isn't an amount");
+        }
         foreach (["start", "end"] as $field) {
             $row["purchaseOrderLines_" . $field] = purchaseOrderDate($line[$field] ?? "", "Y-m-d H:i:s");
             if ($row["purchaseOrderLines_" . $field] === false) $invalid("The " . $field . " time" . $on . "isn't a date and time");

@@ -929,7 +929,7 @@ function documentDefaultsFromInput($defaults, $input)
 function documentSettingsNormalise($stored)
 {
   if (!is_array($stored)) $stored = [];
-  $settings = ["pageSize" => "A4", "layout" => "current", "firstPage" => ($stored['firstPage'] ?? false) === true, "logoAlign" => "center", "logoSize" => "medium", "coverLayout" => "standard", "coverAlign" => "center", "accentColour" => "", "dateFormat" => DOCUMENT_DATE_FORMATS[0], "timeFormat" => DOCUMENT_TIME_FORMATS[0]];
+  $settings = ["pageSize" => "A4", "layout" => "current", "firstPage" => ($stored['firstPage'] ?? false) === true, "startMuted" => ($stored['startMuted'] ?? false) === true, "logoAlign" => "center", "logoSize" => "medium", "coverLayout" => "standard", "coverAlign" => "center", "accentColour" => "", "dateFormat" => DOCUMENT_DATE_FORMATS[0], "timeFormat" => DOCUMENT_TIME_FORMATS[0]];
   foreach (["pageSize" => ["A4", "LETTER"], "layout" => array_keys(DOCUMENT_LAYOUTS), "logoAlign" => ["left", "center", "right"], "logoSize" => array_keys(DOCUMENT_LOGO_WIDTHS), "coverLayout" => ["standard", "custom"], "coverAlign" => ["left", "center", "right", "justify"], "dateFormat" => DOCUMENT_DATE_FORMATS, "timeFormat" => DOCUMENT_TIME_FORMATS] as $key => $allowed) {
     if (isset($stored[$key]) and in_array($stored[$key], $allowed, true)) $settings[$key] = $stored[$key];
   }
@@ -975,7 +975,7 @@ function documentSettingsFromInput($settings, $input)
     if ($attempt[$key] !== $input[$key]) return $name . " not recognised";
     $settings[$key] = $input[$key];
   }
-  if (isset($input['firstPage'])) $settings['firstPage'] = ($input['firstPage'] === "true" or $input['firstPage'] === "1");
+  foreach (["firstPage", "startMuted"] as $key) if (isset($input[$key])) $settings[$key] = ($input[$key] === "true" or $input[$key] === "1");
   foreach (DOCUMENT_TEXTS as $key => $limit) {
     if ($text($key, $limit) !== null) $settings[$key] = $text($key, $limit);
   }

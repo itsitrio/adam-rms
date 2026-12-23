@@ -63,6 +63,10 @@ Each document's tab has:
 - **Footer**: printed at the end. On quotes and invoices it's printed when payment terms are ticked while generating the document. The preview shows the quote and invoice footers as they were last saved.
 - **Cover page text**: printed on the cover page, when one is ticked while generating the document.
 
+### Start muted {#start-muted}
+
+The **Quote** tab also has **New crew and finance lines start muted**. Tick it to keep new lines off quotes and invoices, and out of their totals, until someone [unmutes them](../projects/finance#muted). You can still choose for each line as you add it.
+
 ### Mail payments to {#mail-payments-to}
 
 The **Invoice** tab also has **Mail payments to**: which of your addresses invoices print under the totals, headed "Mail payments to". Choose **Main address**, another of your addresses, or **Don't say where to mail payments**. Add addresses in the [business profile](./business-settings#basic-settings).
