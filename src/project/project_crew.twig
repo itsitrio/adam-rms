@@ -41,7 +41,7 @@
                     <tbody id="crewList">
                     {% for crew in project.crewAssignments %}
                         {% set name = crew.users_name1 ? crew.users_name1 ~ " " ~ crew.users_name2 : crew.crewAssignments_personName %}
-                        {% set perUnit = crew.crewAssignments_rateUnit in ["hour", "day"] ? "/" ~ crew.crewAssignments_rateUnit : "" %}
+                        {% set perUnit = crew.crewAssignments_rateUnit in ["hour", "day", "week"] ? "/" ~ crew.crewAssignments_rateUnit : "" %}
                         <tr data-assignment="{{ crew.crewAssignments_id }}">
                             {% if canRank %}<td class="handle stack-hide text-nowrap" style="cursor: move;" title="Drag to change the order"><i class="fas fa-ellipsis-v"></i> <i class="fas fa-ellipsis-v"></i></td>{% endif %}
                             <td class="stack-title">{{ crew.crewAssignments_role }}{% if crew.crewAssignments_comment|length > 0 %}<small class="text-muted d-block" style="white-space: pre-line;">{{ crew.crewAssignments_comment }}</small>{% endif %}</td>
@@ -56,13 +56,13 @@
                                 {% if name|length > 0 and crew.users_email|length < 1 %}<span class="badge badge-warning">No email</span>{% endif %}
                             </td>
                             <td class="stack-meta">{% if crew.crewAssignments_start or crew.crewAssignments_end %}{% if crew.crewAssignments_start %}{{ crew.crewAssignments_start|localDate("datetime") }}{% endif %}{% if crew.crewAssignments_end %} to {{ crew.crewAssignments_end|localDate("datetime") }}{% endif %}{% endif %}</td>
-                            <td class="stack-meta">{% if crew.crewAssignments_rateUnit == "flat" %}Flat rate{% elseif crew.crewAssignments_quantity is not null %}{{ crew.crewAssignments_quantity + 0 }} {{ crew.crewAssignments_rateUnit }}{{ crew.crewAssignments_quantity + 0 == 1 ? "" : "s" }}{% endif %}</td>
+                            <td class="stack-meta">{% if crew.crewAssignments_rateUnit == "flat" %}Flat rate{% elseif crew.crewAssignments_quantity is not null %}{{ crew.crewAssignments_quantity + 0 }} {{ crew.crewAssignments_rateUnit }}{{ crew.crewAssignments_quantity + 0 == 1 ? "" : "s" }}{% if crew.crewAssignments_mealPenalties > 0 and crew.crewAssignments_rateUnit == "hour" %}<small class="text-muted d-block">{{ crew.crewAssignments_mealPenalties }} meal penalt{{ crew.crewAssignments_mealPenalties == 1 ? "y" : "ies" }}</small>{% endif %}{% endif %}</td>
                             {% if showCost %}<td class="text-md-right" data-label="Cost">{% if crew.costTotal is not null %}<span>{{ crew.costTotal|money }}{% if perUnit %} <small class="text-muted">{{ crew.crewAssignments_cost|money ~ perUnit }}</small>{% endif %}</span>{% endif %}</td>{% endif %}
                             {% if showPrice %}<td class="text-md-right" data-label="Price">{% if crew.priceTotal is not null %}<span>{{ crew.priceTotal|money }}{% if perUnit %} <small class="text-muted">{{ crew.crewAssignments_price|money ~ perUnit }}</small>{% endif %}</span>{% endif %}</td>{% endif %}
                             {% if showCost %}<td class="text-md-right" data-label="Margin">{% if crew.margin is not null %}<span>{{ crew.margin|money }}{% if crew.priceTotal > 0 %} <small class="text-muted">{{ (crew.margin / crew.priceTotal * 100)|round(1) }}%</small>{% endif %}</span>{% endif %}</td>{% endif %}
                             {% if canEdit %}
                             <td class="text-right text-nowrap stack-end">
-                                {% set details = {"id": crew.crewAssignments_id, "name": name ?: "Vacant", "role": crew.crewAssignments_role, "comment": crew.crewAssignments_comment, "start": crew.crewAssignments_start ? crew.crewAssignments_start|date("Y-m-d\\TH:i") : "", "end": crew.crewAssignments_end ? crew.crewAssignments_end|date("Y-m-d\\TH:i") : "", "quantity": crew.crewAssignments_quantity is not null ? crew.crewAssignments_quantity + 0 : null, "rateUnit": crew.crewAssignments_rateUnit, "priced": crew.payments_id is not null} %}
+                                {% set details = {"id": crew.crewAssignments_id, "name": name ?: "Vacant", "role": crew.crewAssignments_role, "comment": crew.crewAssignments_comment, "start": crew.crewAssignments_start ? crew.crewAssignments_start|date("Y-m-d\\TH:i") : "", "end": crew.crewAssignments_end ? crew.crewAssignments_end|date("Y-m-d\\TH:i") : "", "quantity": crew.crewAssignments_quantity is not null ? crew.crewAssignments_quantity + 0 : null, "rateUnit": crew.crewAssignments_rateUnit, "priced": crew.payments_id is not null, "rate": crew.crewRates_id, "meals": crew.crewAssignments_mealPenalties, "overtime": crew.overtimeForm|default(""), "rulesChanged": crew.rulesChanged|default(false)} %}
                                 {% if project.crewMoney.setPrice %}{% set details = details|merge({"price": crew.crewAssignments_price|moneyDecimal}) %}{% endif %}
                                 {% if project.crewMoney.setCost %}{% set details = details|merge({"cost": crew.crewAssignments_cost|moneyDecimal, "priceMode": crew.crewAssignments_priceMode, "markup": crew.crewAssignments_priceMode == "percent" ? crew.crewAssignments_markupPercent + 0 : crew.crewAssignments_markupAmount|moneyDecimal}) %}{% endif %}
                                 <button type="button" title="Edit" class="btn btn-sm btn-default editCrewAssignment" data-crew="{{ details|json_encode }}"><i class="fa fa-pen"></i></button>
@@ -70,6 +70,27 @@
                             </td>
                             {% endif %}
                         </tr>
+                        {# How overtime, a minimum call or meal penalties make up the row's totals #}
+                        {% set priceLines = crew.breakdown.price|default([]) %}
+                        {% set costLines = crew.breakdown.cost|default([]) %}
+                        {% if priceLines|merge(costLines)|filter(line => line.key != "regular")|length > 0 %}
+                        {% for key in ["regular", "overtime", "doubletime", "minimum", "meal"] %}
+                        {% set price = priceLines|filter(line => line.key == key)|first %}
+                        {% set cost = costLines|filter(line => line.key == key)|first %}
+                        {% set line = price ?: cost %}
+                        {% if line %}
+                        {% set quantity = (line.quantity + 0) ~ (line.unit == "hour" ? (line.quantity + 0 == 1 ? " hour" : " hours")) %}
+                        <tr class="crewBreakdownLine small text-muted" data-breakdown="{{ crew.crewAssignments_id }}" style="border-top: 0;">
+                            <td colspan="{{ canRank ? 4 : 3 }}" class="stack-title border-0 py-0 pl-md-4">{{ line.label }}<span class="stack-only">: {{ quantity }}</span></td>
+                            <td class="stack-hide border-0 py-0">{{ quantity }}</td>
+                            {% if showCost %}<td class="text-md-right border-0 py-0" data-label="Cost">{% if cost %}<span>{{ cost.total|money }} at {{ cost.rate|money }}</span>{% endif %}</td>{% endif %}
+                            {% if showPrice %}<td class="text-md-right border-0 py-0" data-label="Price">{% if price %}<span>{{ price.total|money }} at {{ price.rate|money }}</span>{% endif %}</td>{% endif %}
+                            {% if showCost %}<td class="stack-hide border-0 py-0"></td>{% endif %}
+                            {% if canEdit %}<td class="stack-hide border-0 py-0"></td>{% endif %}
+                        </tr>
+                        {% endif %}
+                        {% endfor %}
+                        {% endif %}
                     {% endfor %}
                     </tbody>
                     {% if showPrice %}

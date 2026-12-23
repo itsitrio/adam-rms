@@ -728,6 +728,7 @@ function settingsMenu()
     ],
     "Money & documents" => [
       ["Finance", "fas fa-coins", "instances/configuration/finance.php", $settings],
+      ["Rate card", "fas fa-user-clock", "instances/configuration/rate-card.php", $settings],
       ["Documents", "fas fa-file-invoice", "instances/configuration/invoices.php", $settings],
     ],
     "Assets" => [

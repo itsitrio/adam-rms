@@ -1,0 +1,35 @@
+{# The fields of a set of overtime rules, given an id "prefix" and whether to have "costs". They have no names: overtimeScript.twig reads and fills them #}
+<div class="form-row overtimeRules">
+    {% for tier, name in {"daily": "Overtime", "double": "Second rate"} %}
+    <div class="form-group col-sm-6">
+        <label for="{{ prefix }}-{{ tier }}After">{{ name }} after</label>
+        <div class="input-group">
+            <input class="form-control" type="text" inputmode="decimal" autocomplete="off" id="{{ prefix }}-{{ tier }}After" data-rule="{{ tier }}After">
+            <div class="input-group-append"><span class="input-group-text">hours</span></div>
+        </div>
+    </div>
+    <div class="form-group col-sm-6">
+        <label for="{{ prefix }}-{{ tier }}Multiplier">{{ name }} is</label>
+        <div class="input-group">
+            <input class="form-control" type="text" inputmode="decimal" autocomplete="off" id="{{ prefix }}-{{ tier }}Multiplier" data-rule="{{ tier }}Multiplier">
+            <div class="input-group-append"><span class="input-group-text">x the hourly rate</span></div>
+        </div>
+    </div>
+    {% endfor %}
+    <div class="form-group {{ costs ? "col-sm-4" : "col-sm-6" }}">
+        <label for="{{ prefix }}-minimumHours">Minimum call</label>
+        <div class="input-group">
+            <input class="form-control" type="text" inputmode="decimal" autocomplete="off" id="{{ prefix }}-minimumHours" data-rule="minimumHours">
+            <div class="input-group-append"><span class="input-group-text">hours</span></div>
+        </div>
+    </div>
+    {% for key, name in costs ? {"mealCost": "Meal penalty cost", "mealPrice": "Meal penalty price"} : {"mealPrice": "Meal penalty price"} %}
+    <div class="form-group {{ costs ? "col-sm-4" : "col-sm-6" }}">
+        <label for="{{ prefix }}-{{ key }}">{{ name }}</label>
+        <div class="input-group">
+            <div class="input-group-prepend"><span class="input-group-text">{{ moneySymbol() }}</span></div>
+            <input class="form-control" type="text" inputmode="decimal" autocomplete="off" id="{{ prefix }}-{{ key }}" data-rule="{{ key }}">
+        </div>
+    </div>
+    {% endfor %}
+</div>

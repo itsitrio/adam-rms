@@ -33,6 +33,8 @@ function reportPnlFigures(ReportContext $ctx, $start, $end)
         }
         $f[$key] = $f[$key]->add($line['costTotal']);
     }
+    //Crew the business pays for but doesn't charge the client for
+    foreach (reportUnchargedCrewCosts($ctx, $calculated) as $cost) $f['staffCost'] = $f['staffCost']->add($cost);
     $f['directCosts'] = $f['salesCost']->add($f['subHireCost'], $f['staffCost']);
     $f['grossMargin'] = $f['revenue']->subtract($f['directCosts']);
 
@@ -166,7 +168,7 @@ function reportProfitAndLoss(ReportContext $ctx)
             "note" => "Previous period: " . date("j M Y", strtotime($prevStart)) . " – " . date("j M Y", strtotime($prevEnd)) . "." . ($sameAsLastYear ? "" : " Same period last year: " . date("j M Y", strtotime($ctx->start . " -1 year")) . " – " . date("j M Y", strtotime($ctx->end . " -1 year")) . ".")]],
         "warnings" => $warnings,
         "notes" => [
-            "Revenue is what won projects in project types with finances bill, counted in the period their delivery ends. Equipment hire has no direct cost - the cost of owning it is its depreciation and repairs.",
+            "Revenue is what won projects in project types with finances bill, counted in the period their delivery ends. Crew and staff includes what those projects' crew cost even if the client isn't charged for them. Equipment hire has no direct cost - the cost of owning it is its depreciation and repairs.",
             "Interest and fees are the charges added to loans and finance, and the interest part of repayments. Repaying what was borrowed isn't a cost, as buying the assets it paid for wasn't one either.",
             "Depreciation is straight line over each asset's life (" . intval($ctx->instance['instances_config_depreciationMonths'] ?? 60) . " months unless the asset has its own), from its purchase date. Repairs count in the period their job was opened.",
         ],
@@ -190,6 +192,10 @@ function reportProjectProfitability(ReportContext $ctx)
         $costs[$id] = $costs[$id] ?? ["cost" => $ctx->zero(), "uncosted" => 0];
         if ($line['costTotal'] === null) $costs[$id]['uncosted']++;
         else $costs[$id]['cost'] = $costs[$id]['cost']->add($line['costTotal']);
+    }
+    foreach (reportUnchargedCrewCosts($ctx, array_keys($calculated)) as $id => $cost) {
+        $costs[$id] = $costs[$id] ?? ["cost" => $ctx->zero(), "uncosted" => 0];
+        $costs[$id]['cost'] = $costs[$id]['cost']->add($cost);
     }
     $rows = [];
     $losses = 0;
@@ -217,7 +223,7 @@ function reportProjectProfitability(ReportContext $ctx)
         ],
         "sections" => [["id" => "projects", "title" => "Projects", "columns" => $columns, "rows" => $rows, "totals" => $totals]],
         "warnings" => $totals['uncosted'] > 0 ? [$totals['uncosted'] . " line" . ($totals['uncosted'] == 1 ? " has" : "s have") . " no cost recorded, so " . ($totals['uncosted'] == 1 ? "its" : "their") . " cost counts as nothing and those projects' margins are overstated."] : [],
-        "notes" => ["Margin is revenue less the cost of each project's sales, " . subrentalLabel("subrental") . " and staff lines. Equipment you own has no direct cost - see the profit & loss for depreciation and repairs."],
+        "notes" => ["Margin is revenue less the cost of each project's sales, " . subrentalLabel("subrental") . " and staff lines, and of crew who aren't charged for. Equipment you own has no direct cost - see the profit & loss for depreciation and repairs."],
         "uncalculated" => reportUncalculated($projects),
     ];
 }

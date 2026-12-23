@@ -1,7 +1,7 @@
 ---
 sidebar_position: 38
 title: Business settings
-help_for: [instances/settings.php, instances/configuration/logo.php, instances/projectTypes.php, instances/projectStatuses.php, instances/configuration/asset-status.php, instances/calendarSettings.php, instances/configuration/finance.php, instances/customCategories.php, instances/configuration/barcodes.php, instances/reprocessImages.php]
+help_for: [instances/settings.php, instances/configuration/logo.php, instances/projectTypes.php, instances/projectStatuses.php, instances/configuration/asset-status.php, instances/calendarSettings.php, instances/configuration/finance.php, instances/configuration/rate-card.php, instances/customCategories.php, instances/configuration/barcodes.php, instances/reprocessImages.php]
 ---
 
 # Business settings
@@ -13,7 +13,7 @@ Open **Settings**, under **BUSINESS** in the side menu. Every settings page has 
 - **Business**: [Business profile](#basic-settings), [Branding](#branding), [Public site](#public-site)
 - **People & access**: Users, Roles & permissions, Security and Joining, described in [People and access](./user-management)
 - **Projects**: [Project types](#project-types), [Project statuses](#project-statuses), [Asset statuses](#asset-statuses), [Calendar](#calendar-settings)
-- **Money & documents**: [Finance](#finance), [Documents](./document-settings)
+- **Money & documents**: [Finance](#finance), [Rate card](#rate-card), [Documents](./document-settings)
 - **Assets**: [Categories](#categories), [Manufacturers](#manufacturers), [Cable colours](#cable-colours), [Reprocess images](#reprocess-images)
 - **Pages**: [CMS pages and dashboards by role](#pages)
 
@@ -138,6 +138,33 @@ Calendars number weeks by the week of the year. To label them yourself, for exam
 - **Default labor markup**: the percentage over cost that new crew on a project start with. Entering what someone costs then [prices them for the client](../projects/crew#pricing). Leave it empty for none. Changing it doesn't change crew already on projects.
 
 Click **Save**.
+
+## Rate card {#rate-card}
+
+**Settings > Rate card** lists the crew roles your business often books and what they're charged at, so nobody has to remember them. Choosing a role for [crew on a project](../projects/crew#rate-card) fills in its rates.
+
+Click **Add a role**, or a role's pencil to change it:
+
+- **Role**: its name, such as "Lighting operator".
+- **Cost** and **Client price** per **hour**, **day** and **week**. Leave out any you don't use. With a cost and no price, crew are priced with your **Default labor markup**.
+- **Overtime rules**: your usual rules, none, or rules for this role alone.
+
+Drag a role by its handle to change the order they're offered in, or click its bin to delete it. Crew already on projects keep the rates they were given.
+
+Costs, here and in the overtime rules, are only shown to people with the **Finance - Payments Ledger: View** permission.
+
+### Overtime rules {#overtime}
+
+Under the roles are your usual rules for crew charged by the hour. **AnthroRMS comes with no overtime rules.** They differ between states and union agreements, and it doesn't know which apply to you, so enter your own. Leave a rule empty to switch it off.
+
+- **Overtime after** and **Overtime is**: after how many hours in a shift overtime starts, and what the hourly rate is multiplied by, such as 1.5.
+- **Second rate after** and **Second rate is**: the same for longer shifts, such as 2 for double time.
+- **Minimum call**: the fewest hours a shift is charged for.
+- **Meal penalty cost** and **Meal penalty price**: what each missed meal costs you, and what the client pays for it.
+
+Overtime rates multiply both what crew cost and what the client pays. Each amount is rounded to the nearest cent. Hours are counted for each shift, not over a week.
+
+Click **Save**. Changing the rules doesn't change crew already on projects until they're next edited. See [Overtime, minimum calls and meal penalties](../projects/crew#overtime).
 
 ## Documents {#generated-documents}
 
