@@ -96,8 +96,9 @@ test("account endpoints that need a server permission refuse a business admin", 
   expect(dbQuery("SELECT users_thumbnail FROM users WHERE users_userid = ?", [a.users.full.id])[0].users_thumbnail).toBe(123456);
 });
 
-test("a server admin can suspend, delete and change another user's settings", async ({ tenants: { a } }) => {
-  const target = a.users.limited.id;
+test("a server admin can suspend, delete and change another user's settings", async ({ tenants: { b } }) => {
+  // Not one of A's users: this ends all the user's logins, and asA and asLimitedA are shared with the specs that run later
+  const target = b.users.limited.id;
   const user = () => dbQuery<Record<string, any>>("SELECT users_suspended, users_deleted, users_thumbnail, users_notificationSettings FROM users WHERE users_userid = ?", [target])[0];
   expect((await admin.api("/api/account/suspend.php", { userid: target, suspendval: 1 })).body).toBe("1");
   expect(user().users_suspended).toBe(1);

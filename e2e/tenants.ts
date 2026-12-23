@@ -174,7 +174,8 @@ export function mentions(response: Result, marker: string) {
 
 /**
  * A `test` with the two businesses seeded and logged-in sessions for their users. The sessions are
- * shared by every test in the worker, so logging in happens once, not once per test.
+ * shared by every test in the worker, so logging in happens once, not once per test. A test that ends a user's
+ * logins (suspending or deleting them, destroyTokens.php) must use another user, as seedTenants() can't bring them back.
  */
 export const test = base.extend<
   { tenants: Tenants },
