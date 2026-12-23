@@ -4127,7 +4127,7 @@ paths:
               schema:
                 properties:
                   result: { description: 'Whether the request was successful', type: boolean }
-                  response: { properties: { crewRates: { type: array, items: { type: object } }, overtime: { description: "The business's default overtime rules", type: object } }, type: object }
+                  response: { properties: { crewRates: { type: array, items: { type: object } }, overtime: { description: "The business's default overtime rules", type: object }, weekStart: { description: 'The day weeks start on, to count weekly overtime: 0 for Sunday to 6 for Saturday', type: number } }, type: object }
                 type: object
   /instances/crewRates/overtime.php:
     post:
@@ -4140,10 +4140,17 @@ paths:
         -
           name: overtime
           in: query
-          description: 'The rules as JSON: dailyAfter, dailyMultiplier, doubleAfter, doubleMultiplier, minimumHours, mealCost and mealPrice, all optional. Empty for none'
+          description: 'The rules as JSON: dailyAfter, dailyMultiplier, doubleAfter, doubleMultiplier, weeklyAfter, weeklyMultiplier, weeklyCharge (whether the client pays for weekly overtime), minimumHours, mealCost and mealPrice, all optional. Empty for none'
           required: 'true'
           schema:
             type: string
+        -
+          name: weekStart
+          in: query
+          description: 'The day weeks start on, to count weekly overtime: 0 for Sunday to 6 for Saturday. Leave it out to keep the current one'
+          required: 'false'
+          schema:
+            type: number
       responses:
         '200':
           description: Success
@@ -4218,7 +4225,7 @@ paths:
         -
           name: crewRates_overtime
           in: query
-          description: "Empty to use the business's overtime rules, none for no overtime rules, or the role's own as JSON: dailyAfter, dailyMultiplier, doubleAfter, doubleMultiplier, minimumHours, mealCost and mealPrice, all optional"
+          description: "Empty to use the business's overtime rules, none for no overtime rules, or the role's own as JSON: dailyAfter, dailyMultiplier, doubleAfter, doubleMultiplier, weeklyAfter, weeklyMultiplier, weeklyCharge (whether the client pays for weekly overtime), minimumHours, mealCost and mealPrice, all optional"
           required: 'false'
           schema:
             type: string
@@ -8259,7 +8266,7 @@ paths:
       tags:
         - crew
       summary: 'Assign Crew'
-      description: "Assign crew to a project  \nRequires Instance Permission PROJECTS:PROJECT_CREW:CREATE (and PROJECTS:PROJECT_PAYMENTS:CREATE to set a price, with FINANCE:PAYMENTS_LEDGER:VIEW to set a cost or markup).\nEveryone added in one call gets the same details. Each person with a price gets their own Staff line on the project's finances. A cost sent without any price or markup fields is marked up by the business's default.\n"
+      description: "Assign crew to a project  \nRequires Instance Permission PROJECTS:PROJECT_CREW:CREATE (and PROJECTS:PROJECT_PAYMENTS:CREATE to set a price, with FINANCE:PAYMENTS_LEDGER:VIEW to set a cost or markup).\nEveryone added in one call gets the same details. Each person with a price gets their own Staff line on the project's finances. A cost sent without any price or markup fields is marked up by the business's default. Weekly overtime is worked out again for the week of anyone with a start, including their crew entries on other projects.\n"
       operationId: assignCrew
       parameters:
         -
@@ -8503,7 +8510,7 @@ paths:
       tags:
         - crew
       summary: 'Edit Crew Assignment'
-      description: "Edit a crew assignment  \nRequires Instance Permission PROJECTS:PROJECT_CREW:EDIT (and PROJECTS:PROJECT_PAYMENTS:CREATE to change a price, or the hours or days of someone with one, with FINANCE:PAYMENTS_LEDGER:VIEW to change a cost or markup).\nOnly the parameters sent are changed; an empty one is cleared. A price adds a Staff line to the project's finances, which follows the assignment. Changing anything about the time, rate or price also applies the current overtime rules, which are otherwise kept as they were when it was last saved.\n"
+      description: "Edit a crew assignment  \nRequires Instance Permission PROJECTS:PROJECT_CREW:EDIT (and PROJECTS:PROJECT_PAYMENTS:CREATE to change a price, or the hours or days of someone with one, with FINANCE:PAYMENTS_LEDGER:VIEW to change a cost or markup).\nOnly the parameters sent are changed; an empty one is cleared. A price adds a Staff line to the project's finances, which follows the assignment. Changing anything about the time, rate or price also applies the current overtime rules, which are otherwise kept as they were when it was last saved. It also works weekly overtime out again for that person's week, including their crew entries on other projects.\n"
       operationId: editCrewAssignment
       parameters:
         -
@@ -8692,7 +8699,7 @@ paths:
       tags:
         - crew
       summary: 'Unassign Crew'
-      description: "Unassign crew from a project  \nRequires Instance Permission PROJECTS:PROJECT_CREW:EDIT. If they have a price, their Staff line on the project's finances is deleted too.\n"
+      description: "Unassign crew from a project  \nRequires Instance Permission PROJECTS:PROJECT_CREW:EDIT. If they have a price, their Staff line on the project's finances is deleted too, and weekly overtime is worked out again for the rest of their week.\n"
       operationId: unassignCrew
       parameters:
         -
@@ -8713,6 +8720,52 @@ paths:
                 type: object
         '404':
           description: 'Permission Error'
+  /projects/crew/weekHours.php:
+    post:
+      tags:
+        - crew
+      summary: 'Crew Hours That Week'
+      description: "The regular hours a person has worked in a week before a shift starts, on all of the business's projects, to show whether it's weekly overtime. Which projects they're on isn't given.\nRequires Instance Permission PROJECTS:PROJECT_CREW:CREATE or PROJECTS:PROJECT_CREW:EDIT, with PROJECTS:PROJECT_PAYMENTS:VIEW and FINANCE:PAYMENTS_LEDGER:VIEW"
+      operationId: crewWeekHours
+      parameters:
+        -
+          name: projects_id
+          in: query
+          description: 'The project the shift is on'
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: crewAssignments_start
+          in: query
+          description: 'When the shift starts'
+          required: 'true'
+          schema:
+            type: string
+        -
+          name: crewAssignments_id
+          in: query
+          description: 'The crew assignment, if it has been added already'
+          required: 'false'
+          schema:
+            type: number
+        -
+          name: person
+          in: query
+          description: "Without an assignment, the user's ID, or the name of someone who doesn't have an account"
+          required: 'false'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
+                  response: { properties: { hours: { description: 'Regular hours before this shift, as a decimal', type: string }, elsewhere: { description: 'How many of them are on other projects', type: string } }, type: object }
+                type: object
   /projects/data.php:
     post:
       tags:
