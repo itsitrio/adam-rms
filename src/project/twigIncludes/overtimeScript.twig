@@ -2,12 +2,15 @@
 function overtimeRead(form) {
     var rules = {};
     form.find("[data-rule]").each(function () {
-        if ($.trim($(this).val()) !== "") rules[$(this).data("rule")] = $.trim($(this).val());
+        if ($(this).is(":checkbox")) {
+            if ($(this).prop("checked")) rules[$(this).data("rule")] = $(this).val();
+        } else if ($.trim($(this).val()) !== "") rules[$(this).data("rule")] = $.trim($(this).val());
     });
     return rules;
 }
 function overtimeFill(form, rules) {
     form.find("[data-rule]").each(function () {
-        $(this).val(rules && rules[$(this).data("rule")] !== undefined ? rules[$(this).data("rule")] : "");
+        if ($(this).is(":checkbox")) $(this).prop("checked", !!(rules && rules[$(this).data("rule")]));
+        else $(this).val(rules && rules[$(this).data("rule")] !== undefined ? rules[$(this).data("rule")] : "");
     });
 }

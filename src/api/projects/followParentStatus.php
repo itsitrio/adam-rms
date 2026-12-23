@@ -10,6 +10,7 @@
  */
 
 require_once __DIR__ . '/../apiHeadSecure.php';
+require_once __DIR__ . '/../../common/libs/bCMS/crewWeeks.php';
 
 if (!$AUTH->instancePermissionCheck("PROJECTS:CREATE") or !isset($_POST['projects_id']) or !isset($_POST['follow'])) finish(false);
 
@@ -36,6 +37,7 @@ if ($_POST['follow'] === 'true') {
     $DBLIB->where("projects.projects_deleted", 0);
     $DBLIB->where("projects.projects_id", $_POST['projects_id']);
     $DBLIB->update("projects", ["projectsStatuses_id" => $parentProject['projectsStatuses_id'], "projects_status_follow_parent" => 1]);
+    if (!crewProjectsRecalculate([$_POST['projects_id']])) finish(false, ["code" => "OVERTIME-FAIL", "message" => "The status was changed, but the crew's weekly overtime could not be updated"]); //Lost and cancelled projects don't count toward it
     
     finish(true, null, ["changed" => true]);
 } else {

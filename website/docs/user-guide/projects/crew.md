@@ -71,6 +71,7 @@ If your business has set [overtime rules](../business/business-settings#overtime
 **One entry is one shift.** Overtime and the minimum call count the hours in that entry, so add someone once for each shift they work rather than once with all their hours.
 
 - **Overtime** hours are charged at the hourly rate multiplied by the rule's rate. It applies to both the cost and the client price.
+- **Weekly overtime** does the same for hours past a number in the week. See [below](#weekly-overtime).
 - A **minimum call** charges a shorter shift as if it were that long.
 - **Meal penalties**: enter how many there were. Each adds the amount in the rules.
 
@@ -78,13 +79,33 @@ A table shows how the total is made up as you type. Afterwards it's under the pe
 
 Someone uses the rules of their rate card role if it has its own, or else your business's usual rules. To change them for one shift, set **Overtime rules** to **none for this shift** or **set for this shift**.
 
+#### Weekly overtime {#weekly-overtime}
+
+If your rules have weekly overtime, AnthroRMS adds up each person's hours over the week:
+
+- Hours on **all of your business's projects** count, except projects that are deleted, or whose status is at the **Lost** or **Cancelled** stage. Projects you're still quoting for do count.
+- Only crew charged by the **hour** count. A shift counts whether or not it has a price.
+- A shift belongs to the week it **starts** in. Someone without a start isn't in any week, so fill in **Starts** for every shift.
+- Shifts are counted in the order they start. Once the hours go past the limit, the rest are weekly overtime, on the shifts they fall in.
+- Hours already paid as overtime or double time in their shift don't count toward the limit, and are never paid twice. Nor do hours added to reach a minimum call.
+- People with an account are matched by their account. Names you typed in are matched by the name, ignoring capitals, so spell a freelancer's name the same way each time. A typed name never matches someone with an account.
+- Each shift uses its own rules. If two shifts in a week have different limits, each is judged by its own.
+
+Weekly overtime raises **what the person costs you**. The client pays more too only if the rules say to **charge weekly overtime to the client**, as otherwise a shift on one project could raise the price of another. Without that, the client's quote and invoice don't mention it.
+
+Adding, changing or removing one shift works out the rest of that person's week again, on every project, and brings each project's totals up to date. So does deleting a project, or marking it lost or cancelled. Each change is in the project's history.
+
+If you can see costs, the form shows how many hours the person already has that week, and how many are elsewhere.
+
+#### When the rules change
+
 The rules are kept with each person as they were when they were last saved. If your business or the role changes its rules, crew already on projects stay as they are until someone who can set prices next edits them. The form says when the rules have changed, and shows the new total before you save.
 
 ### Who sees the money
 
 - Prices need the **Projects - Project Payments: View** permission to see, and **Create** to set.
 - Costs, markups and margins also need the **Finance - Payments Ledger: View** permission.
-- The time, meal penalties and rate card role of someone with a price can only be changed by people who can set prices, as it changes what the client pays. Anyone who can edit crew can still remove them, and their price goes with them.
+- The time, meal penalties and rate card role of someone with a price can only be changed by people who can set prices, as it changes what the client pays. The same goes for when they start, if that would change the weekly overtime the client pays for. Anyone who can edit crew can still remove them, and their price goes with them.
 - On project types without finance, nobody sees or sets crew prices.
 
 ## Emailing the crew

@@ -159,12 +159,16 @@ Under the roles are your usual rules for crew charged by the hour. **AnthroRMS c
 
 - **Overtime after** and **Overtime is**: after how many hours in a shift overtime starts, and what the hourly rate is multiplied by, such as 1.5.
 - **Second rate after** and **Second rate is**: the same for longer shifts, such as 2 for double time.
+- **Weekly overtime after** and **Weekly overtime is**: after how many hours in a person's week weekly overtime starts, such as 40, and what the hourly rate is multiplied by.
+- **Charge weekly overtime to the client**: tick this for the client to pay for weekly overtime. Otherwise it only raises what crew cost you.
 - **Minimum call**: the fewest hours a shift is charged for.
 - **Meal penalty cost** and **Meal penalty price**: what each missed meal costs you, and what the client pays for it.
 
-Overtime rates multiply both what crew cost and what the client pays. Each amount is rounded to the nearest cent. Hours are counted for each shift, not over a week.
+- **Weeks start on**: the day your week starts, for weekly overtime. It's the same for the whole business.
 
-Click **Save**. Changing the rules doesn't change crew already on projects until they're next edited. See [Overtime, minimum calls and meal penalties](../projects/crew#overtime).
+Overtime and the second rate count the hours in each shift, and multiply both what crew cost and what the client pays. Weekly overtime counts a person's regular hours over the week, on all your projects. See [how they're counted](../projects/crew#weekly-overtime). Each amount is rounded to the nearest cent.
+
+Click **Save**. Changing the rules, or the day weeks start on, doesn't change crew already on projects until they're next edited. See [Overtime, minimum calls and meal penalties](../projects/crew#overtime).
 
 ## Documents {#generated-documents}
 

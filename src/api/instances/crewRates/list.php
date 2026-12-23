@@ -8,6 +8,7 @@ $seeCost = $AUTH->instancePermissionCheck("FINANCE:PAYMENTS_LEDGER:VIEW");
 finish(true, null, [
     "crewRates" => array_map(function ($rate) use ($seeCost) { return crewRateHideCost($rate, $seeCost); }, crewRateCard()),
     "overtime" => crewRulesVisible(crewRulesDecode($AUTH->data['instance']['instances_config_overtime']), $seeCost),
+    "weekStart" => intval($AUTH->data['instance']['instances_config_weekStart']),
 ]);
 
 /** @OA\Post(
@@ -28,6 +29,7 @@ Requires Instance Permission BUSINESS:BUSINESS_SETTINGS:VIEW (and FINANCE:PAYMEN
  *                 @OA\Property(property="response", type="object",
  *                     @OA\Property(property="crewRates", type="array", @OA\Items(type="object")),
  *                     @OA\Property(property="overtime", type="object", description="The business's default overtime rules"),
+ *                     @OA\Property(property="weekStart", type="number", description="The day weeks start on, to count weekly overtime: 0 for Sunday to 6 for Saturday"),
  *                 ),
  *             ),
  *         ),

@@ -1,6 +1,6 @@
 {# The fields of a set of overtime rules, given an id "prefix" and whether to have "costs". They have no names: overtimeScript.twig reads and fills them #}
 <div class="form-row overtimeRules">
-    {% for tier, name in {"daily": "Overtime", "double": "Second rate"} %}
+    {% for tier, name in {"daily": "Overtime", "double": "Second rate", "weekly": "Weekly overtime"} %}
     <div class="form-group col-sm-6">
         <label for="{{ prefix }}-{{ tier }}After">{{ name }} after</label>
         <div class="input-group">
@@ -16,6 +16,12 @@
         </div>
     </div>
     {% endfor %}
+    <div class="form-group col-12">
+        <div class="custom-control custom-checkbox">
+            <input class="custom-control-input" type="checkbox" id="{{ prefix }}-weeklyCharge" data-rule="weeklyCharge" value="1">
+            <label class="custom-control-label" for="{{ prefix }}-weeklyCharge">Charge weekly overtime to the client</label>
+        </div>
+    </div>
     <div class="form-group {{ costs ? "col-sm-4" : "col-sm-6" }}">
         <label for="{{ prefix }}-minimumHours">Minimum call</label>
         <div class="input-group">

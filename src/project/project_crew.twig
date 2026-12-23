@@ -74,7 +74,7 @@
                         {% set priceLines = crew.breakdown.price|default([]) %}
                         {% set costLines = crew.breakdown.cost|default([]) %}
                         {% if priceLines|merge(costLines)|filter(line => line.key != "regular")|length > 0 %}
-                        {% for key in ["regular", "overtime", "doubletime", "minimum", "meal"] %}
+                        {% for key in ["regular", "overtime", "doubletime", "weeklyovertime", "minimum", "meal"] %}
                         {% set price = priceLines|filter(line => line.key == key)|first %}
                         {% set cost = costLines|filter(line => line.key == key)|first %}
                         {% set line = price ?: cost %}
@@ -83,7 +83,7 @@
                         <tr class="crewBreakdownLine small text-muted" data-breakdown="{{ crew.crewAssignments_id }}" style="border-top: 0;">
                             <td colspan="{{ canRank ? 4 : 3 }}" class="stack-title border-0 py-0 pl-md-4">{{ line.label }}<span class="stack-only">: {{ quantity }}</span></td>
                             <td class="stack-hide border-0 py-0">{{ quantity }}</td>
-                            {% if showCost %}<td class="text-md-right border-0 py-0" data-label="Cost">{% if cost %}<span>{{ cost.total|money }} at {{ cost.rate|money }}</span>{% endif %}</td>{% endif %}
+                            {% if showCost %}<td class="text-md-right border-0 py-0" data-label="Cost">{% if cost %}<span>{{ cost.total|money }} at {{ cost.rate|money }}{% if cost.quantity != line.quantity %} for {{ cost.quantity + 0 }} {{ cost.quantity + 0 == 1 ? "hour" : "hours" }}{% endif %}</span>{% endif %}</td>{% endif %}
                             {% if showPrice %}<td class="text-md-right border-0 py-0" data-label="Price">{% if price %}<span>{{ price.total|money }} at {{ price.rate|money }}</span>{% endif %}</td>{% endif %}
                             {% if showCost %}<td class="stack-hide border-0 py-0"></td>{% endif %}
                             {% if canEdit %}<td class="stack-hide border-0 py-0"></td>{% endif %}

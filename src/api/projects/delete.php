@@ -1,13 +1,21 @@
 <?php
 require_once __DIR__ . '/../apiHeadSecure.php';
+require_once __DIR__ . '/../../common/libs/bCMS/crewWeeks.php';
 
 if (!$AUTH->instancePermissionCheck("PROJECTS:DELETE") or !isset($_POST['projects_id'])) die("404");
+
+//Its crew's hours no longer count toward their weekly overtime on other projects
+$DBLIB->where("projects.instances_id", $AUTH->data['instance']['instances_id']);
+$DBLIB->where("projects.projects_deleted", 0);
+$DBLIB->where("(projects.projects_id = ? OR projects.projects_parent_project_id = ?)", [$_POST['projects_id'],$_POST['projects_id']]);
+$recount = array_column($DBLIB->get("projects", null, ["projects_id"]) ?: [], "projects_id");
 
 $DBLIB->where("projects.instances_id", $AUTH->data['instance']['instances_id']);
 $DBLIB->where("projects.projects_deleted", 0);
 $DBLIB->where("(projects.projects_id = ? OR projects.projects_parent_project_id = ?)", [$_POST['projects_id'],$_POST['projects_id']]);
 $project = $DBLIB->update("projects", ["projects.projects_deleted" => 1],1);
 if (!$project) finish(false);
+if (!crewProjectsRecalculate($recount)) finish(false, ["code" => "OVERTIME-FAIL", "message" => "The project was deleted, but its crew's weekly overtime on other projects could not be updated"]);
 
 $bCMS->auditLog("DELETE", "projects", "Deleted the project and its subprojects", $AUTH->data['users_userid'],null, $_POST['projects_id']);
 finish(true);
