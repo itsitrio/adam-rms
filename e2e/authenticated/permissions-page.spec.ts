@@ -57,7 +57,7 @@ async function rolesPage(page: Page, a: Tenant, password: string) {
 
   // Areas in plain words, with how many of each are on; codes hidden until asked for
   await expect(page.locator(".permissionsArea .permissionsAreaToggle > .font-weight-bold")).toHaveText([
-    "Projects", "Assets", "Clients", "Locations", "Maintenance jobs", "Finance", "Reports", "Training", "Files", "CMS", "Business",
+    "Projects", "Assets", "Clients", "Vendors", "Locations", "Maintenance jobs", "Finance", "Reports", "Training", "Files", "CMS", "Business",
   ]);
   const locations = area(page, "Locations");
   await expect(locations.locator(".permissionsAreaToggle")).toContainText("1 of 6 on");

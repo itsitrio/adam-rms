@@ -117,6 +117,14 @@ When building a role group, start with the "View" permissions for each area it n
 | Clients – Create | `CLIENTS:CREATE` | `CLIENTS:VIEW` |  |
 | Clients – Edit | `CLIENTS:EDIT` | `CLIENTS:VIEW` |  |
 
+### Vendors
+
+| Permission | Code | Needs | Notes |
+|---|---|---|---|
+| Vendors – View | `VENDORS:VIEW` |  |  |
+| Vendors – Create | `VENDORS:CREATE` | `VENDORS:VIEW` |  |
+| Vendors – Edit | `VENDORS:EDIT` | `VENDORS:VIEW` |  |
+
 ### Locations
 
 | Permission | Code | Needs | Notes |

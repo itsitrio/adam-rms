@@ -1,0 +1,118 @@
+{#
+ The dialog that links a vendor and a client, on vendors.php, clients.php and client.php: copies the record to the
+ other list, links it to one that's there, or removes its link. Include it once with side: "vendor" or "client" (which
+ list the page is about), and open it with
+ <button class="vendorClientLinkButton" data-id="" data-name="" data-linked-id="" data-linked-name="" data-sync="0|1">.
+ On the vendor side, unlinkedClients lists the clients to choose from; on the client side vendors are searched for.
+#}
+{% set other = side == "vendor" ? "client" : "vendor" %}
+{% set canCopy = side == "vendor" ? "CLIENTS:CREATE"|instancePermissions : "VENDORS:CREATE"|instancePermissions %}
+{% set canLink = "VENDORS:EDIT"|instancePermissions and "CLIENTS:VIEW"|instancePermissions %}
+{% set canSync = "VENDORS:EDIT"|instancePermissions and "CLIENTS:EDIT"|instancePermissions %}
+<div class="modal fade" id="vendorClientLinkModal" tabindex="-1" role="dialog" aria-labelledby="vendorClientLinkTitle">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title" id="vendorClientLinkTitle"><span id="vendorClientLinkName"></span> as a {{ other }}</h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+            </div>
+            <div class="modal-body">
+                <div id="vendorClientLinked">
+                    <p>Linked to the {{ other }} <a href="#" id="vendorClientLinkedName"></a>.</p>
+                    <p class="text-muted" id="vendorClientLinkedSync">Their name, address, phone, email and website are kept in sync. To stop that, edit either one.</p>
+                    <p class="text-muted" id="vendorClientLinkedNoSync">Their details are edited separately. To keep them in sync, edit the one with the right details.</p>
+                    {% if canLink %}
+                    <button type="button" class="btn btn-danger" id="vendorClientUnlink"><i class="fas fa-unlink"></i> Remove the link</button>
+                    {% endif %}
+                </div>
+                <div id="vendorClientNotLinked">
+                    {% if canCopy %}
+                    <h5>Copy to a new {{ other }}</h5>
+                    <p>Creates a {{ other }} with the same name, address, phone, email and website, linked to this {{ side }}.</p>
+                    {% if canSync %}
+                    <div class="form-check mb-2">
+                        <input type="checkbox" class="form-check-input" id="vendorClientCopySync" checked>
+                        <label class="form-check-label" for="vendorClientCopySync">Keep these details in sync: changing them on one changes them on the other</label>
+                    </div>
+                    {% endif %}
+                    <button type="button" class="btn btn-primary" id="vendorClientCopy"><i class="fas fa-copy"></i> Copy to {{ other }}</button>
+                    {% endif %}
+                    {% if canCopy and canLink %}<hr/>{% endif %}
+                    {% if canLink %}
+                    <h5>Link to a {{ other }} you already have</h5>
+                    <p>Neither one's details change. You can choose to keep them in sync afterward, by editing the one with the right details.</p>
+                    <div class="form-group">
+                        <label for="vendorClientLinkSelect">{{ other|capitalize }}</label>
+                        <select class="form-control" id="vendorClientLinkSelect" style="width: 100%;">
+                            <option value=""></option>
+                            {% if side == "vendor" %}{% for client in unlinkedClients %}
+                            <option value="{{ client.clients_id }}">{{ client.clients_name }}</option>
+                            {% endfor %}{% endif %}
+                        </select>
+                    </div>
+                    <button type="button" class="btn btn-default" id="vendorClientLink"><i class="fas fa-link"></i> Link</button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    $(document).ready(function () {
+        var id = null, linkedId = null;
+        $(".vendorClientLinkButton").click(function () {
+            var button = $(this);
+            id = button.attr("data-id");
+            linkedId = button.attr("data-linked-id");
+            $("#vendorClientLinkName").text(button.attr("data-name"));
+            $("#vendorClientLinked").toggle(!!linkedId);
+            $("#vendorClientNotLinked").toggle(!linkedId);
+            $("#vendorClientLinkedName").text(button.attr("data-linked-name")).attr("href", "{{ CONFIG.ROOTURL }}/{{ side == "vendor" ? "client.php" : "vendors.php" }}?id=" + linkedId);
+            $("#vendorClientLinkedSync").toggle(button.attr("data-sync") === "1");
+            $("#vendorClientLinkedNoSync").toggle(button.attr("data-sync") !== "1");
+            $("#vendorClientLinkSelect").val("").trigger("change");
+            $("#vendorClientLinkModal").modal("show");
+        });
+        $("#vendorClientLinkSelect").select2({
+            theme: "bootstrap4",
+            dropdownParent: $("#vendorClientLinkModal"),
+            placeholder: "Choose a {{ other }}",
+            {% if side == "client" %}
+            ajax: {
+                url: "{{ CONFIG.ROOTURL }}/api/vendors/search.php",
+                dataType: "json",
+                type: "POST",
+                delay: 250,
+                data: function (params) {
+                    return {term: params.term, unlinked: 1};
+                },
+                processResults: function (data) {
+                    return {
+                        results: $.map((data && data.result && data.response) || [], function (vendor) {
+                            return {id: vendor.vendors_id, text: vendor.vendors_name};
+                        })
+                    };
+                }
+            }
+            {% endif %}
+        });
+        $("#vendorClientCopy").click(function () {
+            $(this).prop("disabled", true);
+            ajaxcall("vendors/{{ side == "vendor" ? "copyToClient.php" : "copyFromClient.php" }}", {"{{ side }}s_id": id, "vendors_syncWithClient": $("#vendorClientCopySync").prop("checked") ? 1 : 0}, function () {
+                location.reload();
+            });
+        });
+        $("#vendorClientLink").click(function () {
+            var chosen = $("#vendorClientLinkSelect").val();
+            if (!chosen) return;
+            ajaxcall("vendors/link.php", {"{{ side }}s_id": id, "{{ other }}s_id": chosen}, function () {
+                location.reload();
+            });
+        });
+        $("#vendorClientUnlink").click(function () {
+            ajaxcall("vendors/unlink.php", {"vendors_id": {{ side == "vendor" ? "id" : "linkedId" }}}, function () {
+                location.reload();
+            });
+        });
+    });
+</script>

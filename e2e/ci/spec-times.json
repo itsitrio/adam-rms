@@ -75,6 +75,7 @@
   "authenticated/unserialized-batches-and-units.spec.ts": 6,
   "authenticated/uploads.spec.ts": 10,
   "authenticated/user-page.spec.ts": 1,
+  "authenticated/vendors.spec.ts": 14,
   "authenticated/version-link.spec.ts": 1,
   "authenticated/xss.spec.ts": 117,
   "public/account.spec.ts": 4,
