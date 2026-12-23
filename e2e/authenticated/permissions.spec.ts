@@ -129,6 +129,10 @@ const writeCases: ApiCase[] = [
   { endpoint: "/api/projects/changeShipping.php", permission: "PROJECTS:EDIT:CLIENT", params: (a) => ({ projects_id: a.projectId, projects_trackingReference: "" }) },
   { endpoint: "/api/projects/changeBusinessAddress.php", permission: "PROJECTS:EDIT:CLIENT", params: (a) => ({ projects_id: a.projectId, instancesAddresses_id: a.businessAddressId }) },
   // The business's addresses besides its main one
+  { endpoint: "/api/instances/crewRates/save.php", permission: "BUSINESS:BUSINESS_SETTINGS:EDIT", params: () => ({ crewRates_name: "Role by e2e" }) },
+  { endpoint: "/api/instances/crewRates/delete.php", permission: "BUSINESS:BUSINESS_SETTINGS:EDIT", params: (a) => ({ crewRates_id: a.crewRateId }) },
+  { endpoint: "/api/instances/crewRates/sort.php", permission: "BUSINESS:BUSINESS_SETTINGS:EDIT", params: (a) => ({ order: [a.crewRateId] }) },
+  { endpoint: "/api/instances/crewRates/overtime.php", permission: "BUSINESS:BUSINESS_SETTINGS:EDIT", params: () => ({ overtime: JSON.stringify({ minimumHours: 4 }) }) },
   { endpoint: "/api/instances/addresses/new.php", permission: "BUSINESS:BUSINESS_SETTINGS:EDIT", params: () => ({ instancesAddresses_name: "Address by e2e", instancesAddresses_address: "Added by e2e" }) },
   { endpoint: "/api/instances/addresses/edit.php", permission: "BUSINESS:BUSINESS_SETTINGS:EDIT", params: (a) => ({ instancesAddresses_id: a.businessAddressId, instancesAddresses_name: "Renamed by e2e", instancesAddresses_address: "Changed by e2e" }) },
   { endpoint: "/api/instances/addresses/delete.php", permission: "BUSINESS:BUSINESS_SETTINGS:EDIT", params: (a) => ({ instancesAddresses_id: a.businessAddressId }) },
@@ -187,7 +191,7 @@ const refusedPages: { file: string; url: string | ((a: Tenant) => string); permi
   ...[
     ["instances/calendarSettings.php", "BUSINESS:BUSINESS_SETTINGS:VIEW"], ["instances/configuration/asset-status.php", "BUSINESS:BUSINESS_SETTINGS:VIEW"],
     ["instances/configuration/barcodes.php", "BUSINESS:BUSINESS_SETTINGS:VIEW"], ["instances/configuration/invoices.php", "BUSINESS:BUSINESS_SETTINGS:VIEW"],
-    ["instances/configuration/finance.php", "BUSINESS:BUSINESS_SETTINGS:VIEW"], ["instances/security.php", "BUSINESS:BUSINESS_SETTINGS:VIEW"],
+    ["instances/configuration/finance.php", "BUSINESS:BUSINESS_SETTINGS:VIEW"], ["instances/configuration/rate-card.php", "BUSINESS:BUSINESS_SETTINGS:VIEW"], ["instances/security.php", "BUSINESS:BUSINESS_SETTINGS:VIEW"],
     ["instances/configuration/logo.php", "BUSINESS:BUSINESS_SETTINGS:VIEW"], ["instances/public.php", "BUSINESS:BUSINESS_SETTINGS:VIEW"],
     ["instances/stats.php", "BUSINESS:BUSINESS_STATS:VIEW"], ["instances/trustedDomains.php", "BUSINESS:SETTINGS:EDIT:TRUSTED_DOMAINS"],
     ["instances/customCategories.php", "ASSETS:ASSET_CATEGORIES:VIEW"], ["instances/projectStatuses.php", "PROJECTS:PROJECT_STATUSES:VIEW"],
