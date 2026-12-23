@@ -12,7 +12,7 @@ Open the list from **Purchase Orders**, under **BUSINESS** in the side menu. You
 
 ## The list
 
-The newest purchase order is first, 20 to a page. Search by number, or by the name or contact of who it's for, and filter by status, type, vendor or project (on a phone, tap **Filters** first). Click a number to open it, or tap anywhere on it on a phone.
+The newest purchase order is first, 20 to a page. Search by number, or by the name or contact of who it's for, and filter by status, type, vendor or project (on a phone, tap **Filters** first). **Sent** beside the status means it has been [emailed](#sending); point at it to see when and to whom. Click a number to open it, or tap anywhere on it on a phone.
 
 A project's purchase orders are also on its [Documents tab](../projects/documents), where **New PO** starts one for that project. A [vendor's page](./vendors#vendor-page) lists theirs.
 
@@ -93,6 +93,36 @@ Generate a PDF each time you issue or revise a purchase order. Only the PDF keep
 - **Generate PDF** makes it and keeps it under **Documents**, if you can edit purchase orders and your business has file storage. Otherwise it's downloaded.
 
 Drafts and cancelled purchase orders have a watermark. The [document settings](./document-settings#purchase-orders) decide the design, the number prefixes, the terms printed at the end and the signature lines.
+
+## Sending it by email {#sending}
+
+You need permission to issue purchase orders to send one.
+
+1. Open the purchase order and click **Send**. On a draft or tentative one the button is **Issue and send**, which issues it first. On one with a quote requested it's **Send request for quote**.
+2. Check who it goes **To**. It starts with the email address on the purchase order. Separate several addresses with commas, and use **Cc** for copies.
+3. Change the subject and message if you like. Their usual wording is in the [document settings](./document-settings#purchase-order-emails).
+4. Click **Send**.
+
+The PDF of the current revision is attached. If there isn't one, or something has changed since it was made, a new one is made and kept under **Documents**. Without file storage it's sent but not kept. A request for a quote is titled "Request for Quote" instead of "Purchase Order".
+
+The email comes from your business's name, at the address your server sends all its emails from. Replies go to you.
+
+The page then shows when it was sent and to whom, and points out if you've revised it since. The **History** has every email. If an email can't be sent, you're told why and nothing is recorded as sent. "Sent" means your mail server accepted it, so watch for a reply saying it couldn't be delivered.
+
+If there's no **Send** button and the page says purchase orders can't be emailed, whoever runs your server needs to [set up email](../../hosting/email).
+
+## Letting the vendor confirm it {#vendor-confirmation}
+
+If your business [turns this on](./document-settings#purchase-order-emails), the email of an issued purchase order has a link to a page showing that purchase order. The vendor doesn't need an account. They type their name and choose:
+
+- **Confirm purchase order**: it moves to **Confirmed**.
+- **Decline or request a change**: its status stays the same, and you get their note.
+
+Either way it's added to the **History** with their name, the time and their IP address, and whoever sent the email is notified by email. If they have left your business, the account manager is told instead. You can turn that email off under [Notifications](../account#notifications).
+
+The page shows what the PDF shows, and never your internal notes. Anyone with the link can open it and answer, so a typed name isn't proof of who confirmed it.
+
+The link works for 60 days. It stops earlier if you revise or cancel the purchase order, or turn the page off. Send it again to give the vendor a new link. Once you've marked the purchase order as received or closed, the vendor can still read it but can't answer.
 
 ## Deleting a purchase order
 

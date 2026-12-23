@@ -21,22 +21,35 @@ function sendEmail($user, $instanceID, $subject, $html = false, $template = fals
 
     $outputHTML = $TWIG->render('api/notifications/email/email_template.twig', ["SUBJECT" => $subject, "HTML"=> $bCMS->cleanString($html), "CONFIG" => $CONFIG, "DATA" => $emailData, "TEMPLATE" => $template, "INSTANCE" => $instance, "FOOTER" => $CONFIGCLASS->get('EMAILS_FOOTER')]); // Subject is escaped by twig, but the HTML is not.
 
+    return emailDeliver($user, $subject, $outputHTML);
+}
+
+/**
+ * Sends an email with whichever provider the server uses. Check first that emails are enabled.
+ *
+ * @param array $user As $bCMS->notificationSettings() gives it: who it is to or, with $options['to'], who is sending it
+ * @param string $html The whole email
+ * @param array $options See EmailHandler::sendEmail()
+ * @return bool Whether it was sent. EmailHandler::$lastError says why not
+ */
+function emailDeliver($user, $subject, $html, array $options = []) {
+    global $CONFIGCLASS;
     switch ($CONFIGCLASS->get('EMAILS_PROVIDER')) {
         case 'Sendgrid':
             require_once __DIR__ . '/../../../common/libs/Email/SendgridHandler.php';
-            return SendgridEmailHandler::sendEmail($user, $subject, $outputHTML);
+            return SendgridEmailHandler::sendEmail($user, $subject, $html, $options);
         case 'Mailgun':
             require_once __DIR__ . '/../../../common/libs/Email/MailgunHandler.php';
-            return MailgunEmailHandler::sendEmail($user, $subject, $outputHTML);
+            return MailgunEmailHandler::sendEmail($user, $subject, $html, $options);
         case 'Postmark':
             require_once __DIR__ . '/../../../common/libs/Email/PostmarkHandler.php';
-            return PostmarkEmailHandler::sendEmail($user, $subject, $outputHTML);
+            return PostmarkEmailHandler::sendEmail($user, $subject, $html, $options);
         case 'SMTP':
             require_once __DIR__ . '/../../../common/libs/Email/SMTPHandler.php';
-            return SMTPEmailHandler::sendEmail($user, $subject, $outputHTML);
+            return SMTPEmailHandler::sendEmail($user, $subject, $html, $options);
         case 'Cloudflare':
             require_once __DIR__ . '/../../../common/libs/Email/CloudflareHandler.php';
-            return CloudflareEmailHandler::sendEmail($user, $subject, $outputHTML);
+            return CloudflareEmailHandler::sendEmail($user, $subject, $html, $options);
         default:
             error_log("AnthroRMS - Email not sent: unknown email provider set");
             return false;

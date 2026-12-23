@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import type { Page } from "@playwright/test";
 import { cacheCdn } from "../cdn";
 import { TEST_USER } from "../env";
@@ -135,6 +136,31 @@ test.describe("record names and notes containing script", () => {
       expect(await scriptsRunOpening(page, c.url(a))).toEqual([]);
     });
   }
+  // A vendor's page has no scripts of its own either, so nothing at all may run on it
+  test("/public/purchaseOrder.php, which a vendor opens from an email, doesn't run it", async ({ page, tenants: { a } }) => {
+    const token = crypto.randomBytes(32).toString("hex");
+    const documents = dbQuery<{ v: string | null }>("SELECT instances_config_documents v FROM instances WHERE instances_id = ?", [a.instanceId])[0].v;
+    const labels = Object.fromEntries(["vendor", "venue", "terms", "quantity", "rate", "total"].map((label) => [label, payload(0)]));
+    dbQuery("UPDATE instances SET instances_config_documents = ? WHERE instances_id = ?", [JSON.stringify({ poConfirmLink: true, poTerms: `# ${payload(0)}\n- **${payload(0)}**\n{vendor} {business}`, labels }), a.instanceId]);
+    dbQuery("UPDATE purchaseOrders SET purchaseOrders_status = 'issued' WHERE purchaseOrders_id = ?", [a.purchaseOrderId]);
+    dbQuery(`INSERT INTO purchaseOrderEmails (purchaseOrders_id, documents_id, purchaseOrderEmails_to, purchaseOrderEmails_subject, purchaseOrderEmails_created, purchaseOrderEmails_sent, purchaseOrderEmails_tokenHash,
+      purchaseOrderEmails_tokenExpires, purchaseOrderEmails_response, purchaseOrderEmails_responseName, purchaseOrderEmails_responseNote, purchaseOrderEmails_responded) VALUES (?, ?, ?, 'e2e', NOW(), NOW(), ?, '2099-01-01', 'declined', ?, ?, NOW())`,
+    [a.purchaseOrderId, a.purchaseOrderDocumentId, payload(0), crypto.createHash("sha256").update(token).digest("hex"), payload(0), payload(0)]);
+    try {
+      expect(await scriptsRunOpening(page, `/public/purchaseOrder.php?t=${token}`)).toEqual([]);
+      await expect(page.locator("#answered")).toContainText(payload(0));
+      expect(await page.locator("script, img[src=x]").count()).toBe(0);
+      // Nor on the business's page for it, which shows who it was sent to and what they answered
+      await page.context().addCookies(asA.cookies);
+      expect(await scriptsRunOpening(page, `/purchaseOrder.php?id=${a.purchaseOrderId}`)).toEqual([]);
+      await expect(page.locator("#poVendorResponse")).toContainText(payload(0));
+      expect(await scriptsRunOpening(page, "/purchaseOrders.php")).toEqual([]);
+    } finally {
+      dbQuery("DELETE FROM purchaseOrderEmails WHERE purchaseOrders_id = ?", [a.purchaseOrderId]);
+      dbQuery("UPDATE purchaseOrders SET purchaseOrders_status = 'draft' WHERE purchaseOrders_id = ?", [a.purchaseOrderId]);
+      dbQuery("UPDATE instances SET instances_config_documents = ? WHERE instances_id = ?", [documents, a.instanceId]);
+    }
+  });
   for (const url of serverPages) {
     test(`${url} doesn't run it`, async ({ page }) => {
       await page.context().addCookies(asAdmin.cookies);

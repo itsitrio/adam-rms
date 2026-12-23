@@ -1,0 +1,95 @@
+{# Emailing the purchase order from its page (purchaseOrder.php): the dialog and its script. SEND comes from purchaseOrderSendDialog(). Include it after the page's own script #}
+<div class="modal fade" id="poSendModal" role="dialog" aria-labelledby="poSendTitle" data-backdrop="static">
+    <div class="modal-dialog modal-lg">
+        <form class="modal-content" id="poSendForm" autocomplete="off">
+            <div class="modal-header"><h4 class="modal-title" id="poSendTitle">{{ SEND.label }}</h4><button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button></div>
+            <div class="modal-body">
+                <div class="alert alert-danger" id="poSendError" role="alert" style="display: none;"></div>
+                {% if SEND.issueFirst %}<p>This purchase order is {{ purchaseOrder.status.name|lower }}. It is issued first, then sent.</p>{% endif %}
+                <div class="form-group">
+                    <label for="poSendTo">To</label>
+                    <input type="text" inputmode="email" class="form-control" name="to" id="poSendTo" value="{{ SEND.draft.to }}" placeholder="name@example.com" aria-describedby="poSendToHelp" required>
+                    <small class="form-text text-muted" id="poSendToHelp">Separate addresses with commas.</small>
+                </div>
+                <div class="form-group">
+                    <label for="poSendCc">Cc</label>
+                    <input type="text" inputmode="email" class="form-control" name="cc" id="poSendCc">
+                </div>
+                <div class="form-group">
+                    <label for="poSendSubject">Subject</label>
+                    <input type="text" class="form-control" name="subject" id="poSendSubject" maxlength="200" value="{{ SEND.draft.subject }}" required>
+                </div>
+                <div class="form-group">
+                    <label for="poSendMessage">Message</label>
+                    <textarea class="form-control" name="message" id="poSendMessage" rows="12" maxlength="10000" required>{{ SEND.draft.message }}</textarea>
+                </div>
+                <p class="text-muted small mb-0">
+                    The PDF of {{ purchaseOrder.numberPrinted }} is attached.
+                    {% if SEND.replyTo %}Replies go to {{ SEND.replyTo }}.{% endif %}
+                    {% if SEND.confirmLink %}The email also has a link where the vendor can confirm it or ask for a change, which works for {{ constant('PURCHASE_ORDER_LINK_DAYS') }} days.{% endif %}
+                </p>
+            </div>
+            <div class="modal-footer justify-content-between"><button type="button" class="btn btn-default" data-dismiss="modal">Back</button><button type="submit" class="btn btn-primary" id="poSendSave"><i class="fas fa-paper-plane"></i> <span>{{ SEND.issueFirst ? 'Issue and send' : 'Send' }}</span></button></div>
+        </form>
+    </div>
+</div>
+<script>
+$(document).ready(function () {
+    var issueFirst = {{ SEND.issueFirst ? 'true' : 'false' }}, issued = false, sending = false;
+    //The page's own handler for .poPdf, which this button has, stops it while there are changes to save
+    $("#poSend").click(function (e) { if (!e.isDefaultPrevented()) $("#poSendModal").modal("show"); });
+    $("#poSendModal").on("hide.bs.modal", function (e) { if (sending) e.preventDefault(); });
+    //It may have been issued even though the email failed
+    $("#poSendModal").on("hidden.bs.modal", function () { if (issued) location.reload(); });
+
+    function busy(on) {
+        sending = on;
+        $("#poSendSave").prop("disabled", on).find("span").text(on ? "Sending..." : (issueFirst ? "Issue and send" : "Send"));
+    }
+    function failed(message) {
+        busy(false);
+        $("#poSendError").text((issued ? "The purchase order was issued, but it hasn't been sent. " : "") + (message || "Something went wrong. Please try again.")).show()[0].scrollIntoView({ block: "nearest" });
+    }
+    function post(path, data, done) {
+        $.ajax({ url: "{{ CONFIG.ROOTURL }}/api/purchaseOrders/" + path, type: "POST", data: data, processData: false, contentType: false, success: function (result) {
+            if (result && result.result) done();
+            else if (result && result.error && result.error.code === "PDF-NEEDED" && !data.has("file")) makePdf(function (pdf) { data.append("file", pdf, "purchase-order.pdf"); post(path, data, done); });
+            else failed(result && result.error ? result.error.message : null);
+        }, error: function () { failed("Couldn't reach the server. Check your connection, and the purchase order's history, before trying again."); } });
+    }
+    //PDFs are made in the browser, by the page that generates them, so open that in a hidden frame
+    function makePdf(done) {
+        var frame = $("<iframe>", { src: "purchaseOrderPdf.php?id={{ purchaseOrder.purchaseOrders_id }}&send=1", title: "Making the PDF", "aria-hidden": "true", tabindex: -1 }).css({ position: "absolute", width: 0, height: 0, border: 0, visibility: "hidden" });
+        function finish(pdf, error) {
+            clearTimeout(timer);
+            window.removeEventListener("message", received);
+            frame.remove();
+            if (pdf) done(pdf);
+            else failed("The PDF couldn't be made" + (error ? ": " + error : "") + ". Try Generate PDF to see what is wrong.");
+        }
+        function received(e) {
+            if (e.origin !== location.origin || e.source !== frame[0].contentWindow || !e.data) return;
+            if (e.data.purchaseOrderPdf instanceof Blob) finish(e.data.purchaseOrderPdf);
+            else if (e.data.purchaseOrderPdfError) finish(null, e.data.purchaseOrderPdfError);
+        }
+        var timer = setTimeout(finish, 60000);
+        window.addEventListener("message", received);
+        frame.appendTo("body");
+    }
+    $("#poSendForm").submit(function (e) {
+        e.preventDefault();
+        if (sending) return;
+        $("#poSendError").hide();
+        busy(true);
+        var data = new FormData(this);
+        data.append("purchaseOrders_id", "{{ purchaseOrder.purchaseOrders_id }}");
+        data.append("documents_id", "{{ purchaseOrder.documents_id }}");
+        function send() { post("send.php", data, function () { location.reload(); }); }
+        if (!issueFirst || issued) return send();
+        var status = new FormData();
+        status.append("purchaseOrders_id", "{{ purchaseOrder.purchaseOrders_id }}");
+        status.append("status", "issued");
+        post("status.php", status, function () { issued = true; send(); });
+    });
+});
+</script>

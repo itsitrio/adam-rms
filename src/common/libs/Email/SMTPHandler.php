@@ -9,7 +9,7 @@ require_once __DIR__ . '/EmailHandler.php';
 class SMTPEmailHandler extends EmailHandler
 {
 
-  public static function sendEmail($user, $subject, $body): bool
+  public static function sendEmail($user, $subject, $body, array $options = []): bool
   {
     global $CONFIG, $CONFIGCLASS;
 
@@ -50,23 +50,31 @@ class SMTPEmailHandler extends EmailHandler
       }
 
       //Recipients
-      $mail->setFrom($CONFIGCLASS->get('EMAILS_FROMEMAIL'), $CONFIG['PROJECT_NAME']);
-      $mail->addAddress($user["userData"]["users_email"], $user["userData"]["users_name1"] .  ' ' . $user["userData"]["users_name2"]);
+      $mail->setFrom($CONFIGCLASS->get('EMAILS_FROMEMAIL'), $options['fromName'] ?? $CONFIG['PROJECT_NAME']);
+      if (isset($options['to'])) foreach ($options['to'] as $address) $mail->addAddress($address);
+      else $mail->addAddress($user["userData"]["users_email"], $user["userData"]["users_name1"] .  ' ' . $user["userData"]["users_name2"]);
+      foreach ($options['cc'] ?? [] as $address) $mail->addCC($address);
+      if (isset($options['replyTo'])) $mail->addReplyTo($options['replyTo'][0], $options['replyTo'][1]);
+      foreach ($options['attachments'] ?? [] as $attachment) $mail->addStringAttachment($attachment['data'], $attachment['name'], PHPMailer::ENCODING_BASE64, $attachment['type']);
+      if (count($options) > 0) $mail->CharSet = PHPMailer::CHARSET_UTF8;
 
       //Content
       $mail->isHTML(true);
       $mail->Subject = $subject;
       $mail->Body    = $body;
+      if (isset($options['text'])) $mail->AltBody = $options['text'];
 
       $sent = $mail->send();
       if ($sent) {
-        return parent::logEmail($user, $subject, $body);
+        return parent::logEmail($user, $subject, $body, $options);
       } else {
+        self::$lastError = $mail->ErrorInfo;
         // Logged, not raised as an error: a mail server that is down must not stop the page that tried to send
         error_log("AnthroRMS - SMTP email could not be sent: " . $mail->ErrorInfo);
       }
       return false;
     } catch (Exception $e) {
+      self::$lastError = $e->getMessage();
       error_log("AnthroRMS - SMTP email could not be sent: " . $e->getMessage());
       return false;
     }

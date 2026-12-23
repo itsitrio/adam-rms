@@ -4506,6 +4506,20 @@ paths:
           schema:
             type: string
         -
+          name: poEmailMessage
+          in: query
+          description: 'What the email that sends a purchase order says, with placeholders such as {number}. Also poEmailSubject and, for a request for a quote, poQuoteEmailSubject and poQuoteEmailMessage. Empty for the default'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: poConfirmLink
+          in: query
+          description: 'Whether that email has a link where the vendor can confirm the purchase order without logging in'
+          required: 'false'
+          schema:
+            type: boolean
+        -
           name: name_invoice
           in: query
           description: 'What invoices are called (also name_quote and name_deliveryNote). Empty for the default'
@@ -10021,6 +10035,70 @@ paths:
                   result: { description: 'Whether the request was successful', type: boolean }
                   response: { properties: { purchaseOrders_id: { description: 'Its ID', type: integer }, number: { description: 'Its number, such as LPO-1042', type: string } }, type: object }
                 type: object
+        '404':
+          description: 'Permission Error'
+  /purchaseOrders/send.php:
+    post:
+      tags:
+        - purchaseOrders
+      summary: 'Email Purchase Order'
+      description: "Email a purchase order, with its PDF attached, once it has been issued or a quote has been requested. The stored PDF is sent if it is still right; otherwise this answers PDF-NEEDED, and the PDF that purchaseOrderPdf.php makes has to be sent as file.\nRequires Instance Permission PURCHASE_ORDERS:ISSUE"
+      operationId: sendPurchaseOrder
+      parameters:
+        -
+          name: purchaseOrders_id
+          in: query
+          description: "The purchase order's ID"
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: documents_id
+          in: query
+          description: 'Its current revision, which is refused if it has been revised since'
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: to
+          in: query
+          description: 'Email addresses, separated by commas'
+          required: 'true'
+          schema:
+            type: string
+        -
+          name: cc
+          in: query
+          description: 'Email addresses, separated by commas'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: subject
+          in: query
+          description: Subject
+          required: 'true'
+          schema:
+            type: string
+        -
+          name: message
+          in: query
+          description: 'Message, as plain text'
+          required: 'true'
+          schema:
+            type: string
+        -
+          name: file
+          in: files
+          description: 'The PDF, if there is no stored one. It is stored with the purchase order where files are kept'
+          required: 'false'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
         '404':
           description: 'Permission Error'
   /purchaseOrders/status.php:

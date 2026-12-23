@@ -2,6 +2,7 @@
 require_once __DIR__ . '/common/headSecure.php';
 require_once __DIR__ . '/common/libs/bCMS/purchaseOrders.php';
 require_once __DIR__ . '/common/libs/bCMS/vendorPaperwork.php';
+require_once __DIR__ . '/common/libs/bCMS/purchaseOrderEmails.php';
 //One purchase order, or without an id, a new one: for a project, a vendor or of a type if those are given
 
 if (!$AUTH->instancePermissionCheck("PURCHASE_ORDERS:VIEW")) die($TWIG->render('404.twig', $PAGEDATA));
@@ -28,6 +29,9 @@ if (isset($_GET['id'])) {
     foreach (purchaseOrderNextStatuses($purchaseOrder) as $status) {
         if ($AUTH->instancePermissionCheck(purchaseOrderStatusPermission($purchaseOrder, $status))) $PAGEDATA['next'][$status] = (purchaseOrderCanReopen($purchaseOrder) ? "Reopen as " : "") . PURCHASE_ORDER_STATUSES[$status]['name'];
     }
+    $PAGEDATA['SEND'] = $AUTH->instancePermissionCheck("PURCHASE_ORDERS:ISSUE") ? purchaseOrderSendDialog($purchaseOrder) : null;
+    $PAGEDATA['lastSent'] = purchaseOrdersLastSent([$id])[$id] ?? null;
+    $PAGEDATA['lastResponse'] = purchaseOrderLastResponse($id);
     $PAGEDATA['history'] = purchaseOrderHistory($id);
     $PAGEDATA['revisions'] = purchaseOrderRevisions($id);
     $PAGEDATA['files'] = $bCMS->s3List(PURCHASE_ORDER_FILE_TYPE, $id, 's3files_meta_uploaded', 'DESC');

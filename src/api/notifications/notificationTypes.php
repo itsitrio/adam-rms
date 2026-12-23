@@ -153,5 +153,13 @@ $NOTIFICATIONTYPES =
       "default" => true,
       "canDisable" => false
     ],
+    [
+      "id" => 50,
+      "group" => "Purchase Orders",
+      "name" => "A vendor confirmed or declined a purchase order you sent",
+      "methods" => [1],
+      "default" => true,
+      "canDisable" => true
+    ],
   ]
 ];
