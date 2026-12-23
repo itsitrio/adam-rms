@@ -1,0 +1,103 @@
+{# What an invoice prints besides the project (INVOICE, from invoiceForPrinting()): what it bills and what is due on it, unless it is
+   the project's only invoice, and then the optional sections about the project's other invoices. pdfBlocks.twig draws it, in every layout #}
+{% set labels = DOCUMENTS.labels %}
+{% macro item(row, labels) %}{% set small = [row.project, row.adjustment ? labels.invoiceAdjustment : '']|filter(text => text != '') %}{ text: [ {{ (row.hidden ? labels.otherItems : row.description ~ (row.estimate ? " (" ~ labels.estimate ~ ")"))|jsString }}{% for text in small %}, { text: {{ ("\n" ~ text)|jsString }}, fontSize: 7.5, color: "#666666" }{% endfor %} ] }{% endmacro %}
+{% macro quantity(row) %}{{ (row.quantity is null ? '' : (row.quantity == row.of ? row.of : row.quantity ~ ' of ' ~ row.of))|jsString }}{% endmacro %}
+{% import _self as macros %}
+{% set groups = {equipment: labels.equipment, notes: labels.otherItems, subHire: labels.additionalHires, sales: labels.sales, staff: labels.staff} %}
+{
+fontSize: 9,
+stack: [
+{% if INVOICE.table %}
+    {% set before = INVOICE.rows|filter(row => row.invoiced != 0 or row.amount != row.total)|length > 0 %}
+    {% if INVOICE.kind != 'full' %}{ text: {{ ({deposit: labels.depositInvoice, final: labels.finalInvoice}[INVOICE.kind] ?? labels.partialInvoice)|jsString }}, bold: true, fontSize: 12, margin: [ 0, 4, 0, 0 ] },{% endif %}
+    docBlocks.lineTable([
+        {% if INVOICE.kind != 'deposit' %}{ key: "quantity", label: {{ labels.quantity|jsString }}, width: 36, align: "center" },{% endif %}
+        { key: "item", label: {{ labels.description|jsString }} },
+        {% if before %}
+        { key: "total", label: {{ labels.lineTotal|jsString }}, width: 62, align: "right" },
+        { key: "invoiced", label: {{ labels.previouslyInvoiced|jsString }}, width: 62, align: "right" },
+        {% endif %}
+        { key: "amount", label: {{ labels.thisInvoice|jsString }}, width: 66, align: "right" },
+    ], [
+        {% if INVOICE.kind == 'deposit' %}
+            { cells: { item: {{ (labels.deposit ~ " - " ~ project.projects_name ~ (INVOICE.percent ? " (" ~ (INVOICE.percent + 0) ~ "% of " ~ INVOICE.account.total|money ~ ")"))|jsString }}, amount: {{ INVOICE.total|money|jsString }} } },
+        {% endif %}
+        {% for group, heading in groups|merge({'': null}) %}
+            {% for row in INVOICE.rows|filter(row => row.group == group) %}
+                {% if loop.first and heading %}{ section: {{ heading|jsString }}, level: 2 },{% endif %}
+                { cells: { quantity: {{ macros.quantity(row) }}, item: {{ macros.item(row, labels) }}, total: {{ row.total|money|jsString }}, invoiced: {{ row.invoiced|money|jsString }}, amount: {{ row.amount|money|jsString }} } },
+            {% endfor %}
+        {% endfor %}
+    ]),
+    {% if INVOICE.rows|filter(row => row.estimate)|length > 0 %}{ text: {{ labels.estimateNote|jsString }}, fontSize: 8, margin: [ 0, 4, 0, 0 ] },{% endif %}
+{% endif %}
+{% if not INVOICE.plain %}
+    docBlocks.totals([
+        { label: {{ labels.invoiceTotal|jsString }}, value: {{ INVOICE.total|money|jsString }} },
+        {% if INVOICE.credit > 0 %}{ label: {{ labels.creditApplied|jsString }}, value: {{ (0 - INVOICE.credit)|money|jsString }} },{% endif %}
+        {% if INVOICE.paid > 0 %}{ label: {{ labels.invoicePayments|jsString }}, value: {{ (0 - INVOICE.paid)|money|jsString }} },{% endif %}
+        { label: {{ labels.balanceDue|jsString }}, value: {{ INVOICE.balance|money|jsString }}, grand: true },
+    ], [
+        {% if boxed and GET['paymentStamp'] and INVOICE.stamp %}{ columns: [ {% include 'project/twigIncludes/pdfPaymentStamp.twig' with {paymentStamp: INVOICE.stamp} %} ] },{% endif %}
+    ]),
+{% endif %}
+{% if GET['projectAccount'] %}
+    { unbreakable: true, margin: [ 0, 14, 0, 0 ], stack: [
+        docBlocks.lineTable([
+            { key: "item", label: {{ labels.projectAccount|jsString }} },
+            { key: "amount", label: "", width: 90, align: "right" },
+        ], [
+            {% set account = INVOICE.account %}
+            {% if account.contract %}
+                { cells: { item: {{ (labels.contractTotal ~ " (" ~ account.contract ~ ")")|jsString }}, amount: {{ account.total|money|jsString }} } },
+                {% if account.changes != 0 %}{ cells: { item: {{ labels.changesSince|jsString }}, amount: {{ account.changes|moneyChange|jsString }} } },{% endif %}
+            {% else %}
+                { cells: { item: {{ labels.projectTotal|jsString }}, amount: {{ account.total|money|jsString }} } },
+            {% endif %}
+            { cells: { item: {{ labels.invoicedToDate|jsString }}, amount: {{ account.invoiced|money|jsString }} } },
+            { cells: { item: {{ labels.thisInvoice|jsString }}, amount: {{ INVOICE.total|money|jsString }} } },
+            { cells: { item: {{ labels.notYetInvoiced|jsString }}, amount: {{ account.remaining|money|jsString }} } },
+            {% if account.deposits > 0 or account.applied > 0 or account.credit > 0 %}
+                { cells: { item: {{ labels.depositsReceived|jsString }}, amount: {{ account.deposits|money|jsString }} } },
+                { cells: { item: {{ labels.creditUsed|jsString }}, amount: {{ account.applied|money|jsString }} } },
+                { cells: { item: {{ labels.creditRemaining|jsString }}, amount: {{ account.credit|money|jsString }} } },
+            {% endif %}
+            { cells: { item: {{ labels.paymentsToDate|jsString }}, amount: {{ account.received|money|jsString }} } },
+            { total: {{ labels.balanceDue|jsString }}, cells: { amount: {{ INVOICE.balance|money|jsString }} } },
+        ]),
+    ] },
+{% endif %}
+{% if GET['previouslyInvoiced'] and INVOICE.previous|length > 0 %}
+    { fontSize: 8, margin: [ 0, 10, 0, 0 ], stack: [
+        { text: {{ labels.previouslyInvoiced|jsString }}, bold: true, fontSize: 10 },
+        docBlocks.lineTable([
+            { key: "item", label: {{ labels.number|jsString }} },
+            { key: "date", label: {{ labels.date|jsString }}, width: 80 },
+            { key: "amount", label: {{ labels.invoiceTotal|jsString }}, width: 72, align: "right" },
+        ], [
+            {% for invoice in INVOICE.previous %}
+                { cells: { item: {{ (invoice.number ~ (invoice.kind == 'deposit' ? " (" ~ labels.deposit ~ ")"))|jsString }}, date: {{ invoice.date|date(DOCUMENTS.dateFormat)|jsString }}, amount: {{ invoice.total|money|jsString }} } },
+                {% if GET['previouslyInvoicedLines'] %}{% for row in invoice.rows %}
+                { sub: true, cells: { item: { margin: [ 10, 0, 0, 0 ], stack: [ {{ macros.item(row, labels) }} ] }, date: {{ macros.quantity(row) }}, amount: {{ row.amount|money|jsString }} } },
+                {% endfor %}{% endif %}
+            {% endfor %}
+        ]),
+    ] },
+{% endif %}
+{% if GET['notYetInvoiced'] and INVOICE.remaining.rows|length > 0 %}
+    { fontSize: 8, margin: [ 0, 10, 0, 0 ], stack: [
+        { text: [ { text: {{ labels.notYetInvoiced|jsString }}, bold: true, fontSize: 10 }, { text: {{ ("  " ~ labels.notYetInvoicedNote)|jsString }}, italics: true, color: "#666666" } ] },
+        docBlocks.lineTable([
+            { key: "quantity", label: {{ labels.quantity|jsString }}, width: 36, align: "center" },
+            { key: "item", label: {{ labels.description|jsString }} },
+            { key: "amount", label: {{ labels.notYetInvoiced|jsString }}, width: 72, align: "right" },
+        ], [
+            {% for row in INVOICE.remaining.rows %}
+                { cells: { quantity: {{ macros.quantity(row) }}, item: {{ macros.item(row, labels) }}, amount: {{ row.amount|money|jsString }} } },
+            {% endfor %}
+            { total: {{ labels.notYetInvoiced|jsString }}, cells: { amount: {{ INVOICE.remaining.total|money|jsString }} } },
+        ]),
+    ] },
+{% endif %}
+] },

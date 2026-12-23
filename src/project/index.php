@@ -15,6 +15,8 @@ if (count($PAGEDATA['project']['subProjects']) > 0) {
     $PAGEDATA['SUBPROJECTS_SUMMARY'] = projectsSummary(array_merge([["project" => $PAGEDATA['project'], "FINANCIALS" => $PAGEDATA['FINANCIALS']]], $PAGEDATA['SUBPROJECTS']));
 }
 
+//The invoices, what is left to invoice and what has been paid on them, for the Documents tab
+$PAGEDATA['projectInvoices'] = projectInvoicesForPage($PAGEDATA['project'], $PAGEDATA['FINANCIALS'], $PAGEDATA['SUBPROJECTS'] ?? []);
 //The quotes, change orders and what the client has agreed to, and the call sheets, for the Documents tab
 $PAGEDATA['contract'] = projectContractForPage($PAGEDATA['project'], $PAGEDATA['FINANCIALS'], $PAGEDATA['SUBPROJECTS'] ?? []);
 if ($AUTH->instancePermissionCheck("PROJECTS:PROJECT_CREW:VIEW")) {

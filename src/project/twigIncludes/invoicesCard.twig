@@ -1,0 +1,107 @@
+{# The Documents tab's invoices: where the project's invoicing is up to, then each invoice (projectInvoices is from projectInvoicesForPage()) #}
+{% set seePrices = "PROJECTS:PROJECT_PAYMENTS:VIEW"|instancePermissions and project.projectsTypes_config_finance == 1 %}
+{% set canCreate = seePrices and "PROJECTS:PROJECT_PAYMENTS:CREATE"|instancePermissions %}
+{% set canVoid = seePrices and "PROJECTS:PROJECT_PAYMENTS:DELETE"|instancePermissions %}
+{% set invoiceName = documentName('invoice', 'Invoice') %}
+{% set statuses = constant('INVOICE_STATUSES') %}
+{% set kinds = constant('INVOICE_KINDS') %}
+{% set summary = projectInvoices.summary %}
+{% set listed = projectInvoices.list|map(invoice => invoice.s3files_id) %}
+<div class="card" id="projectInvoices">
+	<div class="card-header">
+		<h3 class="card-title">{{ invoiceName }}s</h3>
+		{% if invoices %}
+			<div class="card-tools">
+				<a data-toggle="modal" data-target="#projectInvoicesModal" type="button" class="btn btn-tool">
+					<i class="fas fa-external-link-alt"></i>
+				</a>
+			</div>
+		{% endif %}
+	</div>
+	{% if seePrices and projectInvoices.list|filter(invoice => invoice.tracked)|length > 0 %}
+		<div class="card-body border-bottom py-2" id="invoiceAccount">
+			<div class="row">
+				{% for id, figure in {
+					total: ["Project total" ~ (summary.subProjects ? ", with sub-projects" : ""), summary.total], invoiced: ["Invoiced", summary.invoiced], remaining: ["Not yet invoiced", summary.remaining],
+					received: ["Payments received", summary.received], credit: ["Credit available", summary.credit], outstanding: ["Outstanding on " ~ invoiceName|lower ~ "s", summary.outstanding]
+				} %}
+					<div class="col-6 col-md-4 mb-1"><small class="text-muted d-block">{{ figure[0] }}</small><b id="invoiceAccount_{{ id }}">{{ figure[1]|money }}</b></div>
+				{% endfor %}
+			</div>
+			{% if summary.contract is not null and summary.contract != summary.total %}<div class="small text-muted">The client has agreed to {{ summary.contract|money }} ({{ summary.contractNumber }}), so the project has changed by {{ (summary.total - summary.contract)|moneyChange }} since.</div>{% endif %}
+			{% if summary.held > 0 %}<div class="small text-muted">{{ summary.held|money }} of the credit is being kept for a later {{ invoiceName|lower }}.</div>{% endif %}
+		</div>
+	{% endif %}
+	{% if seePrices and projectInvoices.elsewhere %}<div class="card-body border-bottom py-2 small">Lines of this project are also billed on {{ projectInvoices.elsewhere|join(", ") }}.</div>{% endif %}
+	{% if seePrices and projectInvoices.untracked %}
+		<div class="card-body border-bottom py-2 small" id="invoicesUntracked">
+			<i class="fas fa-info-circle text-info"></i>
+			{{ projectInvoices.untracked|map(invoice => invoice.printed)|join(", ") }} {{ projectInvoices.untracked|length == 1 ? "is" : "are" }} from before {{ invoiceName|lower }}s kept what they bill, so {{ projectInvoices.untracked|length == 1 ? "it doesn't" : "they don't" }} count as having invoiced anything. {% if projectInvoices.list|filter(invoice => invoice.inForce)|length == 0 %}Generating the {{ invoiceName|lower }} again replaces {{ (projectInvoices.untracked|first).printed }} with a new revision that does.{% else %}Void {{ projectInvoices.untracked|length == 1 ? "it" : "them" }} if {{ projectInvoices.untracked|length == 1 ? "it has" : "they have" }} been replaced.{% endif %}
+		</div>
+	{% endif %}
+	<div class="card-body p-0">
+		<ul class="todo-list">
+			{% for invoice in projectInvoices.list %}
+				{% set void = invoice.state == 'void' %}
+				<li data-invoice="{{ invoice.documents_id }}" data-name="{{ invoice.printed }}">
+					<span class="handle"><i class="fa fa-file-invoice-dollar"></i></span>
+					<span class="text"{% if void %} style="text-decoration: line-through;"{% endif %}>{{ invoice.printed }}</span>
+					{% if invoice.documents_kind and (invoice.documents_kind != 'full' or seePrices) %}<span class="badge badge-light border">{{ kinds[invoice.documents_kind] }}</span>{% endif %}
+					{% if invoice.state and (seePrices or void) %}<span class="badge badge-{{ statuses[invoice.state].badge }} invoiceState">{{ statuses[invoice.state].name }}</span>{% elseif not invoice.tracked and seePrices %}<span class="badge badge-light border" title="From before invoices kept what they bill">Not tracked</span>{% endif %}
+					{% if seePrices and invoice.tracked %}<span class="ml-2 invoiceTotal">{{ invoice.documents_total|money }}</span>{% endif %}
+					<div class="tools" style="display: inline-block;">
+						{% if invoice.s3files_id %}<a href="{{ invoice.s3files_id|s3URL }}" style="color: var(--theme-input-text, #495057);" target="_blank" title="Download File"><i class="fas fa-cloud-download-alt"></i></a>{% endif %}
+					</div>
+					{% if seePrices and invoice.inForce %}
+					<div class="small">
+						{% if invoice.credit > 0 %}Credit applied {{ invoice.credit|money }} &middot; {% endif %}Paid {{ invoice.paid|money }} &middot; <b>Balance {{ invoice.balance|money }}</b>{% if invoice.documents_dueDate %} &middot; <span{% if invoice.balance > 0 and invoice.documents_dueDate < "now"|date("Y-m-d") %} class="text-danger"{% endif %}>Due {{ invoice.documents_dueDate|localDate }}</span>{% endif %}
+					</div>
+					{% endif %}
+					<div class="small text-muted">
+						{{ invoice.documents_created|localDate("datetime") }}{% if invoice.users_name1 %} by {{ invoice.users_name1 ~ " " ~ invoice.users_name2 }}{% endif %}{% if invoice.s3files_name %} - {{ invoice.s3files_name }}{% endif %}
+						{% if void and seePrices %}<div>Voided {{ invoice.documents_voided|localDate }}: {{ invoice.documents_voidReason }}</div>{% endif %}
+					</div>
+					{% if not void %}
+					<div class="small">
+						{% if seePrices and invoice.tracked %}<button type="button" class="btn btn-link btn-sm p-0 mr-2" data-toggle="collapse" data-target="#invoiceBills{{ invoice.documents_id }}" aria-expanded="false">What it billed</button>{% endif %}
+						{% if canCreate and invoice.tracked %}
+							{% if invoice.balance > 0 %}<button type="button" class="btn btn-link btn-sm p-0 mr-2 newPayment" data-type="1" data-invoice="{{ invoice.documents_id }}" data-amount="{{ invoice.balance|moneyDecimal }}">Record payment</button>{% endif %}
+							{% if invoice.documents_status == 'sent' %}<button type="button" class="btn btn-link btn-sm p-0 mr-2 invoiceStatus" data-status="draft">Mark as draft</button>
+							{% else %}<button type="button" class="btn btn-link btn-sm p-0 mr-2 invoiceStatus" data-status="sent">Mark as sent</button>{% endif %}
+						{% endif %}
+						{% if canVoid %}<button type="button" class="btn btn-link btn-sm p-0 mr-2 text-danger invoiceVoid">Void</button>{% endif %}
+					</div>
+					{% endif %}
+					{% if seePrices and invoice.tracked and not void %}
+					<div class="collapse" id="invoiceBills{{ invoice.documents_id }}">
+						<table class="table table-sm small mb-0">
+							{% for row in invoice.rows %}
+								<tr><td>{{ row.hidden ? "Lines the client isn't shown" : row.description }}{% if row.project %} <span class="text-muted">({{ row.project }})</span>{% endif %}{% if row.hidden %} <span class="badge badge-secondary">Hidden</span>{% endif %}{% if row.adjustment %} <span class="text-muted">- adjustment to an earlier {{ invoiceName|lower }}</span>{% endif %}</td><td class="text-right text-nowrap">{{ row.amount|money }}{% if row.amount != row.total and not row.adjustment %} <span class="text-muted">of {{ row.total|money }}</span>{% endif %}</td></tr>
+							{% else %}
+								<tr><td class="text-muted">{{ invoice.documents_kind == 'deposit' ? "A deposit bills no lines: once it is paid it is credit for the invoices after it." : "Nothing with a price." }}</td></tr>
+							{% endfor %}
+						</table>
+					</div>
+					{% endif %}
+				</li>
+			{% endfor %}
+			{% for file in invoices|filter(file => file.s3files_id not in listed) %}
+				<li>
+					<span class="handle"><i class="fa {{ file.s3files_extension|fontAwesomeFile }}"></i></span>
+					<span class="text">{{ file.s3files_name }} - {{ file.s3files_meta_uploaded|localDate("datetime") }}</span>
+					<small class="text-muted">Earlier copy</small>
+					<div class="tools">
+						<a href="{{ file.s3files_id|s3URL }}" style="color: var(--theme-input-text, #495057);" target="_blank" title="Download File"><i class="fas fa-cloud-download-alt"></i></a>
+					</div>
+				</li>
+			{% endfor %}
+		</ul>
+	</div>
+	<div class="card-footer">
+		<div class="btn-group float-right">
+			<button type="button" class="btn btn-default" data-toggle="modal" data-target="#pdfGenerateModal">
+				Create {{ invoiceName }}
+			</button>
+		</div>
+	</div>
+</div>

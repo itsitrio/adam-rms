@@ -71,6 +71,7 @@ export type Tenant = {
   purchaseOrderInvoiceId: number;
   /** A stored quote for the project that says nothing and hasn't been accepted */
   quoteDocumentId: number;
+  invoiceDocumentId: number;
   cmsPageId: number;
   cmsPageDraftId: number;
   moduleId: number;

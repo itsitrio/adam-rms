@@ -93,6 +93,8 @@ $cantMake = function ($message) use ($TWIG) { die($TWIG->render('project/pdfProb
 $snapshot = null;
 $revise = true;
 $sameRevision = null;
+$invoice = null;
+$PAGEDATA['INVOICE'] = null;
 if ($PAGEDATA['documentType'] == "quote") {
     $snapshot = documentSnapshot($PAGEDATA['project'], $PAGEDATA['FINANCIALS'], $PAGEDATA['CHILDREN'], ["type" => "quote", "subProjects" => !empty($_GET['subProjects']), "options" => array_values(array_filter(DOCUMENT_OPTIONS, fn($option) => !empty($_GET[$option]))), "publishedNames" => $QUOTE_PUBLISHED_NAMES !== false]);
     if (($_GET['numbering'] ?? "") === "new") $revise = false;
@@ -108,6 +110,24 @@ if ($PAGEDATA['documentType'] == "quote") {
     $PAGEDATA['CHANGEORDER'] = $snapshot;
     $PAGEDATA['CHANGEORDER']['changes'] = documentChangesForDisplay($snapshot['changes'], true, $PAGEDATA['DOCUMENTS']['labels']['otherAdjustments']);
     $revise = $contract['open'] ? (int) $contract['open']['documents_number'] : false;
+} elseif ($PAGEDATA['documentType'] == "invoice" and $PAGEDATA['project']['projectsTypes_config_finance'] == 1 and $CONFIG['FILES_ENABLED'] == "Enabled" and $AUTH->data['instance']['instances_storageEnabled'] == 1) {
+    //What it bills and which number it gets. Where files aren't stored there are no other invoices to take into account
+    $previewingSettings = ($PAGEDATA['PREVIEW'] and count($_POST) > 0);
+    $invoice = invoiceDraft($PAGEDATA['project'], $PAGEDATA['FINANCIALS'], $PAGEDATA['CHILDREN'], $_GET, ["subProjects" => !empty($_GET['subProjects']), "options" => array_values(array_filter(DOCUMENT_OPTIONS, fn($option) => !empty($_GET[$option]))), "publishedNames" => $QUOTE_PUBLISHED_NAMES !== false]);
+    if (is_string($invoice)) {
+        if (!$previewingSettings) $cantMake($invoice);
+        $invoice = null; //The settings can be previewed whatever has been invoiced
+    } else {
+        $snapshot = $invoice['snapshot'];
+        $revise = $invoice['revise'];
+        $sameRevision = $invoice['same'];
+        $PAGEDATA['INVOICE'] = $invoice['print'];
+        //One that only bills some of the project lists what it bills in place of the project's own lines
+        if ($PAGEDATA['INVOICE'] and $PAGEDATA['INVOICE']['table']) {
+            $PAGEDATA['GET'] = array_replace($PAGEDATA['GET'], array_fill_keys(["assets", "subHires", "sales", "staff", "finance", "rateBreakdown", "totalmass", "totalvalue"], false));
+            $PAGEDATA['CHILDREN'] = [];
+        } elseif ($PAGEDATA['INVOICE'] and !$PAGEDATA['INVOICE']['plain']) $PAGEDATA['GET']['finance'] = false;
+    }
 } elseif ($PAGEDATA['documentType'] == "callSheet") {
     require_once __DIR__ . '/../common/libs/Documents/callSheet.php';
     $PAGEDATA['CALLSHEET'] = callSheet($PAGEDATA['project'], $_GET);
@@ -126,7 +146,8 @@ if ($PAGEDATA['documentType'] == "callSheet") $PAGEDATA['DOCUMENTNUMBER'] = null
 elseif ($sameRevision) $PAGEDATA['DOCUMENTNUMBER'] = $sameRevision;
 elseif ($PAGEDATA['STOREDOCUMENT']) {
     $PAGEDATA['DOCUMENTNUMBER'] = DocumentNumbers::take($PAGEDATA['documentType'], $PAGEDATA['project']['projects_id'], false, $revise);
-    if ($snapshot) $PAGEDATA['SNAPSHOTHASH'] = documentSnapshotSave((int) $PAGEDATA['DOCUMENTNUMBER']['documents_id'], array_diff_key($snapshot, ["basedOn" => true]), $snapshot['basedOn'] ?? null);
+    if ($invoice) $PAGEDATA['SNAPSHOTHASH'] = invoiceSave((int) $PAGEDATA['DOCUMENTNUMBER']['documents_id'], $snapshot, $invoice['columns']);
+    elseif ($snapshot) $PAGEDATA['SNAPSHOTHASH'] = documentSnapshotSave((int) $PAGEDATA['DOCUMENTNUMBER']['documents_id'], array_diff_key($snapshot, ["basedOn" => true]), $snapshot['basedOn'] ?? null);
 } elseif ($PAGEDATA['PREVIEW']) $PAGEDATA['DOCUMENTNUMBER'] = DocumentNumbers::preview($PAGEDATA['documentType'], $PAGEDATA['project']['projects_id'], $PAGEDATA['DOCUMENTS'], $revise);
 elseif (!empty($_GET['draft'])) $PAGEDATA['DOCUMENTNUMBER'] = ["documents_prefix" => DocumentNumbers::prefix($PAGEDATA['documentType']), "documents_number" => "DRAFT", "documents_revision" => 1];
 $PAGEDATA['DOCUMENTNUMBERPRINTED'] = DocumentNumbers::printed($PAGEDATA['DOCUMENTNUMBER']);
@@ -174,14 +195,15 @@ $PAGEDATA['FOOTERTEXT'] = documentFormattedText(trim($footer), $PAGEDATA['docume
 //When an invoice was issued and is due: the dates locked in with the project if it has them, otherwise today and the date worked out from the project's dates
 $PAGEDATA['INVOICEDATES'] = null;
 //Generating the PDF can lock the dates in, for those allowed to - a draft or a preview never does
-if ($PAGEDATA['documentType'] == "invoice" and !empty($_GET['upload']) and !empty($_GET['lockDueDate']) and !$PAGEDATA['PREVIEW'] and $AUTH->instancePermissionCheck("PROJECTS:EDIT:PAYMENT_COLLECTION")) {
+if ($PAGEDATA['documentType'] == "invoice" and !empty($_GET['upload']) and !empty($_GET['lockDueDate']) and !$PAGEDATA['PREVIEW'] and ($PAGEDATA['INVOICE']['kind'] ?? "full") == "full" and $AUTH->instancePermissionCheck("PROJECTS:EDIT:PAYMENT_COLLECTION")) {
     $locked = projectLockInvoiceDueDate($PAGEDATA['project']);
     if (is_array($locked)) $PAGEDATA['project'] = array_merge($PAGEDATA['project'], ["projects_invoiceIssueDate" => $locked['issueDate'], "projects_invoiceDueDate" => $locked['dueDate']]);
 }
 if ($PAGEDATA['documentType'] == "invoice" and !empty($PAGEDATA['GET']['dueDate'])) {
     $invoiceProject = $PAGEDATA['project'];
     $dueDate = projectPaymentDueDate($invoiceProject, $AUTH->data['instance']['instances_config_paymentDueDays']);
-    if ($dueDate !== null) $PAGEDATA['INVOICEDATES'] = ["issue" => !empty($invoiceProject['projects_invoiceDueDate']) ? $invoiceProject['projects_invoiceIssueDate'] : date("Y-m-d"), "due" => $dueDate, "locked" => !empty($invoiceProject['projects_invoiceDueDate'])];
+    if ($PAGEDATA['INVOICE'] and !$PAGEDATA['INVOICE']['plain']) $PAGEDATA['INVOICEDATES'] = ["issue" => $PAGEDATA['INVOICE']['issueDate'], "due" => $PAGEDATA['INVOICE']['dueDate'], "locked" => false];
+    elseif ($dueDate !== null) $PAGEDATA['INVOICEDATES'] = ["issue" => !empty($invoiceProject['projects_invoiceDueDate']) ? $invoiceProject['projects_invoiceIssueDate'] : date("Y-m-d"), "due" => $dueDate, "locked" => !empty($invoiceProject['projects_invoiceDueDate'])];
 }
 
 echo $TWIG->render('project/pdf.twig', $PAGEDATA);

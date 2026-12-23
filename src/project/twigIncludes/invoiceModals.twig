@@ -1,0 +1,39 @@
+{# The dialog that voids an invoice, and what the buttons of the invoices on the Documents tab (invoicesCard.twig) do #}
+{% if "PROJECTS:PROJECT_PAYMENTS:DELETE"|instancePermissions %}
+<div class="modal fade" id="invoiceVoidModal">
+    <div class="modal-dialog">
+        <form class="modal-content" id="invoiceVoidForm">
+            <div class="modal-header">
+                <h4 class="modal-title"></h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+            </div>
+            <div class="modal-body">
+                <p>It stays in the list, marked as void. What it billed can be invoiced again, and anything paid on it becomes credit on the project. This can't be undone.</p>
+                <div class="form-group mb-0">
+                    <label for="invoiceVoidReason">Reason</label>
+                    <textarea class="form-control" name="reason" id="invoiceVoidReason" maxlength="1000" rows="2" required></textarea>
+                </div>
+            </div>
+            <div class="modal-footer justify-content-between">
+                <button type="button" class="btn btn-default" data-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-danger">Void</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+<script>
+    $(document).ready(function () {
+        function setStatus(data) { ajaxcall("projects/documents/setInvoiceStatus.php", data, function () { location.reload(); }, false); }
+        $(".invoiceStatus").click(function () { setStatus({ documents_id: $(this).closest("li").attr("data-invoice"), status: $(this).attr("data-status") }); });
+        $(".invoiceVoid").click(function () {
+            var invoice = $(this).closest("li");
+            $("#invoiceVoidForm").data("invoice", invoice.attr("data-invoice")).find(".modal-title").text("Void " + invoice.attr("data-name"));
+            $("#invoiceVoidModal").modal("show");
+        });
+        $("#invoiceVoidForm").submit(function (e) {
+            e.preventDefault();
+            setStatus({ documents_id: $(this).data("invoice"), status: "void", reason: $("#invoiceVoidReason").val() });
+        });
+    });
+</script>

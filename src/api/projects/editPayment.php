@@ -24,7 +24,7 @@ $DBLIB->where("projects.instances_id", $AUTH->data['instance']['instances_id']);
 $DBLIB->where("projects.projects_deleted", 0);
 $DBLIB->where("payments.payments_deleted", 0);
 $DBLIB->where("payments.payments_id", intval($array['payments_id']));
-$payment = $DBLIB->getOne("payments", ["payments.payments_id", "payments.projects_id", "payments.payments_type", "payments.payments_amount", "payments.payments_quantity", "payments.payments_muted", "payments.vendors_id", "payments.payments_supplier"]);
+$payment = $DBLIB->getOne("payments", ["payments.payments_id", "payments.projects_id", "payments.payments_type", "payments.payments_amount", "payments.payments_quantity", "payments.payments_muted", "payments.vendors_id", "payments.payments_supplier", "payments.documents_id"]);
 if (!$payment) finish(false, ["code" => "PARAM-ERROR", "message" => "Could not find the line"]);
 crewRefuseOwnedPayment($payment['payments_id']);
 
@@ -41,6 +41,11 @@ if ($payment['payments_type'] == 1) {
     if (isset($array['payments_date']) and strtotime($array['payments_date']) !== false) $update['payments_date'] = date("Y-m-d H:i:s", strtotime($array['payments_date']));
     if (isset($array['payments_reference'])) $update['payments_reference'] = $array['payments_reference'];
     if (isset($array['payments_method'])) $update['payments_method'] = $array['payments_method'];
+    //Which invoice it is for, or none
+    if (array_key_exists('documents_id', $array)) {
+        $update['documents_id'] = invoiceForPayment($array['documents_id'], (int) $payment['projects_id'], $payment['documents_id']);
+        if ($update['documents_id'] === false) finish(false, ["code" => "PARAM-ERROR", "message" => "That invoice isn't one of this project's, or is void"]);
+    }
     $update['payments_quantity'] = 1;
 } else {
     //A sales item, subrental or staff cost
@@ -99,6 +104,6 @@ Requires Instance Permission PROJECTS:PROJECT_PAYMENTS:CREATE (and FINANCE:PAYME
  *     @OA\Response(response="200", description="Success", @OA\MediaType(mediaType="application/json", @OA\Schema(type="object",
  *         @OA\Property(property="result", type="boolean", description="Whether the request was successful"),
  *     ))),
- *     @OA\Parameter(name="formData", in="query", description="Form data: payments_id, payments_amount, payments_comment, and payments_quantity, payments_supplier and payments_cost for sales, subrental and staff lines, or payments_date, payments_reference and payments_method for payments received", required="true", @OA\Schema(type="object")),
+ *     @OA\Parameter(name="formData", in="query", description="Form data: payments_id, payments_amount, payments_comment, and payments_quantity, payments_supplier and payments_cost for sales, subrental and staff lines, or payments_date, payments_reference, payments_method and documents_id (the invoice it is for, or empty for the project as a whole) for payments received", required="true", @OA\Schema(type="object")),
  * )
  */

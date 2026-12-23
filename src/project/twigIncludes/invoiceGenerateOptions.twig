@@ -1,0 +1,176 @@
+{# In the generate dialog, for an invoice: choosing what it bills, the credit it uses and when it is due. Until this is opened its
+   fields are disabled, so the invoice is for everything not yet invoiced (invoiceDraft() reads them) #}
+{% set force = projectInvoices.list|filter(invoice => invoice.inForce) %}
+<div id="pdfInvoiceOptions" class="border-bottom mb-3 pb-2">
+    <button type="button" class="btn btn-link p-0" id="pdfInvoiceMore" aria-expanded="false" aria-controls="pdfInvoiceChoices"><i class="fas fa-caret-right"></i> Partial, deposit or final invoice</button>
+    <fieldset id="pdfInvoiceChoices" class="pt-2" style="display: none;" disabled>
+        <input type="hidden" name="invoiceLines" value="">
+        <div class="form-row">
+            <div class="form-group col-md-4">
+                <label for="pdfInvoiceKind">What to invoice</label>
+                <select class="form-control form-control-sm" name="invoiceKind" id="pdfInvoiceKind">
+                    <option value="full">Everything not yet invoiced</option>
+                    <option value="lines">Chosen lines</option>
+                    <option value="percent">A percentage of what's left</option>
+                    <option value="amount">A fixed amount of what's left</option>
+                    <option value="deposit">Deposit</option>
+                    <option value="final">Final: everything left, less all credit</option>
+                </select>
+            </div>
+            <div class="form-group col-6 col-md-2" data-kinds="percent deposit">
+                <label for="pdfInvoicePercent">Percent</label>
+                <input type="text" inputmode="decimal" class="form-control form-control-sm" name="invoicePercent" id="pdfInvoicePercent" autocomplete="off">
+            </div>
+            <div class="form-group col-6 col-md-2" data-kinds="amount deposit">
+                <label for="pdfInvoiceAmount"><span class="pdfInvoiceOr">or </span>Amount {{ moneySymbol() }}</label>
+                <input type="text" inputmode="decimal" class="form-control form-control-sm" name="invoiceAmount" id="pdfInvoiceAmount" autocomplete="off">
+            </div>
+            <div class="form-group col-6 col-md-2">
+                <label for="pdfInvoiceDue">Due</label>
+                <input type="date" class="form-control form-control-sm" name="invoiceDue" id="pdfInvoiceDue">
+                <small class="form-text text-muted" id="pdfInvoiceDueNote"></small>
+            </div>
+            <div class="form-group col-6 col-md-2"{% if not force %} style="display: none;"{% endif %}>
+                <label for="pdfInvoiceNumber">Number</label>
+                <select class="form-control form-control-sm" name="numbering" id="pdfInvoiceNumber">
+                    <option value="">Next invoice</option>
+                    {% for invoice in force %}{% if invoice.documents_status == 'draft' %}<option value="revise:{{ invoice.documents_number }}">Revise {{ invoice.printed }}</option>{% endif %}{% endfor %}
+                    {% for invoice in force %}<option value="same:{{ invoice.documents_number }}">Print {{ invoice.printed }} again</option>{% endfor %}
+                </select>
+            </div>
+        </div>
+        <div class="table-responsive" data-kinds="lines" style="max-height: 40vh;">
+            <table class="table table-sm" id="pdfInvoiceLines">
+                <thead><tr><th></th><th>Line</th><th class="text-right">Total</th><th class="text-right">Invoiced</th><th class="text-right">Left</th><th>Invoice now</th></tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+        {% if projectInvoices.untracked and not force %}
+        <div class="form-check mb-2">
+            <input class="form-check-input" type="checkbox" name="legacyOk" value="1" id="pdfInvoiceLegacy">
+            <label class="form-check-label" for="pdfInvoiceLegacy">{{ projectInvoices.untracked|map(invoice => invoice.printed)|join(", ") }} {{ projectInvoices.untracked|length == 1 ? "is" : "are" }} from before invoices kept what they bill. Leave {{ projectInvoices.untracked|length == 1 ? "it" : "them" }} out, and take everything as not yet invoiced</label>
+        </div>
+        {% endif %}
+        <div class="form-inline mb-2" id="pdfInvoiceCreditRow">
+            <label for="pdfInvoiceCredit">Deposit credit available: <b class="mx-1" id="pdfInvoiceAvailable"></b> - apply {{ moneySymbol() }}</label>
+            <input type="text" inputmode="decimal" class="form-control form-control-sm mx-1" style="width: 7rem;" name="invoiceCredit" id="pdfInvoiceCredit" autocomplete="off">
+            <span>to this invoice</span>
+        </div>
+        <div class="form-check mb-2" id="pdfInvoiceHoldRow">
+            <input class="form-check-input" type="checkbox" name="invoiceHold" value="1" id="pdfInvoiceHold">
+            <label class="form-check-label" for="pdfInvoiceHold">Keep all deposits and credit for the final invoice</label>
+        </div>
+        <div id="pdfInvoiceResult" aria-live="polite"></div>
+    </fieldset>
+</div>
+<script>
+    /** Shows the choices of what an invoice bills only for an invoice, and closed, so that one is for everything unless they are opened */
+    function pdfInvoiceReset() {}
+    $(document).ready(function () {
+        var root = $("#pdfInvoiceOptions"), choices = $("#pdfInvoiceChoices"), timer, asked = 0, chosen = {};
+        //Printed by default once there is more than one invoice to tell apart, unless defaults have been saved for them
+        function tickSections(on) {
+            var saved = $.extend({}, pdfGenerateDefaults.business.invoice, pdfGenerateDefaults.mine.invoice);
+            $.each(["projectAccount", "previouslyInvoiced", "notYetInvoiced"], function (i, name) {
+                if (saved[name] === undefined) $('#pdfInvoiceSections input[name="' + name + '"]').prop("checked", on);
+            });
+        }
+        var several = {{ force|filter(invoice => invoice.documents_kind != 'full')|length > 0 ? 'true' : 'false' }};
+        function open(shown) {
+            choices.toggle(shown).prop("disabled", !shown);
+            $("#pdfInvoiceMore").attr("aria-expanded", shown).find("i").toggleClass("fa-caret-right", !shown).toggleClass("fa-caret-down", shown);
+        }
+        pdfInvoiceReset = function () {
+            var isInvoice = $('#pdfGenerateModal input[name="type"]').val() === "invoice";
+            root.toggle(isInvoice);
+            open(false);
+            chosen = {};
+            choices.find('input[type="text"], input[type="date"], input[type="hidden"]').val("");
+            choices.find('input[type="checkbox"]').prop("checked", false);
+            choices.find("select").each(function () { this.selectedIndex = 0; });
+            if (isInvoice && several) tickSections(true);
+        };
+        function lines() {
+            $('#pdfInvoiceChoices input[name="invoiceLines"]').val($.map(chosen, function (how, key) { return key + (how.unit === "all" ? "" : "=" + how.unit + how.value.replace(/[,\s]/g, "")); }).join(","));
+        }
+        function show() {
+            var kind = $("#pdfInvoiceKind").val(), again = $("#pdfInvoiceNumber").val().indexOf("same") === 0;
+            choices.find("[data-kinds]").each(function () { $(this).toggle(!again && $(this).attr("data-kinds").split(" ").indexOf(kind) !== -1); });
+            $(".pdfInvoiceOr").toggle(kind === "deposit");
+            $("#pdfInvoiceCreditRow, #pdfInvoiceHoldRow").toggle(!again && kind !== "deposit" && kind !== "final");
+            $("#pdfInvoiceCredit").prop("disabled", kind === "deposit" || kind === "final" || $("#pdfInvoiceHold").prop("checked"));
+            $("#pdfInvoiceDue, #pdfInvoiceKind").prop("disabled", again);
+        }
+        function refresh() {
+            show();
+            lines();
+            if (choices.prop("disabled")) return;
+            clearTimeout(timer);
+            timer = setTimeout(function () {
+                var data = { projects_id: {{ project.projects_id }}, subProjects: $('#pdfGenerateModal input[name="subProjects"]').prop("checked") ? 1 : "" }, request = ++asked;
+                $.each(choices.find("input, select").serializeArray(), function (i, field) { data[field.name] = field.value; });
+                ajaxcall("projects/documents/invoiceChoices.php", data, function (result) {
+                    if (request !== asked) return; //Something else has been chosen since
+                    result = result.response;
+                    var again = $("#pdfInvoiceNumber").val().indexOf("same") === 0;
+                    $("#pdfInvoiceResult").empty().append(result.problem ? $('<div class="text-danger">').text(result.problem + ".") : result.invoice ? $("<div>").append("This invoice: ", $("<b>").text(result.invoice.totalFormatted), document.createTextNode(result.invoice.credit > 0 ? ", less " + result.invoice.creditFormatted + " credit" : ""), document.createTextNode(". Left to invoice before it: " + result.remainingFormatted)) : $('<div class="text-muted">').text(again ? "Says the same as before, with the payments received since." : ""));
+                    if (result.invoice) {
+                        $("#pdfInvoiceAvailable").text(result.invoice.availableFormatted);
+                        $("#pdfInvoiceCreditRow").toggle(result.invoice.available > 0 && $("#pdfInvoiceKind").val() !== "deposit" && $("#pdfInvoiceKind").val() !== "final");
+                        $("#pdfInvoiceCredit").attr("placeholder", result.invoice.creditDecimal);
+                        $("#pdfInvoiceDueNote").text($("#pdfInvoiceDue").val() ? "" : "Blank: " + result.invoice.dueDateFormatted);
+                    }
+                    drawLines(result.lines);
+                    pdfPreviewRefresh();
+                }, false);
+            }, 300);
+        }
+        function showValue(input, shown) { input.toggleClass("d-inline-block", shown).toggleClass("d-none", !shown); }
+        function drawLines(list) {
+            var body = $("#pdfInvoiceLines tbody");
+            if (body.find(":focus").length) return; //Not while one is being typed in
+            body.empty();
+            $.each(list, function (i, line) {
+                var fixed = line.overBilled || line.remaining === 0, how = chosen[line.key], id = "pdfInvoiceLine" + i;
+                var tick = $('<input type="checkbox">').attr({ id: id, "data-key": line.key }).prop({ checked: line.overBilled || !!how, disabled: fixed });
+                var name = $("<label>").addClass("mb-0 font-weight-normal").attr("for", id).text((line.quantity > 1 ? line.quantity + " x " : "") + line.description);
+                if (line.project) name.append($('<small class="d-block text-muted">').text(line.project));
+                if (line.hidden) name.append(' <span class="badge badge-secondary" title="Not shown to the client">Hidden</span>');
+                if (line.overBilled) name.append($('<small class="d-block text-muted">').text(line.removed ? "Removed since it was invoiced, so this invoice takes it off" : "Costs less than was invoiced, so this invoice takes the difference off"));
+                var now = $("<td>").addClass("text-nowrap");
+                if (!fixed) {
+                    var unit = $('<select class="form-control form-control-sm d-inline-block w-auto">').attr("aria-label", "How much of " + line.description).append('<option value="all">All that\'s left</option>');
+                    if (line.remainingQuantity > 1) unit.append($('<option value="q">').text("Quantity (of " + line.remainingQuantity + ")"));
+                    if (line.remaining > 0) unit.append('<option value="a">Amount</option>');
+                    unit.val(how ? how.unit : "all");
+                    var value = $('<input type="text" inputmode="decimal" class="form-control form-control-sm ml-1" style="width: 6rem;">').attr("aria-label", "Quantity or amount of " + line.description).val(how ? how.value : "").each(function () { showValue($(this), !!how && how.unit !== "all"); });
+                    now.append(unit, value);
+                }
+                body.append($("<tr>").append($("<td>").append(tick), $("<td>").append(name), $('<td class="text-right text-nowrap">').text(line.totalFormatted), $('<td class="text-right text-nowrap">').text(line.invoicedFormatted), $('<td class="text-right text-nowrap">').text(line.remainingFormatted), now));
+            });
+        }
+        $("#pdfInvoiceLines").on("change input", "input, select", function (e) {
+            e.stopPropagation();
+            var row = $(this).closest("tr"), tick = row.find('input[type="checkbox"]'), unit = row.find("select"), value = row.find('input[type="text"]');
+            if (!$(this).is(tick)) tick.prop("checked", true);
+            showValue(value, unit.val() !== "all");
+            if (tick.prop("checked")) chosen[tick.attr("data-key")] = { unit: unit.val() || "all", value: value.val() || "" };
+            else delete chosen[tick.attr("data-key")];
+            refresh();
+        });
+        $("#pdfInvoiceMore").click(function () {
+            open(choices.prop("disabled"));
+            refresh();
+            if (choices.prop("disabled")) pdfPreviewRefresh();
+        });
+        $("#pdfInvoiceKind").change(function () { tickSections($(this).val() !== "full" || several); });
+        $("#pdfInvoicePercent").on("input", function () { if ($(this).val()) $("#pdfInvoiceAmount").val(""); });
+        $("#pdfInvoiceAmount").on("input", function () { if ($(this).val()) $("#pdfInvoicePercent").val(""); });
+        choices.on("change", "input, select", refresh).on("input", 'input[type="text"]', refresh);
+        $("#pdfGenerateModal").on("change", 'input[name="subProjects"]', refresh);
+        //Its tab closes itself when the invoice is made, and then this page is out of date
+        $("#pdfGenerate").submit(function (e) {
+            if ($('#pdfGenerateModal input[name="type"]').val() === "invoice" && e.originalEvent && e.originalEvent.submitter && e.originalEvent.submitter.name === "upload") $(window).one("focus", function () { location.reload(); });
+        });
+    });
+</script>

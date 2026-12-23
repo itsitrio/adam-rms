@@ -36,6 +36,9 @@ $DBLIB->where("projects.projects_deleted", 0);
 $DBLIB->where("projects.projects_id", $array['projects_id']);
 $project = $DBLIB->getone("projects", ["projects_id"]);
 if (!$project) finish(false);
+//The invoice a payment received is for, if it is for one
+$array['documents_id'] = $array['payments_type'] == 1 ? invoiceForPayment($array['documents_id'] ?? null, (int) $project['projects_id']) : null;
+if ($array['documents_id'] === false) finish(false, ["code" => "PARAM-ERROR", "message" => "That invoice isn't one of this project's, or is void"]);
 $projectFinanceCacher = new projectFinanceCacher($project['projects_id']);
 
 $insert = $DBLIB->insert("payments", $array);
@@ -103,6 +106,11 @@ Requires Instance Permission PROJECTS:PROJECT_PAYMENTS:CREATE
  *                 property="payments_type", 
  *                 type="string", 
  *                 description="Payment Type",
+ *             ),
+ *             @OA\Property(
+ *                 property="documents_id", 
+ *                 type="number", 
+ *                 description="For a payment received, the invoice it is for. Leave out for the project as a whole",
  *             ),
  *             @OA\Property(
  *                 property="projectsPayments_notes", 
