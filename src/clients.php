@@ -8,7 +8,7 @@ $PAGEDATA['pageConfig'] = ["TITLE" => "Clients", "BREADCRUMB" => false];
 
 if (!$AUTH->instancePermissionCheck("CLIENTS:VIEW")) die($TWIG->render('404.twig', $PAGEDATA));
 
-if (isset($_GET['q'])) $PAGEDATA['search'] = $bCMS->sanitizeString($_GET['q']);
+if (isset($_GET['q']) and is_string($_GET['q'])) $PAGEDATA['search'] = $_GET['q']; //Not escaped here: the query binds it, and the page escapes it
 else $PAGEDATA['search'] = null;
 
 $PAGEDATA['includeFuture'] = isset($_GET['future']); //Also set for each client below, but there may be none

@@ -2196,7 +2196,7 @@
         {% if details.clients_address %}<div><i class="fas fa-map-marker-alt fa-fw"></i> {{ details.clients_address|nl2br }}</div>{% endif %}
         {% if details.clients_email %}<div><i class="fas fa-envelope fa-fw"></i> <a href="mailto:{{ details.clients_email }}">{{ details.clients_email }}</a></div>{% endif %}
         {% if details.clients_phone %}<div><i class="fas fa-phone fa-fw"></i> <a href="tel:{{ details.clients_phone|replace({' ': ''}) }}">{{ details.clients_phone }}</a></div>{% endif %}
-        {% if details.clients_website %}<div><i class="fas fa-globe fa-fw"></i> {% if details.clients_website|lower starts with 'http://' or details.clients_website|lower starts with 'https://' %}<a href="{{ details.clients_website }}" target="_blank" rel="noopener">{{ details.clients_website }}</a>{% else %}{{ details.clients_website }}{% endif %}</div>{% endif %}
+        {% if details.clients_website %}<div><i class="fas fa-globe fa-fw"></i> {% if details.clients_website|websiteURL %}<a href="{{ details.clients_website|websiteURL }}" target="_blank" rel="noopener">{{ details.clients_website }}</a>{% else %}{{ details.clients_website }}{% endif %}</div>{% endif %}
         {% if not (details.clients_address or details.clients_email or details.clients_phone or details.clients_website) %}No address or contact details saved for {{ whose }}{% endif %}
     </div>
 {% endmacro %}
