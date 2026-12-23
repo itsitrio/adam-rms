@@ -1,6 +1,10 @@
 {% extends "assets/template.twig" %}
 
 {% block content %}
+    <style>
+        {# So that all its columns fit beside the menu #}
+        @media (min-width: 768px) { #purchaseOrdersTable th, #purchaseOrdersTable td { padding-left: .5rem; padding-right: .5rem; } }
+    </style>
     {% set filterNames = {show: "Receiving", status: "Status", type: "Type", vendor: "Vendor", project: "Project"} %}
     {% set chips = [] %}
     {% for filter, name in filterNames %}
@@ -82,7 +86,7 @@
                                     <td class="stack-meta">{{ purchaseOrder.projects_name }}</td>
                                     <td class="stack-meta">{{ purchaseOrder.purchaseOrders_orderDate|localDate("date") }}</td>
                                     <td class="stack-meta"{% if purchaseOrder.purchaseOrders_requiredDate %} data-label="Required by"{% endif %}>{{ purchaseOrder.purchaseOrders_requiredDate|localDate("date") }}</td>
-                                    <td class="stack-meta text-md-right"{% if purchaseOrder.outstanding %} data-label="Outstanding"{% endif %}>{% if purchaseOrder.outstanding %}{{ purchaseOrder.outstanding.amount|money }} <small class="text-muted">{{ purchaseOrder.outstanding.lines }} line{{ purchaseOrder.outstanding.lines == 1 ? "" : "s" }}</small>{% endif %}</td>
+                                    <td class="stack-meta text-md-right"{% if purchaseOrder.outstanding %} data-label="Outstanding"{% endif %}>{% if purchaseOrder.outstanding %}{{ purchaseOrder.outstanding.amount|money }}{% endif %}</td>
                                     <td class="stack-end text-right">{{ purchaseOrder.totals.total|money }}</td>
                                 </tr>
                             {% endfor %}

@@ -168,10 +168,21 @@ test("the time crew really worked changes what they cost, and the client's price
   expect(await page(asA, aloneOrder)).toContain('id="poDiffers"');
   // (The crew list has 10 hours for them too, as the crew entry does)
   for (const type of ["invoice", "quote"]) {
-    const document = (await asA.page(`/project/invoice.php?id=${id}&type=${type}&showCrew=1&preview=1`)).body;
+    const document = (await asA.page(`/project/projectInvoice.php?id=${id}&type=${type}&finance=1&prices=1&staff=1&groupCrew=on`)).body.replace(/\\u([0-9A-F]{4})/gi, (_, code) => String.fromCharCode(parseInt(code, 16)));
+    expect(document).toContain("10 hours");
     expect(document).not.toContain("£260.00");
-    expect(document).not.toMatch(/12 hours|12 x|actual/i);
+    expect(document.match(/12 hours/g), "only the estimate, which the client pays actuals for").toHaveLength(1);
+    expect(document).not.toMatch(/crewAssignments_actual/);
   }
+
+  // Bringing the purchase order up to date orders the overtime that came without being ordered, so nothing is left to receive
+  await ok(asA, "projects/crew/edit", { crewAssignments_id: estimate.id, crewAssignments_cost: "25" });
+  await ok(asA, "purchaseOrders/updateFromLines", { purchaseOrders_id: estimateOrder });
+  expect(lines(estimateOrder).map((line) => [Number(line.purchaseOrderLines_timeQuantity), line.purchaseOrderLines_rate, Number(line.purchaseOrderLines_receivedQuantity)])).toEqual([[10, 2500, 1], [2, 3750, 1]]);
+  expect(statusOf(estimateOrder)).toBe("received");
+  const updated = await page(asA, estimateOrder);
+  expect(updated).not.toContain("Not ordered");
+  expect(updated).not.toContain('id="poDiffers"');
 
   // Reversing puts the times back
   for (const { purchaseOrderReceipts_id: receiptId } of [priced, cost]) expect((await reverse(asA, receiptId)).warnings).toEqual([]);
@@ -202,13 +213,13 @@ test("weekly overtime follows the hours really worked, on the project and on the
   expect(body).toContain("£420.00");
 });
 
-test("goods can be added to the assets as they come", async ({ asA, tenants: { a } }) => {
+test("goods can be added to the assets as they come", async ({ asA, tenants: { a, b } }) => {
   const id = await issued(asA, "goods", [{ description: "Receiving lamp", quantity: "5", rate: "120" }, { description: "Receiving cable", quantity: "20", rate: "8" }]);
   const [lamp, cable] = lines(id).map((line) => line.purchaseOrderLines_id as number);
   const add = (line: number, quantity: string, assets: Params) => [{ line, quantity, assets }];
   await refused(asA, "purchaseOrders/receive", receipt(id, add(lamp, "2", { type: a.assetTypeId, count: 3 })), /more to the assets than you're receiving/);
-  await refused(asA, "purchaseOrders/receive", receipt(id, add(lamp, "2", { count: 2 })), /Choose what type/);
-  await refused(asA, "purchaseOrders/receive", receipt(id, add(lamp, "2", { new: { name: "Lamp" }, count: 2 })), /manufacturer/);
+  for (const assets of [{ count: 2 }, { type: b.assetTypeId, count: 2 }]) await refused(asA, "purchaseOrders/receive", receipt(id, add(lamp, "2", assets)), /Choose what type/);
+  await refused(asA, "purchaseOrders/receive", receipt(id, add(lamp, "2", { new: { name: "Lamp", manufacturer: b.manufacturerId }, count: 2 })), /manufacturer/);
   expect(Number(lines(id)[0].purchaseOrderLines_receivedQuantity)).toBe(0);
 
   const { assets, purchaseOrderReceipts_id: receiptId } = await receive(asA, id, add(lamp, "3", { type: a.assetTypeId, count: 2 }));

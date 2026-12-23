@@ -101,7 +101,7 @@ const pageCases: PageCase[] = [
   { file: "vendor.php", url: (t) => `/vendor.php?id=${t.vendorId}`, shows: (t) => `${t.marker} vendor notes` },
   { file: "purchaseOrders.php", url: () => `/purchaseOrders.php`, shows: (t) => `${t.marker} payee` },
   { file: "purchaseOrder.php", url: (t) => `/purchaseOrder.php?id=${t.purchaseOrderId}`, shows: (t) => `${t.marker} purchase order line` },
-  { file: "purchaseOrder.php", url: (t) => `/purchaseOrder.php?id=${t.subrentalOrderId}`, shows: (t) => `${t.marker} receipt note` },
+  { file: "purchaseOrder.php", label: "receipts", url: (t) => `/purchaseOrder.php?id=${t.subrentalOrderId}`, shows: (t) => `${t.marker} receipt note` },
   { file: "purchaseOrderPdf.php", url: (t) => `/purchaseOrderPdf.php?id=${t.purchaseOrderId}&preview=1`, shows: (t) => `${t.marker} purchase order line` },
   { file: "location/index.php", url: () => `/location/`, shows: (t) => `${t.marker} location` },
   { file: "maintenance/index.php", url: () => `/maintenance/`, shows: (t) => `${t.marker} maintenance job` },
