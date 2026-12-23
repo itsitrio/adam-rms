@@ -75,6 +75,6 @@ Requires Instance Permission BUSINESS:BUSINESS_SETTINGS:EDIT (and FINANCE:PAYMEN
  *     @OA\Parameter(name="crewRates_priceDay", in="query", description="What the client is charged for a day", required="false", @OA\Schema(type="string")),
  *     @OA\Parameter(name="crewRates_costWeek", in="query", description="What a week costs", required="false", @OA\Schema(type="string")),
  *     @OA\Parameter(name="crewRates_priceWeek", in="query", description="What the client is charged for a week", required="false", @OA\Schema(type="string")),
- *     @OA\Parameter(name="crewRates_overtime", in="query", description="Empty to use the business's overtime rules, none for no overtime rules, or the role's own as JSON: dailyAfter, dailyMultiplier, doubleAfter, doubleMultiplier, minimumHours, mealCost and mealPrice, all optional", required="false", @OA\Schema(type="string")),
+ *     @OA\Parameter(name="crewRates_overtime", in="query", description="Empty to use the business's overtime rules, none for no overtime rules, or the role's own as JSON: dailyAfter, dailyMultiplier, doubleAfter, doubleMultiplier, weeklyAfter, weeklyMultiplier, weeklyCharge (whether the client pays for weekly overtime), minimumHours, mealCost and mealPrice, all optional", required="false", @OA\Schema(type="string")),
  * )
  */

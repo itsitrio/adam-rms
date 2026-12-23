@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/../../apiHeadSecure.php';
-require_once __DIR__ . '/../../../common/libs/bCMS/crewPricing.php';
+require_once __DIR__ . '/../../../common/libs/bCMS/crewWeeks.php';
 
 if (!$AUTH->instancePermissionCheck("PROJECTS:PROJECT_CREW:EDIT")) finish(false, ["error" => "PERMISSION_ERROR", "message" => "No Code to update"]);
 if (!isset($_POST['crewAssignments_id'])) finish(false, ["error" => "NO_ASSIGNMENT_ID", "message" => "No assignment ID provided"]);
@@ -15,12 +15,13 @@ $assignment = $DBLIB->getone("crewAssignments", ["crewAssignments.crewAssignment
 if (!$assignment) finish(false, ["error" => "NO_ASSIGNMENT", "message" => "No assignment found with that ID"]);
 else {
     //The assignment, its Staff line and the project's running totals are saved together or not at all. Locking the row stops two people's changes both adjusting the totals from the same starting point
-    $DBLIB->startTransaction();
+    if (!crewWeeksBegin()) finish(false, ["code" => "BUSY", "message" => "Someone else is changing the crew. Please try again"]);
     $DBLIB->where("crewAssignments_id", $assignment['crewAssignments_id']);
     $DBLIB->where("crewAssignments_deleted", 0);
     $current = $DBLIB->setQueryOption("FOR UPDATE")->getOne("crewAssignments");
     if (!$current) finish(false, ["error" => "NO_ASSIGNMENT", "message" => "No assignment found with that ID"]);
-    $pricing = crewPricingFromInput($_POST, $current, crewMoneyAccess($assignment['projectsTypes_config_finance'] == 1));
+    $access = crewMoneyAccess($assignment['projectsTypes_config_finance'] == 1);
+    $pricing = crewPricingFromInput($_POST, $current, $access);
     if (isset($pricing['error'])) finish(false, $pricing['error']);
     if (count($pricing['update']) > 0) {
         $DBLIB->where("crewAssignments_id", $assignment['crewAssignments_id']);
@@ -38,9 +39,14 @@ else {
         if (!($DBLIB->update("crewAssignments", ["crewAssignments_comment" => $_POST['crewAssignments_comment']]))) finish(false, ["code"=> "COMMENT_UPDATE_FAIL", "message" => "Failed to update comment"]); 
     }
     //The Staff line's description has the role in it, so it's kept up to date whatever changed
-    $projectFinanceCacher = new projectFinanceCacher($assignment['projects_id']);
-    if (!crewPaymentSync($assignment['crewAssignments_id'], $projectFinanceCacher) or !$projectFinanceCacher->save()) finish(false, ["code" => "PRICE_UPDATE_FAIL", "message" => "Could not update their price on the project"]);
-    $DBLIB->commit();
+    //Weekly overtime is worked out again for the week they were in and the one they're in now, when their overtime rules are brought up to date
+    $recount = (count($pricing['update']) > 0 or ($access['setPrice'] and array_intersect_key($_POST, array_flip([...CREW_TIME_FIELDS, ...CREW_PRICE_FIELDS, ...CREW_COST_FIELDS, "crewAssignments_overtimeOverride"]))));
+    if (!crewWeeksSync($recount ? [$current, $pricing['update'] + $current] : [], [$assignment['crewAssignments_id']])) finish(false, ["code" => "PRICE_UPDATE_FAIL", "message" => "Could not update their price on the project"]);
+    if ($recount and !$access['setPrice'] and $current['crewAssignments_price'] !== null) {
+        $DBLIB->where("crewAssignments_id", $assignment['crewAssignments_id']);
+        if (crewAssignmentBreakdown($DBLIB->getOne("crewAssignments"))['priceTotal'] !== crewAssignmentBreakdown($current)['priceTotal']) finish(false, ["code" => "AUTH-ERROR", "message" => "This crew member is priced on the quote, and starting then would change their weekly overtime, and so what the client is charged. Ask someone who can add project payments"]);
+    }
+    crewWeeksCommit();
 
     if (isset($_POST['crewAssignments_role']) and $assignment["users_userid"] and $_POST['crewAssignments_role'] != $assignment['crewAssignments_role']) { //Only email if the role name has changed, not just role comments
         notify(20, $assignment["users_userid"], $AUTH->data['instance']['instances_id'], $AUTH->data['users_name1'] . " " . $AUTH->data['users_name2'] . " changed your role on the project " . $assignment['projects_name'] . " to be " . $bCMS->sanitizeString($_POST['crewAssignments_role']));
@@ -53,7 +59,7 @@ else {
  *     summary="Edit Crew Assignment", 
  *     description="Edit a crew assignment  
 Requires Instance Permission PROJECTS:PROJECT_CREW:EDIT (and PROJECTS:PROJECT_PAYMENTS:CREATE to change a price, or the hours or days of someone with one, with FINANCE:PAYMENTS_LEDGER:VIEW to change a cost or markup).
-Only the parameters sent are changed; an empty one is cleared. A price adds a Staff line to the project's finances, which follows the assignment. Changing anything about the time, rate or price also applies the current overtime rules, which are otherwise kept as they were when it was last saved.
+Only the parameters sent are changed; an empty one is cleared. A price adds a Staff line to the project's finances, which follows the assignment. Changing anything about the time, rate or price also applies the current overtime rules, which are otherwise kept as they were when it was last saved. It also works weekly overtime out again for that person's week, including their crew entries on other projects.
 ", 
  *     operationId="editCrewAssignment", 
  *     tags={"crew"}, 

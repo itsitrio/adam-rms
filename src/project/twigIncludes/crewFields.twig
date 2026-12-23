@@ -36,7 +36,7 @@
                 <option value="flat">flat rate</option>
             </select>
         </div>
-        <small class="form-text text-muted crewHourly">One entry is one shift. Add another for each shift, as overtime counts the hours in this one.</small>
+        <small class="form-text text-muted crewHourly">One entry is one shift. Add another for each shift, as overtime counts the hours in this one. Weekly overtime adds up their shifts that week.</small>
         <small class="form-text text-muted crewQuantityLocked" style="display: none;">Part of what the client is charged, so only someone who can add project payments can change it.</small>
     </div>
     {% if project.crewMoney.setCost %}
@@ -91,6 +91,7 @@
                 <thead><tr><th>Made up of</th><th class="text-right">Client pays</th>{% if project.crewMoney.setCost %}<th class="text-right">Costs you</th>{% endif %}</tr></thead>
                 <tbody></tbody>
             </table>
+            <small class="form-text text-muted mb-2 crewWeekNote" style="display: none;"></small>
             <p class="mb-1 crewSummary" aria-live="polite"></p>
             <small class="form-text text-muted crewRulesChanged" style="display: none;">The overtime rules have changed since this was last saved. Saving it uses the current ones, as shown here.</small>
             <small class="form-text text-muted">A price adds a Staff line to the quote. It shows the role, time and rate, not the person's name{{ project.crewMoney.setCost ? " or cost" : "" }}. Leave it empty to charge nothing.</small>

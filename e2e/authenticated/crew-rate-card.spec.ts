@@ -247,10 +247,17 @@ test("setting up the rate card and overtime, and using them on the Crew tab", as
   try {
     await page.goto("/instances/configuration/rate-card.php");
     const usual = page.locator("#overtimeForm");
-    await usual.getByLabel("Overtime after").fill("10");
-    await usual.getByLabel("Overtime is").fill("1.5");
+    await usual.getByLabel("Overtime after", { exact: true }).fill("10");
+    await usual.getByLabel("Overtime is", { exact: true }).fill("1.5");
+    await usual.getByLabel("Weekly overtime after").fill("40");
+    await usual.getByLabel("Weekly overtime is").fill("2");
+    await usual.getByText("Charge weekly overtime to the client").click();
+    await usual.getByLabel("Weeks start on").selectOption("Monday");
     await reloads(() => usual.getByRole("button", { name: "Save" }).click());
-    await expect(usual.getByLabel("Overtime is")).toHaveValue("1.5");
+    await expect(usual.getByLabel("Overtime is", { exact: true })).toHaveValue("1.5");
+    await expect(usual.getByLabel("Weekly overtime after")).toHaveValue("40");
+    await expect(usual.getByLabel("Charge weekly overtime to the client")).toBeChecked();
+    await expect(usual.getByLabel("Weeks start on")).toHaveValue("1");
     await page.getByRole("button", { name: "Add a role" }).click();
     const modal = page.locator("#rateModal");
     await modal.getByLabel("Role", { exact: true }).fill("E2E form role");
@@ -286,6 +293,7 @@ test("setting up the rate card and overtime, and using them on the Crew tab", as
     await expect(add.getByLabel("Client price")).toHaveValue("30.00");
     await add.getByLabel("Time", { exact: true }).fill("11.5");
     await expect(add.locator(".crewBreakdown tbody tr")).toHaveText(["Regular hours x 10£300.00£200.00", "Overtime (1.5x) x 1.5£67.50£45.00"]);
+    await expect(add.locator(".crewWeekNote")).toHaveText("Enter when they start to count this shift toward weekly overtime.");
     await expect(add.locator(".crewSummary")).toHaveText("Client pays £367.50, costs you £245.00, margin £122.50 (33.3%)");
     // A price that's been typed stays through a change of unit
     await add.getByLabel("Client price").fill("31");
@@ -317,8 +325,26 @@ test("setting up the rate card and overtime, and using them on the Crew tab", as
     await reloads(() => form.getByRole("button", { name: "Save" }).click());
     await expect(crew).toContainText("£395.00");
     await expect(crew).toContainText("2 meal penalties");
+
+    // The form looks up what they've worked elsewhere that week. Weekly overtime that isn't charged for is only on our side
+    const other = await newProject(asA, a, a.users.full.id, DATES);
+    await addCrew(asA, a, other, { crewAssignments_start: "2036-11-03T08:00", crewAssignments_quantity: "5" }, "overtime rigger");
+    await crew.locator(".editCrewAssignment").click();
+    await form.getByLabel("Meal penalties", { exact: true }).fill("0");
+    await form.getByLabel("Weekly overtime after").fill("10");
+    await form.getByLabel("Weekly overtime is").fill("2");
+    await form.getByLabel("Starts").fill("2036-11-05T08:00");
+    await expect(form.locator(".crewWeekNote")).toHaveText("Before this shift they have 5 regular hours that week, including 5 worked elsewhere.");
+    await expect(form.locator(".crewBreakdown tbody tr")).toHaveText(["Regular hours x 11.5£345.00£100.00 for 5 hours", "Weekly overtime (2x) x 6.5£260.00"]);
+    await reloads(() => form.getByRole("button", { name: "Save" }).click());
+    await expect(lines).toHaveCount(2);
+    await expect(lines.nth(0)).toContainText("£100.00 at £20.00 for 5 hours");
+    await expect(lines.nth(1)).toContainText("Weekly overtime (2x)");
+    await expect(crew).toContainText("£345.00");
+    await expect(crew).toContainText("£360.00");
   } finally {
-    await setRules(asA, a, {});
+    dbQuery("UPDATE crewAssignments SET crewAssignments_deleted = 1 WHERE crewAssignments_personName = 'overtime rigger'");
+    await ok(asA, a, "/api/instances/crewRates/overtime.php", { overtime: "", weekStart: "0" });
     dbQuery("UPDATE crewRates SET crewRates_deleted = 1 WHERE crewRates_name LIKE 'E2E %'");
   }
 });

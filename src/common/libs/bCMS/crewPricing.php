@@ -14,6 +14,7 @@ use Money\Money;
  *
  * What an assignment comes to is worked out in one place, crewBreakdown(), which adds overtime, a minimum call and meal
  * penalties to hourly crew under the business's own rules. crewAssignmentBreakdown() is the same for a saved assignment.
+ * Weekly overtime also depends on the person's other assignments: crewWeeks.php works out how many hours are, and saves it.
  *
  * An assignment with a price owns a Staff line on the project's Finance tab (crewAssignments.payments_id), which is what
  * charges the client. crewPaymentSync() keeps the line and the project's running totals in step with the assignment.
@@ -27,6 +28,8 @@ const CREW_PRICE_FIELDS = ["crewAssignments_price", "crewAssignments_priceMode"]
 const CREW_COST_FIELDS = ["crewAssignments_cost", "crewAssignments_markupPercent", "crewAssignments_markupAmount"];
 //The overtime rules the user can set, and those in force, which are only ever worked out here
 const CREW_RULE_FIELDS = ["crewAssignments_overtimeOverride", "crewAssignments_overtime"];
+//Worked out from the person's other shifts that week (crewWeeks.php), which can be on projects the user can't see
+const CREW_WEEKLY_FIELD = "crewAssignments_weeklyOvertime";
 const CREW_AMOUNT_LIMIT = 100000000000; //Keeps an amount times a quantity or markup well inside a 64-bit integer
 
 /** What the user can see and change of the crew's money, on a project whose type has finance switched on or not */
@@ -43,7 +46,7 @@ function crewMoneyAccess($financeEnabled)
 function crewHideMoney($assignment, $access)
 {
     if (!$access['seePrice']) $assignment = array_diff_key($assignment, array_flip([...CREW_PRICE_FIELDS, ...CREW_RULE_FIELDS]));
-    if (!$access['seeCost']) $assignment = array_diff_key($assignment, array_flip([...CREW_COST_FIELDS, "crewAssignments_priceMode"]));
+    if (!$access['seeCost']) $assignment = array_diff_key($assignment, array_flip([...CREW_COST_FIELDS, "crewAssignments_priceMode", CREW_WEEKLY_FIELD]));
     foreach (CREW_RULE_FIELDS as $field) if (isset($assignment[$field])) $assignment[$field] = crewRulesVisible(crewRulesDecode($assignment[$field]), $access['seeCost']);
     return $assignment;
 }
@@ -61,21 +64,32 @@ function crewHundredths($number)
     return intval(round(floatval($number) * 100));
 }
 
+/** How many of an hourly shift's hours are at the plain rate under its daily rules, in hundredths */
+function crewRegularHundredths($quantity, ?array $rules): int
+{
+    $hours = crewHundredths($quantity ?? 1);
+    foreach (["dailyAfter", "doubleAfter"] as $tier) if (isset($rules[$tier])) $hours = min($hours, crewHundredths($rules[$tier]));
+    return $hours;
+}
+
 /**
  * What an assignment comes to, line by line. Pure: it reads nothing but its arguments.
  *
- * $assignment is a crewAssignments row, of which it uses crewAssignments_quantity, _rateUnit, _cost, _price and
- * _mealPenalties. $rules are overtime rules as crewRulesFromInput() makes them, or null or [] for none. They only apply
- * to hourly assignments, each of which is one shift. Use crewAssignmentBreakdown() for a saved assignment.
+ * $assignment is a crewAssignments row, of which it uses crewAssignments_quantity, _rateUnit, _cost, _price,
+ * _mealPenalties and _weeklyOvertime (how many of its regular hours are weekly overtime). $rules are overtime rules as
+ * crewRulesFromInput() makes them, or null or [] for none. They only apply to hourly assignments, each of which is one
+ * shift. Use crewAssignmentBreakdown() for a saved assignment.
  *
  * Returns ["lines" => [...], "costTotal" => int|null, "priceTotal" => int|null, "extras" => bool]. Each line has:
- *   key         regular, overtime, doubletime, minimum (hours paid but not worked, to reach the minimum call) or meal.
+ *   key         regular, overtime, doubletime, weeklyovertime, minimum (hours paid but not worked, to reach the minimum call) or meal.
  *               Lines come in that order, and one that would be for nothing is left out
  *   label       in words the client or a supplier can read, such as "Overtime (1.5x)"
  *   unit        what the quantity counts: hour, day, week, flat or penalty
  *   quantity    a string with two decimal places
  *   costRate, costTotal, priceRate, priceTotal    minor units. A line that isn't charged on one side (a meal penalty with
- *               no price, or anything on an assignment with no cost) has null for both of that side's
+ *               no price, or anything on an assignment with no cost) has null for both of that side's.
+ *               Weekly overtime that isn't charged to the client is one of those, and then there are two regular lines: the
+ *               client's, with all the regular hours, and the cost's, without the weekly overtime
  * The totals are the sums of the lines', or null where the assignment has no cost or price. "extras" is whether there is
  * anything but the regular line. crewBreakdownSide() picks one side's lines out, to print.
  *
@@ -113,9 +127,18 @@ function crewBreakdown(array $assignment, ?array $rules): array
     };
     $first = isset($rules['dailyAfter']) ? crewHundredths($rules['dailyAfter']) : null;
     $second = isset($rules['doubleAfter']) ? crewHundredths($rules['doubleAfter']) : null;
-    $add("regular", "Regular hours", "hour", min($quantity, $first ?? $quantity, $second ?? $quantity), $rates);
+    $regular = crewRegularHundredths($assignment['crewAssignments_quantity'] ?? 1, $rules);
+    $weekly = isset($rules['weeklyAfter']) ? min($regular, crewHundredths($assignment[CREW_WEEKLY_FIELD] ?? 0)) : 0;
+    $weeklyRates = $weekly > 0 ? $multiplied($rules['weeklyMultiplier']) : [];
+    if ($weekly > 0 and empty($rules['weeklyCharge']) and $rates['price'] !== null) {
+        $add("regular", "Regular hours", "hour", $regular, ["cost" => null, "price" => $rates['price']]);
+        if ($rates['cost'] !== null) $add("regular", "Regular hours", "hour", $regular - $weekly, ["cost" => $rates['cost'], "price" => null]);
+        else $weekly = 0;
+        $weeklyRates['price'] = null;
+    } else $add("regular", "Regular hours", "hour", $regular - $weekly, $rates);
     if ($first !== null) $add("overtime", "Overtime (" . floatval($rules['dailyMultiplier']) . "x)", "hour", min($quantity, $second ?? $quantity) - $first, $multiplied($rules['dailyMultiplier']));
     if ($second !== null) $add("doubletime", (floatval($rules['doubleMultiplier']) == 2 ? "Double time" : "Overtime") . " (" . floatval($rules['doubleMultiplier']) . "x)", "hour", $quantity - $second, $multiplied($rules['doubleMultiplier']));
+    if ($weekly > 0) $add("weeklyovertime", "Weekly overtime (" . floatval($rules['weeklyMultiplier']) . "x)", "hour", $weekly, $weeklyRates);
     //Hours that weren't worked are at the plain rate, even if the minimum is more than the hours overtime starts after
     if (isset($rules['minimumHours'])) $add("minimum", "Minimum call (" . floatval($rules['minimumHours']) . " hours)", "hour", crewHundredths($rules['minimumHours']) - $quantity, $rates);
     $meal = ["cost" => $rates['cost'] === null ? null : ($rules['mealCost'] ?? null), "price" => $rates['price'] === null ? null : ($rules['mealPrice'] ?? null)];
@@ -178,9 +201,12 @@ function crewRulesForForm(?array $rules, $seeCost)
  * Every rule is optional:
  *   dailyAfter, dailyMultiplier      hours after this many in a shift are paid at this multiple of the rate
  *   doubleAfter, doubleMultiplier    the same for a second tier, which starts later
+ *   weeklyAfter, weeklyMultiplier    regular hours after this many in the person's week are too (crewWeeks.php)
+ *   weeklyCharge                     whether the client pays for weekly overtime as well. Without it, only the cost goes up
  *   minimumHours                     a shorter shift is paid as this many hours
  *   mealCost, mealPrice              what each meal penalty costs the business, and is charged to the client at
- * The first five are kept as strings with two decimal places, and the last two in minor units.
+ * Hours and multipliers are kept as strings with two decimal places, meal penalties in minor units, and weeklyCharge as true
+ * or not at all.
  *
  * $stored are the rules being replaced: someone who can't see costs keeps their mealCost. Returns ["rules" => null, [] or
  * the rules that are set] or ["error" => message].
@@ -195,15 +221,18 @@ function crewRulesFromInput($value, ?array $stored, $setCost)
     foreach ($value as $entry) if ($entry !== null and !is_scalar($entry)) return $error("Those overtime rules aren't valid");
 
     $rules = [];
-    foreach (["daily" => "Overtime", "double" => "The second overtime rate"] as $tier => $name) {
+    foreach (["daily" => "Overtime", "double" => "The second overtime rate", "weekly" => "Weekly overtime"] as $tier => $name) {
         $after = crewDecimalParse($value[$tier . 'After'] ?? null, 999);
         $multiplier = crewDecimalParse($value[$tier . 'Multiplier'] ?? null, 10);
-        if ($after === false) return $error($name . " must start after a number of hours, like 10");
+        if ($after === false) return $error($name . " must start after a number of hours, like " . ($tier == "weekly" ? "40" : "10"));
         if ($multiplier === false or ($multiplier !== null and $multiplier < 1)) return $error($name . " must be between 1 and 10 times the hourly rate, like 1.5");
         if (($after === null) !== ($multiplier === null)) return $error($name . " needs both the hours it starts after and how many times the rate it is. Leave both empty to switch it off");
         if ($after !== null) $rules += [$tier . 'After' => $after, $tier . 'Multiplier' => $multiplier];
     }
     if (isset($rules['dailyAfter'], $rules['doubleAfter']) and floatval($rules['doubleAfter']) <= floatval($rules['dailyAfter'])) return $error("The second overtime rate must start after more hours than the first");
+    $charge = filter_var($value['weeklyCharge'] ?? false, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+    if ($charge === null) return $error("Whether weekly overtime is charged to the client must be yes or no");
+    if ($charge and isset($rules['weeklyAfter'])) $rules['weeklyCharge'] = true;
     $minimum = crewDecimalParse($value['minimumHours'] ?? null, 999);
     if ($minimum === false) return $error("The minimum call must be a number of hours, like 4");
     if ($minimum !== null and $minimum > 0) $rules['minimumHours'] = $minimum;
@@ -302,8 +331,8 @@ function crewPricingFromInput($input, $current, $access)
 {
     global $AUTH;
     $error = function ($message, $code = "PARAM-ERROR") { return ["error" => ["code" => $code, "message" => $message]]; };
-    $columns = [...CREW_TIME_FIELDS, ...CREW_PRICE_FIELDS, ...CREW_COST_FIELDS, ...CREW_RULE_FIELDS];
-    $input = array_intersect_key($input, array_flip(array_diff($columns, ["crewAssignments_overtime"])));
+    $columns = [...CREW_TIME_FIELDS, ...CREW_PRICE_FIELDS, ...CREW_COST_FIELDS, ...CREW_RULE_FIELDS, CREW_WEEKLY_FIELD];
+    $input = array_intersect_key($input, array_flip(array_diff($columns, ["crewAssignments_overtime", CREW_WEEKLY_FIELD])));
     foreach ($input as $field => $value) if ($field != "crewAssignments_overtimeOverride" and $value !== null and !is_scalar($value)) return $error("Those crew details aren't valid");
     if (count($input) < 1) return ["update" => []];
 
@@ -323,6 +352,9 @@ function crewPricingFromInput($input, $current, $access)
         $new[$field] = $time === null ? null : date("Y-m-d H:i:s", $time);
     }
     if ($new['crewAssignments_start'] !== null and $new['crewAssignments_end'] !== null and $new['crewAssignments_end'] < $new['crewAssignments_start']) return $error("The end can't be before the start");
+
+    //Without a start it isn't in anyone's week. Otherwise crewWeeksSync() works this out once it's saved
+    if ($new['crewAssignments_start'] === null and $new[CREW_WEEKLY_FIELD] !== null) $new[CREW_WEEKLY_FIELD] = "0.00";
 
     if (array_key_exists("crewAssignments_quantity", $input)) {
         $new['crewAssignments_quantity'] = crewDecimalParse($input['crewAssignments_quantity'], 99999);
