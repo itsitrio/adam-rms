@@ -36,7 +36,7 @@ class MailgunEmailHandler extends EmailHandler
     if ($response->getStatusCode() == 200) {
       return parent::logEmail($user, $subject, $body, $options);
     }
-    self::$lastError = "Mailgun answered " . $response->getStatusCode() . " " . $response->getReasonPhrase();
+    self::$lastError = "Mailgun answered " . $response->getStatusCode() . " " . $response->getMessage();
     return false;
   }
 }
