@@ -183,7 +183,7 @@ test("whose hours are counted, and in which week", async ({ asA, tenants: { a, b
     // The form asks for what comes before a saved shift, and is told how much of it is on other projects but not which
     const other = await newProject(asA, a, a.users.full.id, DATES);
     await shift(asA, a, other, name, 3, 3);
-    expect(await hours({ crewAssignments_id: typed[1], crewAssignments_start: at(4) })).toEqual({ result: true, response: { hours: "12.00", elsewhere: "3.00" } });
+    expect(await hours({ crewAssignments_id: typed[1], crewAssignments_start: at(4) })).toEqual({ result: true, response: { hours: "12.00", worked: "12.00", elsewhere: "3.00" } });
     expect(await hours({ person: name, crewAssignments_start: "" })).toMatchObject({ result: false, error: { code: "PARAM-ERROR" } });
   } finally {
     dbQuery("DELETE FROM crewAssignments WHERE crewAssignments_role = 'E2E other business'");

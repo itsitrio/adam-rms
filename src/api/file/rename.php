@@ -5,7 +5,7 @@ if (!$AUTH->instancePermissionCheck("ASSETS:FILE_ATTACHMENTS:EDIT") or !isset($_
 
 $DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
 $DBLIB->where("s3files_id", $_POST['s3files_id']);
-$DBLIB->where("s3files_meta_type", 24, "!="); //Vendors' paperwork is only managed from their page (api/vendors/paperwork)
+$DBLIB->where("s3files_meta_type", [24, 25, 26], "NOT IN"); //Vendors' paperwork is only managed from their page (api/vendors/paperwork), and what came with a purchase order from its own (api/purchaseOrders)
 $update = $DBLIB->update("s3files", ["s3files_name" => $_POST['s3files_name']]);
 if (!$update) finish(false);
 

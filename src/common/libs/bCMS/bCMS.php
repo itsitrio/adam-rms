@@ -396,6 +396,9 @@ class bCMS
     //Vendors' paperwork (type 24) includes tax forms, so it needs its own permission, and a share link never opens it
     if ($file['s3files_meta_type'] == 24 and (!$AUTH->login or $file["instances_id"] != $AUTH->data['instance']['instances_id'] or !$AUTH->instancePermissionCheck("VENDORS:PAPERWORK:VIEW"))) return false;
 
+    //Packing slips, timesheets and vendors' invoices (types 25 and 26) show what the business pays, and a share link never opens them either
+    if (in_array($file['s3files_meta_type'], [25, 26]) and (!$AUTH->login or $file["instances_id"] != $AUTH->data['instance']['instances_id'] or !$AUTH->instancePermissionCheck("PURCHASE_ORDERS:VIEW"))) return false;
+
     //File has been shared publicly, and the key matches? An unshared file has no share key, so never accept one for it
     if ($shareKey and !empty($file['s3files_shareKey']) and is_string($shareKey) and hash_equals(hash('sha256', $file['s3files_shareKey'] . "|" . $file['s3files_id']), $shareKey)) $secure = false;
 

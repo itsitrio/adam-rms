@@ -64,6 +64,11 @@ export type Tenant = {
   purchaseOrderId: number;
   purchaseOrderDocumentId: number;
   purchaseOrderLineId: number;
+  /** A subrental with 2 of 5 received, its line, its receipt and its invoice */
+  subrentalOrderId: number;
+  subrentalLineId: number;
+  purchaseOrderReceiptId: number;
+  purchaseOrderInvoiceId: number;
   cmsPageId: number;
   cmsPageDraftId: number;
   moduleId: number;

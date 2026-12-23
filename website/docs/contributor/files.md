@@ -61,3 +61,5 @@ Files default to private and instance aware, and only specific types vary.
 | 22 | Project Delivery Note | |
 | 23 | Purchase Order | |
 | 24 | Vendor paperwork | Needs `VENDORS:PAPERWORK:VIEW`, and can't be shared |
+| 25 | Purchase Order receipt: a packing slip or timesheet | The subtype is the receipt's ID. Needs `PURCHASE_ORDERS:VIEW`, and can't be shared |
+| 26 | A vendor's invoice for a Purchase Order | The subtype is the invoice's ID. Needs `PURCHASE_ORDERS:VIEW`, and can't be shared |

@@ -821,7 +821,7 @@
                     <div class="modal-body">
                         <form id="editCrewModal-form">
                             <input type="hidden" name="crewAssignments_id" value=""/>
-                            {% include 'project/twigIncludes/crewFields.twig' with {'prefix': 'editCrewModal'} %}
+                            {% include 'project/twigIncludes/crewFields.twig' with {'prefix': 'editCrewModal', 'actualTime': true} %}
                         </form>
                     </div>
                     <div class="modal-footer justify-content-between">

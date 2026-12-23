@@ -90,6 +90,7 @@ $asset['assetTypes_id'] = $assetType['assetTypes_id'];
 $asset['assets_storageLocation'] = NULL;
 $asset['assetsMovements_id'] = NULL; //Where it is was recorded by the old business
 $asset['assets_linkedTo'] = NULL; //We don't migrate linked assets
+$asset['purchaseOrderReceiptLines_id'] = NULL; //The purchase order it was bought on is the old business's
 unset($asset['assets_id']);
 $asset['assets_id'] = $DBLIB->insert("assets", $asset);
 if (!$asset['assets_id']) finish(false, ["code"=>"ASSET_NOT_CREATED", "message"=>"Asset not created"]);

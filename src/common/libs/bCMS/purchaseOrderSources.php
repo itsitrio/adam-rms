@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/purchaseOrders.php';
 require_once __DIR__ . '/crewWeeks.php';
+require_once __DIR__ . '/purchaseOrderReceiving.php';
 
 use Money\Currencies\ISOCurrencies;
 use Money\Currency;
@@ -118,7 +119,9 @@ function purchaseOrderSourceLines(array $source, ?int $cost): array
     }
     //Without a cost, the lines are still those there would be with one
     $breakdown = crewBreakdownSide(crewAssignmentBreakdown(array_replace($row, ["crewAssignments_cost" => $cost ?? 0])), "cost");
-    if (count($breakdown) == 0) $breakdown = [["key" => "regular", "label" => "", "unit" => "flat", "quantity" => "1.00", "rate" => null]];
+    //Someone who didn't work after all costs nothing for the time, which isn't the same as having no time
+    if (count($breakdown) == 0 and isset($row['crewAssignments_actualQuantity'])) $breakdown = [["key" => "regular", "label" => "", "unit" => $row['crewAssignments_rateUnit'], "quantity" => "0.00", "rate" => $cost]];
+    elseif (count($breakdown) == 0) $breakdown = [["key" => "regular", "label" => "", "unit" => "flat", "quantity" => "1.00", "rate" => null]];
     $lines = [];
     foreach ($breakdown as $line) {
         $isTime = in_array($line['unit'], ["hour", "day", "week"]);
@@ -198,27 +201,33 @@ function purchaseOrderRebuildLines(array $lines, array $keys, array $sources): a
         $current = array_column($bySource[$key], null, "purchaseOrderLines_sourcePart");
         foreach (purchaseOrderSourceLines($sources[$key], $prevailing ? $sources[$key]['cost'] : $quoted) as $part => $columns) {
             $rebuilt[] = array_replace($current[$part] ?? [], $columns, purchaseOrderSourceColumns($sources[$key], $part, $prevailing, $quoted));
+            unset($current[$part]);
         }
+        //One that has been received can't go, so it stays with the time that turned out not to be worked: none
+        foreach ($current as $gone) if (floatval($gone['purchaseOrderLines_receivedQuantity'] ?? 0) > 0) $rebuilt[] = $gone['purchaseOrderLines_timeQuantity'] === null ? $gone : array_replace($gone, ["purchaseOrderLines_timeQuantity" => "0"]);
     }
     return $rebuilt;
 }
 
-/** Whether a purchase order's lines for one source say anything the source no longer does */
+/** Whether a purchase order's line says anything these columns, as purchaseOrderSourceLines() makes them, don't */
+function purchaseOrderLineDiffers(array $line, array $columns): bool
+{
+    foreach (purchaseOrderTidy($columns) as $column => $value) {
+        $is = $line[$column];
+        if (($value === null) !== ($is === null)) return true;
+        if (in_array($column, ["purchaseOrderLines_quantity", "purchaseOrderLines_timeQuantity"]) ? floatval($value) !== floatval($is) : (string) $value !== (string) $is) return true;
+    }
+    return false;
+}
+
+/** Whether a purchase order's lines for one source say anything the source no longer does. A source that has been made to match what was received doesn't differ */
 function purchaseOrderSourceDiffers(array $lines, ?array $source): bool
 {
     if ($source === null) return true;
     $expected = purchaseOrderSourceLines($source, $source['cost']);
-    if (count($expected) != count($lines)) return true;
-    foreach ($lines as $line) {
-        $columns = $expected[$line['purchaseOrderLines_sourcePart']] ?? null;
-        if ($columns === null) return true;
-        foreach (purchaseOrderTidy($columns) as $column => $value) {
-            $is = $line[$column];
-            if (($value === null) !== ($is === null)) return true;
-            if (in_array($column, ["purchaseOrderLines_quantity", "purchaseOrderLines_timeQuantity"]) ? floatval($value) !== floatval($is) : (string) $value !== (string) $is) return true;
-        }
-    }
-    return false;
+    $same = count($expected) == count($lines);
+    foreach ($lines as $line) if (!isset($expected[$line['purchaseOrderLines_sourcePart']]) or purchaseOrderLineDiffers($line, $expected[$line['purchaseOrderLines_sourcePart']])) $same = false;
+    return !$same and !purchaseOrderSourceAsReceived($lines, $source);
 }
 
 /** The sources of an issued purchase order that have changed since it was: ["crew:12" => source, or null if it has been removed from the project] */
@@ -560,10 +569,15 @@ function purchaseOrderCreateGroups(int $projectId, array $groups, bool $prevaili
         $group['fields'] = $columns + ["purchaseOrders_type" => $group['type'], "projects_id" => $projectId] + purchaseOrderVenue($projectId);
     }
     unset($group);
+    $DBLIB->where("projects_id", $projectId);
+    $project = $DBLIB->getOne("projects", ["projects_dates_deliver_start", "projects_dates_deliver_end"]);
+    $dates = ["purchaseOrderLines_start" => $project['projects_dates_deliver_start'], "purchaseOrderLines_end" => $project['projects_dates_deliver_end']];
     $made = [];
     foreach ($groups as $group) {
         $lines = [];
         foreach ($group['sources'] as $source) array_push($lines, ...purchaseOrderNewSourceLines($source, $prevailing));
+        //Rented gear is due back when the project is over, until someone says otherwise
+        if ($group['type'] == "subrental") $lines = array_map(fn($line) => $line + $dates, $lines);
         $id = purchaseOrderCreate($group['fields'], $lines);
         if (is_string($id)) return $id;
         $bCMS->auditLog("SOURCES", "purchaseOrders", ($prevailing ? "Made from " : "Quote requested for ") . count($group['sources']) . (count($group['sources']) == 1 ? " line" : " lines") . " of the project", $AUTH->data['users_userid'], null, null, $id);

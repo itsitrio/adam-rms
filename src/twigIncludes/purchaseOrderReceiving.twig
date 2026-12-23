@@ -1,0 +1,291 @@
+{# On an issued purchase order: what has come of each line, the receipts it came with, and the forms to receive, return and reverse. From purchaseOrderReceivingForPage() #}
+{% set hasTime = receiving.rows|filter(row => row.time)|length > 0 %}
+{% set isSubrental = po.purchaseOrders_type == "subrental" %}
+<div class="card" id="poReceiving">
+    <div class="card-header"><h3 class="card-title">Received</h3></div>
+    <div class="card-body table-responsive p-0">
+        <table class="table table-sm table-stack mb-0" id="poReceivingTable">
+            <thead>
+                <tr>
+                    <th>Line</th><th class="text-right">Ordered</th><th class="text-right">Received</th><th class="text-right">Outstanding</th>
+                    {% if isSubrental %}<th class="text-right">Returned</th><th>Due back</th>{% endif %}
+                    {% if hasTime %}<th class="text-right">Time ordered</th><th class="text-right">Actual time</th>{% endif %}
+                    <th class="text-right">Ordered cost</th><th class="text-right">Actual cost</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for row in receiving.rows %}
+                {% if row.extra is defined %}
+                <tr class="poReceivedExtra">
+                    <td class="stack-title pl-md-4">{{ row.extra }} <span class="badge badge-warning">Not ordered</span></td>
+                    <td class="stack-hide"></td><td class="stack-hide"></td><td class="stack-hide"></td>
+                {% else %}
+                <tr data-line="{{ row.line.purchaseOrderLines_id }}">
+                    <td class="stack-title">{{ row.line.purchaseOrderLines_description }}{% if row.over > 0 %} <span class="badge badge-warning">{{ row.over }} more than ordered</span>{% endif %}</td>
+                    <td class="text-md-right" data-label="Ordered">{{ row.ordered }}</td>
+                    <td class="text-md-right" data-label="Received">{{ row.received }}</td>
+                    <td class="text-md-right" data-label="Outstanding">{{ row.outstanding }}</td>
+                {% endif %}
+                    {% if isSubrental %}
+                    <td class="text-md-right" data-label="Returned">{{ row.returned|default(0) }}</td>
+                    <td data-label="Due back"><span>{{ row.due|default(null)|localDate("date") ?: "Not set" }}{% if row.overdue|default(false) %} <span class="badge badge-danger">Overdue</span>{% elseif row.out|default(0) > 0 %} <span class="badge badge-info">{{ row.out }} out</span>{% elseif row.received|default(0) > 0 %} <span class="badge badge-success">Returned</span>{% endif %}</span></td>
+                    {% endif %}
+                    {% if hasTime %}
+                    <td class="text-md-right{{ row.time ? "" : " stack-hide" }}" data-label="Time ordered">{% if row.time %}{{ row.time.ordered|round(3) }} {{ row.unit }}{{ row.time.ordered == 1 ? "" : "s" }}{% endif %}</td>
+                    <td class="text-md-right{{ row.time and row.time.actual is not null ? "" : " stack-hide" }}" data-label="Actual time">{% if row.time and row.time.actual is not null %}<span{{ row.time.actual|round(3) != row.time.ordered|round(3) ? ' class="font-weight-bold"'|raw }}>{{ row.time.actual|round(3) }} {{ row.unit }}{{ row.time.actual == 1 ? "" : "s" }}</span>{% endif %}</td>
+                    {% endif %}
+                    <td class="text-md-right" data-label="Ordered cost">{{ row.cost.ordered|money }}</td>
+                    <td class="text-md-right{{ row.cost.actual is null ? " stack-hide" }}" data-label="Actual cost">{% if row.cost.actual is not null %}{{ row.cost.actual|money }}{% endif %}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+            <tbody>
+                <tr class="font-weight-bold" id="poReceivedTotal">
+                    <td class="stack-title" colspan="{{ 4 + (isSubrental ? 2 : 0) + (hasTime ? 2 : 0) }}">Total <small class="text-muted">with sales tax and shipping</small></td>
+                    <td class="text-md-right" data-label="Ordered cost">{{ receiving.ordered.total|money }}</td>
+                    <td class="text-md-right" data-label="Actual cost">{{ receiving.totals.total|money }}</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+<div class="card" id="poReceipts">
+    <div class="card-header"><h3 class="card-title">{{ isSubrental ? "Receipts and returns" : "Receipts" }}</h3></div>
+    <ul class="list-group list-group-flush">
+    {% for receipt in receiving.receipts %}
+        {% set reversed = receipt.purchaseOrderReceipts_deleted == 1 %}
+        <li class="list-group-item" data-receipt="{{ receipt.purchaseOrderReceipts_id }}">
+            <div class="d-flex justify-content-between align-items-start" style="gap: .5rem;">
+                <div>
+                    <b{{ reversed ? ' style="text-decoration: line-through;"'|raw }}>{{ receipt.purchaseOrderReceipts_type == "return" ? "Returned to vendor" : "Received" }} {{ receipt.purchaseOrderReceipts_date|localDate("date") }}</b>
+                    {% if receipt.receivedBy %}<span class="text-muted">by {{ receipt.receivedBy }}</span>{% endif %}
+                    {% if reversed %}<span class="badge badge-secondary">Reversed</span>{% endif %}
+                </div>
+                <div class="text-nowrap">
+                    {% for file in receipt.files %}<a href="{{ file.s3files_id|s3URL }}" target="_blank" class="btn btn-default btn-sm" title="Open the file" aria-label="Open the file of this receipt"><i class="fas fa-paperclip"></i></a> {% endfor %}
+                    {% if canReceive and not reversed %}<button type="button" class="btn btn-outline-danger btn-sm poReverse" data-id="{{ receipt.purchaseOrderReceipts_id }}" data-assets="{{ receipt.assets|map(asset => asset.assetTypes_name ~ " " ~ asset.assets_tag)|json_encode }}">Reverse</button>{% endif %}
+                </div>
+            </div>
+            <ul class="mb-0 pl-3{{ reversed ? " text-muted" }}">
+            {% for line in receipt.lines|filter(line => line.purchaseOrderReceiptLines_part is null or line.purchaseOrderReceiptLines_timeQuantity > 0) %}
+                <li>
+                    {% if line.purchaseOrderReceiptLines_part is null and line.purchaseOrderLines_sourceType != "crew" %}{{ line.purchaseOrderReceiptLines_quantity + 0 }} x {% endif %}{{ line.purchaseOrderReceiptLines_part is null ? line.purchaseOrderLines_description : line.purchaseOrderReceiptLines_description }}
+                    {%- if line.purchaseOrderReceiptLines_timeQuantity is not null %}, {{ line.purchaseOrderReceiptLines_timeQuantity + 0 }} {{ line.purchaseOrderLines_unit }}{{ line.purchaseOrderReceiptLines_timeQuantity + 0 == 1 ? "" : "s" }}{% endif %}
+                    {%- if line.amount is not null and receipt.purchaseOrderReceipts_type == "receipt" %} <span class="text-muted">{{ line.amount|money }}</span>{% endif %}
+                    {% if line.purchaseOrderReceiptLines_over > 0 %}<span class="badge badge-warning">{{ line.purchaseOrderReceiptLines_over + 0 }} more than ordered</span>{% endif %}
+                    {% if line.purchaseOrderReceiptLines_part is not null %}<span class="badge badge-warning">Not ordered</span>{% endif %}
+                </li>
+            {% endfor %}
+            </ul>
+            {% if receipt.assets|length > 0 %}<div class="small mt-1 poReceiptAssets"><i class="fas fa-box" aria-hidden="true"></i> Added to the assets: {% for asset in receipt.assets %}<a href="{{ CONFIG.ROOTURL }}/asset.php?id={{ asset.assetTypes_id }}&asset={{ asset.assets_id }}">{{ asset.assetTypes_name }} {{ asset.assets_tag }}</a>{% if asset.assets_unserialized == 1 %} ({{ asset.assets_quantity }}){% endif %}{{ loop.last ? "" : ", " }}{% endfor %}</div>{% endif %}
+            {% if receipt.purchaseOrderReceipts_note %}<div class="small mt-1">{{ receipt.purchaseOrderReceipts_note|nl2br }}</div>{% endif %}
+            {% if reversed %}<div class="small text-muted mt-1">Reversed {{ receipt.purchaseOrderReceipts_reversed|localDate("datetime") }}{% if receipt.reversedBy %} by {{ receipt.reversedBy }}{% endif %}: {{ receipt.purchaseOrderReceipts_reversedReason }}</div>{% endif %}
+        </li>
+    {% else %}
+        <li class="list-group-item text-muted">Nothing has been received yet</li>
+    {% endfor %}
+    </ul>
+</div>
+{% if canReceive %}
+{% set canAddAssets = assetChoices is defined %}
+<div class="modal fade" id="poReceiveModal" role="dialog" aria-labelledby="poReceiveTitle">
+    <div class="modal-dialog modal-lg">
+        <form class="modal-content" id="poReceiveForm" autocomplete="off">
+            <div class="modal-header"><h4 class="modal-title" id="poReceiveTitle">Receive {{ po.number }}</h4><button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button></div>
+            <div class="modal-body">
+                <div class="d-flex flex-wrap justify-content-between align-items-center mb-2" style="gap: .5rem;">
+                    <span class="text-muted">Leave a line empty if none of it has come.</span>
+                    <button type="button" class="btn btn-default btn-sm" id="poReceiveAll"><i class="fas fa-check-double"></i> Receive all remaining</button>
+                </div>
+                {% for key, crew in receiving.crew %}
+                {% set unit = crew.unit %}
+                <div class="border-top py-2 poReceiveCrew" data-source="{{ key }}" data-ordered="{{ crew.ordered }}">
+                    <div class="form-row align-items-end">
+                        <div class="col-md mb-2"><b>{{ crew.source.name }}</b>{% if crew.source.who %}, {{ crew.source.who }}{% endif %}{% if crew.estimate %} <span class="badge badge-info">Estimate</span>{% endif %}
+                            <div class="small text-muted">{% if crew.source.row.crewAssignments_start %}{{ crew.source.row.crewAssignments_start|localDate("datetime") }}. {% endif %}Ordered {{ crew.ordered }} {{ unit }}{{ crew.ordered == 1 ? "" : "s" }}</div></div>
+                        <div class="col-6 col-md-3 mb-2">
+                            {% if crew.worked is not null %}Received: {{ crew.worked }} {{ unit }}{{ crew.worked == 1 ? "" : "s" }}
+                            {% else %}<label class="small mb-0" for="poWorked{{ crew.source.id }}">Actual {{ unit }}s</label><input type="text" inputmode="decimal" class="form-control form-control-sm poWorked" id="poWorked{{ crew.source.id }}" placeholder="{{ crew.ordered }}">{% endif %}
+                        </div>
+                    </div>
+                    {% if crew.worked is null and (crew.access.setCost or (crew.access.setPrice and crew.priced)) %}
+                    <div class="form-row align-items-center">
+                        <div class="col-md mb-2"><div class="custom-control custom-checkbox"><input type="checkbox" class="custom-control-input poUpdateCrew" id="poUpdateCrew{{ crew.source.id }}"{{ crew.estimate and (crew.access.setPrice) ? " checked" }}><label class="custom-control-label" for="poUpdateCrew{{ crew.source.id }}">Update the crew entry to actual {{ unit }}s</label></div></div>
+                        <div class="col-md-6 mb-2">
+                            {% if crew.priced %}
+                            <select class="form-control form-control-sm poUpdateMode" aria-label="What to update for {{ crew.source.name }}">
+                                {% if crew.access.setCost %}<option value="cost">Cost only: the client price stays as quoted</option>{% endif %}
+                                <option value="price"{{ crew.estimate ? " selected" }}>Cost and price: the client pays for actual {{ unit }}s</option>
+                            </select>
+                            {% else %}<select class="d-none poUpdateMode" aria-hidden="true" tabindex="-1"><option value="cost"></option></select>{% endif %}
+                        </div>
+                    </div>
+                    {% elseif crew.worked is null and crew.estimate %}<div class="small text-muted mb-2">The client pays for the actual time, so ask someone who can edit the crew and their prices to update the crew entry.</div>{% endif %}
+                </div>
+                {% endfor %}
+                {% for row in receiving.rows|filter(row => row.line is defined and row.line.purchaseOrderLines_id not in receiving.crewLines) %}
+                {% set line = row.line %}
+                <div class="border-top py-2 poReceiveLine" data-line="{{ line.purchaseOrderLines_id }}" data-left="{{ row.outstanding }}" data-name="{{ line.purchaseOrderLines_description }}">
+                    <div class="form-row align-items-end">
+                        <div class="col-md mb-2"><b>{{ line.purchaseOrderLines_description }}</b><div class="small text-muted">Ordered {{ row.ordered }}, already received {{ row.received }}</div></div>
+                        <div class="col-6 col-md-2 mb-2"><label class="small mb-0" for="poNow{{ line.purchaseOrderLines_id }}">Receive now</label><input type="text" inputmode="decimal" class="form-control form-control-sm poNow" id="poNow{{ line.purchaseOrderLines_id }}" placeholder="{{ row.outstanding }}"></div>
+                        {% if line.purchaseOrderLines_timeQuantity is not null %}
+                        <div class="col-6 col-md-3 mb-2"><label class="small mb-0" for="poTime{{ line.purchaseOrderLines_id }}">Actual {{ line.purchaseOrderLines_unit ?: "hour" }}s each</label><input type="text" inputmode="decimal" class="form-control form-control-sm poTime" id="poTime{{ line.purchaseOrderLines_id }}" placeholder="{{ line.purchaseOrderLines_timeQuantity + 0 }}"></div>
+                        {% endif %}
+                    </div>
+                    <div class="small text-warning poOver" style="display: none;"><i class="fas fa-exclamation-triangle" aria-hidden="true"></i> <span></span></div>
+                    {% if canAddAssets %}
+                    <div class="custom-control custom-checkbox"><input type="checkbox" class="custom-control-input poToAssets" id="poToAssets{{ line.purchaseOrderLines_id }}"><label class="custom-control-label" for="poToAssets{{ line.purchaseOrderLines_id }}">Add to assets</label></div>
+                    <div class="poAssets pl-4 pt-2" style="display: none;">
+                        <div class="form-row">
+                            <div class="form-group col-md-6 mb-2"><label class="small mb-0" for="poAssetType{{ line.purchaseOrderLines_id }}">Asset type</label>
+                                <select class="form-control form-control-sm poAssetType" id="poAssetType{{ line.purchaseOrderLines_id }}"></select></div>
+                            <div class="form-group col-4 col-md-2 mb-2"><label class="small mb-0" for="poAssetCount{{ line.purchaseOrderLines_id }}">How many</label><input type="text" inputmode="numeric" class="form-control form-control-sm poAssetCount" id="poAssetCount{{ line.purchaseOrderLines_id }}"></div>
+                            <div class="form-group col-8 col-md-4 mb-2"><label class="small mb-0" for="poAssetKind{{ line.purchaseOrderLines_id }}">As</label><select class="form-control form-control-sm poAssetKind" id="poAssetKind{{ line.purchaseOrderLines_id }}"><option value="">An asset each</option><option value="together">One asset with a quantity</option></select></div>
+                        </div>
+                        <div class="form-row poNewType" style="display: none;">
+                            <div class="form-group col-md-4 mb-2"><label class="small mb-0" for="poTypeName{{ line.purchaseOrderLines_id }}">Name</label><input type="text" class="form-control form-control-sm poTypeName" id="poTypeName{{ line.purchaseOrderLines_id }}" maxlength="500" value="{{ line.purchaseOrderLines_description }}"></div>
+                            <div class="form-group col-md-4 mb-2"><label class="small mb-0" for="poTypeCategory{{ line.purchaseOrderLines_id }}">Category</label><select class="form-control form-control-sm poTypeCategory" id="poTypeCategory{{ line.purchaseOrderLines_id }}"><option value=""></option>{% for category in assetChoices.categories %}<option value="{{ category.assetCategories_id }}">{{ category.assetCategoriesGroups_name }} - {{ category.assetCategories_name }}</option>{% endfor %}</select></div>
+                            <div class="form-group col-md-4 mb-2"><label class="small mb-0" for="poTypeManufacturer{{ line.purchaseOrderLines_id }}">Manufacturer</label><select class="form-control form-control-sm poTypeManufacturer" id="poTypeManufacturer{{ line.purchaseOrderLines_id }}"><option value=""></option>{% for manufacturer in assetChoices.manufacturers %}<option value="{{ manufacturer.manufacturers_id }}">{{ manufacturer.manufacturers_name }}</option>{% endfor %}</select></div>
+                        </div>
+                        <small class="form-text text-muted mt-0">Their purchase cost is {{ (line.purchaseOrderLines_rate ?? 0)|money }} each, bought on the date received.</small>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+                <div class="form-row border-top pt-3">
+                    <div class="form-group col-sm-4"><label for="poReceiveDate">Date received</label><input type="date" class="form-control" name="date" id="poReceiveDate" value="{{ "now"|date("Y-m-d") }}" required></div>
+                    <div class="form-group col-sm-8"><label for="poReceiveNote">Note</label><input type="text" class="form-control" name="note" id="poReceiveNote" maxlength="1000"></div>
+                    {% if filesStored %}<div class="form-group col-12 mb-0"><label for="poReceiveFile">Packing slip or timesheet</label><input type="file" class="form-control-file" name="file" id="poReceiveFile" accept="{% for extension in constant('VENDOR_PAPERWORK_EXTENSIONS') %}{{ loop.first ? "" : "," }}.{{ extension }}{% endfor %}"></div>{% endif %}
+                </div>
+                <p class="small text-muted mb-0">Received by {{ (USERDATA.users_name1 ~ " " ~ USERDATA.users_name2)|trim }}</p>
+            </div>
+            <div class="modal-footer justify-content-between"><button type="button" class="btn btn-default" data-dismiss="modal">Close</button><button type="submit" class="btn btn-primary">Receive</button></div>
+        </form>
+    </div>
+</div>
+{% if isSubrental %}
+<div class="modal fade" id="poReturnModal" role="dialog" aria-labelledby="poReturnTitle">
+    <div class="modal-dialog">
+        <form class="modal-content" id="poReturnForm" autocomplete="off">
+            <div class="modal-header"><h4 class="modal-title" id="poReturnTitle">Return to {{ po.purchaseOrders_payeeName }}</h4><button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button></div>
+            <div class="modal-body">
+                {% for row in receiving.rows|filter(row => row.line is defined and row.out > 0) %}
+                <div class="form-group"><label for="poBack{{ row.line.purchaseOrderLines_id }}">{{ row.line.purchaseOrderLines_description }}</label><input type="text" inputmode="decimal" class="form-control poBack" id="poBack{{ row.line.purchaseOrderLines_id }}" data-line="{{ row.line.purchaseOrderLines_id }}" value="{{ row.out }}"><small class="form-text text-muted">{{ row.out }} out{% if row.due %}, due back {{ row.due|localDate("date") }}{% endif %}</small></div>
+                {% endfor %}
+                <div class="form-group"><label for="poReturnDate">Date returned</label><input type="date" class="form-control" name="date" id="poReturnDate" value="{{ "now"|date("Y-m-d") }}" required></div>
+                <div class="form-group mb-0"><label for="poReturnNote">Note</label><input type="text" class="form-control" name="note" id="poReturnNote" maxlength="1000"></div>
+            </div>
+            <div class="modal-footer justify-content-between"><button type="button" class="btn btn-default" data-dismiss="modal">Close</button><button type="submit" class="btn btn-primary">Return</button></div>
+        </form>
+    </div>
+</div>
+{% endif %}
+{% endif %}
+<script>
+// Sends a form that can have a file. The page is loaded again once it's saved, after anything the server wants to point out
+function poPostForm(form, path, data) {
+    var button = form.find("[type=submit]").prop("disabled", true);
+    function failed(message) {
+        button.prop("disabled", false);
+        bootbox.alert($("<div>").text(message).html());
+    }
+    $.ajax({
+        url: "{{ CONFIG.ROOTURL }}/api/purchaseOrders/" + path, type: "POST", data: data, processData: false, contentType: false,
+        success: function (result) {
+            if (!result || !result.result) return failed((result && result.error && result.error.message) || "That couldn't be saved. The file may be too large.");
+            var warnings = (result.response && result.response.warnings) || [];
+            if (warnings.length < 1) return location.reload();
+            bootbox.alert($("<div>").text("Saved. " + warnings.join(". ") + ".").html(), function () { location.reload(); });
+        },
+        error: function () { failed("That couldn't be saved. Check your connection and try again."); }
+    });
+}
+{% if canReceive %}
+$(document).ready(function () {
+    var id = {{ po.purchaseOrders_id }}, form = $("#poReceiveForm");
+    function number(text) { return parseFloat(String(text || "").replace(",", ".")) || 0; }
+    function overOf(row) { return Math.max(0, Math.round((number(row.find(".poNow").val()) - number(row.attr("data-left"))) * 1000) / 1000); }
+    form.on("input change", "input, select", function () {
+        form.find(".poReceiveLine").each(function () {
+            var row = $(this), over = overOf(row), type = row.find(".poAssetType").val();
+            row.find(".poOver").toggle(over > 0).find("span").text(over + " more than ordered. It can be received, and is pointed out in the history.");
+            row.find(".poAssets").toggle(row.find(".poToAssets").prop("checked"));
+            row.find(".poNewType").css("display", type === "new" ? "" : "none");
+            row.find(".poAssetCount").attr("placeholder", Math.floor(number(row.find(".poNow").val())) || "");
+        });
+        form.find(".poReceiveCrew").each(function () { $(this).find(".poUpdateMode:not(.d-none)").toggle($(this).find(".poUpdateCrew").prop("checked")); });
+    });
+    form.find(".poAssetType").each(function () {
+        $(this).select2({
+            theme: "bootstrap4", width: "100%", placeholder: "Search, or create one", dropdownParent: $("#poReceiveModal"),
+            ajax: {
+                url: "{{ CONFIG.ROOTURL }}/api/assets/searchType.php", dataType: "json", type: "POST", delay: 250,
+                data: function (params) { return {term: params.term || ""}; },
+                processResults: function (data) {
+                    var types = $.map((data && data.result && data.response) || [], function (type) { return {id: type.assetTypes_id, text: type.assetTypes_name + (type.manufacturers_name ? " (" + type.manufacturers_name + ")" : "")}; });
+                    return {results: {% if "ASSETS:ASSET_TYPES:CREATE"|instancePermissions %}[{id: "new", text: "Create a new asset type"}].concat(types){% else %}types{% endif %}};
+                }
+            }
+        });
+    });
+    form.find("input").first().trigger("change");
+    $("#poReceive").click(function () { if (!poSaveFirst()) $("#poReceiveModal").modal("show"); });
+    $("#poReturn").click(function () { if (!poSaveFirst()) $("#poReturnModal").modal("show"); });
+    $("#poReceiveAll").click(function () {
+        form.find(".poReceiveLine").each(function () { if (number($(this).attr("data-left")) > 0) $(this).find(".poNow").val($(this).attr("data-left")); });
+        form.find(".poReceiveCrew").each(function () { var worked = $(this).find(".poWorked"); if (worked.val() === "") worked.val($(this).attr("data-ordered")); });
+        form.find("input").first().trigger("change");
+    });
+    form.on("submit", function (e) {
+        e.preventDefault();
+        var lines = [], crew = [], over = [];
+        form.find(".poReceiveLine").each(function () {
+            var row = $(this), line = {line: row.data("line"), quantity: row.find(".poNow").val(), time: row.find(".poTime").val() || ""};
+            if ($.trim(line.quantity) === "") return;
+            if (overOf(row) > 0) over.push(overOf(row) + " more than ordered of " + row.attr("data-name"));
+            if (row.find(".poToAssets").prop("checked")) {
+                line.assets = {count: $.trim(row.find(".poAssetCount").val()) || row.find(".poAssetCount").attr("placeholder"), together: row.find(".poAssetKind").val() === "together"};
+                if (row.find(".poAssetType").val() === "new") line.assets["new"] = {name: row.find(".poTypeName").val(), category: row.find(".poTypeCategory").val(), manufacturer: row.find(".poTypeManufacturer").val()};
+                else line.assets.type = row.find(".poAssetType").val();
+            }
+            lines.push(line);
+        });
+        form.find(".poReceiveCrew").each(function () {
+            var time = $(this).find(".poWorked").val();
+            if (time === undefined || $.trim(time) === "") return;
+            crew.push({source: $(this).data("source"), time: time, update: $(this).find(".poUpdateCrew").prop("checked") ? $(this).find(".poUpdateMode").val() : ""});
+        });
+        var data = new FormData(form[0]);
+        data.append("purchaseOrders_id", id);
+        data.append("lines", JSON.stringify(lines));
+        data.append("crew", JSON.stringify(crew));
+        if (over.length < 1) return poPostForm(form, "receive.php", data);
+        bootbox.confirm($("<div>").text("That's " + over.join(", and ") + ". Receive it anyway?").html(), function (yes) { if (yes) poPostForm(form, "receive.php", data); });
+    });
+    $("#poReturnForm").on("submit", function (e) {
+        e.preventDefault();
+        var data = new FormData(this);
+        data.append("purchaseOrders_id", id);
+        data.append("lines", JSON.stringify($(this).find(".poBack").map(function () { return {line: $(this).data("line"), quantity: this.value}; }).get()));
+        poPostForm($(this), "returnToVendor.php", data);
+    });
+    $(".poReverse").click(function () {
+        if (poSaveFirst()) return;
+        var receipt = $(this).data("id"), assets = $(this).data("assets");
+        bootbox.prompt({
+            title: "Reverse this?",
+            message: $("<div>").append($("<p>").text("It stays in the history but no longer counts. Say why."), assets.length ? $("<p class='text-danger'>").text("These assets were added from it and won't be deleted: " + assets.join(", ") + ". Archive them yourself if they shouldn't be there.") : "").html(),
+            maxlength: 500, required: true,
+            callback: function (reason) {
+                if (reason === null) return;
+                ajaxcall("purchaseOrders/reverseReceipt.php", {purchaseOrderReceipts_id: receipt, reason: reason}, function (result) {
+                    if (!result.response.warnings.length) return location.reload();
+                    bootbox.alert($("<div>").text(result.response.warnings.join(" ")).html(), function () { location.reload(); });
+                }, false);
+            }
+        });
+    });
+});
+{% endif %}
+</script>

@@ -25,11 +25,13 @@ const CREW_PRICE_MODES = ["direct", "percent", "amount"];
 const CREW_TIME_FIELDS = ["crewAssignments_start", "crewAssignments_end", "crewAssignments_quantity", "crewAssignments_rateUnit", "crewAssignments_mealPenalties", "crewRates_id"];
 const CREW_PRICE_FIELDS = ["crewAssignments_price", "crewAssignments_priceMode"];
 //A markup and a price together give the cost away, so the markup is as private as the cost
-const CREW_COST_FIELDS = ["crewAssignments_cost", "crewAssignments_markupPercent", "crewAssignments_markupAmount"];
+//The time really worked only changes what they cost, as the client pays for crewAssignments_quantity
+const CREW_COST_FIELDS = ["crewAssignments_cost", "crewAssignments_markupPercent", "crewAssignments_markupAmount", "crewAssignments_actualQuantity"];
 //The overtime rules the user can set, and those in force, which are only ever worked out here
 const CREW_RULE_FIELDS = ["crewAssignments_overtimeOverride", "crewAssignments_overtime"];
 //Worked out from the person's other shifts that week (crewWeeks.php), which can be on projects the user can't see
 const CREW_WEEKLY_FIELD = "crewAssignments_weeklyOvertime";
+const CREW_ACTUAL_WEEKLY_FIELD = "crewAssignments_actualWeeklyOvertime"; //The same for the cost, where the time really worked that week makes it different
 const CREW_AMOUNT_LIMIT = 100000000000; //Keeps an amount times a quantity or markup well inside a 64-bit integer
 
 /** What the user can see and change of the crew's money, on a project whose type has finance switched on or not */
@@ -46,7 +48,7 @@ function crewMoneyAccess($financeEnabled)
 function crewHideMoney($assignment, $access)
 {
     if (!$access['seePrice']) $assignment = array_diff_key($assignment, array_flip([...CREW_PRICE_FIELDS, ...CREW_RULE_FIELDS]));
-    if (!$access['seeCost']) $assignment = array_diff_key($assignment, array_flip([...CREW_COST_FIELDS, "crewAssignments_priceMode", CREW_WEEKLY_FIELD]));
+    if (!$access['seeCost']) $assignment = array_diff_key($assignment, array_flip([...CREW_COST_FIELDS, "crewAssignments_priceMode", CREW_WEEKLY_FIELD, CREW_ACTUAL_WEEKLY_FIELD]));
     foreach (CREW_RULE_FIELDS as $field) if (isset($assignment[$field])) $assignment[$field] = crewRulesVisible(crewRulesDecode($assignment[$field]), $access['seeCost']);
     return $assignment;
 }
@@ -80,6 +82,9 @@ function crewRegularHundredths($quantity, ?array $rules): int
  * crewRulesFromInput() makes them, or null or [] for none. They only apply to hourly assignments, each of which is one
  * shift. Use crewAssignmentBreakdown() for a saved assignment.
  *
+ * With crewAssignments_actualQuantity or _actualWeeklyOvertime, the cost is for that time, and the price for the time quoted.
+ * A line whose quantity is different on each side is then two lines with the same key: the client's, then the cost's.
+ *
  * Returns ["lines" => [...], "costTotal" => int|null, "priceTotal" => int|null, "extras" => bool]. Each line has:
  *   key         regular, overtime, doubletime, weeklyovertime, minimum (hours paid but not worked, to reach the minimum call) or meal.
  *               Lines come in that order, and one that would be for nothing is left out
@@ -104,6 +109,7 @@ function crewBreakdown(array $assignment, ?array $rules): array
     foreach (["cost", "price"] as $side) $rates[$side] = isset($assignment['crewAssignments_' . $side]) ? intval($assignment['crewAssignments_' . $side]) : null;
     $breakdown = ["lines" => [], "costTotal" => $rates['cost'] === null ? null : 0, "priceTotal" => $rates['price'] === null ? null : 0, "extras" => false];
     if ($unit === null) return $breakdown;
+    if ($unit != "flat" and (isset($assignment['crewAssignments_actualQuantity']) or isset($assignment[CREW_ACTUAL_WEEKLY_FIELD]))) return crewBreakdownActual($assignment, $rules);
 
     $add = function ($key, $label, $unit, $hundredths, $lineRates) use (&$breakdown) {
         if ($hundredths <= 0) return;
@@ -144,6 +150,30 @@ function crewBreakdown(array $assignment, ?array $rules): array
     $meal = ["cost" => $rates['cost'] === null ? null : ($rules['mealCost'] ?? null), "price" => $rates['price'] === null ? null : ($rules['mealPrice'] ?? null)];
     if ($meal['cost'] !== null or $meal['price'] !== null) $add("meal", "Meal penalties", "penalty", intval($assignment['crewAssignments_mealPenalties'] ?? 0) * 100, $meal);
     return $breakdown;
+}
+
+/** The hours, days or weeks that what an assignment costs goes by: those really worked if they've been recorded, or else those quoted */
+function crewCostQuantity(array $assignment)
+{
+    return $assignment['crewAssignments_actualQuantity'] ?? $assignment['crewAssignments_quantity'];
+}
+
+/** crewBreakdown() for an assignment whose actual time is different: each side worked out by itself, then put together */
+function crewBreakdownActual(array $assignment, ?array $rules): array
+{
+    $quoted = array_replace($assignment, ["crewAssignments_actualQuantity" => null, CREW_ACTUAL_WEEKLY_FIELD => null]);
+    $worked = array_replace($quoted, ["crewAssignments_quantity" => crewCostQuantity($assignment), CREW_WEEKLY_FIELD => $assignment[CREW_ACTUAL_WEEKLY_FIELD] ?? $assignment[CREW_WEEKLY_FIELD] ?? null]);
+    if (!isset($assignment['crewAssignments_cost'])) return crewBreakdown($quoted, $rules);
+    $cost = crewBreakdown(array_replace($worked, ["crewAssignments_price" => null]), $rules);
+    if (!isset($assignment['crewAssignments_price'])) return $cost;
+    $price = crewBreakdown(array_replace($quoted, ["crewAssignments_cost" => null]), $rules);
+    $lines = [];
+    foreach (["regular", "overtime", "doubletime", "weeklyovertime", "minimum", "meal"] as $key) {
+        $sides = array_map(fn($side) => array_column($side['lines'], null, "key")[$key] ?? null, ["price" => $price, "cost" => $cost]);
+        if ($sides['price'] and $sides['cost'] and $sides['price']['quantity'] === $sides['cost']['quantity']) $lines[] = array_replace($sides['price'], ["costRate" => $sides['cost']['costRate'], "costTotal" => $sides['cost']['costTotal']]);
+        else array_push($lines, ...array_values(array_filter($sides)));
+    }
+    return ["lines" => $lines, "costTotal" => $cost['costTotal'], "priceTotal" => $price['priceTotal'], "extras" => $price['extras'] or $cost['extras']];
 }
 
 /** What a saved assignment comes to: crewBreakdown() under the overtime rules it was last saved with */
@@ -331,8 +361,8 @@ function crewPricingFromInput($input, $current, $access)
 {
     global $AUTH;
     $error = function ($message, $code = "PARAM-ERROR") { return ["error" => ["code" => $code, "message" => $message]]; };
-    $columns = [...CREW_TIME_FIELDS, ...CREW_PRICE_FIELDS, ...CREW_COST_FIELDS, ...CREW_RULE_FIELDS, CREW_WEEKLY_FIELD];
-    $input = array_intersect_key($input, array_flip(array_diff($columns, ["crewAssignments_overtime", CREW_WEEKLY_FIELD])));
+    $columns = [...CREW_TIME_FIELDS, ...CREW_PRICE_FIELDS, ...CREW_COST_FIELDS, ...CREW_RULE_FIELDS, CREW_WEEKLY_FIELD, CREW_ACTUAL_WEEKLY_FIELD];
+    $input = array_intersect_key($input, array_flip(array_diff($columns, ["crewAssignments_overtime", CREW_WEEKLY_FIELD, CREW_ACTUAL_WEEKLY_FIELD])));
     foreach ($input as $field => $value) if ($field != "crewAssignments_overtimeOverride" and $value !== null and !is_scalar($value)) return $error("Those crew details aren't valid");
     if (count($input) < 1) return ["update" => []];
 
@@ -355,6 +385,7 @@ function crewPricingFromInput($input, $current, $access)
 
     //Without a start it isn't in anyone's week. Otherwise crewWeeksSync() works this out once it's saved
     if ($new['crewAssignments_start'] === null and $new[CREW_WEEKLY_FIELD] !== null) $new[CREW_WEEKLY_FIELD] = "0.00";
+    if ($new['crewAssignments_start'] === null) $new[CREW_ACTUAL_WEEKLY_FIELD] = null;
 
     if (array_key_exists("crewAssignments_quantity", $input)) {
         $new['crewAssignments_quantity'] = crewDecimalParse($input['crewAssignments_quantity'], 99999);
@@ -448,6 +479,13 @@ function crewPricingFromInput($input, $current, $access)
         $new['crewAssignments_rateUnit'] = null;
     }
 
+    //The time really worked is in the same unit, and is only kept where it's different
+    if (array_key_exists("crewAssignments_actualQuantity", $input)) {
+        $new['crewAssignments_actualQuantity'] = crewDecimalParse($input['crewAssignments_actualQuantity'], 99999);
+        if ($new['crewAssignments_actualQuantity'] === false) return $error("The actual time must be a number of hours, days or weeks, like 8 or 7.5");
+    } elseif ($new['crewAssignments_rateUnit'] !== $current['crewAssignments_rateUnit']) $new['crewAssignments_actualQuantity'] = null;
+    if (in_array($new['crewAssignments_rateUnit'], [null, "flat"], true) or ($new['crewAssignments_actualQuantity'] !== null and floatval($new['crewAssignments_actualQuantity']) == floatval($new['crewAssignments_quantity']))) $new['crewAssignments_actualQuantity'] = null;
+
     //The overtime rules it's saved under
     if (array_key_exists("crewAssignments_overtimeOverride", $input)) {
         $own = crewRulesFromInput($input['crewAssignments_overtimeOverride'], crewRulesDecode($current['crewAssignments_overtimeOverride']), $access['setCost']);
@@ -460,7 +498,7 @@ function crewPricingFromInput($input, $current, $access)
     }
 
     //The plain totals first, as overtime on one that's too high could be too big to work out
-    foreach (["cost", "price"] as $amount) if (crewLineTotal($new['crewAssignments_' . $amount], $new['crewAssignments_quantity']) > CREW_AMOUNT_LIMIT) return $error("The total " . $amount . " is too high");
+    foreach (["cost", "price"] as $amount) if (crewLineTotal($new['crewAssignments_' . $amount], max($new['crewAssignments_quantity'], $new['crewAssignments_actualQuantity'])) > CREW_AMOUNT_LIMIT) return $error("The total " . $amount . " is too high");
     $breakdown = crewAssignmentBreakdown($new);
     foreach (["cost", "price"] as $amount) if ($breakdown[$amount . 'Total'] > CREW_AMOUNT_LIMIT) return $error("The total " . $amount . " is too high");
 

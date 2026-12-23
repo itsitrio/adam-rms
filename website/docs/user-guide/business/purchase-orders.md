@@ -8,11 +8,11 @@ help_for: [purchaseOrders.php, purchaseOrder.php]
 
 A purchase order says what you've agreed to buy, rent or hire from someone, and at what price. Each has its own number, a status, and a PDF you can send.
 
-Open the list from **Purchase Orders**, under **BUSINESS** in the side menu. You need permission to view purchase orders to see it. Creating, editing, issuing and deleting them each need their own [permission](./permissions-reference#purchase-orders).
+Open the list from **Purchase Orders**, under **BUSINESS** in the side menu. You need permission to view purchase orders to see it. Creating, editing, issuing, receiving and deleting them each need their own [permission](./permissions-reference#purchase-orders).
 
 ## The list
 
-The newest purchase order is first, 20 to a page. Search by number, or by the name or contact of who it's for, and filter by status, type, vendor or project (on a phone, tap **Filters** first). **Sent** beside the status means it has been [emailed](#sending); point at it to see when and to whom. Click a number to open it, or tap anywhere on it on a phone.
+The newest purchase order is first, 20 to a page. Search by number, or by the name or contact of who it's for, and filter by status, type, vendor or project (on a phone, tap **Filters** first). **Receiving** narrows the list to what is still **To receive**, **Subrentals to return** or **Overdue subrentals**. **Outstanding** is what the lines that are still to come cost, before sales tax and shipping. **Sent** beside the status means it has been [emailed](#sending); point at it to see when and to whom. Click a number to open it, or tap anywhere on it on a phone.
 
 A project's purchase orders are also on its [Documents tab](../projects/documents), where **New PO** starts one for that project. A [vendor's page](./vendors#vendor-page) lists theirs.
 
@@ -80,6 +80,7 @@ Click **Add line** for each thing you're ordering. The arrows move a line up or 
 - **Time qty** (labor only): how many hours or days each one works. The rate is multiplied by it.
 - **Rate**: the price of one, or of one **Unit** of time.
 - **Starts** and **Ends** (labor only): the shift, printed under the line.
+- **Starts** and **Due back** (subrental only): when you have the gear, printed under the line. On a purchase order made from a project's lines they start as the project's dates.
 - **Part no.** (goods only): the vendor's part number.
 
 **Add a row under it** adds a note under a line, such as "1 Hr. walkaway meal". It has no price.
@@ -112,7 +113,69 @@ The buttons at the top move a purchase order to its next status. You can add a n
 | **Closed** | Finished with | Only back to the status it had before |
 | **Cancelled** | Called off | Only back to the status it had before |
 
+[Receiving](#receiving) sets **Part received** and **Received** for you. If everything received is reversed, the purchase order goes back to **Confirmed**.
+
 Issuing needs its own permission and at least one line. If there's no order date, it's set to the day you issue it.
+
+## Receiving {#receiving}
+
+Record what has come once a purchase order has been issued. You need permission to receive purchase orders.
+
+1. Open the purchase order and click **Receive**.
+2. Enter how much of each line you're receiving now, or click **Receive all remaining**. Leave a line empty if none of it has come.
+3. Check the **Date received**. Add a note, and the packing slip or timesheet if your business has file storage.
+4. Click **Receive**.
+
+The **Received** card shows what was ordered, received and is outstanding on each line, and what it all cost. **Receipts** lists each delivery with who recorded it.
+
+You can receive more than you ordered. You're asked to confirm it, and the line and the receipt are marked **more than ordered**.
+
+### Actual hours {#actual-hours}
+
+Labor lines ask how long people really worked. The purchase order keeps the time you ordered and shows the **Actual time** and **Actual cost** beside it, which is what the vendor's bill should come to.
+
+For crew from a project, enter the whole shift as one number. Overtime, weekly overtime and minimum calls are worked out from it by the [same rules](../projects/crew#overtime) as their cost. Overtime you didn't order is shown as its own line, marked **Not ordered**.
+
+Tick **Update the crew entry to actual hours** to change the project too:
+
+- **Cost only: the client price stays as quoted** changes what the person costs you. The crew list then shows both times, such as "10 hours quoted / 11.5 hours actual".
+- **Cost and price: the client pays for actual hours** changes the time on the entry itself, and with it the client's price.
+
+It's ticked with **Cost and price** for crew marked [Estimate - client pays actuals](../projects/crew#client-documents), and otherwise not ticked. You need permission to edit the crew and their costs or prices.
+
+Because you made the change by receiving, the purchase order isn't marked as different from the project. It's still marked if something else changes, such as the rate, or if someone's longer day turns a later shift you haven't received yet into weekly overtime.
+
+### Adding goods to your assets {#to-assets}
+
+On a goods purchase order, tick **Add to assets** under a line as you receive it. You need permission to create assets.
+
+Choose the asset type or create a new one, how many to add, and whether to add **An asset each** or **One asset with a quantity**. Their purchase cost is the line's rate and their purchase date is the date received. The purchase order links to the assets, and each asset's page says which purchase order it was **Purchased on**.
+
+Leave it unticked for things you don't track, such as tape and batteries.
+
+### Returning rented gear {#returning}
+
+On a subrental, receiving records that the gear has arrived. When it goes back, click **Return to vendor** and enter how much, the date and a note.
+
+Each line shows how much is out and when it's **Due back**, and is marked **Overdue** from the day after. The list of purchase orders has the same badge. AnthroRMS doesn't send reminders, so check the **Overdue subrentals** filter.
+
+### Reversing a receipt {#reversing}
+
+If something was recorded by mistake, click **Reverse** beside the receipt or return and say why. It stays in the list, crossed out, but no longer counts.
+
+- A crew entry the receipt changed gets its earlier time back, unless someone has changed the time since. You're told if it couldn't be put back.
+- Assets added from the receipt are **not** deleted. They're listed so you can archive them yourself.
+- If the gear has been returned to the vendor, reverse the return first.
+
+Reopen a closed purchase order to receive, return or reverse anything on it.
+
+## The vendor's invoices {#vendor-invoices}
+
+When the vendor sends an invoice, click **Add** on the **Vendor's invoices** card and enter its number, date and total, with a file if you have one. A purchase order can have several. You need permission to edit purchase orders.
+
+Below them you see whether they match what was received or how much they differ by. What was received is the actual cost of the lines, plus sales tax and shipping. A sales tax percentage is of what has come; a typed sales tax amount and the shipping count in full.
+
+This is only a record. It doesn't approve or pay anything.
 
 ## Changing an issued purchase order {#revisions}
 

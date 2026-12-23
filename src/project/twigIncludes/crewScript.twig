@@ -94,6 +94,21 @@ function crewBreakdown(unit, quantity, cost, price, meals, rules, before) {
     if (mealCost !== null || mealPrice !== null) add("Meal penalties", (meals || 0) * 100, mealCost, mealPrice);
     return result;
 }
+// The same where the time really worked is different to the time quoted: the cost goes by one, and the price by the other
+function crewBreakdownActual(unit, quantity, actual, cost, price, meals, rules, before, beforeWorked) {
+    if (cost === null || (actual === quantity && beforeWorked === before)) return crewBreakdown(unit, quantity, cost, price, meals, rules, before);
+    var worked = crewBreakdown(unit, actual, cost, null, meals, rules, beforeWorked);
+    if (price === null) return worked;
+    var quoted = crewBreakdown(unit, quantity, null, price, meals, rules, before);
+    var lines = [];
+    var find = function (list, label) { return $.grep(list, function (line) { return line.label === label; })[0]; };
+    $.each(quoted.lines, function (i, line) {
+        var other = find(worked.lines, line.label);
+        lines.push(other ? $.extend({}, line, {cost: other.cost, costQuantity: other.quantity}) : line);
+    });
+    $.each(worked.lines, function (i, line) { if (!find(quoted.lines, line.label)) lines.push(line); });
+    return {lines: lines, cost: worked.cost, price: quoted.price};
+}
 // How many hours this person has already worked that week: asked for if it's needed and has changed. Null until it's known
 function crewWeekHours(form, unit, rules) {
     var note = "";
@@ -131,6 +146,7 @@ function crewCalculate(form) {
     var unit = form.find(".crewRateUnit").val();
     form.find(".crewQuantity").toggle(unit !== "flat").prop("disabled", unit === "flat" || form.data("locked") === true);
     form.find(".crewHourly").toggle(unit === "hour");
+    form.find(".crewActualGroup").toggle(unit !== "flat").find("input").prop("disabled", unit === "flat");
     form.find(".crewOwnRules").toggle(unit === "hour" && form.find(".crewOvertime").val() === "own");
     form.find(".crewPerUnit").text(unit === "flat" ? "in total" : "per " + unit);
     var price = form.find(".crewPrice");
@@ -148,7 +164,9 @@ function crewCalculate(form) {
     }
     var quantity = unit === "flat" ? 1 : crewNumber(form.find(".crewQuantity").val());
     var rules = crewRules(form);
-    var total = crewBreakdown(unit, quantity || 0, cost, crewAmount(price.val()), crewNumber(form.find(".crewMeals").val()), rules, crewWeekHours(form, unit, rules));
+    var before = crewWeekHours(form, unit, rules);
+    var actual = unit === "flat" ? null : crewNumber(form.find(".crewActual").val());
+    var total = crewBreakdownActual(unit, quantity || 0, actual === null ? quantity || 0 : actual, cost, crewAmount(price.val()), crewNumber(form.find(".crewMeals").val()), rules, before, before === null ? null : crewNumber(form.data("week").worked));
     var parts = [];
     if (quantity !== null && total.price !== null) parts.push("Client pays " + crewMoney(total.price));
     if (quantity !== null && total.cost !== null) parts.push("costs you " + crewMoney(total.cost));
@@ -211,6 +229,7 @@ $(".editCrewAssignment").click(function () {
     $.each(["role", "comment", "start", "end", "cost", "price"], function (i, field) {
         form.find("[name=crewAssignments_" + field + "]").val(crew[field] === undefined || crew[field] === null ? "" : crew[field]);
     });
+    form.find(".crewActual").val(crew.actual === undefined || crew.actual === null ? "" : crew.actual);
     form.find(".crewQuantity").val(crew.rateUnit === "flat" || crew.quantity === null ? "" : crew.quantity);
     form.find(".crewRateUnit").val(crew.rateUnit || "hour");
     form.find(".crewPriceMode").val(crew.priceMode || "percent");

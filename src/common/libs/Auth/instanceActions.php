@@ -823,6 +823,17 @@ $instanceActions = [
     'Supported Token Types' => ["web-session"],
     'Caution' => null,
   ],
+  'PURCHASE_ORDERS:RECEIVE' => [
+    'Category' => 'Purchase Orders',
+    'Table' => 'Purchase Orders',
+    'Type' => 'Edit',
+    'Detail' => 'Receive',
+    'Combined Text Description' => 'Purchase Orders: Edit  - Receive, return subrentals and reverse either',
+    'Dependencies' => ['PURCHASE_ORDERS:VIEW'],
+    'Comment' => null,
+    'Supported Token Types' => ["web-session"],
+    'Caution' => null,
+  ],
   'PURCHASE_ORDERS:VIEW' => [
     'Category' => 'Purchase Orders',
     'Table' => 'Purchase Orders',
