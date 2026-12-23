@@ -230,8 +230,8 @@ test("the accounting export has a row for each line, that add up to each documen
   const { id, labor } = await scenario(asA, a);
   await ok(asA, "instances/editInstanceDocuments", { account_laborCost: "5010", account_equipmentRevenue: "4000", account_vendorDiscounts: "=1+1" });
   const billId = await bill(asA, VENDOR, TODAY, 260, [{ purchaseOrder: labor, amount: "240" }], { tax: "12", shipping: "8" });
-  await pay(asA, TODAY, 105, [{ bill: billId, amount: "100", discount: "5" }].map(({ bill: b, discount }) => ({ bill: b, amount: "100", discount })), { note: "Part" });
-  await ok(asA, "vendorBills/pay", { type: "credit", ...VENDOR, date: TODAY, amount: "7", reference: "CR-1", bills: "[]" });
+  await pay(asA, TODAY, 105, [{ bill: billId, amount: "100", discount: "5" }], { note: "Part" });
+  await ok(asA, "vendorBills/credit", { ...VENDOR, date: TODAY, amount: "7", reference: "CR-1" });
   const deposit = await generate(asA, id, "invoice", "&invoiceKind=deposit&invoiceAmount=60.00");
   await payment(asA, id, { payments_type: 1, payments_amount: "60", documents_id: deposit.id, payments_date: TODAY, payments_method: "Wire", payments_reference: `W-${id}` });
   const invoice = await generate(asA, id, "invoice", "&invoiceKind=full");

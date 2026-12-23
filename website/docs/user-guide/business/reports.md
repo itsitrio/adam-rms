@@ -74,7 +74,7 @@ The financial year, how long assets are depreciated over, and the payment terms 
 
 Compares projects with their plans. Choose a **Period** (projects whose delivery ends in it), **Client**, **Project manager** and **Status**: won projects to start with. The same figures for one project are on its [Finance tab](../projects/finance#budget).
 
-Costs are split into **Labor**, **Subrentals**, **Sales and consumables** (with goods you order) and **Other expenses** (with services you order).
+Costs are split into **Crew & labor**, **Subrentals**, **Sales & consumables** (with goods you order) and **Other expenses** (with services you order).
 
 | Column | What it is |
 |---|---|

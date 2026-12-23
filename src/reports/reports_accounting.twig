@@ -30,7 +30,7 @@
     <div class="card">
         <div class="card-header"><h3 class="card-title">What is in it</h3></div>
         <div class="card-body">
-            <dl class="mb-0">{% for choice in kinds %}<dt>{{ choice.name }}</dt><dd>{{ choice.description }}</dd>{% endfor %}</dl>
+            <dl>{% for choice in kinds %}<dt>{{ choice.name }}</dt><dd>{{ choice.description }}</dd>{% endfor %}</dl>
             <p>Dates are written as 2026-12-31 and amounts as 1234.50, in {{ USERDATA.instance.instances_config_currency }}. The amounts of a document's rows add up to what it comes to.</p>
             <p class="mb-0" id="accountingCodes">{{ codes|length == 0 ? "No account codes have been set, so the Account code column is empty." : codes|length ~ " of " ~ constant('ACCOUNT_CODES')|length ~ " account codes have been set." }}{% if "BUSINESS:BUSINESS_SETTINGS:VIEW"|instancePermissions %} Set them in <a href="{{ CONFIG.ROOTURL }}/instances/configuration/invoices.php#purchaseOrder">the document settings</a>, under Purchase orders.{% endif %}</p>
         </div>

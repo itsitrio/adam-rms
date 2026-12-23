@@ -370,7 +370,7 @@ class statsWidgets
         $receive = $oldest("toReceive");
         $draft = $oldest("oldDrafts");
         return ["ROWS" => [
-            ["show" => "toReceive", "name" => "Waiting for", "count" => count($orders['toReceive']), "text" => $receive ? "Oldest is " . $receive['number'] . " from" : null, "date" => $receive ? $receive['purchaseOrders_orderDate'] ?? $receive['purchaseOrders_created'] : null, "badge" => "info"],
+            ["show" => "toReceive", "name" => "To receive", "count" => count($orders['toReceive']), "text" => $receive ? "Oldest is " . $receive['number'] . " from" : null, "date" => $receive ? $receive['purchaseOrders_orderDate'] ?? $receive['purchaseOrders_created'] : null, "badge" => "info"],
             ["show" => "toReturn", "name" => subrentalLabel("Subrentals") . " to give back", "count" => count($orders['toReturn']), "text" => count($due) > 0 ? "Next is due back" : null, "date" => count($due) > 0 ? min($due) : null, "badge" => "info"],
             ["show" => "overdue", "name" => subrentalLabel("Subrentals") . " overdue back", "count" => count($orders['overdue']), "text" => null, "date" => null, "badge" => "danger"],
             ["show" => "oldDrafts", "name" => "Drafts older than " . documentSettingsStored()['poDraftDays'] . " days", "count" => count($orders['oldDrafts']), "text" => $draft ? "Oldest is from" : null, "date" => $draft['purchaseOrders_created'] ?? null, "badge" => "warning"],
