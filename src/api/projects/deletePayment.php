@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../apiHeadSecure.php';
 require_once __DIR__ . '/../../common/libs/bCMS/projectFinance.php';
+require_once __DIR__ . '/../../common/libs/bCMS/crewPricing.php';
 use Money\Currency;
 use Money\Money;
 
@@ -13,6 +14,7 @@ $DBLIB->where("payments.payments_id", $_POST['payments_id']);
 $DBLIB->where("payments.payments_deleted", 0);
 $project = $DBLIB->getone("payments", ["payments.payments_id", "payments.projects_id","payments_type","payments_amount","payments_quantity"]);
 if (!$project) finish(false);
+crewRefuseOwnedPayment($project['payments_id']);
 $projectFinanceCacher = new projectFinanceCacher($project['projects_id']);
 
 $DBLIB->where("payments_id", $project['payments_id']);

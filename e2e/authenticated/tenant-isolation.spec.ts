@@ -187,7 +187,7 @@ const writeCases: WriteCase[] = [
   { endpoint: "/api/projects/assets/setPublishedName.php", params: (t) => ({ assetsAssignments: [t.assignmentId], assetsAssignments_publishedName: 1 }) },
   { endpoint: "/api/projects/assets/setStatus.php", params: (t) => ({ assetsAssignments_id: t.assignmentId, assetsAssignments_status: t.assignmentStatusId }) },
   { endpoint: "/api/projects/assets/unassign.php", params: (t) => ({ assetsAssignments: [t.assignmentId] }) },
-  { endpoint: "/api/projects/crew/edit.php", params: (t) => ({ crewAssignments_id: t.crewAssignmentId, crewAssignments_comment: "Changed by e2e" }) },
+  { endpoint: "/api/projects/crew/edit.php", params: (t) => ({ crewAssignments_id: t.crewAssignmentId, crewAssignments_comment: "Changed by e2e", crewAssignments_quantity: "8", crewAssignments_price: "35.00" }) },
   { endpoint: "/api/projects/crew/unassign.php", params: (t) => ({ crewAssignments_id: t.crewAssignmentId }) },
   {
     endpoint: "/api/projects/crew/crewRoles/edit.php",
