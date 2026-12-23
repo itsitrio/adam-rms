@@ -23,6 +23,7 @@ export const businessPages: PageCase[] = [
   { url: () => "/vendors.php" },
   { url: (t) => `/vendor.php?id=${t.vendorId}` },
   { url: () => "/purchaseOrders.php" },
+  { url: () => "/documents.php?sort=number" }, // the seeded ones have the highest numbers
   { url: () => "/purchaseOrder.php" },
   { url: (t) => `/purchaseOrder.php?id=${t.purchaseOrderId}` },
   { url: (t) => `/purchaseOrder.php?id=${t.subrentalOrderId}` },
@@ -74,6 +75,7 @@ export const businessPages: PageCase[] = [
   { url: () => "/manufacturers.php" },
   { url: () => "/newAsset.php" },
   { url: () => "/search.php?term=E2E_TENANT" },
+  { url: () => "/search.php?term=9000000" }, // the seeded purchase order's number
   { url: (t) => `/user.php?id=${t.users.limited.id}` },
   { url: () => "/user.php" },
   { url: () => "/cms/customDashboards.php" },

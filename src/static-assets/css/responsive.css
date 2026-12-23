@@ -771,3 +771,9 @@
         height: auto;
     }
 }
+
+/* The document that a link from the Documents page or the search goes to, on a project's Documents tab */
+.todo-list > li.documentShown {
+    box-shadow: inset 4px 0 0 #007bff;
+    background-color: rgba(0, 123, 255, .15);
+}

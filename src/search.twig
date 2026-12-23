@@ -24,6 +24,35 @@
         </div>
     </form>
 
+        {% if documents is defined and documents.results|length > 0 %}
+            <div class="row">
+                <div class="col-12">
+                    <div class="card" id="searchDocuments">
+                        <div class="card-header">
+                            <h3 class="card-title">Documents</h3>
+                            {% if documents.total > documents.results|length %}
+                                <div class="card-tools"><a href="{{ CONFIG.ROOTURL }}/documents.php?q={{ term|url_encode }}">See all {{ documents.total|number_format }}</a></div>
+                            {% endif %}
+                        </div>
+                        <ul class="list-group list-group-flush">
+                            {% for document in documents.results %}
+                                <li class="list-group-item{{ document.exact ? ' list-group-item-info' }}" data-document-row="{{ document.source }}-{{ document.id }}">
+                                    <div class="d-flex align-items-center">
+                                        <div class="flex-grow-1">
+                                            <a href="{{ CONFIG.ROOTURL }}{{ document.url }}"><b>{{ document.printed }}</b></a>
+                                            {{ document.type }}{% if document.status %} <span class="badge badge-{{ document.status.badge }}">{{ document.status.name }}</span>{% endif %}
+                                            <div class="small">{{ [document.project.name ?? "", document.party.name ?? "", document.date|localDate("date"), document.total is not null ? document.total|money : ""]|filter(part => part != "")|join(" · ") }}</div>
+                                        </div>
+                                        {% if document.exact and documents.exact == 1 %}<a href="{{ CONFIG.ROOTURL }}{{ document.url }}" class="btn btn-primary ml-2" id="searchJump">Open {{ document.printed }}</a>{% endif %}
+                                    </div>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+
         <div class="row">
             <div class="col-12">
                 <div class="card">
@@ -32,7 +61,7 @@
                             {% if term and results['total'] is defined and results['total'] > 0 %}
                                 Showing {{ offset >0 ? 'results ' ~ offset ~ '-' ~ (offset + limit) : results['results']|length }} of {{ results['total'] }} result{{ results['total'] == 1 ? '' : 's' }} found in {{ results['speed']|round(3) }} second{{ results['speed']|round(3) != 1 ? 's':'' }}.
                             {% else %}
-                                No results found for {{ term }}.
+                                No {{ documents is defined and documents.results|length > 0 ? 'other ' }}results found for {{ term }}.
                             {% endif %}
 <a href="{{ CONFIG.LINKS_USERGUIDEURL }}search" target="_blank">Help</a>
 

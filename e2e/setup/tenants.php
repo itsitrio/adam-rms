@@ -300,6 +300,7 @@ function tenant(string $letter): array {
     $t['purchaseOrderDocumentId'] = upsert("documents", "documents_id", ["instances_id" => $instance, "documents_number" => 9000000, "documents_revision" => 1], [
         "documents_type" => "poLabor", "documents_prefix" => "LPO-", "projects_id" => $t['projectId'], "purchaseOrders_id" => $t['purchaseOrderId'], "s3files_id" => null,
         "users_userid" => $manager, "documents_created" => "2024-01-01 00:00:00", "documents_reserved" => 0, "documents_deleted" => 0,
+        "documents_total" => 90000, "documents_searchText" => "E2E-SEEDED\n$marker purchase order line",
     ], $remembered['purchaseOrderDocumentId'] ?? null);
     $db->prepare("UPDATE purchaseOrders SET documents_id = ? WHERE purchaseOrders_id = ?")->execute([$t['purchaseOrderDocumentId'], $t['purchaseOrderId']]);
     // What tests added to it

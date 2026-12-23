@@ -11,6 +11,8 @@ The **Documents** tab holds the documents you send the client (quotes, change or
 
 Your business can rename the documents (for example "Quotation" or "Estimate" instead of "Quote") under [generated documents](../business/business-settings); the buttons use your names.
 
+To find a document without knowing its project, type its number into the **Search** box at the top of any page, or use the [Documents](../business/documents) page.
+
 ## Creating a quote, invoice or delivery note
 
 1. Click **Create Quote**, **Create Invoice** or **Create Delivery Note**.

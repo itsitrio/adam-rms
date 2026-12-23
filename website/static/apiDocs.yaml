@@ -11410,7 +11410,7 @@ paths:
       tags:
         - search
       summary: 'Global Search'
-      description: "Search for a term across the whole RMS\n"
+      description: "Search for a term across the whole RMS. Numbered documents, such as invoices and purchase orders, are in \"documents\", with those that have the number searched for first\n"
       operationId: search
       parameters:
         -

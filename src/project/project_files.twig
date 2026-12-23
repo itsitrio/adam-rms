@@ -89,7 +89,7 @@
 			<div class="card-body p-0">
 				<ul class="todo-list">
 					{% for file in deliveryNotes %}
-						<li>
+						<li data-file="{{ file.s3files_id }}">
 							<span class="handle">
 								<i class="fa {{ file.s3files_extension|fontAwesomeFile }}"></i>
 							</span>

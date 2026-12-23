@@ -14,7 +14,7 @@ Open the list from **Purchase Orders**, under **BUSINESS** in the side menu. You
 
 The newest purchase order is first, 20 to a page. Search by number, or by the name or contact of who it's for, and filter by status, type, vendor or project (on a phone, tap **Filters** first). **To do** narrows the list to what is still **To receive**, **Subrentals to return**, **Overdue subrentals** or **Old drafts** (older than the number of days in the [document settings](./document-settings#purchase-orders)). **Outstanding** is what the lines that are still to come cost, before sales tax and shipping. **Sent** beside the status means it has been [emailed](#sending); point at it to see when and to whom. Click a number to open it, or tap anywhere on it on a phone.
 
-A project's purchase orders are also on its [Documents tab](../projects/documents), where **New PO** starts one for that project. A [vendor's page](./vendors#vendor-page) lists theirs.
+To find a purchase order by what its lines say, by date or by total, or to download a list, use the [Documents](./documents) page. A project's purchase orders are also on its [Documents tab](../projects/documents), where **New PO** starts one for that project. A [vendor's page](./vendors#vendor-page) lists theirs.
 
 ## Creating a purchase order
 
