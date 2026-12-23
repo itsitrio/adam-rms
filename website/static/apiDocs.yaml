@@ -4439,7 +4439,7 @@ paths:
       tags:
         - instances
       summary: 'Edit Document Settings'
-      description: "Edit a business's settings for generated documents (quotes, invoices and delivery notes). Only the parameters sent are changed.  \nRequires Instance Permission BUSINESS:BUSINESS_SETTINGS:EDIT\n"
+      description: "Edit a business's settings for generated documents (quotes, invoices, delivery notes and purchase orders). Only the parameters sent are changed.  \nRequires Instance Permission BUSINESS:BUSINESS_SETTINGS:EDIT\n"
       operationId: editInstanceDocuments
       parameters:
         -
@@ -4478,6 +4478,13 @@ paths:
           schema:
             type: string
         -
+          name: poTerms
+          in: query
+          description: 'Terms and instructions for the end of every purchase order. Also poSignature and poVendorSignature (the labels of lines for the business and the vendor to sign on, empty for none)'
+          required: 'false'
+          schema:
+            type: string
+        -
           name: name_invoice
           in: query
           description: 'What invoices are called (also name_quote and name_deliveryNote). Empty for the default'
@@ -4501,7 +4508,7 @@ paths:
         -
           name: prefix_invoice
           in: query
-          description: 'What is printed before the number of an invoice (also prefix_quote and prefix_deliveryNote), up to 20 characters. Can be empty'
+          description: 'What is printed before the number of an invoice (also prefix_quote, prefix_deliveryNote, and prefix_poLabor, prefix_poSubrental, prefix_poService and prefix_poGoods for the types of purchase order), up to 20 characters. Can be empty'
           required: 'false'
           schema:
             type: string
@@ -9454,6 +9461,558 @@ paths:
                 type: object
         '404':
           description: 'Permission Error'
+  /purchaseOrders/delete.php:
+    post:
+      tags:
+        - purchaseOrders
+      summary: 'Delete Purchase Order'
+      description: "Delete a purchase order that was never issued, or has been cancelled\nRequires Instance Permission PURCHASE_ORDERS:DELETE"
+      operationId: deletePurchaseOrder
+      parameters:
+        -
+          name: purchaseOrders_id
+          in: query
+          description: "The purchase order's ID"
+          required: 'true'
+          schema:
+            type: number
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
+        '404':
+          description: 'Permission Error'
+  /purchaseOrders/edit.php:
+    post:
+      tags:
+        - purchaseOrders
+      summary: 'Edit Purchase Order'
+      description: "Edit a purchase order. Only the fields sent are changed. If it has been issued, changing anything but its internal notes, project, account manager or linked location makes a new revision, which also needs PURCHASE_ORDERS:ISSUE. A closed or cancelled one has to be reopened first\nRequires Instance Permission PURCHASE_ORDERS:EDIT"
+      operationId: editPurchaseOrder
+      parameters:
+        -
+          name: purchaseOrders_id
+          in: query
+          description: "The purchase order's ID"
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: purchaseOrders_type
+          in: query
+          description: "labor, subrental, service or goods. It can't be changed once the purchase order has been issued"
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: vendors_id
+          in: query
+          description: "The vendor it is for. Send only one of this, purchaseOrders_payeeUser and purchaseOrders_payeeName. The vendor's details and terms are copied, unless they are sent too"
+          required: 'false'
+          schema:
+            type: number
+        -
+          name: purchaseOrders_payeeUser
+          in: query
+          description: "The user of the business it is for, if that isn't a vendor"
+          required: 'false'
+          schema:
+            type: number
+        -
+          name: purchaseOrders_payeeName
+          in: query
+          description: 'The name of who it is for, if that is neither a vendor nor a user'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: purchaseOrders_payeeContact
+          in: query
+          description: 'Who to contact there'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: purchaseOrders_payeeAddress
+          in: query
+          description: "The vendor's address"
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: purchaseOrders_payeeEmail
+          in: query
+          description: "The vendor's email address"
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: purchaseOrders_payeePhone
+          in: query
+          description: "The vendor's phone number"
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: projects_id
+          in: query
+          description: 'The project it is for, or empty for none. Choosing one needs PROJECTS:VIEW'
+          required: 'false'
+          schema:
+            type: number
+        -
+          name: locations_id
+          in: query
+          description: 'The location it ships to, whose name and address are copied unless they are sent too. Choosing one needs LOCATIONS:VIEW'
+          required: 'false'
+          schema:
+            type: number
+        -
+          name: purchaseOrders_shipToName
+          in: query
+          description: 'The name of where it ships to, or the venue'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: purchaseOrders_shipToAddress
+          in: query
+          description: 'The address it ships to'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: purchaseOrders_orderDate
+          in: query
+          description: 'The order date. Issuing the purchase order sets it if it is empty'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: purchaseOrders_requiredDate
+          in: query
+          description: 'The date it is required by'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: purchaseOrders_terms
+          in: query
+          description: 'Payment terms, such as Net 30'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: purchaseOrders_vendorNotes
+          in: query
+          description: 'Notes printed on it'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: purchaseOrders_internalNotes
+          in: query
+          description: 'Notes that are never printed'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: purchaseOrders_accountManager
+          in: query
+          description: 'The user who is its account manager'
+          required: 'false'
+          schema:
+            type: number
+        -
+          name: purchaseOrders_taxRate
+          in: query
+          description: 'Sales tax as a percentage of the lines, such as 8.875. Setting it clears purchaseOrders_taxAmount'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: purchaseOrders_taxAmount
+          in: query
+          description: 'Sales tax as an amount, such as 12.50. Setting it clears purchaseOrders_taxRate'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: purchaseOrders_shipping
+          in: query
+          description: 'The cost of shipping, such as 25.00'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: lines
+          in: query
+          description: 'A JSON list of its lines, in order, as for lines.php: [{id, quantity, description, notes, unit, timeQuantity, rate, start, end, partNumber, subrows: [{id, description}]}]. rate is an amount such as 45.00, timeQuantity multiplies it, and subrows are notes under the line. Leave out id for a new line'
+          required: 'false'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
+                  response: { properties: { changed: { description: 'Names of what changed', type: array, items: { type: string } }, revised: { description: 'Whether this made a new revision', type: boolean }, revision: { description: 'Its revision now', type: integer } }, type: object }
+                type: object
+        '404':
+          description: 'Permission Error'
+  /purchaseOrders/lines.php:
+    post:
+      tags:
+        - purchaseOrders
+      summary: 'Save Purchase Order Lines'
+      description: "Replace a purchase order's lines with the ones sent. Its lines that aren't sent are deleted. If it has been issued this makes a new revision, which also needs PURCHASE_ORDERS:ISSUE\nRequires Instance Permission PURCHASE_ORDERS:EDIT"
+      operationId: savePurchaseOrderLines
+      parameters:
+        -
+          name: purchaseOrders_id
+          in: query
+          description: "The purchase order's ID"
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: lines
+          in: query
+          description: 'A JSON list of its lines, in order: [{id, quantity, description, notes, unit, timeQuantity, rate, start, end, partNumber, subrows: [{id, description}]}]. rate is an amount such as 45.00, timeQuantity multiplies it, and subrows are notes under the line. Leave out id for a new line'
+          required: 'true'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
+                  response: { properties: { changed: { description: 'Names of what changed', type: array, items: { type: string } }, revised: { description: 'Whether this made a new revision', type: boolean }, revision: { description: 'Its revision now', type: integer } }, type: object }
+                type: object
+        '404':
+          description: 'Permission Error'
+  /purchaseOrders/list.php:
+    post:
+      tags:
+        - purchaseOrders
+      summary: 'List Purchase Orders'
+      description: "The business's purchase orders with their totals, newest first, 20 to a page. Amounts are in minor units of the business's currency\nRequires Instance Permission PURCHASE_ORDERS:VIEW"
+      operationId: listPurchaseOrders
+      parameters:
+        -
+          name: q
+          in: query
+          description: 'Part of the number, or of the name of who it is for or their contact'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: status
+          in: query
+          description: 'Only those with this status'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: type
+          in: query
+          description: 'labor, subrental, service or goods'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: vendor
+          in: query
+          description: 'Only those for this vendor, by its ID'
+          required: 'false'
+          schema:
+            type: number
+        -
+          name: project
+          in: query
+          description: 'Only those for this project, by its ID'
+          required: 'false'
+          schema:
+            type: number
+        -
+          name: page
+          in: query
+          description: 'Which page'
+          required: 'false'
+          schema:
+            type: number
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
+                  response: { properties: { purchaseOrders: { description: 'The purchase orders, each with a number, status, type and totals', type: array, items: { type: object } }, pagination: { description: 'The page, and the total number of pages', type: object } }, type: object }
+                type: object
+        '404':
+          description: 'Permission Error'
+  /purchaseOrders/new.php:
+    post:
+      tags:
+        - purchaseOrders
+      summary: 'New Purchase Order'
+      description: "Make a draft purchase order, which takes the business's next document number\nRequires Instance Permission PURCHASE_ORDERS:CREATE"
+      operationId: newPurchaseOrder
+      parameters:
+        -
+          name: purchaseOrders_type
+          in: query
+          description: 'labor, subrental, service or goods.'
+          required: 'true'
+          schema:
+            type: string
+        -
+          name: vendors_id
+          in: query
+          description: "The vendor it is for. Send only one of this, purchaseOrders_payeeUser and purchaseOrders_payeeName. The vendor's details and terms are copied, unless they are sent too"
+          required: 'false'
+          schema:
+            type: number
+        -
+          name: purchaseOrders_payeeUser
+          in: query
+          description: "The user of the business it is for, if that isn't a vendor"
+          required: 'false'
+          schema:
+            type: number
+        -
+          name: purchaseOrders_payeeName
+          in: query
+          description: 'The name of who it is for, if that is neither a vendor nor a user'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: purchaseOrders_payeeContact
+          in: query
+          description: 'Who to contact there'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: purchaseOrders_payeeAddress
+          in: query
+          description: "The vendor's address"
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: purchaseOrders_payeeEmail
+          in: query
+          description: "The vendor's email address"
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: purchaseOrders_payeePhone
+          in: query
+          description: "The vendor's phone number"
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: projects_id
+          in: query
+          description: 'The project it is for, or empty for none. Choosing one needs PROJECTS:VIEW'
+          required: 'false'
+          schema:
+            type: number
+        -
+          name: locations_id
+          in: query
+          description: 'The location it ships to, whose name and address are copied unless they are sent too. Choosing one needs LOCATIONS:VIEW'
+          required: 'false'
+          schema:
+            type: number
+        -
+          name: purchaseOrders_shipToName
+          in: query
+          description: 'The name of where it ships to, or the venue'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: purchaseOrders_shipToAddress
+          in: query
+          description: 'The address it ships to'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: purchaseOrders_orderDate
+          in: query
+          description: 'The order date. Issuing the purchase order sets it if it is empty'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: purchaseOrders_requiredDate
+          in: query
+          description: 'The date it is required by'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: purchaseOrders_terms
+          in: query
+          description: 'Payment terms, such as Net 30'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: purchaseOrders_vendorNotes
+          in: query
+          description: 'Notes printed on it'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: purchaseOrders_internalNotes
+          in: query
+          description: 'Notes that are never printed'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: purchaseOrders_accountManager
+          in: query
+          description: 'The user who is its account manager. Whoever makes it, if left out'
+          required: 'false'
+          schema:
+            type: number
+        -
+          name: purchaseOrders_taxRate
+          in: query
+          description: 'Sales tax as a percentage of the lines, such as 8.875. Setting it clears purchaseOrders_taxAmount'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: purchaseOrders_taxAmount
+          in: query
+          description: 'Sales tax as an amount, such as 12.50. Setting it clears purchaseOrders_taxRate'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: purchaseOrders_shipping
+          in: query
+          description: 'The cost of shipping, such as 25.00'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: lines
+          in: query
+          description: 'A JSON list of its lines, in order: [{id, quantity, description, notes, unit, timeQuantity, rate, start, end, partNumber, subrows: [{id, description}]}]. rate is an amount such as 45.00, timeQuantity multiplies it, and subrows are notes under the line. Leave out id for a new line'
+          required: 'false'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
+                  response: { properties: { purchaseOrders_id: { description: 'Its ID', type: integer }, number: { description: 'Its number, such as LPO-1042', type: string } }, type: object }
+                type: object
+        '404':
+          description: 'Permission Error'
+  /purchaseOrders/status.php:
+    post:
+      tags:
+        - purchaseOrders
+      summary: 'Change Purchase Order Status'
+      description: "Move a purchase order to another status, if it can go there from the one it has. A closed or cancelled one can only go back to the status it had before.\nRequires Instance Permission PURCHASE_ORDERS:ISSUE to issue it, or to reopen one that had been issued, and PURCHASE_ORDERS:EDIT for anything else"
+      operationId: changePurchaseOrderStatus
+      parameters:
+        -
+          name: purchaseOrders_id
+          in: query
+          description: "The purchase order's ID"
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: status
+          in: query
+          description: 'draft, quoteRequested, tentative, issued, confirmed, partReceived, received, closed or cancelled'
+          required: 'true'
+          schema:
+            type: string
+        -
+          name: note
+          in: query
+          description: "Added to the purchase order's history"
+          required: 'false'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
+        '404':
+          description: 'Permission Error'
+  /purchaseOrders/storePdf.php:
+    post:
+      tags:
+        - purchaseOrders
+      summary: 'Store Purchase Order PDF'
+      description: "Store the PDF that purchaseOrderPdf.php made in the browser with the purchase order\nRequires Instance Permission PURCHASE_ORDERS:EDIT"
+      operationId: storePurchaseOrderPdf
+      parameters:
+        -
+          name: purchaseOrders_id
+          in: query
+          description: "The purchase order's ID"
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: documents_id
+          in: query
+          description: 'The revision it was made from'
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: file
+          in: files
+          description: 'The PDF'
+          required: 'true'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
+                  response: { properties: { id: { description: "The stored file's ID", type: integer }, url: { description: 'Where to download it', type: string } }, type: object }
+                type: object
+        '404':
+          description: 'Permission Error'
   /reports/expenses/delete.php:
     post:
       tags:
@@ -10690,6 +11249,9 @@ tags:
   -
     name: clients
     description: 'Client Management'
+  -
+    name: purchaseOrders
+    description: 'Purchase Orders'
   -
     name: vendors
     description: 'Vendor Management'
