@@ -6,7 +6,7 @@ require_once __DIR__ . '/../../common/libs/bCMS/crewPricing.php';
 use Money\Currencies\ISOCurrencies;
 use Money\Parser\DecimalMoneyParser;
 
-//What one unit of a sales, additional hire or staff line costs the business - empty clears it. It doesn't change what the client is charged
+//What one unit of a sales, subrental or staff line costs the business - empty clears it. It doesn't change what the client is charged
 if (!$AUTH->instancePermissionCheck("PROJECTS:PROJECT_PAYMENTS:CREATE") or !$AUTH->instancePermissionCheck("FINANCE:PAYMENTS_LEDGER:VIEW")) finish(false, ["code" => "AUTH-ERROR", "message" => "No auth for action"]);
 if (!isset($_POST['payments_id']) or !isset($_POST['payments_cost']) or !is_string($_POST['payments_cost'])) finish(false, ["code" => "PARAM-ERROR", "message" => "No data for action"]);
 
@@ -30,7 +30,7 @@ finish(true);
 /** @OA\Post(
  *     path="/projects/changePaymentCost.php",
  *     summary="Change Payment Cost",
- *     description="Set what one unit of a sales, additional hire or staff line costs the business
+ *     description="Set what one unit of a sales, subrental or staff line costs the business
 Requires Instance Permissions PROJECTS:PROJECT_PAYMENTS:CREATE and FINANCE:PAYMENTS_LEDGER:VIEW
 ",
  *     operationId="changePaymentCost",

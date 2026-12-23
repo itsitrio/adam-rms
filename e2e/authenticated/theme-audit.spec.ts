@@ -301,8 +301,8 @@ test.describe("as business A's full user", () => {
   }
 
   if (wanted("/project/?id=")) {
-    test("a project's finance tab with suppliers on its sales and additional hires fits every theme", async ({ page, asA, tenants: { a } }) => {
-      // A supplier's heading row is only there when a sales or additional hire line names a supplier
+    test("a project's finance tab with suppliers on its sales and subrentals fits every theme", async ({ page, asA, tenants: { a } }) => {
+      // A supplier's heading row is only there when a sales or subrental line names a supplier
       const added: number[] = [];
       try {
         for (const type of [2, 3]) {

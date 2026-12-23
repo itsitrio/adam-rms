@@ -18,7 +18,7 @@ use Money\Parser\DecimalMoneyParser;
 $currencies = new ISOCurrencies();
 $moneyParser = new DecimalMoneyParser($currencies);
 $array['payments_amount'] = $moneyParser->parse($array['payments_amount'], $AUTH->data['instance']['instances_config_currency'])->getAmount();
-//What one unit costs the business, for sales, additional hire and staff lines - optional, and never for payments received
+//What one unit costs the business, for sales, subrental and staff lines - optional, and never for payments received
 if (isset($array['payments_cost']) and $array['payments_type'] != 1) {
     $array['payments_cost'] = moneyInputParse($array['payments_cost'], $AUTH->data['instance']['instances_config_currency']);
     if ($array['payments_cost'] === false) finish(false, ["code" => "PARAM-ERROR", "message" => "The cost must be an amount, like 250.00"]);

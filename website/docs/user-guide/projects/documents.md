@@ -27,7 +27,7 @@ Every PDF you generate is kept in its card on the tab, newest first, so you can 
 - **Project Manager**, **Venue**, **Total Mass**, **Total Value**, **Invoice Notes** (the project's invoice notes, set on the [Finance tab](./finance#invoice-and-delivery-notes)).
 - **Include Sub-Projects, with a Summary Page**: see [Quoting sub-projects together](#quoting-sub-projects-together).
 - The equipment: **Equipment List**, **Individual Items in Equipment List** (each asset rather than one line per type), **Flags & Blocks in Equipment List**, **Equipment Checkboxes** (boxes to tick when picking or checking), **Equipment Comments**, **Equipment Masses**, **Published Line Item Names** and **Merge Lines with the Same Published Name** (see [below](#published-line-item-names)).
-- The money (quotes and invoices only): **Financial Totals**, **Prices**, **Equipment Discounts**, **Rate Breakdown** (how each line's price was worked out from the day and week rates), **Additional Hires**, **Sales**, **Staff**.
+- The money (quotes and invoices only): **Financial Totals**, **Prices**, **Equipment Discounts**, **Rate Breakdown** (how each line's price was worked out from the day and week rates), **Subrentals**, **Sales**, **Staff**.
 - **Footer Text**: your business's terms for that kind of document, set in [business settings](../business/business-settings).
 - For quotes only, **Show Payments Received**: lists the payments you've already received under the subtotal, as an invoice does, and prints what's left to pay. It starts unticked, so a quote's grand total is for everything it quotes and payments aren't mentioned. It needs **Financial Totals** ticked too.
 - For invoices only:
@@ -50,7 +50,7 @@ By default a quote lists the equipment under its asset categories. The **Quote L
 - Click **+ Heading** to add a heading. Use the arrows to reorder headings, the pencil to rename one and the bin to delete it.
 - To put equipment under a heading, select it on the **Assets List** and click **Place in quote section** (the layers button). If you select one asset that has several units, such as 10 microphones, you can split the units between headings, for example 6 under Sound and 4 under Video.
 - Anything not under a heading is listed under its asset category, after the headings.
-- Click **+ Note Line** to add a line that isn't an asset, such as transport or a sub-rental, under a heading or at the end of the quote. A note line can have a quantity and a price; its price is added to the project's equipment total. Leave the price empty for a plain note.
+- Click **+ Note Line** to add a line that isn't an asset, such as transport or a subrental, under a heading or at the end of the quote. A note line can have a quantity and a price; its price is added to the project's equipment total. Leave the price empty for a plain note.
 
 ### Hiding lines from quotes and invoices
 

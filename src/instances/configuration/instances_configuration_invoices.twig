@@ -240,6 +240,7 @@
                                     <div class="form-group col-md-4">
                                         <label class="mb-0 small" for="documentsLabel_{{ key }}">{{ default }}</label>
                                         <input type="text" class="form-control form-control-sm" name="label_{{ key }}" id="documentsLabel_{{ key }}" maxlength="50" value="{{ stored.labels[key] }}" placeholder="{{ default }}">
+                                        {% if key == "additionalHires" %}<small class="form-text text-muted">Equipment you hire in for a project. Also used on the Finance tab and in reports.</small>{% endif %}
                                     </div>
                                 {% endfor %}
                             </div>
