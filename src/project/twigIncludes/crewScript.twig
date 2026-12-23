@@ -220,6 +220,8 @@ $(".editCrewAssignment").click(function () {
     if (crew.rate && crewRoles[crew.rate] && crewRoles[crew.rate].deleted) form.find(".crewRate").append($("<option class='crewRateDeleted'>").val(crew.rate).text(crewRoles[crew.rate].name + " (no longer on the rate card)"));
     form.find(".crewRate").val(crew.rate || "");
     form.find(".crewMeals").val(crew.meals || "");
+    form.find("[name=crewAssignments_showName]").val(crew.showName);
+    form.find(".crewEstimate").prop("checked", crew.estimate);
     form.find(".crewOvertime").val(typeof crew.overtime === "object" ? "own" : crew.overtime);
     overtimeFill(form, typeof crew.overtime === "object" ? crew.overtime : {});
     form.find(".crewRulesChanged").toggle(crew.rulesChanged === true);

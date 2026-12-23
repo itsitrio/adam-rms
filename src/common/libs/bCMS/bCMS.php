@@ -868,7 +868,7 @@ const DOCUMENT_LAYOUTS = ["current" => "Current", "ruled" => "Ruled", "accent" =
 //The contact details printed at the top - the client's (each party printed) and the business's own. They were one option, "addresses", until they were split
 const DOCUMENT_ADDRESS_OPTIONS = ["clientAddress", "clientEmail", "clientPhone", "clientWebsite", "ourAddress", "ourEmail", "ourPhone", "ourWebsite"];
 //The tick boxes on the generate PDF form that defaults can be saved for
-const DOCUMENT_OPTIONS = ["instancelogo", ...DOCUMENT_ADDRESS_OPTIONS, "pmdetails", "totalmass", "totalvalue", "venue", "invoiceNotes", "assets", "showAll", "flagsBlocks", "checkboxes", "comments", "masses", "publishedNames", "mergePublishedNames", "finance", "prices", "discounts", "rateBreakdown", "subHires", "sales", "staff", "paymentTerms", "dueDate", "paymentStamp", "paymentsReceived", "coverPage"];
+const DOCUMENT_OPTIONS = ["instancelogo", ...DOCUMENT_ADDRESS_OPTIONS, "pmdetails", "totalmass", "totalvalue", "venue", "invoiceNotes", "assets", "showAll", "flagsBlocks", "checkboxes", "comments", "masses", "publishedNames", "mergePublishedNames", "finance", "prices", "discounts", "rateBreakdown", "subHires", "sales", "staff", "groupCrew", "paymentTerms", "dueDate", "paymentStamp", "paymentsReceived", "coverPage"];
 //The parties a document can print at the top left, and which a business prints on each type of document unless it chooses otherwise
 const DOCUMENT_PARTIES = ["billTo" => "Bill to", "shipTo" => "Ship to", "carrier" => "Carrier"];
 const DOCUMENT_PARTY_DEFAULTS = ["invoice" => ["billTo"], "quote" => ["billTo"], "deliveryNote" => ["shipTo", "carrier"]];
@@ -885,6 +885,7 @@ const DOCUMENT_LABELS = [
   "grandTotal" => "Grand Total", "grandTotalOutstanding" => "Grand Total Outstanding", "signature" => "Signature", "date" => "Date", "preparedFor" => "Prepared for", "preparedBy" => "Prepared by",
   "stampPaid" => "Paid", "stampCredit" => "In Credit", "stampNoBalance" => "No Balance Due", "stampPartPaid" => "Part Paid", "stampOverdue" => "Overdue", "stampPaidOn" => "Paid on", "stampCreditOf" => "Credit of",
   "mailPaymentsTo" => "Mail payments to",
+  "estimate" => "Estimate", "estimateNote" => "Lines marked Estimate are our best estimate; you will be billed for actual hours worked.",
   //Only on the boxed layouts
   "client" => "Client", "billTo" => "Bill To", "deliverTo" => "Deliver To", "number" => "Number", "accountManager" => "Account Manager", "status" => "Status", "terms" => "Terms",
   "quantity" => "Qty", "description" => "Description", "assetTags" => "Asset Tags", "weight" => "Weight", "priceExtended" => "Price Extended", "totalWeight" => "Total Weight",
@@ -893,6 +894,11 @@ const DOCUMENT_LABELS = [
   "vendor" => "Vendor", "enteredBy" => "Entered By", "orderDate" => "Order Date", "requiredBy" => "Required By", "project" => "Project", "timeQuantity" => "Time Qty", "rate" => "Rate", "cost" => "Cost", "costExtended" => "Cost Extended",
   "partNumber" => "Part No.", "unit" => "Unit", "unitCost" => "Unit Cost", "extended" => "Extended", "subtotal" => "Subtotal", "salesTax" => "Sales Tax", "shipping" => "Shipping", "total" => "Total",
 ];
+//How long each label can be, where it isn't DOCUMENT_LABEL_LENGTH
+const DOCUMENT_LABEL_LENGTH = 50;
+const DOCUMENT_LABEL_LENGTHS = ["estimateNote" => 300];
+//Tick box settings, and what they are unless the business chooses otherwise. The names are those printed on quotes and invoices (crewDocuments.php)
+const DOCUMENT_SWITCHES = ["firstPage" => false, "showCrewNames" => false, "showSupplierNames" => true, "vendorPaperwork" => false];
 //Free text settings and how long each can be. Those ending _ are one for each type of document
 const DOCUMENT_TEXTS = ["headerText" => 100, "footerText" => 100, "deliveryNoteFooter" => 5000, "poTerms" => 5000, "poSignature" => 50, "poVendorSignature" => 50];
 const DOCUMENT_TEXTS_BY_TYPE = ["names" => 50, "intro" => 2000, "signature" => 50, "reference" => 50, "cover" => 30000];
@@ -934,10 +940,11 @@ function documentDefaultsFromInput($defaults, $input)
 function documentSettingsNormalise($stored)
 {
   if (!is_array($stored)) $stored = [];
-  $settings = ["pageSize" => "A4", "layout" => "current", "firstPage" => ($stored['firstPage'] ?? false) === true, "logoAlign" => "center", "logoSize" => "medium", "coverLayout" => "standard", "coverAlign" => "center", "accentColour" => "", "dateFormat" => DOCUMENT_DATE_FORMATS[0], "timeFormat" => DOCUMENT_TIME_FORMATS[0]];
+  $settings = ["pageSize" => "A4", "layout" => "current", "logoAlign" => "center", "logoSize" => "medium", "coverLayout" => "standard", "coverAlign" => "center", "accentColour" => "", "dateFormat" => DOCUMENT_DATE_FORMATS[0], "timeFormat" => DOCUMENT_TIME_FORMATS[0]];
   foreach (["pageSize" => ["A4", "LETTER"], "layout" => array_keys(DOCUMENT_LAYOUTS), "logoAlign" => ["left", "center", "right"], "logoSize" => array_keys(DOCUMENT_LOGO_WIDTHS), "coverLayout" => ["standard", "custom"], "coverAlign" => ["left", "center", "right", "justify"], "dateFormat" => DOCUMENT_DATE_FORMATS, "timeFormat" => DOCUMENT_TIME_FORMATS] as $key => $allowed) {
     if (isset($stored[$key]) and in_array($stored[$key], $allowed, true)) $settings[$key] = $stored[$key];
   }
+  foreach (DOCUMENT_SWITCHES as $key => $default) $settings[$key] = is_bool($stored[$key] ?? null) ? $stored[$key] : $default;
   if (isset($stored['accentColour']) and is_string($stored['accentColour']) and preg_match('/^#[0-9a-fA-F]{6}$/', $stored['accentColour'])) $settings['accentColour'] = $stored['accentColour'];
   foreach (DOCUMENT_TEXTS as $key => $limit) {
     $settings[$key] = (isset($stored[$key]) and is_string($stored[$key])) ? $stored[$key] : "";
@@ -961,8 +968,7 @@ function documentSettingsNormalise($stored)
   //Where invoices say to mail payments: nowhere (""), the main address ("main") or one of the business's other addresses, by its id
   $settings['mailPaymentsTo'] = "";
   if (($stored['mailPaymentsTo'] ?? null) === "main" or (is_int($stored['mailPaymentsTo'] ?? null) and $stored['mailPaymentsTo'] > 0)) $settings['mailPaymentsTo'] = $stored['mailPaymentsTo'];
-  //Whether vendors' paperwork is kept, and which types purchase orders warn about if they are missing
-  $settings['vendorPaperwork'] = ($stored['vendorPaperwork'] ?? false) === true;
+  //Which types of vendor paperwork purchase orders warn about if they are missing
   $settings['vendorPaperworkRequired'] = array_values(array_intersect(array_diff(array_keys(VENDOR_PAPERWORK_TYPES), ["other"]), is_array($stored['vendorPaperworkRequired'] ?? null) ? $stored['vendorPaperworkRequired'] : []));
   $settings['defaults'] = documentDefaultsNormalise($stored['defaults'] ?? null);
   return $settings;
@@ -983,8 +989,7 @@ function documentSettingsFromInput($settings, $input)
     if ($attempt[$key] !== $input[$key]) return $name . " not recognised";
     $settings[$key] = $input[$key];
   }
-  if (isset($input['firstPage'])) $settings['firstPage'] = ($input['firstPage'] === "true" or $input['firstPage'] === "1");
-  if (isset($input['vendorPaperwork'])) $settings['vendorPaperwork'] = ($input['vendorPaperwork'] === "true" or $input['vendorPaperwork'] === "1");
+  foreach (DOCUMENT_SWITCHES as $key => $default) if (isset($input[$key])) $settings[$key] = ($input[$key] === "true" or $input[$key] === "1");
   if (isset($input['vendorPaperworkRequired']) and is_string($input['vendorPaperworkRequired'])) {
     //Sent as the types, separated by commas, which can be none
     $required = array_filter(explode(",", $input['vendorPaperworkRequired']), fn($type) => $type !== "");
@@ -1012,7 +1017,8 @@ function documentSettingsFromInput($settings, $input)
     if ($text("prefix_" . $type, DOCUMENT_PREFIX_LENGTH) !== null) $settings['prefix'][$type] = $text("prefix_" . $type, DOCUMENT_PREFIX_LENGTH);
   }
   foreach (DOCUMENT_LABELS as $key => $default) {
-    if ($text("label_" . $key, 50) !== null) $settings['labels'][$key] = $text("label_" . $key, 50);
+    $length = DOCUMENT_LABEL_LENGTHS[$key] ?? DOCUMENT_LABEL_LENGTH;
+    if ($text("label_" . $key, $length) !== null) $settings['labels'][$key] = $text("label_" . $key, $length);
   }
   if (isset($input['mailPaymentsTo'])) {
     if ($input['mailPaymentsTo'] === "" or $input['mailPaymentsTo'] === "main") $settings['mailPaymentsTo'] = $input['mailPaymentsTo'];

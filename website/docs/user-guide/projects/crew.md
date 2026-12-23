@@ -44,9 +44,19 @@ What the client pays in all, what it costs you and your margin (the difference) 
 
 Someone with a cost but no price, such as your own staff, isn't charged for. What they cost still comes off your profit in the [reports](../business/reports), but isn't on the Finance tab.
 
-The client's quote and invoice show the role, time and rate, such as "Lighting operator - 8 hours @ $35.00". They never show the person's name or what they cost.
+The client's quote and invoice show the role, time and rate, such as "Lighting operator - 8 hours @ $35.00". They never show what someone costs you, and only show their name [if you choose to](#client-documents).
 
 Your business can have a **Default labor markup**, which new crew start with. Set it in the [finance settings](../business/business-settings#finance).
+
+### On the quote and invoice {#client-documents}
+
+These only change how crew are printed for the client, never what is charged. You need to be able to set prices to change them.
+
+- **Identical crew are grouped**: four stagehands with the same time and rate are one line, "4x Stagehand - 10 hours @ $45.00", with their totals added up. Crew are only grouped when everything printed for them is the same: the role, time, rate, any overtime and whether they're an estimate. Dates aren't printed, so the same role on two days is one line too. Untick **Group Identical Crew** when [generating the document](./documents#the-options) to give everyone a line of their own.
+- **Name on quotes and invoices**: **Business default** follows your business's [document settings](../business/document-settings#names), which don't print crew names unless you turn that on. Choose **Show** or **Hide** to decide for this person. Names are listed under the line. Crew whose names are shown are grouped separately from those whose aren't.
+- **Estimate - client pays actuals**: tick it when the time is your best guess and the client will pay for the time actually worked. Their line on the quote is marked **Estimate**, with a note under the staff explaining what that means, and the crew list shows an **Estimate** badge. Invoices don't mention it, as an invoice bills what the entry says: change the person's time to what they worked before you send it.
+
+You can change the word "Estimate" and the note in the [document settings](../business/document-settings#wording).
 
 ### Rates from the rate card {#rate-card}
 
