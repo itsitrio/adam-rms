@@ -633,7 +633,7 @@ ignoreURLs: ['searchUser.php'] // Ignore user searches
 										</li>
 									{% endif %}
 									{% set settingsGroups = settingsMenu() %}
-									{% if "CLIENTS:VIEW"|instancePermissions or "VENDORS:VIEW"|instancePermissions or "FINANCE:PAYMENTS_LEDGER:VIEW"|instancePermissions or "FINANCE:REPORTS:VIEW"|instancePermissions or "REPORTS:VIEW"|instancePermissions or "FINANCE:EXPENSES:VIEW"|instancePermissions or "FINANCE:LIABILITIES:VIEW"|instancePermissions or "BUSINESS:BUSINESS_STATS:VIEW"|instancePermissions or settingsGroups|length > 0 %}
+									{% if "CLIENTS:VIEW"|instancePermissions or "VENDORS:VIEW"|instancePermissions or "PURCHASE_ORDERS:VIEW"|instancePermissions or "FINANCE:PAYMENTS_LEDGER:VIEW"|instancePermissions or "FINANCE:REPORTS:VIEW"|instancePermissions or "REPORTS:VIEW"|instancePermissions or "FINANCE:EXPENSES:VIEW"|instancePermissions or "FINANCE:LIABILITIES:VIEW"|instancePermissions or "BUSINESS:BUSINESS_STATS:VIEW"|instancePermissions or settingsGroups|length > 0 %}
 										<li class="nav-header">BUSINESS</li>
 									{% endif %}
 									{% if "CLIENTS:VIEW"|instancePermissions %}
@@ -649,6 +649,14 @@ ignoreURLs: ['searchUser.php'] // Ignore user searches
 											<a href="{{ CONFIG.ROOTURL }}/vendors.php" class="nav-link">
 												<i class="nav-icon fas fa-store"></i>
 												<p>Vendors</p>
+											</a>
+										</li>
+									{% endif %}
+									{% if "PURCHASE_ORDERS:VIEW"|instancePermissions %}
+										<li class="nav-item">
+											<a href="{{ CONFIG.ROOTURL }}/purchaseOrders.php" class="nav-link">
+												<i class="nav-icon fas fa-file-invoice"></i>
+												<p>Purchase Orders</p>
 											</a>
 										</li>
 									{% endif %}

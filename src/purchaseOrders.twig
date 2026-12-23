@@ -1,0 +1,114 @@
+{% extends "assets/template.twig" %}
+
+{% block content %}
+    {% set filterNames = {status: "Status", type: "Type", vendor: "Vendor", project: "Project"} %}
+    {% set chips = [] %}
+    {% for filter, name in filterNames %}
+        {% if filters[filter] != "" %}{% set chips = chips|merge([{label: name ~ ": " ~ (choices[filter][filters[filter]] ?? "Unknown"), name: filter}]) %}{% endif %}
+    {% endfor %}
+    <div class="row">
+        <div class="col-lg-12">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">{% if filters.q != "" %}Search results for purchase orders matching <b>{{ filters.q }}</b>{% else %}Purchase Orders{% endif %}</h3>
+                </div>
+                <div class="card-body pb-2">
+                    <form method="GET" id="purchaseOrderSearchForm">
+                        <div class="searchBox input-group">
+                            <input type="search" name="q" class="form-control" placeholder="Search by number or vendor" aria-label="Search purchase orders" value="{{ filters.q }}" enterkeyhint="search" />
+                            <div class="input-group-append">
+                                <button type="submit" class="btn btn-default" title="Search" aria-label="Search"><i class="fa fa-search"></i></button>
+                                {% if "PURCHASE_ORDERS:CREATE"|instancePermissions %}
+                                <a href="{{ CONFIG.ROOTURL }}/purchaseOrder.php{{ filters.vendor != "" or filters.project != "" ? "?" ~ {vendor: filters.vendor, project: filters.project}|url_encode }}" class="btn btn-default" title="New purchase order" aria-label="New purchase order"><i class="fa fa-plus"></i></a>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="card filterSheet filterSheet-inline" id="purchaseOrderFilterSheet" aria-labelledby="purchaseOrderFilterSheetTitle">
+                            <div class="filterSheet-handle" aria-hidden="true"></div>
+                            <div class="card-header">
+                                <h3 class="card-title" id="purchaseOrderFilterSheetTitle">Filters</h3>
+                                <div class="card-tools">
+                                    <button type="button" class="btn btn-tool filterSheet-close" aria-label="Close filters"><i class="fas fa-times"></i></button>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <div class="form-row">
+                                    {% for filter, name in filterNames %}
+                                    <div class="form-group col-md-3 mb-2">
+                                        <label class="small mb-0" for="purchaseOrders_{{ filter }}">{{ name }}</label>
+                                        <select class="form-control form-control-sm purchaseOrderFilter" name="{{ filter }}" id="purchaseOrders_{{ filter }}">
+                                            <option value="">Any</option>
+                                            {% for value, choice in choices[filter] %}<option value="{{ value }}" {{ filters[filter] == value ~ "" ? "selected" }}>{{ choice }}</option>{% endfor %}
+                                        </select>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            <div class="card-footer">
+                                <button type="submit" class="btn btn-primary btn-block">Show results</button>
+                            </div>
+                        </div>
+                        <div class="filterChips" aria-label="Filters in use">
+                            <button type="button" class="btn btn-primary btn-sm filterChip filterChip-toggle" data-filter-sheet-open="purchaseOrderFilterSheet" aria-controls="purchaseOrderFilterSheet" aria-expanded="false" aria-haspopup="dialog"><i class="fas fa-sliders-h mr-1" aria-hidden="true"></i>Filters{{ chips|length > 0 ? ' · ' ~ chips|length : '' }}</button>
+                            {% for chip in chips %}
+                                <button type="button" class="btn btn-default btn-sm filterChip" data-filter-clear="{{ chip.name }}" aria-label="Remove filter: {{ chip.label }}">{{ chip.label }}<i class="fas fa-times ml-2" aria-hidden="true"></i></button>
+                            {% endfor %}
+                        </div>
+                    </form>
+                </div>
+                <div class="card-body table-responsive p-0">
+                    {% if purchaseOrders|length > 0 %}
+                        <table class="table table-head-fixed table-striped table-stack" id="purchaseOrdersTable">
+                            <thead>
+                                <tr>
+                                    <th>Number</th>
+                                    <th>For</th>
+                                    <th>Type</th>
+                                    <th>Status</th>
+                                    <th>Project</th>
+                                    <th>Order date</th>
+                                    <th>Required by</th>
+                                    <th class="text-right">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                            {% for purchaseOrder in purchaseOrders %}
+                                <tr data-purchase-order-id="{{ purchaseOrder.purchaseOrders_id }}">
+                                    <td class="stack-title"><a href="{{ CONFIG.ROOTURL }}/purchaseOrder.php?id={{ purchaseOrder.purchaseOrders_id }}" class="stack-link">{{ purchaseOrder.numberPrinted }}</a></td>
+                                    <td class="stack-title">{{ purchaseOrder.purchaseOrders_payeeName }}</td>
+                                    <td class="stack-meta">{{ purchaseOrder.type.name }}</td>
+                                    <td class="stack-meta"><span class="badge badge-{{ purchaseOrder.status.badge }}">{{ purchaseOrder.status.name }}</span></td>
+                                    <td class="stack-meta">{{ purchaseOrder.projects_name }}</td>
+                                    <td class="stack-meta">{{ purchaseOrder.purchaseOrders_orderDate|localDate("date") }}</td>
+                                    <td class="stack-meta"{% if purchaseOrder.purchaseOrders_requiredDate %} data-label="Required by"{% endif %}>{{ purchaseOrder.purchaseOrders_requiredDate|localDate("date") }}</td>
+                                    <td class="stack-end text-right">{{ purchaseOrder.totals.total|money }}</td>
+                                </tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    {% else %}
+                        <center><p style="margin: 10px;"><i>No results</i>{% if filters.q != "" or chips|length > 0 %}<br/><a href="?">Remove any filters</a>{% endif %}</p></center>
+                    {% endif %}
+                </div>
+                {% if pagination.total > 1 %}
+                <div class="card-footer clearfix">
+                    <ul class="pagination pagination-sm m-0 float-right">
+                        {% if pagination.page > 1 %}<li class="page-item"><a class="page-link" href="?{{ {page: (pagination.page - 1)}|modifyGet }}">&laquo;</a></li>{% endif %}
+                        {% for i in range(max(1, pagination.page - 2), max(1, min(pagination.total, pagination.page + 2))) %}
+                            <li class="page-item{{ i == pagination.page ? ' active' }}"><a class="page-link" href="?{{ {page: i}|modifyGet }}">{{ i }}</a></li>
+                        {% endfor %}
+                        {% if pagination.page < pagination.total %}<li class="page-item"><a class="page-link" href="?{{ {page: (pagination.page + 1)}|modifyGet }}">&raquo;</a></li>{% endif %}
+                    </ul>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <script src="{{ CONFIG.ROOTURL }}/static-assets/js/searchFilters.js"></script>
+    <script>
+        //On a wide screen the filters are always shown, so choosing one searches straight away, as ticking a box does
+        $(".purchaseOrderFilter").on("change", function () {
+            if (window.matchMedia("(min-width: 768px)").matches) this.form.submit();
+        });
+    </script>
+{% endblock %}

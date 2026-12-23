@@ -1,0 +1,28 @@
+<?php
+require_once __DIR__ . '/common/headSecure.php';
+require_once __DIR__ . '/common/libs/bCMS/purchaseOrders.php';
+//A purchase order as a PDF. With preview it is only shown; otherwise it is stored with the purchase order, where files are
+//kept and the user may edit it, and downloaded
+if (!$AUTH->instancePermissionCheck("PURCHASE_ORDERS:VIEW")) die($TWIG->render('404.twig', $PAGEDATA));
+$purchaseOrder = purchaseOrderById($_GET['id'] ?? null);
+if (!$purchaseOrder) die($TWIG->render('404.twig', $PAGEDATA));
+
+$PAGEDATA['purchaseOrder'] = $purchaseOrder;
+$PAGEDATA['lines'] = purchaseOrderLines($purchaseOrder['purchaseOrders_id']);
+$PAGEDATA['totals'] = purchaseOrderTotalsFor($purchaseOrder, $PAGEDATA['lines']);
+
+$PAGEDATA['DOCUMENTS'] = documentSettings();
+//Purchase orders came with the boxed layouts, so there is no older one for "Current" to keep
+if ($PAGEDATA['DOCUMENTS']['layout'] == "current") $PAGEDATA['DOCUMENTS']['layout'] = "ruled";
+
+$PAGEDATA['PREVIEW'] = isset($_GET['preview']);
+$PAGEDATA['STOREDOCUMENT'] = (!$PAGEDATA['PREVIEW'] and $CONFIG['FILES_ENABLED'] == "Enabled" and $AUTH->data['instance']['instances_storageEnabled'] == 1 and $AUTH->instancePermissionCheck("PURCHASE_ORDERS:EDIT"));
+$PAGEDATA['INSTANCELOGO'] = $AUTH->data['instance']['instances_logo'] ? $bCMS->s3DataUri($AUTH->data['instance']['instances_logo']) : false;
+$PAGEDATA['OURDETAILS'] = documentOurDetails();
+$PAGEDATA['TERMSTEXT'] = documentFormattedText($PAGEDATA['DOCUMENTS']['poTerms'], [
+    "{vendor}" => $purchaseOrder['purchaseOrders_payeeName'], "{project}" => (string) $purchaseOrder['projects_name'], "{business}" => $AUTH->data['instance']['instances_name'],
+    "{manager}" => (string) $purchaseOrder['accountManagerName'], "{managerEmail}" => (string) $purchaseOrder['accountManagerEmail'], "{document}" => $purchaseOrder['type']['title'],
+    "{date}" => date($PAGEDATA['DOCUMENTS']['dateFormat']), "{documentNumber}" => $purchaseOrder['numberPrinted'],
+], $PAGEDATA['DOCUMENTS']['contentWidth'], $PAGEDATA['DOCUMENTS']['accentColour'] ?: "#000000");
+
+echo $TWIG->render('purchaseOrderPdf.twig', $PAGEDATA);

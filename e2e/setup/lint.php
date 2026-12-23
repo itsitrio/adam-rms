@@ -30,6 +30,7 @@ $problems = ["php" => [], "includes" => [], "twig" => [], "templates" => [], "ne
 // template => fragments of the href/action that may keep it, each with the reason
 $newTabAllowed = [
     "project/project_index.twig" => ["/project/projectInvoice.php"], // generated document; the dialog stays open behind it
+    "purchaseOrder.twig" => ["/purchaseOrderPdf.php"], // generated document; the purchase order stays open behind it
     "project/project_files.twig" => ["/project/noteExport.php"], // print view of a note
     "reports/reports_report.twig" => ["format=print"], // print view of the report
     "cms/cms_edit.twig" => ["/cms/?p="], // previews; leaving the editor would lose unsaved work

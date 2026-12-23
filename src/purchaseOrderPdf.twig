@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang='en'>
+<head>
+    <meta charset='utf-8'>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.6/pdfmake.min.js" integrity="sha512-7BzHjLXs8xehClrkJEtJtAwXxcbLast87k+XekuItHxrMr/v6POWkoKS2/8CU6DHdIjY+A4NwvsBQ8PxoRH7xQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.6/vfs_fonts.min.js" integrity="sha512-P0bOMePRS378NwmPDVPU455C/TuxDS+8QwJozdc7PGgN8kLqR4ems0U/3DeJkmiE31749vYWHvBOtR+37qDCZQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script>
+    window.addEventListener("DOMContentLoaded", function () {
+        {% set labels = DOCUMENTS.labels %}
+        {% set po = purchaseOrder %}
+        {% set kind = po.purchaseOrders_type %}
+        {% set title = po.type.title %}
+        {% set business = USERDATA.instance.instances_name %}
+        {% include 'project/twigIncludes/pdfBlocks.twig' %}
+        var docDefinition = {
+            content: [
+                docBlocks.header({
+                    {% if INSTANCELOGO %}logo: {{ INSTANCELOGO|jsString }}, logoWidth: {{ {small: 80, medium: 110, large: 150}[DOCUMENTS.logoSize] }},{% endif %}
+                    from: [{ text: {{ business|jsString }}, bold: true }, {{ OURDETAILS.address|jsString }}, {{ OURDETAILS.phone|jsString }}, {{ OURDETAILS.email|jsString }}, {{ OURDETAILS.website|jsString }}],
+                    title: {{ title|jsString }},
+                    lines: [{ text: {{ po.numberPrinted|jsString }}, bold: true, fontSize: 12 }],
+                }),
+                docBlocks.partyBoxes([
+                    { title: {{ labels.vendor|jsString }}, lines: [
+                        { text: {{ po.purchaseOrders_payeeName|jsString }}, bold: true },
+                        {{ po.purchaseOrders_payeeContact|jsString }}, {{ po.purchaseOrders_payeeAddress|jsString }}, {{ po.purchaseOrders_payeePhone|jsString }}, {{ po.purchaseOrders_payeeEmail|jsString }},
+                    ] },
+                    {% if po.purchaseOrders_shipToName or po.purchaseOrders_shipToAddress %}
+                    { title: {{ (kind in ['labor', 'service'] ? labels.venue : labels.shipTo)|jsString }}, lines: [
+                        {% if po.purchaseOrders_shipToName %}{ text: {{ po.purchaseOrders_shipToName|jsString }}, bold: true },{% endif %}
+                        {{ po.purchaseOrders_shipToAddress|jsString }},
+                    ] },
+                    {% endif %}
+                ]),
+                docBlocks.strip([
+                    {% if po.accountManagerName %}{ label: {{ labels.accountManager|jsString }}, value: { text: [ {{ po.accountManagerName|jsString }}, { text: {{ ("\n" ~ po.accountManagerEmail)|jsString }}, fontSize: 7 } ] } },{% endif %}
+                    {% if po.enteredByName %}{ label: {{ labels.enteredBy|jsString }}, value: {{ po.enteredByName|jsString }} },{% endif %}
+                    { label: {{ labels.status|jsString }}, value: {{ po.status.name|jsString }} },
+                    {% if po.purchaseOrders_terms %}{ label: {{ labels.terms|jsString }}, value: {{ po.purchaseOrders_terms|jsString }} },{% endif %}
+                ]),
+                docBlocks.strip([
+                    {% if po.purchaseOrders_orderDate %}{ label: {{ labels.orderDate|jsString }}, value: {{ po.purchaseOrders_orderDate|date(DOCUMENTS.dateFormat)|jsString }} },{% endif %}
+                    {% if po.purchaseOrders_requiredDate %}{ label: {{ labels.requiredBy|jsString }}, value: {{ po.purchaseOrders_requiredDate|date(DOCUMENTS.dateFormat)|jsString }} },{% endif %}
+                    {% if po.projects_name %}{ label: {{ labels.project|jsString }}, value: {{ po.projects_name|jsString }} },{% endif %}
+                ]),
+                {% if po.purchaseOrders_vendorNotes %}docBlocks.note({{ labels.notes|jsString }}, {{ po.purchaseOrders_vendorNotes|jsString }}),{% endif %}
+                docBlocks.lineTable([
+                    { key: "quantity", label: {{ labels.quantity|jsString }}, width: 30, align: "center" },
+                    {% if kind == 'labor' %}
+                        { key: "description", label: {{ labels.description|jsString }} },
+                        { key: "notes", label: {{ labels.notes|jsString }}, width: 80 },
+                        { key: "time", label: {{ labels.timeQuantity|jsString }}, width: 40, align: "center" },
+                        { key: "rate", label: {{ labels.rate|jsString }}, width: 54, align: "right" },
+                        { key: "cost", label: {{ labels.cost|jsString }}, width: 54, align: "right" },
+                        { key: "extended", label: {{ labels.costExtended|jsString }}, width: 66, align: "right" },
+                    {% elseif kind == 'goods' %}
+                        { key: "part", label: {{ labels.partNumber|jsString }}, width: 70 },
+                        { key: "description", label: {{ labels.description|jsString }} },
+                        { key: "unit", label: {{ labels.unit|jsString }}, width: 40, align: "center" },
+                        { key: "rate", label: {{ labels.unitCost|jsString }}, width: 60, align: "right" },
+                        { key: "extended", label: {{ labels.extended|jsString }}, width: 66, align: "right" },
+                    {% else %}
+                        { key: "description", label: {{ labels.description|jsString }} },
+                        { key: "notes", label: {{ labels.notes|jsString }}, width: 90 },
+                        { key: "unit", label: {{ labels.unit|jsString }}, width: 40, align: "center" },
+                        { key: "rate", label: {{ labels.rate|jsString }}, width: 60, align: "right" },
+                        { key: "extended", label: {{ labels.extended|jsString }}, width: 66, align: "right" },
+                    {% endif %}
+                ], [
+                    {% for i, line in lines %}
+                        { cells: {
+                            quantity: {{ line.purchaseOrderLines_quantity|quantity|jsString }}, description: {{ line.purchaseOrderLines_description|jsString }}, notes: {{ line.purchaseOrderLines_notes|jsString }},
+                            part: {{ line.purchaseOrderLines_partNumber|jsString }}, unit: {{ line.purchaseOrderLines_unit|jsString }}, time: {{ line.purchaseOrderLines_timeQuantity|quantity|jsString }},
+                            {# Labor has no column for the unit of its rate #}
+                            rate: {{ ((line.purchaseOrderLines_rate ?? 0)|money ~ (kind == 'labor' and line.purchaseOrderLines_unit ? '/' ~ line.purchaseOrderLines_unit))|jsString }},
+                            cost: {{ totals.lines[i].cost|money|jsString }}, extended: {{ totals.lines[i].extended|money|jsString }},
+                        } },
+                        {% if kind == 'goods' and line.purchaseOrderLines_notes %}{ sub: true, cells: { description: {{ line.purchaseOrderLines_notes|jsString }} } },{% endif %}
+                        {% if kind == 'labor' and (line.purchaseOrderLines_start or line.purchaseOrderLines_end) %}
+                            {% set start = line.purchaseOrderLines_start %}{% set end = line.purchaseOrderLines_end %}
+                            {% set sameDay = start and end and start|date('Y-m-d') == end|date('Y-m-d') %}
+                            { sub: true, cells: { description: {{ ((start ? start|date(DOCUMENTS.dateTimeFormat)) ~ " - " ~ (end ? end|date(sameDay ? DOCUMENTS.timeFormat : DOCUMENTS.dateTimeFormat)))|jsString }} } },
+                        {% endif %}
+                        {% for subrow in line.subrows %}{ sub: true, cells: { description: {{ subrow.purchaseOrderLines_description|jsString }} } },{% endfor %}
+                    {% endfor %}
+                ]),
+                docBlocks.totals([
+                    { label: {{ labels.subtotal|jsString }}, value: {{ totals.subtotal|money|jsString }} },
+                    { label: {{ (labels.salesTax ~ (po.purchaseOrders_taxRate is not null ? ' (' ~ po.purchaseOrders_taxRate|quantity ~ '%)'))|jsString }}, value: {{ totals.tax|money|jsString }} },
+                    { label: {{ labels.shipping|jsString }}, value: {{ totals.shipping|money|jsString }} },
+                    { label: {{ labels.total|jsString }}, value: {{ totals.total|money|jsString }}, grand: true },
+                ]),
+                {% if TERMSTEXT|length > 0 %}{ stack: {{ TERMSTEXT|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP'))|raw }}, fontSize: 8, margin: [ 0, 16, 0, 0 ] },{% endif %}
+                {% if DOCUMENTS.poSignature or DOCUMENTS.poVendorSignature %}
+                    docBlocks.signatures([{% for label in [DOCUMENTS.poSignature, DOCUMENTS.poVendorSignature]|filter(label => label) %}{{ label|jsString }}, {{ labels.date|jsString }},{% endfor %}]),
+                {% endif %}
+            ],
+            defaultStyle: { fontSize: 9 },
+            header: function (currentPage) {
+                if (currentPage === 1 && !{{ DOCUMENTS.firstPage ? 'true' : 'false' }}) return null;
+                return { columns: [
+                    { text: {{ (DOCUMENTS.headerText ?: business)|jsString }}, width: "40%" },
+                    { text: {{ po.numberPrinted|jsString }}, alignment: "center", width: "20%" },
+                    { text: {{ po.purchaseOrders_payeeName|jsString }}, alignment: "right", width: "40%" }
+                ], fontSize: 8, margin: [40, 20, 40, 20] };
+            },
+            footer: function (currentPage, pageCount) {
+                if (currentPage === 1 && !{{ DOCUMENTS.firstPage ? 'true' : 'false' }}) return null;
+                return { columns: [
+                    { text: {{ "now"|date(DOCUMENTS.dateTimeFormat)|jsString }}, width: "40%" },
+                    { text: "Page " + currentPage + " of " + pageCount, alignment: "center", width: "20%" },
+                    { text: {{ (DOCUMENTS.footerText ?: "Generated by AnthroRMS")|jsString }}, alignment: "right", width: "40%" }
+                ], fontSize: 8, margin: [40, 20, 40, 20] };
+            },
+            {% if po.purchaseOrders_status in ['draft', 'cancelled'] %}watermark: { text: {{ po.status.name|upper|jsString }}, opacity: 0.2, bold: true, italics: false },{% endif %}
+            pageSize: '{{ DOCUMENTS.pageSize == 'LETTER' ? 'LETTER' : 'A4' }}',
+            pageMargins: [40, 40, 40, 40],
+            info: { title: {{ (po.numberPrinted ~ " " ~ title)|jsString }}, author: {{ business|jsString }}, subject: {{ title|jsString }}, keywords: "AnthroRMS" },
+            compress: true
+        };
+        {% set name = po.numberPrinted ~ " - " ~ po.purchaseOrders_payeeName %}
+        {% include 'project/twigIncludes/pdfOutput.twig' with {
+            draftName: name, storedName: name,
+            uploadTo: "purchaseOrders/storePdf.php", uploadFields: {documents_id: po.documents_id, purchaseOrders_id: po.purchaseOrders_id}
+        } %}
+    });
+    </script>
+</head>
+<body>Generating PDF, please wait...</body>
+</html>
