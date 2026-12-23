@@ -138,6 +138,10 @@ stack: [
                         { section: {{ currentSupplier|jsString }}, level: 2 },
                     {% endif %}
                     { cells: { quantity: "{{ payment.payments_quantity }}", item: {{ payment.payments_comment|jsString }}, {% if showPrices %}each: {{ payment.payments_amount|money|jsString }}, price: {{ payment.payments_amountTotal|money|jsString }}, {% if showDiscounts %}discount: {{ payment.payments_amountTotal|money|jsString }},{% endif %}{% endif %}{% if not byDate %}out: docBlocks.tickBox(), in: docBlocks.tickBox(),{% endif %} } },
+                    {# How a crew line with overtime, a minimum call or meal penalties is made up. The line above has the total #}
+                    {% for line in payment.crewBreakdown|default([]) %}
+                    { sub: true, cells: { item: { text: {{ (line.label ~ ": " ~ (line.quantity + 0) ~ (line.unit == "hour" ? (line.quantity + 0 == 1 ? " hour" : " hours") : ""))|jsString }}, margin: [8, 0, 0, 0] }, {% if showPrices %}each: {{ line.rate|money|jsString }}, price: {{ line.total|money|jsString }},{% endif %} } },
+                    {% endfor %}
                     {% if not byDate %}{% set units = units + payment.payments_quantity %}{% endif %}
                 {% endfor %}
                 {% if showPrices %}{ total: {{ (option[1] ~ " Total")|jsString }}, cells: { price: {{ FINANCIALS.payments[ledger].total|money|jsString }},{% if showDiscounts %} discount: {{ FINANCIALS.payments[ledger].total|money|jsString }},{% endif %} } },{% endif %}

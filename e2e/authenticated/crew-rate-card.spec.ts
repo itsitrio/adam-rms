@@ -75,12 +75,25 @@ test("the overtime engine", async ({ asA, tenants: { a } }) => {
   });
   expect(crew.get(ids[3]).breakdown.price.map((line: Line) => line.label)).toEqual(["Regular hours", "Overtime (1.5x)", "Double time (2x)"]);
 
-  // The quote and invoice print how it's made up: what's charged, and never what it costs. A plain line has nothing under it
-  const text = (await asA.page(`/project/projectInvoice.php?id=${project}&type=quote&finance=1&prices=1&staff=1`)).body
+  // The quote prints how it's made up, in the Current layout and the boxed ones: what's charged, and never what it costs. A
+  // plain line has nothing under it, and without prices only the hours are listed
+  const quote = async (options: string) => (await asA.page(`/project/projectInvoice.php?id=${project}&type=quote&preview=1&staff=1${options}`)).body
     .replace(/\\u([0-9A-Fa-f]{4})/g, (_, code) => String.fromCharCode(parseInt(code, 16))).replace(/\\x([0-9A-Fa-f]{2})/g, (_, code) => String.fromCharCode(parseInt(code, 16)));
-  for (const shown of ["Double time (2x): 2 hours", "£60.00", "Minimum call (4 hours): 1.5 hours", "Meal penalties: 2", "£420.00"]) expect(text, shown).toContain(shown);
-  expect(text, "the cost of overtime").not.toContain("£40.00");
-  expect(text.match(/Regular hours: 14 hours/g), "a line with no extras").toBeNull();
+  try {
+    for (const layout of ["current", "ruled"]) {
+      await ok(asA, a, "/api/instances/editInstanceDocuments.php", { layout });
+      const text = await quote("&finance=1&prices=1");
+      expect(text.includes("docBlocks.lineTable("), `the ${layout} layout is used`).toBe(layout !== "current");
+      for (const shown of ["Double time (2x): 2 hours", "£60.00", "Minimum call (4 hours): 1.5 hours", "Meal penalties: 2", "£420.00"]) expect(text, `${layout}: ${shown}`).toContain(shown);
+      expect(text, `${layout}: the cost of overtime`).not.toContain("£40.00");
+      expect(text.match(/Regular hours: 14 hours/g), `${layout}: a line with no extras`).toBeNull();
+      const unpriced = await quote("");
+      expect(unpriced, `${layout} without prices`).toContain("Double time (2x): 2 hours");
+      expect(unpriced, `${layout} without prices`).not.toContain("£60.00");
+    }
+  } finally {
+    dbQuery("UPDATE instances SET instances_config_documents = NULL WHERE instances_id = ?", [a.instanceId]);
+  }
 
   const refused: [string, unknown][] = [
     ["not JSON", "lots"], ["hours without a rate", { dailyAfter: "10" }], ["a rate without hours", { doubleMultiplier: "2" }], ["tiers in the wrong order", { ...tiers, doubleAfter: "9" }],
