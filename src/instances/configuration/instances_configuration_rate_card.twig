@@ -72,7 +72,17 @@
             <div class="card-body">
                 <p>These are your usual rules, for crew charged by the hour. A role or a single shift can have its own instead. {{ CONFIG.PROJECT_NAME }} comes with no rules of its own, and doesn't know your state's law or your union agreements: enter the ones that apply to you. Leave a rule empty to switch it off.</p>
                 {% include 'project/twigIncludes/overtimeFields.twig' with {'prefix': 'usual', 'costs': seeCost} %}
-                <p class="text-muted small mb-0">Rates are multiplied for both what crew cost and what the client pays. Hours are counted for each shift. Changing these rules doesn't change crew already on projects until they're next edited.</p>
+                <div class="form-row">
+                    <div class="form-group col-sm-6">
+                        <label for="usual-weekStart">Weeks start on</label>
+                        <select class="custom-select" id="usual-weekStart">
+                            {% for day in ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] %}<option value="{{ loop.index0 }}"{{ loop.index0 == USERDATA.instance.instances_config_weekStart ? " selected" }}>{{ day }}</option>{% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <p class="text-muted small">Overtime, the second rate and the minimum call count the hours in one shift. They change both what crew cost and what the client pays.</p>
+                <p class="text-muted small">Weekly overtime counts a person's hours from the start of the week, on all your projects. Hours already paid as overtime don't count toward it. It changes what crew cost, and what the client pays only if you choose to charge for it.</p>
+                <p class="text-muted small mb-0">Changing these rules doesn't change crew already on projects until they're next edited.</p>
             </div>
             {% if canEdit %}
             <div class="card-footer">
@@ -139,7 +149,7 @@
         {% if canEdit %}
         $("#overtimeForm").on("submit", function (event) {
             event.preventDefault();
-            ajaxcall("instances/crewRates/overtime.php", {"overtime": JSON.stringify(overtimeRead($(this)))}, function () {
+            ajaxcall("instances/crewRates/overtime.php", {"overtime": JSON.stringify(overtimeRead($(this))), "weekStart": $("#usual-weekStart").val()}, function () {
                 location.reload();
             }, false);
         });

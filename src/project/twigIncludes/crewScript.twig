@@ -59,12 +59,14 @@ function crewRules(form) {
     return (role && role.overtime) || crewCard.overtime || {};
 }
 // What it comes to, line by line. The server's crewBreakdown() (crewPricing.php) is what counts: this shows the same as it's typed
-function crewBreakdown(unit, quantity, cost, price, meals, rules) {
+// "before" is how many regular hours they've already worked that week, or null if that isn't known
+function crewBreakdown(unit, quantity, cost, price, meals, rules, before) {
     var result = {lines: [], cost: cost === null ? null : 0, price: price === null ? null : 0};
     var times = function (amount, number) { return amount === null ? null : Math.round(amount * Math.round(number * 100) / 100); };
-    var add = function (label, hundredths, costRate, priceRate) {
+    var add = function (label, hundredths, costRate, priceRate, costHundredths) { // The last if it's different to the first
         if (hundredths <= 0) return;
-        var line = {label: label, quantity: hundredths / 100, cost: times(costRate, hundredths / 100), price: times(priceRate, hundredths / 100)};
+        if (costHundredths === undefined) costHundredths = hundredths;
+        var line = {label: label, quantity: hundredths / 100, costQuantity: costHundredths / 100, cost: times(costRate, costHundredths / 100), price: times(priceRate, hundredths / 100)};
         if (line.cost !== null) result.cost += line.cost;
         if (line.price !== null) result.price += line.price;
         result.lines.push(line);
@@ -76,14 +78,53 @@ function crewBreakdown(unit, quantity, cost, price, meals, rules) {
     // A rate that's only half typed is off, as it can't be saved
     var first = number("dailyMultiplier") === null ? null : hundredths("dailyAfter");
     var second = number("doubleMultiplier") === null ? null : hundredths("doubleAfter");
-    add(unit === "hour" ? "Regular hours" : "Regular rate", Math.min(worked, first === null ? worked : first, second === null ? worked : second), cost, price);
+    var regular = Math.min(worked, first === null ? worked : first, second === null ? worked : second);
+    var after = before === null || number("weeklyMultiplier") === null ? null : hundredths("weeklyAfter");
+    var weekly = after === null ? 0 : Math.max(0, Math.min(regular, Math.round(before * 100) + regular - after));
+    // Weekly overtime that isn't charged to the client only takes hours off what's paid at the plain rate
+    var charged = price === null || !!rules.weeklyCharge;
+    if (!charged && cost === null) weekly = 0;
+    add(unit === "hour" ? "Regular hours" : "Regular rate", charged ? regular - weekly : regular, cost, price, regular - weekly);
     if (first !== null) add("Overtime (" + number("dailyMultiplier") + "x)", (second === null ? worked : Math.min(worked, second)) - first, times(cost, number("dailyMultiplier")), times(price, number("dailyMultiplier")));
     if (second !== null) add((number("doubleMultiplier") === 2 ? "Double time" : "Overtime") + " (" + number("doubleMultiplier") + "x)", worked - second, times(cost, number("doubleMultiplier")), times(price, number("doubleMultiplier")));
+    if (weekly > 0) add("Weekly overtime (" + number("weeklyMultiplier") + "x)", weekly, times(cost, number("weeklyMultiplier")), charged ? times(price, number("weeklyMultiplier")) : null);
     if (hundredths("minimumHours") !== null) add("Minimum call (" + number("minimumHours") + " hours)", hundredths("minimumHours") - worked, cost, price);
     var mealCost = cost === null ? null : crewAmount(rules.mealCost) || null;
     var mealPrice = price === null ? null : crewAmount(rules.mealPrice) || null;
     if (mealCost !== null || mealPrice !== null) add("Meal penalties", (meals || 0) * 100, mealCost, mealPrice);
     return result;
+}
+// How many hours this person has already worked that week: asked for if it's needed and has changed. Null until it's known
+function crewWeekHours(form, unit, rules) {
+    var note = "";
+    var hours = null;
+    if (unit === "hour" && crewNumber(rules.weeklyAfter) !== null && crewNumber(rules.weeklyMultiplier) !== null) {
+        var id = form.find("[name=crewAssignments_id]").val() || "";
+        var people = id ? [] : $("#addCrewModal-users").val() || [];
+        var start = form.find("[name=crewAssignments_start]").val();
+        if (!start) note = "Enter when they start to count this shift toward weekly overtime.";
+        else if (form.find(".crewCost").length < 1) note = rules.weeklyCharge ? "Any weekly overtime is added when you save." : "";
+        else if (people.length > 1) note = "Any weekly overtime is worked out for each person when you save.";
+        else if (id || people.length === 1) {
+            var ask = {projects_id: {{ project.projects_id }}, crewAssignments_id: id, person: people[0] || "", crewAssignments_start: start};
+            var key = JSON.stringify(ask);
+            if (form.data("weekAsked") !== key) {
+                form.data({weekAsked: key, week: null});
+                $.post("{{ CONFIG.ROOTURL }}/api/projects/crew/weekHours.php", ask, function (result) {
+                    if (form.data("weekAsked") !== key || !result.result) return;
+                    form.data("week", result.response);
+                    crewCalculate(form);
+                });
+            }
+            var week = form.data("week");
+            if (week) {
+                hours = crewNumber(week.hours);
+                if (hours > 0) note = "Before this shift they have " + hours + " regular hour" + (hours === 1 ? "" : "s") + " that week" + (crewNumber(week.elsewhere) > 0 ? ", including " + crewNumber(week.elsewhere) + " worked elsewhere" : "") + ".";
+            }
+        }
+    }
+    form.find(".crewWeekNote").text(note).toggle(note !== "");
+    return hours;
 }
 // Works out the price from the markup, and what it all comes to
 function crewCalculate(form) {
@@ -107,7 +148,7 @@ function crewCalculate(form) {
     }
     var quantity = unit === "flat" ? 1 : crewNumber(form.find(".crewQuantity").val());
     var rules = crewRules(form);
-    var total = crewBreakdown(unit, quantity || 0, cost, crewAmount(price.val()), crewNumber(form.find(".crewMeals").val()), rules);
+    var total = crewBreakdown(unit, quantity || 0, cost, crewAmount(price.val()), crewNumber(form.find(".crewMeals").val()), rules, crewWeekHours(form, unit, rules));
     var parts = [];
     if (quantity !== null && total.price !== null) parts.push("Client pays " + crewMoney(total.price));
     if (quantity !== null && total.cost !== null) parts.push("costs you " + crewMoney(total.cost));
@@ -120,7 +161,7 @@ function crewCalculate(form) {
     var table = form.find(".crewBreakdown").toggle(parts.length > 0 && total.lines.length > 0 && (total.lines.length > 1 || total.lines[0].label !== "Regular hours") && unit === "hour");
     table.find("tbody").empty().append($.map(total.lines, function (line) {
         var row = $("<tr>").append($("<td>").text(line.label + " x " + line.quantity), $("<td class='text-right'>").text(line.price === null ? "" : crewMoney(line.price)));
-        return form.find(".crewCost").length ? row.append($("<td class='text-right'>").text(line.cost === null ? "" : crewMoney(line.cost))) : row;
+        return form.find(".crewCost").length ? row.append($("<td class='text-right'>").text(line.cost === null ? "" : crewMoney(line.cost) + (line.costQuantity === line.quantity ? "" : " for " + line.costQuantity + (line.costQuantity === 1 ? " hour" : " hours")))) : row;
     }));
     form.find(".crewMealsUnset").toggle(crewNumber(form.find(".crewMeals").val()) > 0 && !crewAmount(rules.mealPrice) && !crewAmount(rules.mealCost));
 }
@@ -164,6 +205,7 @@ $(".editCrewAssignment").click(function () {
     var crew = $(this).data("crew");
     var form = $("#editCrewModal-form");
     form[0].reset();
+    form.removeData("weekAsked");
     $("#editCrewModal-name").text(crew.name);
     form.find("[name=crewAssignments_id]").val(crew.id);
     $.each(["role", "comment", "start", "end", "cost", "price"], function (i, field) {

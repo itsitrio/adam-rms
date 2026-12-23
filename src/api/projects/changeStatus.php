@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../apiHeadSecure.php';
+require_once __DIR__ . '/../../common/libs/bCMS/crewWeeks.php';
 
 
 if (!$AUTH->instancePermissionCheck("PROJECTS:EDIT:STATUS") or !isset($_POST['projects_id'])) die("404");
@@ -59,6 +60,8 @@ function changeStatus($projectID, $status) {
     $DBLIB->where("projects.projects_id", $project['projects_id']);
     $projectupdate =  $DBLIB->update("projects", ["projects.projectsStatuses_id" => $status]);
     if (!$projectupdate) finish(false);
+    //Lost and cancelled projects don't count toward weekly overtime
+    if (($thisStatus['projectsStatuses_pipelineStage'] ?? null) !== $newStatus['projectsStatuses_pipelineStage'] and !crewProjectsRecalculate([$project['projects_id']])) finish(false, ["code" => "OVERTIME-FAIL", "message" => "The status was changed, but the crew's weekly overtime could not be updated"]);
     $bCMS->auditLog("UPDATE-STATUS", "projects", "Set the status to ". $newStatus['projectsStatuses_name'], $AUTH->data['users_userid'],null, $projectID);
 }
 

@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/../../apiHeadSecure.php';
-require_once __DIR__ . '/../../../common/libs/bCMS/crewPricing.php';
+require_once __DIR__ . '/../../../common/libs/bCMS/crewWeeks.php';
 
 if (!$AUTH->instancePermissionCheck("PROJECTS:PROJECT_CREW:CREATE")) die("404");
 
@@ -59,14 +59,13 @@ foreach ($_POST['users'] as $user) {
         $data['crewAssignments_personName'] = $user;
         $usersql = false;
     }
-    $DBLIB->startTransaction(); //The crew member, their Staff line and the project's running totals are saved together or not at all
+    if (!crewWeeksBegin()) finish(false, ["code" => "BUSY", "message" => "Someone else is changing the crew. Please try again"]); //The crew member, their Staff line and the project's running totals are saved together or not at all
     $insert = $DBLIB->insert("crewAssignments", $data);
     if (!$insert) finish(false);
     else {
-        $projectFinanceCacher = new projectFinanceCacher($project['projects_id']);
-        if (!crewPaymentSync($insert, $projectFinanceCacher) or !$projectFinanceCacher->save()) finish(false, ["code" => "PRICE-FAIL", "message" => "Could not add their price to the project"]);
+        if (!crewWeeksSync([$data], [$insert])) finish(false, ["code" => "PRICE-FAIL", "message" => "Could not add their price to the project"]);
         $bCMS->auditLog("ASSIGN-CREW", "crewAssignments", $insert, $AUTH->data['users_userid'],null, $project['projects_id']);
-        $DBLIB->commit();
+        crewWeeksCommit();
         $added[] = $insert;
         if ($usersql and ($usersql['users_userid'] != $AUTH->data['users_userid'])) { //Email if it's a real user, but don't email if they assigned themselves
             $data =
@@ -86,7 +85,7 @@ finish(true, null, ["crewAssignments" => $added]);
  *     summary="Assign Crew", 
  *     description="Assign crew to a project  
 Requires Instance Permission PROJECTS:PROJECT_CREW:CREATE (and PROJECTS:PROJECT_PAYMENTS:CREATE to set a price, with FINANCE:PAYMENTS_LEDGER:VIEW to set a cost or markup).
-Everyone added in one call gets the same details. Each person with a price gets their own Staff line on the project's finances. A cost sent without any price or markup fields is marked up by the business's default.
+Everyone added in one call gets the same details. Each person with a price gets their own Staff line on the project's finances. A cost sent without any price or markup fields is marked up by the business's default. Weekly overtime is worked out again for the week of anyone with a start, including their crew entries on other projects.
 ", 
  *     operationId="assignCrew", 
  *     tags={"crew"}, 

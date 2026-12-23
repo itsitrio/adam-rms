@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../../apiHeadSecure.php';
+require_once __DIR__ . '/../../../common/libs/bCMS/crewWeeks.php';
 
 if (!$AUTH->instancePermissionCheck("PROJECTS:PROJECT_STATUSES:EDIT")) die("404");
 
@@ -16,11 +17,22 @@ unset($array['instances_id']); //Statuses can't be moved to another business
 if (strlen($array['projectsStatuses_id']) <1) finish(false, ["code" => "PARAM-ERROR", "message"=> "No data for action"]);
 
 $DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
+$DBLIB->where("projectsStatuses_id", $array['projectsStatuses_id']);
+$stageBefore = $DBLIB->getValue("projectsStatuses", "projectsStatuses_pipelineStage");
+
+$DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
 $DBLIB->where("projectsStatuses_deleted", 0);
 $DBLIB->where("projectsStatuses_id", $array['projectsStatuses_id']);
 if ($array["projectsStatuses_assetsReleased"] == 0) $DBLIB->where("projectsStatuses_assetsReleased", 0); // Once assets are released they cannot be unreleased
 $status = $DBLIB->update("projectsStatuses", $array);
 if (!$status) finish(false);
+//Lost and cancelled projects don't count toward weekly overtime
+if (isset($array['projectsStatuses_pipelineStage']) and $array['projectsStatuses_pipelineStage'] !== $stageBefore) {
+    $DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
+    $DBLIB->where("projectsStatuses_id", $array['projectsStatuses_id']);
+    $DBLIB->where("projects_deleted", 0);
+    if (!crewProjectsRecalculate(array_column($DBLIB->get("projects", null, ["projects_id"]) ?: [], "projects_id"))) finish(false, ["code" => "OVERTIME-FAIL", "message" => "The status was saved, but crew's weekly overtime could not be updated"]);
+}
 
 $bCMS->auditLog("EDIT", "projectsStatuses", json_encode($array), $AUTH->data['users_userid']);
 finish(true);
