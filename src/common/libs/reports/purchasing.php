@@ -206,9 +206,9 @@ function report1099Candidates(ReportContext $ctx)
         }
         $rows[] = $row;
     }
-    $columns = [reportColumn("payee", "Paid to", "link"), reportColumn("kind", "Kind"), reportColumn("counted", "Paid, to look at", "money", true), reportColumn("labor", "Labor", "money", true), reportColumn("service", "Services", "money", true),
-        reportColumn("other", "Not on a purchase order", "money", true), reportColumn("card", "Paid by card", "money", true), reportColumn("subrental", subrentalLabel("Subrentals") . " (not counted)", "money", true), reportColumn("check", "Note"), reportColumn("address", "Address on file")];
-    if ($seePaperwork) array_push($columns, reportColumn("w9", "W-9"), reportColumn("taxId", "Tax ID"));
+    //Whether they can be reported comes first, as the table is wider than most screens
+    $columns = [reportColumn("payee", "Paid to", "link"), reportColumn("kind", "Kind"), reportColumn("counted", "Paid, to look at", "money", true), ...($seePaperwork ? [reportColumn("w9", "W-9"), reportColumn("taxId", "Tax ID")] : []), reportColumn("address", "Address on file"),
+        reportColumn("labor", "Labor", "money", true), reportColumn("service", "Services", "money", true), reportColumn("other", "Not on a purchase order", "money", true), reportColumn("check", "Note"), reportColumn("card", "Paid by card", "money", true), reportColumn("subrental", subrentalLabel("Subrentals") . " (not counted)", "money", true)];
     $totals = reportSumColumns($ctx, $columns, $rows);
     $kpis = [["label" => "To look at", "value" => count($rows), "type" => "number"], ["label" => "Paid to them", "value" => $totals['counted'], "type" => "money"]];
     if ($seePaperwork) $kpis[] = ["label" => "W-9 missing or expired", "value" => $missing, "type" => "number"];
