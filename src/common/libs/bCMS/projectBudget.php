@@ -156,7 +156,7 @@ function projectBudgets(array $totals): array
 
     //What has been invoiced of each project's lines, whichever project's invoice it is on
     foreach (invoicesBilled(invoicesOf($ids)) as $invoice) foreach ($invoice['billed'] as $bill) if (isset($budgets[$bill['line']['project']])) $budgets[$bill['line']['project']]['revenue']['invoiced'] += $bill['amount'];
-    foreach ($DBLIB->rawQuery("SELECT projects_id, SUM(payments_amount * payments_quantity) AS received FROM payments WHERE payments_type = 1 AND payments_deleted = 0 AND projects_id IN ($in) GROUP BY projects_id") ?: [] as $row) $budgets[$row['projects_id']]['revenue']['received'] = intval($row['received']);
+    foreach ($DBLIB->rawQuery("SELECT projects_id, SUM(payments_amount * GREATEST(COALESCE(payments_quantity, 1), 1)) AS received FROM payments WHERE payments_type = 1 AND payments_deleted = 0 AND projects_id IN ($in) GROUP BY projects_id") ?: [] as $row) $budgets[$row['projects_id']]['revenue']['received'] = intval($row['received']);
 
     return array_map(fn($budget) => budgetWorkOut($budget), $budgets);
 }
