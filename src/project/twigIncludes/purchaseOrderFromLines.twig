@@ -1,8 +1,9 @@
 {# Choosing a project's crew and finance lines (purchaseLineCheck.twig) to make purchase orders from, ask vendors to quote for, or mute #}
 <style>
-    #purchaseBar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1035; display: none; background: var(--theme-surface, #fff); border-top: 1px solid var(--theme-border, #dee2e6); padding: .5rem 1rem calc(.5rem + env(safe-area-inset-bottom)); }
-    .purchaseMuted > td { opacity: .6; }
-    .purchaseMuted > td .badge, .purchaseMuted > td .btn { opacity: 1; }
+    #purchaseBar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1032; display: none; background: var(--theme-surface, #fff); border-top: 1px solid var(--theme-border, #dee2e6); padding: .5rem 1rem calc(.5rem + env(safe-area-inset-bottom)); }
+    .purchaseMuted > td { color: var(--theme-text-muted, #6c757d); background-color: rgba(128, 128, 128, .1); }
+    @media (max-width: 767.98px) { #purchaseBar { bottom: calc(57px + env(safe-area-inset-bottom)); padding-bottom: .5rem; } } /* Above the bar of pages phones have */
+    .purchaseBarOpen .wrapper { padding-bottom: 7rem; }
 </style>
 <div id="purchaseBar" role="region" aria-label="Selected lines">
     <div class="d-flex flex-wrap align-items-center justify-content-center" style="gap: .5rem;">
@@ -25,8 +26,8 @@
             <div class="modal-header"><h4 class="modal-title" id="purchaseModalTitle">Purchase orders from project lines</h4><button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button></div>
             <div class="modal-body">
                 <div class="form-group">
-                    <div class="custom-control custom-radio"><input type="radio" class="custom-control-input" id="purchaseModeOrder" name="purchaseMode" value="order"><label class="custom-control-label" for="purchaseModeOrder">Create purchase orders <span class="text-muted">- a draft for each vendor or person</span></label></div>
-                    <div class="custom-control custom-radio"><input type="radio" class="custom-control-input" id="purchaseModeQuotes" name="purchaseMode" value="quotes"><label class="custom-control-label" for="purchaseModeQuotes">Request quotes <span class="text-muted">- ask several vendors to price the same lines, then choose one</span></label></div>
+                    <div class="custom-control custom-radio"><input type="radio" class="custom-control-input" id="purchaseModeOrder" name="purchaseMode" value="order"><label class="custom-control-label" for="purchaseModeOrder">Create purchase orders <span class="text-muted font-weight-normal">- a draft for each vendor or person</span></label></div>
+                    <div class="custom-control custom-radio"><input type="radio" class="custom-control-input" id="purchaseModeQuotes" name="purchaseMode" value="quotes"><label class="custom-control-label" for="purchaseModeQuotes">Request quotes <span class="text-muted font-weight-normal">- ask several vendors to price the same lines, then choose one</span></label></div>
                 </div>
                 <div class="table-responsive" style="max-height: 45vh;">
                     <table class="table table-sm mb-0" id="purchaseModalLines">
@@ -104,6 +105,7 @@ $(document).ready(function () {
         $(".purchaseLineCheck").each(function () { $(this).prop("checked", $.inArray($(this).data("line"), chosen) > -1); });
         $("#purchaseBarCount").text(chosen.length + (chosen.length === 1 ? " line selected" : " lines selected"));
         $("#purchaseBar").toggle(chosen.length > 0);
+        $("body").toggleClass("purchaseBarOpen", chosen.length > 0);
     }
     choose([]);
     $(".purchaseLineCheck").on("change", function () {
@@ -123,7 +125,7 @@ $(document).ready(function () {
     {% if canPurchaseLines %}
 
     // What will be made. The server's purchaseOrderCreateFromSources() is what counts
-    var types = {labor: "Labor", subrental: "Subrental", service: "Service", goods: "Goods"};
+    var types = {labor: "Labor", subrental: "{{ subrentalLabel()|escape('js') }}", service: "Service", goods: "Goods"};
     vendorPicker($("#purchasePayee"), {tags: true, placeholder: "Choose a vendor or type a name", allowClear: true});
     vendorPicker($("#purchaseQuoteFrom"), {tags: true, placeholder: "Choose vendors or type names"});
     function mode() { return $("input[name=purchaseMode]:checked").val(); }

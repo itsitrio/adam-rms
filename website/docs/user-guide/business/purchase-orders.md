@@ -64,7 +64,7 @@ To get prices from several vendors for the same lines:
 1. Tick the lines and click **Request quotes**.
 2. Choose the vendors to ask, or type their names, then click **Request quotes**. Each gets a purchase order with the status **Quote requested**. It doesn't have your own costs on it.
 3. When a vendor replies, open theirs and type what they **Quoted** for each line, then save.
-4. Open the one you want and click **Choose this quote**. Tick the box to cancel the others at the same time.
+4. Open the one you want and click **Choose this quote**. Then choose whether to keep the others or cancel them.
 
 Choosing a quote copies its cost and vendor to the project's lines. A crew price that's a markup follows the new cost, as it does when you edit the cost yourself; other client prices stay as they are. Until you choose one, the project uses the cost you'd put in yourself.
 
