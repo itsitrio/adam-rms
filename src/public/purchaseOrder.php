@@ -86,7 +86,7 @@ if ($_SERVER['REQUEST_METHOD'] === "POST" and in_array($answer, ["confirmed", "d
 
 $settings = documentSettings($instance);
 if ($settings['layout'] == "current") $settings['layout'] = "ruled"; //As the PDF does
-$lines = purchaseOrderLines($purchaseOrder['purchaseOrders_id']);
+$lines = purchaseOrderLinesPrinted(purchaseOrderLines($purchaseOrder['purchaseOrders_id']));
 echo $TWIG->render('public/purchaseOrder.twig', [
     "INSTANCE" => array_intersect_key($instance, array_flip(["instances_name", "instances_address", "instances_phone", "instances_email", "instances_website", "instances_logo", "instances_config_currency"])),
     "PO" => array_intersect_key($purchaseOrder, array_flip([
