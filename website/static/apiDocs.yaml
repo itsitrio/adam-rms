@@ -8076,7 +8076,7 @@ paths:
       tags:
         - crew
       summary: 'Assign Crew'
-      description: "Assign crew to a project  \nRequires Instance Permission PROJECTS:PROJECT_CREW:CREATE\n"
+      description: "Assign crew to a project  \nRequires Instance Permission PROJECTS:PROJECT_CREW:CREATE (and PROJECTS:PROJECT_PAYMENTS:CREATE to set a price, with FINANCE:PAYMENTS_LEDGER:VIEW to set a cost or markup).\nEveryone added in one call gets the same details. Each person with a price gets their own Staff line on the project's finances. A cost sent without any price or markup fields is marked up by the business's default.\n"
       operationId: assignCrew
       parameters:
         -
@@ -8094,6 +8094,33 @@ paths:
                 type: string
               crewAssignments_role:
                 description: undefined
+                type: string
+              crewAssignments_start:
+                description: 'When they start (optional)'
+                type: string
+              crewAssignments_end:
+                description: 'When they finish (optional)'
+                type: string
+              crewAssignments_quantity:
+                description: 'How many hours or days, e.g. 7.5'
+                type: string
+              crewAssignments_rateUnit:
+                description: 'What the cost and price are for: hour, day or flat'
+                type: string
+              crewAssignments_cost:
+                description: 'What one unit costs the business, as a decimal'
+                type: string
+              crewAssignments_priceMode:
+                description: 'direct, percent or amount'
+                type: string
+              crewAssignments_price:
+                description: 'What the client is charged for one unit, as a decimal, when the mode is direct'
+                type: string
+              crewAssignments_markupPercent:
+                description: 'Percentage over the cost, when the mode is percent'
+                type: string
+              crewAssignments_markupAmount:
+                description: 'Amount over the cost of one unit, when the mode is amount'
                 type: string
             type: object
         -
@@ -8284,7 +8311,7 @@ paths:
       tags:
         - crew
       summary: 'Edit Crew Assignment'
-      description: "Edit a crew assignment  \nRequires Instance Permission PROJECTS:PROJECT_CREW:EDIT\n"
+      description: "Edit a crew assignment  \nRequires Instance Permission PROJECTS:PROJECT_CREW:EDIT (and PROJECTS:PROJECT_PAYMENTS:CREATE to change a price, or the hours or days of someone with one, with FINANCE:PAYMENTS_LEDGER:VIEW to change a cost or markup).\nOnly the parameters sent are changed; an empty one is cleared. A price adds a Staff line to the project's finances, which follows the assignment.\n"
       operationId: editCrewAssignment
       parameters:
         -
@@ -8298,7 +8325,77 @@ paths:
           name: crewAssignments_role
           in: query
           description: 'Crew Assignment Role'
-          required: 'true'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: crewAssignments_comment
+          in: query
+          description: Comment
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: crewAssignments_start
+          in: query
+          description: 'When they start'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: crewAssignments_end
+          in: query
+          description: 'When they finish'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: crewAssignments_quantity
+          in: query
+          description: 'How many hours or days, e.g. 7.5'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: crewAssignments_rateUnit
+          in: query
+          description: 'What the cost and price are for: hour, day or flat'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: crewAssignments_cost
+          in: query
+          description: 'What one unit costs the business, as a decimal'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: crewAssignments_priceMode
+          in: query
+          description: 'direct, percent or amount'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: crewAssignments_price
+          in: query
+          description: 'What the client is charged for one unit, as a decimal, when the mode is direct'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: crewAssignments_markupPercent
+          in: query
+          description: 'Percentage over the cost, when the mode is percent'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: crewAssignments_markupAmount
+          in: query
+          description: 'Amount over the cost of one unit, when the mode is amount'
+          required: 'false'
           schema:
             type: string
       responses:
@@ -8382,7 +8479,7 @@ paths:
       tags:
         - crew
       summary: 'Unassign Crew'
-      description: "Unassign crew from a project  \nRequires Instance Permission PROJECTS:PROJECT_CREW:EDIT\n"
+      description: "Unassign crew from a project  \nRequires Instance Permission PROJECTS:PROJECT_CREW:EDIT. If they have a price, their Staff line on the project's finances is deleted too.\n"
       operationId: unassignCrew
       parameters:
         -

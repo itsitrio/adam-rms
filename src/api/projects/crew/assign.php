@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../../apiHeadSecure.php';
+require_once __DIR__ . '/../../../common/libs/bCMS/crewPricing.php';
 
 if (!$AUTH->instancePermissionCheck("PROJECTS:PROJECT_CREW:CREATE")) die("404");
 
@@ -12,16 +13,22 @@ $DBLIB->where("projects.instances_id", $AUTH->data['instance']['instances_id']);
 $DBLIB->where("projects.projects_deleted", 0);
 $DBLIB->where("projects.projects_id", $array['projects_id']);
 $DBLIB->join("users", "projects.projects_manager=users.users_userid", "LEFT");
+$DBLIB->join("projectsTypes", "projects.projectsTypes_id=projectsTypes.projectsTypes_id", "LEFT");
 $personaColumns = $bCMS->projectManagerPersonaJoin();
-$project = $DBLIB->getone("projects", [...$personaColumns, "projects_id","projects_name", "projects_dates_use_start","projects_dates_use_end", "users.users_name1", "users.users_name2", "users.users_email"]);
+$project = $DBLIB->getone("projects", [...$personaColumns, "projects_id","projects_name", "projectsTypes_config_finance", "projects_dates_use_start","projects_dates_use_end", "users.users_name1", "users.users_name2", "users.users_email"]);
 if (!$project) finish(false);
 
+//Their times, cost and price - the same for everyone being added. Checked before anyone is added, so a mistake adds nobody
+$pricing = crewPricingFromInput(crewWithDefaultMarkup($array), [], crewMoneyAccess($project['projectsTypes_config_finance'] == 1));
+if (isset($pricing['error'])) finish(false, $pricing['error']);
+
+$added = [];
 foreach ($_POST['users'] as $user) {
     $data = [
         "projects_id" => $project["projects_id"],
         "crewAssignments_comment" => $array["crewAssignments_comment"],
         "crewAssignments_role" => $array["crewAssignments_role"]
-    ];
+    ] + $pricing['update'];
     if (is_numeric($user)) {
         //Find the user
         $DBLIB->where("users.users_userid", $user);
@@ -52,10 +59,15 @@ foreach ($_POST['users'] as $user) {
         $data['crewAssignments_personName'] = $user;
         $usersql = false;
     }
+    $DBLIB->startTransaction(); //The crew member, their Staff line and the project's running totals are saved together or not at all
     $insert = $DBLIB->insert("crewAssignments", $data);
     if (!$insert) finish(false);
     else {
+        $projectFinanceCacher = new projectFinanceCacher($project['projects_id']);
+        if (!crewPaymentSync($insert, $projectFinanceCacher) or !$projectFinanceCacher->save()) finish(false, ["code" => "PRICE-FAIL", "message" => "Could not add their price to the project"]);
         $bCMS->auditLog("ASSIGN-CREW", "crewAssignments", $insert, $AUTH->data['users_userid'],null, $project['projects_id']);
+        $DBLIB->commit();
+        $added[] = $insert;
         if ($usersql and ($usersql['users_userid'] != $AUTH->data['users_userid'])) { //Email if it's a real user, but don't email if they assigned themselves
             $data =
                 [
@@ -67,13 +79,14 @@ foreach ($_POST['users'] as $user) {
         }
     }
 }
-finish(true);
+finish(true, null, ["crewAssignments" => $added]);
 
 /** @OA\Post(
  *     path="/projects/crew/assign.php", 
  *     summary="Assign Crew", 
  *     description="Assign crew to a project  
-Requires Instance Permission PROJECTS:PROJECT_CREW:CREATE
+Requires Instance Permission PROJECTS:PROJECT_CREW:CREATE (and PROJECTS:PROJECT_PAYMENTS:CREATE to set a price, with FINANCE:PAYMENTS_LEDGER:VIEW to set a cost or markup).
+Everyone added in one call gets the same details. Each person with a price gets their own Staff line on the project's finances. A cost sent without any price or markup fields is marked up by the business's default.
 ", 
  *     operationId="assignCrew", 
  *     tags={"crew"}, 
@@ -118,6 +131,15 @@ Requires Instance Permission PROJECTS:PROJECT_CREW:CREATE
  *                 type="string", 
  *                 description="undefined",
  *             ),
+ *             @OA\Property(property="crewAssignments_start", type="string", description="When they start (optional)"),
+ *             @OA\Property(property="crewAssignments_end", type="string", description="When they finish (optional)"),
+ *             @OA\Property(property="crewAssignments_quantity", type="string", description="How many hours or days, e.g. 7.5"),
+ *             @OA\Property(property="crewAssignments_rateUnit", type="string", description="What the cost and price are for: hour, day or flat"),
+ *             @OA\Property(property="crewAssignments_cost", type="string", description="What one unit costs the business, as a decimal"),
+ *             @OA\Property(property="crewAssignments_priceMode", type="string", description="direct, percent or amount"),
+ *             @OA\Property(property="crewAssignments_price", type="string", description="What the client is charged for one unit, as a decimal, when the mode is direct"),
+ *             @OA\Property(property="crewAssignments_markupPercent", type="string", description="Percentage over the cost, when the mode is percent"),
+ *             @OA\Property(property="crewAssignments_markupAmount", type="string", description="Amount over the cost of one unit, when the mode is amount"),
  *         ),
  *     ), 
  *     @OA\Parameter(

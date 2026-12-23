@@ -30,6 +30,14 @@
                         </div>
                         <small class="form-text text-muted">How long an asset with a purchase cost takes to depreciate to nothing in the profit &amp; loss, unless it has its own. Set an asset's purchase cost on its Purchase tab.</small>
                     </div>
+                    <div class="form-group">
+                        <label for="instances_config_laborMarkupPercent">Default labor markup</label>
+                        <div class="input-group" style="max-width: 320px;">
+                            <input type="text" inputmode="decimal" autocomplete="off" class="form-control" id="instances_config_laborMarkupPercent" value="{{ USERDATA.instance.instances_config_laborMarkupPercent is not null ? USERDATA.instance.instances_config_laborMarkupPercent + 0 }}" placeholder="None">
+                            <div class="input-group-append"><span class="input-group-text">% over cost</span></div>
+                        </div>
+                        <small class="form-text text-muted">New crew on a project start with this markup, so entering what someone costs prices them for the client. It can be changed for each person, and changing it here leaves crew already on projects as they are. Leave it empty for no default.</small>
+                    </div>
                 </div>
                 <div class="card-footer">
                     {% if "BUSINESS:BUSINESS_SETTINGS:EDIT"|instancePermissions %}
@@ -44,7 +52,8 @@
                             'formData': [
                                 { 'name': 'instances_config_paymentDueDays','value':$('#instances_config_paymentDueDays').val() },
                                 { 'name': 'instances_config_financialYearStart','value':$('#instances_config_financialYearStart').val() },
-                                { 'name': 'instances_config_depreciationMonths','value':$('#instances_config_depreciationMonths').val() }
+                                { 'name': 'instances_config_depreciationMonths','value':$('#instances_config_depreciationMonths').val() },
+                                { 'name': 'instances_config_laborMarkupPercent','value':$('#instances_config_laborMarkupPercent').val() }
                             ]
                         }, function (data) {
                             location.reload();

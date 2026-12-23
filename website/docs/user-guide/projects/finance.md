@@ -26,13 +26,17 @@ AnthroRMS works out the equipment from the assets on the project. To charge for 
 
 - **Add Sales Item**: something the client buys and keeps, such as gel, tape or batteries.
 - **Add Additional Hire**: equipment you hire in from another company for the project.
-- **Add Staff Cost**: crew or labor you charge for.
+- **Add Staff Cost**: crew or labor you charge for that isn't on the project's crew. For people on the Crew tab, [give them a price there](./crew#pricing) instead.
 
 Fill in the **Quantity**, the **Supplier**, a **Description** and the **Amount** for one unit, then click **Save changes**. The line's total is the quantity times the amount. You need the **Projects - Project Payments: Create** permission.
 
 If you can see the payments ledger (the **Finance - Payments Ledger: View** permission), you can also enter **Our cost**: what one unit costs your business, such as the supplier's price or the crew's pay. It's used by the profit reports and the client never sees it. You can set it later with the **change** link beside the line.
 
 Lines are listed by kind under the overview, grouped by supplier.
+
+Staff lines marked **From Crew** belong to people on the [Crew tab](./crew#pricing) who have a price. They can't be edited or deleted here: click the people button beside one to go to the Crew tab, and change or remove the person there.
+
+Quotes and invoices list Staff together, without the supplier's name.
 
 ## Recording a payment
 

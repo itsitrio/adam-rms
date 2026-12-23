@@ -456,20 +456,8 @@
             table: {
                 widths: ['auto', '*'{% if GET['prices'] %},'auto','auto'{% endif %}],
                 body: [
-                    {% set currentSupplier = "" %}
-                    {% for payment in FINANCIALS.payments.staff.ledger %}
-                    {% if currentSupplier != payment.payments_supplier %}
-                        {% set currentSupplier = payment.payments_supplier %}
-                        [{ 
-                            text: "{{ payment.payments_supplier|escape("js") }}", 
-                            style: { bold: true },
-                            fillColor: '#F5F5F5',
-                            colSpan: {{ GET['prices'] ? 4 : 2 }},
-                            margin: 3
-                        },
-                        {% for i in range(2, (GET['prices'] ? 4 : 2)) %}{},{% endfor %}
-                        ],
-                    {% endif %}
+                    {# One list in date order, without who supplies them: a subcontractor's name isn't for the client #}
+                    {% for payment in FINANCIALS.payments.staff.ledger|sort((a, b) => a.payments_date <=> b.payments_date ?: a.payments_id <=> b.payments_id) %}
                     [
                         "{{ payment.payments_quantity > 1 ? payment.payments_quantity ~ "x" : "" }}",
                         "{{ payment.payments_comment|escape("js") }}",
