@@ -24,7 +24,7 @@ else {
     $access = crewMoneyAccess($assignment['projectsTypes_config_finance'] == 1);
     $pricing = crewPricingFromInput($_POST, $current, $access);
     if (isset($pricing['error'])) finish(false, $pricing['error']);
-    $onDocuments = crewDocumentFieldsFromInput($_POST, crewMoneyAccess($assignment['projectsTypes_config_finance'] == 1));
+    $onDocuments = crewDocumentFieldsFromInput($_POST, $access);
     if (isset($onDocuments['error'])) finish(false, $onDocuments['error']);
     if (count($pricing['update']) > 0) {
         $DBLIB->where("crewAssignments_id", $assignment['crewAssignments_id']);
