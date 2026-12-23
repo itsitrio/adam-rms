@@ -2258,6 +2258,15 @@
             if (hash) {
                 $('#nav-bar .nav-item a[href="#' + hash + '"]').tab('show');
             }
+            // A link to one document (documentSearch.php) goes to it on the Documents tab
+            var shown = (new URLSearchParams(location.search).get("show") || "").match(/^(document|file)-(\d+)$/);
+            if (shown) {
+                var shownRow = $("#file-view").find(shown[1] === "file" ? '[data-file="' + shown[2] + '"]' : '[data-document="' + shown[2] + '"], [data-invoice="' + shown[2] + '"]').first();
+                shownRow.addClass("documentShown");
+                var goToShown = function () { if (shownRow.length) shownRow[0].scrollIntoView({block: "center"}); };
+                if ($("#file-view").hasClass("active")) setTimeout(goToShown, 0);
+                $('#nav-bar .nav-item a[href="#file-view"]').one('shown.bs.tab', goToShown);
+            }
 
             // Change hashtag on tab change for page-reload. replaceState rather than location.hash, which in Safari
             // scrolls the page down to the tab's pane. The page stays where it is, unless the tab bar has been scrolled

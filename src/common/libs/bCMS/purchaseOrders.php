@@ -191,6 +191,24 @@ function purchaseOrderTotalsFor(array $purchaseOrder, array $lines): array
     return purchaseOrderTotals($lines, $purchaseOrder['purchaseOrders_taxRate'], $purchaseOrder['purchaseOrders_taxAmount'], $purchaseOrder['purchaseOrders_shipping']);
 }
 
+/**
+ * Notes what a purchase order comes to and what its lines say on the document of its current revision, which is what the
+ * Documents page finds it by. Call it after changing either, once any new revision has been made.
+ *
+ * @return array its purchaseOrderTotals()
+ */
+function purchaseOrderIndex(array $purchaseOrder): array
+{
+    global $DBLIB;
+    $lines = purchaseOrderLines($purchaseOrder['purchaseOrders_id']);
+    $totals = purchaseOrderTotalsFor($purchaseOrder, $lines);
+    $texts = [];
+    foreach ($lines as $line) array_push($texts, $line['purchaseOrderLines_partNumber'], $line['purchaseOrderLines_description'], $line['purchaseOrderLines_notes'], ...array_column($line['subrows'], "purchaseOrderLines_description"));
+    $DBLIB->where("documents_id", $purchaseOrder['documents_id']);
+    if (!$DBLIB->update("documents", ["documents_total" => $totals['total'], "documents_searchText" => documentSearchText($texts)])) throw new Exception("Could not save what the purchase order comes to");
+    return $totals;
+}
+
 /** Puts each purchase order's "totals" on it */
 function purchaseOrdersWithTotals(array $purchaseOrders): array
 {
@@ -298,6 +316,7 @@ function purchaseOrderCreate(array $fields, array $lines = [])
             $DBLIB->rollback();
             return $saved;
         }
+        purchaseOrderIndex(purchaseOrderById($id));
         $bCMS->auditLog("CREATE", "purchaseOrders", "Created " . DocumentNumbers::printed($document), $AUTH->data['users_userid'], null, null, $id);
         $DBLIB->commit();
     } catch (Throwable $e) {
@@ -370,7 +389,7 @@ function purchaseOrderUpdate(int $id, array $fields, ?array $lines = null, bool 
             if (!$DBLIB->update("purchaseOrders", $changes)) throw new Exception("Could not save the purchase order");
             if (array_intersect_key($changes, ["vendors_id" => 1, "purchaseOrders_payeeUser" => 1, "purchaseOrders_payeeName" => 1])) purchaseOrderPayeeChanged(array_replace($purchaseOrder, $changes));
         }
-        $after = purchaseOrderTotalsFor(array_replace($purchaseOrder, $changes), purchaseOrderLines($id));
+        $after = purchaseOrderIndex(array_replace($purchaseOrder, $changes));
         $note = ($result['revised'] ? "Revision " . $result['revision'] . ": changed " : "Changed ") . implode(", ", $changed);
         if ($before['total'] !== $after['total']) $note .= ". Total was " . apiMoney(new Money($before['total'], new Currency($AUTH->data['instance']['instances_config_currency']))) . ", now " . apiMoney(new Money($after['total'], new Currency($AUTH->data['instance']['instances_config_currency'])));
         $bCMS->auditLog($result['revised'] ? "REVISION" : "EDIT", "purchaseOrders", $note, $AUTH->data['users_userid'], null, null, $id);

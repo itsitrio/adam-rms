@@ -382,6 +382,47 @@ function invoiceAccount(int $projectId): array
     return ["invoices" => $invoices, "money" => $money];
 }
 
+/**
+ * The state of every invoice of the business that is in force, as invoiceAccount() works it out for one project, but in two
+ * queries however many projects there are: [documents_id of the newest revision => state]
+ */
+function invoiceStates(): array
+{
+    global $DBLIB, $AUTH;
+    $instanceId = $AUTH->data['instance']['instances_id'];
+    $projects = [];
+    foreach ($DBLIB->rawQuery(
+        "SELECT documents_id, documents_number, projects_id, documents_total, documents_status, documents_kind, documents_credit, documents_creditHeld, documents_billsProjects FROM documents
+        WHERE instances_id = ? AND documents_type = 'invoice' AND documents_reserved = 0 AND documents_deleted = 0 ORDER BY documents_number ASC, documents_revision ASC",
+        [$instanceId]
+    ) ?: [] as $row) {
+        $row['ids'] = [...($projects[$row['projects_id']][$row['documents_number']]['ids'] ?? []), (int) $row['documents_id']];
+        $row['tracked'] = $row['documents_kind'] !== null;
+        $row['inForce'] = ($row['tracked'] and $row['documents_status'] !== "void");
+        foreach (["documents_total", "documents_credit", "documents_creditHeld"] as $amount) $row[$amount] = (int) $row[$amount];
+        $projects[$row['projects_id']][$row['documents_number']] = $row;
+    }
+    $projects = array_filter(array_map(fn($invoices) => array_filter($invoices, fn($invoice) => $invoice['inForce']), $projects));
+    $received = [];
+    foreach ($DBLIB->rawQuery(
+        "SELECT payments.projects_id, COALESCE(payments.documents_id, 0) AS id, SUM(payments_amount * payments_quantity) AS amount FROM payments JOIN projects ON projects.projects_id = payments.projects_id
+        WHERE projects.instances_id = ? AND payments_type = 1 AND payments_deleted = 0 GROUP BY payments.projects_id, COALESCE(payments.documents_id, 0)",
+        [$instanceId]
+    ) ?: [] as $row) $received[$row['projects_id']][$row['id']] = (int) $row['amount'];
+    $states = [];
+    foreach ($projects as $projectId => $invoices) {
+        //Those of a sub-project count too, as invoicePayments() has it
+        $payments = $received[$projectId] ?? [];
+        $also = array_unique(array_map("intval", explode(",", implode(",", array_column($invoices, "documents_billsProjects")))));
+        foreach (array_diff($also, [$projectId]) as $other) {
+            if (!isset($projects[$other])) foreach ($received[$other] ?? [] as $id => $amount) $payments[$id] = ($payments[$id] ?? 0) + $amount;
+        }
+        $money = invoiceAllocate($invoices, $payments);
+        foreach ($invoices as $number => $invoice) $states[(int) $invoice['documents_id']] = invoiceState($invoice, $money['invoices'][$number] ?? null);
+    }
+    return $states;
+}
+
 /** Changes whenever another invoice is made, revised or voided, or this one is no longer a draft: what an invoice about to be stored was worked out from */
 function invoiceBasis(array $invoices, $number): string
 {
@@ -689,7 +730,7 @@ function invoiceSave(int $documentId, array $snapshot, array $columns): string
     $json = json_encode($snapshot, JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE);
     $DBLIB->where("documents_id", $documentId);
     $DBLIB->where("documents_reserved", 1); //What a stored invoice billed never changes
-    if (!$DBLIB->update("documents", ["documents_snapshot" => $json] + $columns)) throw new Exception("Could not save what the invoice bills");
+    if (!$DBLIB->update("documents", ["documents_snapshot" => $json, "documents_searchText" => documentSnapshotSearchText($snapshot)] + $columns)) throw new Exception("Could not save what the invoice bills");
     return md5($json);
 }
 

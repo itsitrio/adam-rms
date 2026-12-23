@@ -1,0 +1,185 @@
+{% extends "assets/template.twig" %}
+
+{% block content %}
+    <style>
+        {# So that all its columns fit beside the menu #}
+        @media (min-width: 768px) { #documentsTable th, #documentsTable td { padding-left: .5rem; padding-right: .5rem; } }
+        #documentsTable th a { color: inherit; }
+        #documentsTable details summary { cursor: pointer; }
+    </style>
+    {% set filterNames = {status: "Status", project: "Project", client: "Client", vendor: "Vendor"}|filter((name, filter) => choices[filter]|length > 0) %}
+    {% set chips = [] %}
+    {% for type in filters.type %}{% set chips = chips|merge([{label: choices.type[type], name: "type[]", value: type}]) %}{% endfor %}
+    {% for filter, name in filterNames %}
+        {% if filters[filter] %}{% set chips = chips|merge([{label: name ~ ": " ~ (choices[filter][filters[filter]] ?? "Unknown"), name: filter}]) %}{% endif %}
+    {% endfor %}
+    {% if filters.from %}{% set chips = chips|merge([{label: "From " ~ filters.from|localDate("date"), name: "from"}]) %}{% endif %}
+    {% if filters.to %}{% set chips = chips|merge([{label: "To " ~ filters.to|localDate("date"), name: "to"}]) %}{% endif %}
+    {% if filters.min is not null %}{% set chips = chips|merge([{label: "At least " ~ filters.min|money, name: "min"}]) %}{% endif %}
+    {% if filters.max is not null %}{% set chips = chips|merge([{label: "At most " ~ filters.max|money, name: "max"}]) %}{% endif %}
+    {% if filters.revised %}{% set chips = chips|merge([{label: "Has revisions", name: "revised"}]) %}{% endif %}
+    {% if filters.revisions == "all" %}{% set chips = chips|merge([{label: "Earlier revisions too", name: "revisions"}]) %}{% endif %}
+    <div class="row">
+        <div class="col-lg-12">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">{% if filters.q != "" %}Search results for documents matching <b>{{ filters.q }}</b>{% else %}Documents{% endif %} <small class="text-muted" id="documentsFound">{{ found|number_format }} found</small></h3>
+                    <div class="card-tools">
+                        <a class="btn btn-sm btn-default" href="?{{ {format: "csv", page: 1}|modifyGet }}" id="documentsCsv"><i class="fas fa-file-csv"></i> CSV</a>
+                    </div>
+                </div>
+                <div class="card-body pb-2">
+                    <form method="GET" id="documentSearchForm">
+                        <input type="hidden" name="sort" value="{{ sort.by }}">
+                        <input type="hidden" name="order" value="{{ sort.descending ? "desc" : "asc" }}">
+                        <div class="searchBox input-group">
+                            <input type="search" name="q" class="form-control" placeholder="Search by number, project, client, vendor or line" aria-label="Search documents" value="{{ filters.q }}" enterkeyhint="search" />
+                            <div class="input-group-append">
+                                <button type="submit" class="btn btn-default" title="Search" aria-label="Search"><i class="fa fa-search"></i></button>
+                            </div>
+                        </div>
+                        <div class="card filterSheet filterSheet-inline" id="documentFilterSheet" aria-labelledby="documentFilterSheetTitle">
+                            <div class="filterSheet-handle" aria-hidden="true"></div>
+                            <div class="card-header">
+                                <h3 class="card-title" id="documentFilterSheetTitle">Filters</h3>
+                                <div class="card-tools">
+                                    <button type="button" class="btn btn-tool filterSheet-close" aria-label="Close filters"><i class="fas fa-times"></i></button>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <div class="mb-2 w-100">
+                                    {% for type, name in choices.type %}
+                                    <div class="form-check form-check-inline">
+                                        <input class="form-check-input" type="checkbox" name="type[]" value="{{ type }}" id="documents_type_{{ type }}" {{ type in filters.type ? "checked" }}>
+                                        <label class="form-check-label" for="documents_type_{{ type }}">{{ name }}</label>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                                <div class="form-row w-100">
+                                    {% for filter, name in filterNames %}
+                                    <div class="form-group col-md mb-2">
+                                        <label class="small mb-0" for="documents_{{ filter }}">{{ name }}</label>
+                                        <select class="form-control form-control-sm documentFilter" name="{{ filter }}" id="documents_{{ filter }}">
+                                            <option value="">Any</option>
+                                            {% for value, choice in choices[filter] %}<option value="{{ value }}" {{ filters[filter] ~ "" == value ~ "" ? "selected" }}>{{ choice }}</option>{% endfor %}
+                                        </select>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                                <div class="form-row align-items-end w-100">
+                                    <div class="form-group col-6 col-md mb-2"><label class="small mb-0" for="documents_from">From</label><input type="date" class="form-control form-control-sm" name="from" id="documents_from" value="{{ filters.from }}"></div>
+                                    <div class="form-group col-6 col-md mb-2"><label class="small mb-0" for="documents_to">To</label><input type="date" class="form-control form-control-sm" name="to" id="documents_to" value="{{ filters.to }}"></div>
+                                    {% if seesPrices %}
+                                    <div class="form-group col-6 col-md mb-2"><label class="small mb-0" for="documents_min">Smallest total</label><input type="text" inputmode="decimal" class="form-control form-control-sm" name="min" id="documents_min" value="{{ filters.min is not null ? filters.min|moneyDecimal }}"></div>
+                                    <div class="form-group col-6 col-md mb-2"><label class="small mb-0" for="documents_max">Largest total</label><input type="text" inputmode="decimal" class="form-control form-control-sm" name="max" id="documents_max" value="{{ filters.max is not null ? filters.max|moneyDecimal }}"></div>
+                                    {% endif %}
+                                    <div class="form-group col-md-auto mb-2 d-none d-md-block"><button type="submit" class="btn btn-default btn-sm">Apply</button></div>
+                                </div>
+                                <div>
+                                <div class="form-check form-check-inline">
+                                    <input class="form-check-input" type="checkbox" name="revised" value="1" id="documents_revised" {{ filters.revised ? "checked" }}>
+                                    <label class="form-check-label" for="documents_revised">Has revisions</label>
+                                </div>
+                                <div class="form-check form-check-inline">
+                                    {# On unless it is turned off, which is what is sent #}
+                                    <input class="form-check-input" type="checkbox" id="documents_current" {{ filters.revisions != "all" ? "checked" }}>
+                                    <label class="form-check-label" for="documents_current">Current revision only</label>
+                                </div>
+                                </div>
+                                <input type="hidden" name="revisions" id="documents_revisions" value="{{ filters.revisions }}">
+                            </div>
+                            <div class="card-footer">
+                                <button type="submit" class="btn btn-primary btn-block">Show results</button>
+                            </div>
+                        </div>
+                        <div class="filterChips" aria-label="Filters in use">
+                            <button type="button" class="btn btn-primary btn-sm filterChip filterChip-toggle" data-filter-sheet-open="documentFilterSheet" aria-controls="documentFilterSheet" aria-expanded="false" aria-haspopup="dialog"><i class="fas fa-sliders-h mr-1" aria-hidden="true"></i>Filters{{ chips|length > 0 ? ' · ' ~ chips|length : '' }}</button>
+                            {% for chip in chips %}
+                                <button type="button" class="btn btn-default btn-sm filterChip" {% if chip.value is defined %}data-document-type="{{ chip.value }}"{% else %}data-filter-clear="{{ chip.name }}"{% endif %} aria-label="Remove filter: {{ chip.label }}">{{ chip.label }}<i class="fas fa-times ml-2" aria-hidden="true"></i></button>
+                            {% endfor %}
+                        </div>
+                    </form>
+                    {% for problem in filters.problems %}<div class="text-danger small mt-2">{{ problem }}, so it was left out</div>{% endfor %}
+                </div>
+                <div class="card-body table-responsive p-0">
+                    {% if documents|length > 0 %}
+                        <table class="table table-head-fixed table-striped table-stack" id="documentsTable">
+                            <thead>
+                                <tr>
+                                    {% for column, name in {number: "Number", type: "Type", status: "Status", project: "Project", party: "Client or vendor", date: "Date", due: "Due", by: "Made by", total: "Total"} %}
+                                    {% if column in ["number", "date", "total"] %}
+                                        {% set sorted = sort.by == column %}
+                                        <th{% if column == "total" %} class="text-right"{% endif %} aria-sort="{{ sorted ? (sort.descending ? "descending" : "ascending") : "none" }}"><a href="?{{ {sort: column, order: (sorted and sort.descending) ? "asc" : "desc", page: 1}|modifyGet }}">{{ name }} <i class="fas fa-sort{{ sorted ? (sort.descending ? "-down" : "-up") }}" aria-hidden="true"></i></a></th>
+                                    {% else %}<th>{{ name }}</th>{% endif %}
+                                    {% endfor %}
+                                    <th><span class="sr-only">PDF</span></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                            {% for document in documents %}
+                                {% set file = document.file ? document.file|s3URL : false %}
+                                <tr data-document-row="{{ document.source }}-{{ document.id }}"{% if document.exact %} class="table-info"{% endif %}>
+                                    <td class="stack-title">
+                                        <a href="{{ CONFIG.ROOTURL }}{{ document.url }}" class="stack-link text-nowrap">{{ document.printed }}</a>
+                                        {% if document.earlier|length > 0 %}
+                                        <details class="small documentEarlier"><summary>{{ document.earlier|length }} earlier</summary>
+                                            {% for earlier in document.earlier %}
+                                                {% set earlierFile = earlier.file ? earlier.file|s3URL : false %}
+                                                <div class="text-nowrap"><a href="{{ CONFIG.ROOTURL }}{{ earlier.url }}">{{ earlier.printed }}</a> <span class="text-muted">{{ earlier.date|localDate("date") }}{% if earlier.total is not null %} &middot; {{ earlier.total|money }}{% endif %}</span>{% if earlierFile %} <a href="{{ earlierFile }}" target="_blank" title="Open PDF" aria-label="Open the PDF of {{ earlier.printed }}"><i class="fas fa-file-pdf"></i></a>{% endif %}</div>
+                                            {% endfor %}
+                                        </details>
+                                        {% endif %}
+                                    </td>
+                                    <td class="stack-meta">{{ document.type }}{% if document.kind %} <span class="badge badge-light border">{{ document.kind }}</span>{% endif %}</td>
+                                    <td class="stack-meta">{% if document.status %}<span class="badge badge-{{ document.status.badge }}">{{ document.status.name }}</span>{% endif %}</td>
+                                    <td class="stack-meta">{% if document.project %}{% if document.project.url %}<a href="{{ CONFIG.ROOTURL }}{{ document.project.url }}">{{ document.project.name }}</a>{% else %}{{ document.project.name }}{% endif %}{% endif %}</td>
+                                    <td class="stack-meta">{% if document.party %}{% if document.party.url %}<a href="{{ CONFIG.ROOTURL }}{{ document.party.url }}">{{ document.party.name }}</a>{% else %}{{ document.party.name }}{% endif %}{% endif %}</td>
+                                    <td class="stack-meta">{{ document.date|localDate("date") }}</td>
+                                    <td class="stack-meta"{% if document.due %} data-label="Due"{% endif %}>{{ document.due ? document.due|localDate("date") }}</td>
+                                    <td class="stack-meta"{% if document.by %} data-label="Made by"{% endif %}>{{ document.by }}</td>
+                                    <td class="stack-end text-right">{{ document.total is not null ? document.total|money }}</td>
+                                    <td class="stack-meta">{% if file %}<a href="{{ file }}" target="_blank" title="Open PDF" aria-label="Open the PDF of {{ document.printed }}"><i class="fas fa-file-pdf"></i></a>{% endif %}</td>
+                                </tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    {% else %}
+                        <center><p style="margin: 10px;"><i>No results</i>{% if filters.q != "" or chips|length > 0 %}<br/><a href="?">Remove any filters</a>{% endif %}</p></center>
+                    {% endif %}
+                </div>
+                {% if pagination.total > 1 %}
+                <div class="card-footer clearfix">
+                    <ul class="pagination pagination-sm m-0 float-right">
+                        {% if pagination.page > 1 %}<li class="page-item"><a class="page-link" href="?{{ {page: (pagination.page - 1)}|modifyGet }}">&laquo;</a></li>{% endif %}
+                        {% for i in range(max(1, pagination.page - 2), max(1, min(pagination.total, pagination.page + 2))) %}
+                            <li class="page-item{{ i == pagination.page ? ' active' }}"><a class="page-link" href="?{{ {page: i}|modifyGet }}">{{ i }}</a></li>
+                        {% endfor %}
+                        {% if pagination.page < pagination.total %}<li class="page-item"><a class="page-link" href="?{{ {page: (pagination.page + 1)}|modifyGet }}">&raquo;</a></li>{% endif %}
+                    </ul>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <script>
+        //Before searchFilters.js, which submits the form when a box is ticked
+        $("#documents_current").on("change", function () {
+            $("#documents_revisions").val(this.checked ? "" : "all");
+        });
+        //One of the types: the others stay ticked
+        $("[data-document-type]").on("click", function () {
+            $("#documents_type_" + this.getAttribute("data-document-type")).prop("checked", false);
+            this.form.submit();
+        });
+        //Nothing to put in the address for what isn't being filtered by
+        $("#documentSearchForm").on("submit", function () {
+            $(this).find("input, select").filter(function () { return this.name && this.value === ""; }).prop("disabled", true);
+        });
+        $(window).on("pageshow", function () { $("#documentSearchForm").find("input, select").prop("disabled", false); });
+        //On a wide screen the filters are always shown, so choosing one searches straight away, as ticking a box does
+        $(".documentFilter").on("change", function () {
+            if (window.matchMedia("(min-width: 768px)").matches) $(this.form).trigger("submit");
+        });
+    </script>
+    <script src="{{ CONFIG.ROOTURL }}/static-assets/js/searchFilters.js"></script>
+{% endblock %}

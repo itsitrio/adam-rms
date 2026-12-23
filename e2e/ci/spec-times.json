@@ -25,6 +25,7 @@
   "authenticated/dashboard-widgets.spec.ts": 6,
   "authenticated/dashboard.spec.ts": 2,
   "authenticated/document-address-options.spec.ts": 11,
+  "authenticated/document-search.spec.ts": 15,
   "authenticated/document-settings.spec.ts": 26,
   "authenticated/document-styles.spec.ts": 12,
   "authenticated/dropdown-layering.spec.ts": 3,

@@ -25,6 +25,8 @@ $function = new TwigFunction('generate_result_url', function ($result) {
             return "/clients.php?q=".$result['data']['clients_name'];
         case "page":
             return "/cms/?p=".$result['data']['cmsPages_id'];
+        case "vendor":
+            return "/vendor.php?id=".$result['data']['vendors_id'];
         case "user":
             return "/user.php?id=".$result['data']['users_userid'];
         default:
@@ -46,6 +48,8 @@ $function = new TwigFunction('generate_result_tag', function ($result) {
             return ["lightblue", "Client"];
         case "page":
             return ["primary", "CMS Page"];
+        case "vendor":
+            return ["teal", "Vendor"];
         case "user":
             return ["secondary", "User"];
         default:
@@ -59,6 +63,7 @@ $TWIG->addFunction($function);
 if ($PAGEDATA['term']) {
     $search = new Search();
     $PAGEDATA['results'] = $search->search($PAGEDATA['term'], $PAGEDATA['limit'],  $PAGEDATA['offset']);
+    if ($PAGEDATA['offset'] <= 0) $PAGEDATA['documents'] = $search->documents($PAGEDATA['term']);
 }
 
 // Render the page

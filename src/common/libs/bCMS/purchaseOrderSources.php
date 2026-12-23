@@ -335,7 +335,7 @@ function purchaseOrderFollowSources(int $id, array $keys, array $sources, ?int $
     $saved = purchaseOrderSaveLines($id, $purchaseOrder['purchaseOrders_type'], purchaseOrderRebuildLines($lines, $keys, $sources));
     if (is_string($saved)) throw new Exception($saved);
     if (!$saved) return;
-    $after = purchaseOrderTotalsFor($purchaseOrder, purchaseOrderLines($id))['total'];
+    $after = purchaseOrderIndex($purchaseOrder)['total'];
     $bCMS->auditLog("EDIT", "purchaseOrders", "Lines updated from the project" . ($before !== $after ? ". Total was " . purchaseOrderAmount($before) . ", now " . purchaseOrderAmount($after) : ""), $AUTH->data['users_userid'], null, null, $id);
 }
 
