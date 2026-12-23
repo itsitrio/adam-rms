@@ -215,12 +215,17 @@ function projectFinancials($project) {
     $DBLIB->where("projects_id", $project['projects_id']);
     $DBLIB->where("crewAssignments_deleted", 0);
     $DBLIB->where("payments_id", NULL, "IS NOT");
-    $crewPayments = array_column($DBLIB->get("crewAssignments", null, ["payments_id", "crewAssignments_id"]) ?: [], "crewAssignments_id", "payments_id");
+    $crewPayments = array_column($DBLIB->get("crewAssignments") ?: [], null, "payments_id");
     $seeCosts = $AUTH->instancePermissionCheck("FINANCE:PAYMENTS_LEDGER:VIEW");
     $return['payments'] = ["received" => ["ledger" => [], "total" => new Money(null, new Currency($AUTH->data['instance']['instances_config_currency']))], "sales" => ["ledger" => [], "total" => new Money(null, new Currency($AUTH->data['instance']['instances_config_currency']))], "subHire" => ["ledger" => [], "total" => new Money(null, new Currency($AUTH->data['instance']['instances_config_currency']))], "staff" => ["ledger" => [], "total" => new Money(null, new Currency($AUTH->data['instance']['instances_config_currency']))]];
     foreach ($payments as $payment) {
         $payment['files'] = $bCMS->s3List(14, $payment['payments_id']);
-        $payment['crewAssignments_id'] = $crewPayments[$payment['payments_id']] ?? null;
+        $payment['crewAssignments_id'] = $crewPayments[$payment['payments_id']]['crewAssignments_id'] ?? null;
+        if ($payment['crewAssignments_id'] !== null) {
+            //How the amount is made up, if there's overtime or the like in it: what the client pays, never what it costs
+            $breakdown = crewBreakdownSide(crewAssignmentBreakdown($crewPayments[$payment['payments_id']]), "price");
+            $payment['crewBreakdown'] = array_diff(array_column($breakdown, "key"), ["regular"]) ? $breakdown : [];
+        }
         if (!$seeCosts) unset($payment['payments_cost']); //What lines cost the business is only for those who can see the payments ledger
         $key = false;
         switch ($payment['payments_type']) {
@@ -547,13 +552,16 @@ $PAGEDATA['project']['crewAssignments'] = $DBLIB->get("crewAssignments", null, [
 $crewAccess = crewMoneyAccess($PAGEDATA['project']['projectsTypes_config_finance'] == 1);
 $crewTotals = ["price" => 0, "cost" => 0, "withoutCost" => 0];
 foreach ($PAGEDATA['project']['crewAssignments'] as $key => $crew) {
-    $price = crewLineTotal($crew['crewAssignments_price'], $crew['crewAssignments_quantity']);
-    $cost = crewLineTotal($crew['crewAssignments_cost'], $crew['crewAssignments_quantity']);
+    $breakdown = crewAssignmentBreakdown($crew);
+    $price = $breakdown['priceTotal'];
+    $cost = $breakdown['costTotal'];
     $crewTotals['price'] += $price ?? 0;
     $crewTotals['cost'] += $cost ?? 0;
     if ($price !== null and $cost === null) $crewTotals['withoutCost']++;
     $crew = crewHideMoney($crew, $crewAccess);
     if ($crewAccess['seePrice']) $crew['priceTotal'] = $price;
+    //The lines that make the totals up. Someone who can't see costs only gets what's charged
+    if ($crewAccess['seePrice']) $crew['breakdown'] = array_filter(["price" => crewBreakdownSide($breakdown, "price"), "cost" => $crewAccess['seeCost'] ? crewBreakdownSide($breakdown, "cost") : null], function ($side) { return $side !== null; });
     if ($crewAccess['seeCost']) $crew += ["costTotal" => $cost, "margin" => ($price === null or $cost === null) ? null : $price - $cost];
     $PAGEDATA['project']['crewAssignments'][$key] = $crew;
 }

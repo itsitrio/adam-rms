@@ -9,8 +9,9 @@
  *   have never been worked out (it has never been opened) has no cache; the reports list these so they can be.
  * - Only projects whose status is at the Won stage of the sales pipeline, and whose project type has finance turned
  *   on, are revenue. Revenue belongs to the date the project's delivery ends - when the work has been done.
- * - Costs are what the business pays: the cost recorded against each sales, additional hire and staff line, repairs,
- *   depreciation of assets that have a purchase cost, and overheads (expenses).
+ * - Costs are what the business pays: the cost recorded against each sales, additional hire and staff line, what crew
+ *   who aren't charged for (so have no staff line) cost, repairs, depreciation of assets that have a purchase cost, and
+ *   overheads (expenses).
  */
 
 use Money\Currency;
@@ -19,6 +20,7 @@ use Money\Currencies\ISOCurrencies;
 use Money\Formatter\DecimalMoneyFormatter;
 
 require_once __DIR__ . '/../bCMS/projectFinance.php';
+require_once __DIR__ . '/../bCMS/crewPricing.php';
 
 const REPORT_PAYMENT_TYPES = [1 => "received", 2 => "sales", 3 => "subHire", 4 => "staff"];
 
@@ -235,6 +237,30 @@ function reportPayments(ReportContext $ctx, array $types, $projectIds = null, $s
         $rows[$key]['date'] = substr($row['payments_date'], 0, 10);
     }
     return $rows;
+}
+
+/**
+ * What crew that aren't charged for cost, in total by project. Crew with a price have a staff line on their project with
+ * their cost on it, which reportPayments() counts, so they aren't here.
+ *
+ * @param array $projectIds the projects to look at
+ * @return array projects_id => Money, for the projects with any
+ */
+function reportUnchargedCrewCosts(ReportContext $ctx, array $projectIds)
+{
+    global $DBLIB;
+    if (count($projectIds) == 0) return [];
+    $DBLIB->join("projects", "crewAssignments.projects_id=projects.projects_id", "LEFT");
+    $DBLIB->where("projects.instances_id", $ctx->instanceId);
+    $DBLIB->where("crewAssignments.projects_id", array_map('intval', array_values($projectIds)), "IN");
+    $DBLIB->where("crewAssignments.crewAssignments_deleted", 0);
+    $DBLIB->where("crewAssignments.payments_id", NULL, "IS");
+    $DBLIB->where("crewAssignments.crewAssignments_cost", NULL, "IS NOT");
+    $costs = [];
+    foreach ($DBLIB->get("crewAssignments", null, ["crewAssignments.*"]) as $crew) {
+        $costs[$crew['projects_id']] = ($costs[$crew['projects_id']] ?? $ctx->zero())->add($ctx->money(crewAssignmentBreakdown($crew)['costTotal']));
+    }
+    return $costs;
 }
 
 /**

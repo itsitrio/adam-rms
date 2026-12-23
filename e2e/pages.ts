@@ -69,6 +69,7 @@ export const businessPages: PageCase[] = [
   { url: () => "/instances/configuration/finance.php" },
   { url: () => "/instances/configuration/invoices.php" },
   { url: () => "/instances/configuration/logo.php" },
+  { url: () => "/instances/configuration/rate-card.php" },
   { url: () => "/instances/customCategories.php" },
   { url: () => "/instances/groups.php" },
   { url: () => "/instances/importAssets.php" },

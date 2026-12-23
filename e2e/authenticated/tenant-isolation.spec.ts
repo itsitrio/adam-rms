@@ -76,6 +76,7 @@ const readCases: ReadCase[] = [
   { endpoint: "/api/instances/users.php", params: () => ({}), method: "GET", shows: (t) => t.users.limited.email },
   { endpoint: "/api/instances/list.php", params: () => ({}), shows: (t) => `${t.marker} Ltd` },
   { endpoint: "/api/projects/getComments.php", params: (t) => ({ projects_id: t.projectId }), shows: (t) => `${t.marker} quick comment` },
+  { endpoint: "/api/instances/crewRates/list.php", params: () => ({}), shows: (t) => `${t.marker} rate card role` },
   { endpoint: "/api/clients/brands/list.php", params: (t) => ({ clients_id: t.clientId }), shows: (t) => `${t.marker} brand` },
 ];
 
@@ -122,6 +123,7 @@ const pageCases: PageCase[] = [
     "instances/configuration/finance.php", "instances/security.php",
   ].map((file) => ({ file, url: () => `/${file}`, shows: (t: Tenant) => `${t.marker} Ltd` })),
   { file: "instances/configuration/asset-status.php", url: () => `/instances/configuration/asset-status.php`, shows: (t) => `${t.marker} picked` },
+  { file: "instances/configuration/rate-card.php", url: () => `/instances/configuration/rate-card.php`, shows: (t) => `${t.marker} rate card role` },
   { file: "instances/customCategories.php", url: () => `/instances/customCategories.php`, shows: (t) => `${t.marker} category` },
   { file: "instances/groups.php", url: () => `/instances/groups.php`, shows: (t) => `${t.marker} asset group` },
   { file: "instances/projectStatuses.php", url: () => `/instances/projectStatuses.php`, shows: (t) => `${t.marker} status second` },
@@ -261,7 +263,11 @@ const writeCases: WriteCase[] = [
   { endpoint: "/api/instances/addUser.php", params: (t, self) => ({ rolegroup: t.positions.limited, rolename: "e2e", users: [self.users.deleted.id] }) },
   // The dashboard default for one of the business's roles
   { endpoint: "/api/instances/dashboardDefault.php", params: (t) => ({ layout: JSON.stringify([{ widget: "myCalendar", width: "full" }]), instancePositions_id: t.positions.limited }) },
+  { endpoint: "/api/instances/crewRates/save.php", params: (t) => ({ crewRates_id: t.crewRateId, crewRates_name: "Renamed by e2e", crewRates_priceHour: "1.00" }) },
+  { endpoint: "/api/instances/crewRates/delete.php", params: (t) => ({ crewRates_id: t.crewRateId }) },
+  { endpoint: "/api/instances/crewRates/sort.php", params: (t) => ({ order: ["", t.crewRateId] }) },
   // These only ever change the caller's own business, whatever is sent
+  { endpoint: "/api/instances/crewRates/overtime.php", params: (t) => ({ overtime: JSON.stringify({ minimumHours: t.marker.endsWith("A_SECRET") ? 4 : 5 }), instances_id: t.instanceId }) },
   { endpoint: "/api/instances/editInstance.php", params: () => ({ formData: formData({ instances_phone: "01234 567890", instances_config_region: "US" }) }) },
   { endpoint: "/api/instances/editInstanceMfaPolicy.php", params: (t) => ({ instances_mfaRequired: 1, instances_mfaRememberDays: 0, instances_id: t.instanceId }) },
   { endpoint: "/api/instances/editCalendarSettings.php", params: () => ({ formData: formData({ defaultView: "timeGridWeek" }) }) },
@@ -353,6 +359,8 @@ const linkCases: LinkCase[] = [
   { endpoint: "/api/projects/changeProjectManager.php", params: (t, a) => ({ projects_id: a.projectId, users_userid: t.users.full.id }), linked: (b, a) => ["SELECT COUNT(*) n FROM projects WHERE projects_id = ? AND projects_manager = ?", [a.projectId, b.users.full.id]] },
   { endpoint: "/api/projects/new.php", params: (t, a) => ({ projects_name: "New by e2e", projects_manager: a.users.full.id, projectsType_id: t.projectTypeId }), linked: (b, a) => ["SELECT COUNT(*) n FROM projects WHERE instances_id = ? AND projectsTypes_id = ?", [a.instanceId, b.projectTypeId]] },
   { endpoint: "/api/projects/crew/assign.php", params: (t, a) => ({ formData: formData({ projects_id: a.projectId, crewAssignments_role: "e2e role" }), users: [t.users.limited.id] }), linked: (b, a) => ["SELECT COUNT(*) n FROM crewAssignments WHERE projects_id = ? AND users_userid = ? AND crewAssignments_deleted = 0", [a.projectId, b.users.limited.id]] },
+  { endpoint: "/api/projects/crew/assign.php", label: "rate card role", params: (t, a) => ({ formData: formData({ projects_id: a.projectId, crewAssignments_role: "e2e role", crewAssignments_comment: "", crewRates_id: t.crewRateId, crewAssignments_quantity: 8 }), users: ["e2e person"] }), linked: (b, a) => ["SELECT COUNT(*) n FROM crewAssignments WHERE projects_id = ? AND (crewRates_id = ? OR crewAssignments_price = 3000) AND crewAssignments_deleted = 0", [a.projectId, b.crewRateId]] },
+  { endpoint: "/api/projects/crew/edit.php", label: "rate card role", params: (t, a) => ({ crewAssignments_id: a.crewAssignmentId, crewRates_id: t.crewRateId }), linked: (b, a) => ["SELECT COUNT(*) n FROM crewAssignments WHERE crewAssignments_id = ? AND crewRates_id = ?", [a.crewAssignmentId, b.crewRateId]] },
   // Assets are shared only between businesses the user belongs to, and A's user isn't in B
   { endpoint: "/api/projects/assets/assign.php", params: (t, a) => ({ projects_id: a.projectId, assets_id: t === a ? a.spareAssetId : t.assetId }), linked: (b, a) => ["SELECT COUNT(*) n FROM assetsAssignments WHERE projects_id = ? AND assets_id = ? AND assetsAssignments_deleted = 0", [a.projectId, b.assetId]] },
   { endpoint: "/api/assets/editAsset.php", params: (t, a) => ({ assets_id: a.assetId, assetTypes_id: t.assetTypeId }), linked: (b, a) => ["SELECT COUNT(*) n FROM assets WHERE assets_id = ? AND assetTypes_id = ?", [a.assetId, b.assetTypeId]] },

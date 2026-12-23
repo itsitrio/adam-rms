@@ -1,4 +1,9 @@
 <?php
+use Money\Currencies\ISOCurrencies;
+use Money\Currency;
+use Money\Formatter\DecimalMoneyFormatter;
+use Money\Money;
+
 require_once __DIR__ . '/../common/headSecure.php';
 if (!$AUTH->instancePermissionCheck("PROJECTS:VIEW") or !isset($_GET['id'])) die($TWIG->render('404.twig', $PAGEDATA));
 $PAGEDATA['USE_TWIG_404'] = true;
@@ -92,6 +97,38 @@ if ($AUTH->instancePermissionCheck("PROJECTS:EDIT:ADDRESS")) {
         $DBLIB->where("locations.locations_deleted", 0);
         $thisProjectLocation = $DBLIB->getOne('locations');
         if ($thisProjectLocation) $PAGEDATA['locations'][] = $thisProjectLocation;
+    }
+}
+
+//The rate card and overtime rules for the crew forms, and each person's details as the edit form has them
+$crewMoney = $PAGEDATA['project']['crewMoney'];
+$PAGEDATA['crewRateCard'] = ["roles" => [], "overtime" => null];
+if ($AUTH->instancePermissionCheck("PROJECTS:PROJECT_CREW:CREATE") or $AUTH->instancePermissionCheck("PROJECTS:PROJECT_CREW:EDIT")) {
+    $roleRules = [];
+    $typed = function ($amount) use ($AUTH) { //Minor units as someone would type them
+        return $amount === null ? "" : (new DecimalMoneyFormatter(new ISOCurrencies()))->format(new Money($amount, new Currency($AUTH->data['instance']['instances_config_currency'])));
+    };
+    foreach (crewRateCard(array_column($PAGEDATA['project']['crewAssignments'], "crewRates_id")) as $rate) {
+        $role = ["id" => (int) $rate['crewRates_id'], "name" => $rate['crewRates_name'], "deleted" => $rate['crewRates_deleted'] == 1];
+        $roleRules[$role['id']] = crewRulesVisible(crewRulesDecode($rate['crewRates_overtime']), $crewMoney['seeCost']);
+        if ($crewMoney['setPrice']) {
+            $role += ["overtime" => crewRulesForForm($roleRules[$role['id']], $crewMoney['setCost']), "rates" => []];
+            foreach (["hour", "day", "week"] as $unit) {
+                $amounts = crewRateFor($rate, $unit);
+                if (!$crewMoney['setCost']) $amounts['cost'] = null;
+                if ($amounts['cost'] !== null or $amounts['price'] !== null) $role['rates'][$unit] = array_map($typed, $amounts);
+            }
+        }
+        $PAGEDATA['crewRateCard']['roles'][] = $role;
+    }
+    $businessRules = crewRulesVisible(crewRulesDecode($AUTH->data['instance']['instances_config_overtime']), $crewMoney['seeCost']);
+    if ($crewMoney['setPrice']) {
+        $PAGEDATA['crewRateCard']['overtime'] = crewRulesForForm($businessRules, $crewMoney['setCost']);
+        foreach ($PAGEDATA['project']['crewAssignments'] as $key => $crew) {
+            $own = $crew['crewAssignments_overtimeOverride'];
+            $PAGEDATA['project']['crewAssignments'][$key]['overtimeForm'] = $own === null ? "" : ($own ? crewRulesForForm($own, $crewMoney['setCost']) : "none");
+            $PAGEDATA['project']['crewAssignments'][$key]['rulesChanged'] = ($crew['crewAssignments_rateUnit'] == "hour" and crewRulesResolve($own, $roleRules[$crew['crewRates_id']] ?? null, $businessRules) != ($crew['crewAssignments_overtime'] ?? []));
+        }
     }
 }
 

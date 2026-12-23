@@ -53,7 +53,7 @@ else {
  *     summary="Edit Crew Assignment", 
  *     description="Edit a crew assignment  
 Requires Instance Permission PROJECTS:PROJECT_CREW:EDIT (and PROJECTS:PROJECT_PAYMENTS:CREATE to change a price, or the hours or days of someone with one, with FINANCE:PAYMENTS_LEDGER:VIEW to change a cost or markup).
-Only the parameters sent are changed; an empty one is cleared. A price adds a Staff line to the project's finances, which follows the assignment.
+Only the parameters sent are changed; an empty one is cleared. A price adds a Staff line to the project's finances, which follows the assignment. Changing anything about the time, rate or price also applies the current overtime rules, which are otherwise kept as they were when it was last saved.
 ", 
  *     operationId="editCrewAssignment", 
  *     tags={"crew"}, 
@@ -96,7 +96,10 @@ Only the parameters sent are changed; an empty one is cleared. A price adds a St
  *     @OA\Parameter(name="crewAssignments_start", in="query", description="When they start", required="false", @OA\Schema(type="string")),
  *     @OA\Parameter(name="crewAssignments_end", in="query", description="When they finish", required="false", @OA\Schema(type="string")),
  *     @OA\Parameter(name="crewAssignments_quantity", in="query", description="How many hours or days, e.g. 7.5", required="false", @OA\Schema(type="string")),
- *     @OA\Parameter(name="crewAssignments_rateUnit", in="query", description="What the cost and price are for: hour, day or flat", required="false", @OA\Schema(type="string")),
+ *     @OA\Parameter(name="crewAssignments_rateUnit", in="query", description="What the cost and price are for: hour, day, week or flat", required="false", @OA\Schema(type="string")),
+ *     @OA\Parameter(name="crewRates_id", in="query", description="A role on the business's rate card. A different one fills in the cost and price, unless they're sent", required="false", @OA\Schema(type="number")),
+ *     @OA\Parameter(name="crewAssignments_mealPenalties", in="query", description="How many meal penalties, for hourly crew", required="false", @OA\Schema(type="number")),
+ *     @OA\Parameter(name="crewAssignments_overtimeOverride", in="query", description="Overtime rules for them alone, as in instances/crewRates/save.php. Empty to use their rate card role's, or the business's", required="false", @OA\Schema(type="string")),
  *     @OA\Parameter(name="crewAssignments_cost", in="query", description="What one unit costs the business, as a decimal", required="false", @OA\Schema(type="string")),
  *     @OA\Parameter(name="crewAssignments_priceMode", in="query", description="direct, percent or amount", required="false", @OA\Schema(type="string")),
  *     @OA\Parameter(name="crewAssignments_price", in="query", description="What the client is charged for one unit, as a decimal, when the mode is direct", required="false", @OA\Schema(type="string")),

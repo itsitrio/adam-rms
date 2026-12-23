@@ -207,13 +207,16 @@ test("crew with a price are charged as Staff lines that follow them, and the run
   await edit(first, { crewAssignments_quantity: "2", crewAssignments_rateUnit: "day", crewAssignments_priceMode: "amount", crewAssignments_markupAmount: "5.55" });
   expect(lines()[0]).toMatchObject({ amount: 7110, cost: 6000, comment: "Head rigger - 2 days @ £35.55" });
   await staff(33360);
+  await edit(first, { crewAssignments_quantity: "1.5", crewAssignments_rateUnit: "week" });
+  expect(lines()[0]).toMatchObject({ amount: 5333, cost: 4500, comment: "Head rigger - 1.5 weeks @ £35.55" });
+  await staff(31583);
   // A flat rate is charged once, and a price set by hand stays put when the cost changes
   await edit(first, { crewAssignments_rateUnit: "flat", crewAssignments_price: "300" });
   await edit(first, { crewAssignments_cost: "100" });
   expect(lines()[0]).toMatchObject({ amount: 30000, cost: 10000, comment: "Head rigger - flat rate" });
   await staff(56250);
   // Mistakes change nothing
-  for (const mistake of [{ crewAssignments_quantity: "lots" }, { crewAssignments_quantity: "0" }, { crewAssignments_price: "-5" }, { crewAssignments_rateUnit: "week" }, { crewAssignments_end: "2036-05-01T08:00" }]) {
+  for (const mistake of [{ crewAssignments_quantity: "lots" }, { crewAssignments_quantity: "0" }, { crewAssignments_price: "-5" }, { crewAssignments_rateUnit: "month" }, { crewAssignments_end: "2036-05-01T08:00" }]) {
     expect((await api("/api/projects/crew/edit.php", { crewAssignments_id: second, ...mistake } as Record<string, string>)).json, JSON.stringify(mistake)).toMatchObject({ result: false });
   }
   await staff(56250);
@@ -261,6 +264,43 @@ test("crew with a price are charged as Staff lines that follow them, and the run
     await add(["No Markup"], { crewAssignments_quantity: "3", crewAssignments_cost: "10.00" });
     await staff(3603);
   });
+});
+
+test("overtime, a minimum call and meal penalties are in the Staff line, and the running totals keep up", async ({ asA, tenants: { a } }) => {
+  const api = (endpoint: string, params: Parameters<Session["api"]>[1]) => asA.api(endpoint, { instances_id: a.instanceId, ...params });
+  const project = await newProject(asA, a, a.users.full.id, { start: "2036-07-01 09:00:00", end: "2036-07-02 18:00:00" });
+  const staff = async (total: number) => expectFinances(asA, a, project, { subTotal: 0, discounts: 0, total: 0, received: 0, sales: 0, subHire: 0, staff: total, grandTotal: total, value: 0, mass: 0 });
+  const line = () => dbQuery("SELECT payments_amount amount, payments_cost cost, payments_comment comment FROM payments WHERE projects_id = ? AND payments_type = 4 AND payments_deleted = 0", [project])[0];
+  const rules = (overtime: Record<string, string>) => ok(api("/api/instances/crewRates/overtime.php", { overtime: JSON.stringify(overtime) }), "setting overtime rules");
+  try {
+    await rules({ dailyAfter: "10", dailyMultiplier: "1.5", doubleAfter: "12", doubleMultiplier: "2", minimumHours: "5", mealCost: "20", mealPrice: "30" });
+    const added = await api("/api/projects/crew/assign.php", { users: ["Overtime Person"], formData: formData({
+      projects_id: project, crewAssignments_role: "Rigger", crewAssignments_comment: "", crewAssignments_quantity: "13", crewAssignments_cost: "20", crewAssignments_price: "30",
+    }) });
+    const crew = added.json.response.crewAssignments[0] as number;
+    const edit = (fields: Record<string, string>) => ok(api("/api/projects/crew/edit.php", { crewAssignments_id: crew, ...fields }), "editing crew");
+    // 10 hours at £30, 2 at £45 and 1 at £60; to us, £20, £30 and £40
+    expect(line()).toEqual({ amount: 45000, cost: 30000, comment: "Rigger - 13 hours @ £30.00 with overtime" });
+    await staff(45000);
+    await edit({ crewAssignments_mealPenalties: "2" });
+    expect(line()).toEqual({ amount: 51000, cost: 34000, comment: "Rigger - 13 hours @ £30.00 with overtime and meal penalties" });
+    await staff(51000);
+    await edit({ crewAssignments_quantity: "3", crewAssignments_mealPenalties: "0" });
+    expect(line()).toEqual({ amount: 15000, cost: 10000, comment: "Rigger - 3 hours @ £30.00 with a minimum call" });
+    await staff(15000);
+
+    // New rules leave them alone until they're next saved
+    await rules({ minimumHours: "8" });
+    await staff(15000);
+    await edit({ crewAssignments_comment: "Only a comment" });
+    await staff(15000);
+    await edit({ crewAssignments_price: "31" });
+    await staff(24800);
+    await ok(api("/api/projects/crew/unassign.php", { crewAssignments_id: crew }), "removing crew");
+    await staff(0);
+  } finally {
+    await rules({});
+  }
 });
 
 test("custom days and weeks can't be negative,and -1 for both goes back to charging by the dates", async ({ asA, tenants: { a } }) => {

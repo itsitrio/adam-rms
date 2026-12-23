@@ -20,10 +20,77 @@ function crewDecimal(amount) {
 function crewMoney(amount) {
     return (amount < 0 ? "-" : "") + "{{ moneySymbol()|escape('js') }}" + crewDecimal(Math.abs(amount)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 }
+{% include 'project/twigIncludes/overtimeScript.twig' %}
+// The rate card's roles by id, and the business's overtime rules, with what this user can't see left out (project/index.php)
+var crewCard = JSON.parse("{{ crewRateCard|json_encode|escape('js') }}");
+var crewRoles = {};
+$.each(crewCard.roles, function (i, role) { crewRoles[role.id] = role; });
+function crewRole(form) {
+    return crewRoles[form.find(".crewRate").val()] || null;
+}
+// What the card says for a role and unit, as typed: "" where it doesn't
+function crewCardRates(role, unit) {
+    return (role && role.rates && role.rates[unit]) || {cost: "", price: ""};
+}
+// Whether the cost and price are still as crewCardFill() left them for this unit, so can follow a change of unit
+function crewMatchesCard(form, unit) {
+    var rates = crewCardRates(crewRole(form), unit);
+    var same = function (field, value) { return field.length < 1 || crewAmount(field.val()) === crewAmount(value); };
+    if (!same(form.find(".crewCost"), rates.cost)) return false;
+    var mode = form.find(".crewPriceMode").val() || "direct";
+    if (rates.price !== "") return mode === "direct" && same(form.find(".crewPrice"), rates.price);
+    if (mode === "percent") return crewNumber(form.find(".crewMarkup").val()) === crewNumber(crewDefaultMarkup);
+    return same(form.find(".crewPrice"), "");
+}
+function crewCardFill(form) {
+    var rates = crewCardRates(crewRole(form), form.find(".crewRateUnit").val());
+    var direct = rates.price !== "" || crewDefaultMarkup === "";
+    form.find(".crewCost").val(rates.cost);
+    form.find(".crewPriceMode").val(direct ? "direct" : "percent");
+    form.find(".crewMarkup").val(direct ? "" : crewDefaultMarkup);
+    form.find(".crewPrice").val(rates.price);
+}
+// The overtime rules that will apply once it's saved
+function crewRules(form) {
+    var choice = form.find(".crewOvertime").val();
+    if (choice === "none") return {};
+    if (choice === "own") return overtimeRead(form);
+    var role = crewRole(form);
+    return (role && role.overtime) || crewCard.overtime || {};
+}
+// What it comes to, line by line. The server's crewBreakdown() (crewPricing.php) is what counts: this shows the same as it's typed
+function crewBreakdown(unit, quantity, cost, price, meals, rules) {
+    var result = {lines: [], cost: cost === null ? null : 0, price: price === null ? null : 0};
+    var times = function (amount, number) { return amount === null ? null : Math.round(amount * Math.round(number * 100) / 100); };
+    var add = function (label, hundredths, costRate, priceRate) {
+        if (hundredths <= 0) return;
+        var line = {label: label, quantity: hundredths / 100, cost: times(costRate, hundredths / 100), price: times(priceRate, hundredths / 100)};
+        if (line.cost !== null) result.cost += line.cost;
+        if (line.price !== null) result.price += line.price;
+        result.lines.push(line);
+    };
+    var worked = Math.round(quantity * 100);
+    if (unit !== "hour") rules = {};
+    var number = function (key) { return crewNumber(rules[key]); };
+    var hundredths = function (key) { return number(key) === null ? null : Math.round(number(key) * 100); };
+    // A rate that's only half typed is off, as it can't be saved
+    var first = number("dailyMultiplier") === null ? null : hundredths("dailyAfter");
+    var second = number("doubleMultiplier") === null ? null : hundredths("doubleAfter");
+    add(unit === "hour" ? "Regular hours" : "Regular rate", Math.min(worked, first === null ? worked : first, second === null ? worked : second), cost, price);
+    if (first !== null) add("Overtime (" + number("dailyMultiplier") + "x)", (second === null ? worked : Math.min(worked, second)) - first, times(cost, number("dailyMultiplier")), times(price, number("dailyMultiplier")));
+    if (second !== null) add((number("doubleMultiplier") === 2 ? "Double time" : "Overtime") + " (" + number("doubleMultiplier") + "x)", worked - second, times(cost, number("doubleMultiplier")), times(price, number("doubleMultiplier")));
+    if (hundredths("minimumHours") !== null) add("Minimum call (" + number("minimumHours") + " hours)", hundredths("minimumHours") - worked, cost, price);
+    var mealCost = cost === null ? null : crewAmount(rules.mealCost) || null;
+    var mealPrice = price === null ? null : crewAmount(rules.mealPrice) || null;
+    if (mealCost !== null || mealPrice !== null) add("Meal penalties", (meals || 0) * 100, mealCost, mealPrice);
+    return result;
+}
 // Works out the price from the markup, and what it all comes to
 function crewCalculate(form) {
     var unit = form.find(".crewRateUnit").val();
     form.find(".crewQuantity").toggle(unit !== "flat").prop("disabled", unit === "flat" || form.data("locked") === true);
+    form.find(".crewHourly").toggle(unit === "hour");
+    form.find(".crewOwnRules").toggle(unit === "hour" && form.find(".crewOvertime").val() === "own");
     form.find(".crewPerUnit").text(unit === "flat" ? "in total" : "per " + unit);
     var price = form.find(".crewPrice");
     if (price.length < 1) return;
@@ -39,16 +106,23 @@ function crewCalculate(form) {
         else price.val(crewDecimal(mode === "percent" ? Math.round(cost * (10000 + Math.round(markup * 100)) / 10000) : cost + markup));
     }
     var quantity = unit === "flat" ? 1 : crewNumber(form.find(".crewQuantity").val());
-    var total = function (amount) { return Math.round(amount * Math.round(quantity * 100) / 100); };
-    var each = crewAmount(price.val());
+    var rules = crewRules(form);
+    var total = crewBreakdown(unit, quantity || 0, cost, crewAmount(price.val()), crewNumber(form.find(".crewMeals").val()), rules);
     var parts = [];
-    if (quantity !== null && each !== null) parts.push("Client pays " + crewMoney(total(each)));
-    if (quantity !== null && cost !== null) parts.push("costs you " + crewMoney(total(cost)));
+    if (quantity !== null && total.price !== null) parts.push("Client pays " + crewMoney(total.price));
+    if (quantity !== null && total.cost !== null) parts.push("costs you " + crewMoney(total.cost));
     if (parts.length === 2) {
-        var margin = total(each) - total(cost);
-        parts.push("margin " + crewMoney(margin) + (total(each) > 0 ? " (" + (margin / total(each) * 100).toFixed(1).replace(/\.0$/, "") + "%)" : ""));
+        var margin = total.price - total.cost;
+        parts.push("margin " + crewMoney(margin) + (total.price > 0 ? " (" + (margin / total.price * 100).toFixed(1).replace(/\.0$/, "") + "%)" : ""));
     }
     form.find(".crewSummary").text(parts.join(", "));
+    // The lines it's made up of, if there's more than the plain rate
+    var table = form.find(".crewBreakdown").toggle(parts.length > 0 && total.lines.length > 0 && (total.lines.length > 1 || total.lines[0].label !== "Regular hours") && unit === "hour");
+    table.find("tbody").empty().append($.map(total.lines, function (line) {
+        var row = $("<tr>").append($("<td>").text(line.label + " x " + line.quantity), $("<td class='text-right'>").text(line.price === null ? "" : crewMoney(line.price)));
+        return form.find(".crewCost").length ? row.append($("<td class='text-right'>").text(line.cost === null ? "" : crewMoney(line.cost))) : row;
+    }));
+    form.find(".crewMealsUnset").toggle(crewNumber(form.find(".crewMeals").val()) > 0 && !crewAmount(rules.mealPrice) && !crewAmount(rules.mealCost));
 }
 function crewFormData(form) {
     var formData = form.serializeArray();
@@ -58,14 +132,33 @@ function crewFormData(form) {
         formData = $.grep(formData, function (field) { return field.name !== "crewAssignments_price"; });
         formData.push({name: mode === "percent" ? "crewAssignments_markupPercent" : "crewAssignments_markupAmount", value: form.find(".crewMarkup").val()});
     }
+    $.each(formData, function (i, field) {
+        if (field.name === "crewAssignments_overtimeOverride" && field.value === "own") field.value = JSON.stringify(overtimeRead(form));
+    });
     return formData;
 }
 var crewDefaultMarkup = "{{ project.crewMoney.setCost and USERDATA.instance.instances_config_laborMarkupPercent is not null ? USERDATA.instance.instances_config_laborMarkupPercent + 0 : "" }}";
 $("#addCrewModal-form, #editCrewModal-form").on("input change", "input, select", function () {
-    crewCalculate($(this).closest("form"));
+    var form = $(this).closest("form");
+    var role = crewRole(form);
+    if ($(this).is(".crewRate") && role && role.id !== form.data("rate")) {
+        form.find("[name=crewAssignments_role]").val(role.name);
+        // Rates for the unit chosen, or for one the role has rates for
+        var units = $.grep([form.find(".crewRateUnit").val(), "hour", "day", "week"], function (unit) { return role.rates && role.rates[unit]; });
+        if (units.length > 0) {
+            if (!form.data("locked")) form.find(".crewRateUnit").val(units[0]);
+            crewCardFill(form);
+        }
+    } else if ($(this).is(".crewRateUnit") && role && $(this).val() !== form.data("unit") && crewMatchesCard(form, form.data("unit"))) crewCardFill(form);
+    crewRemember(form);
+    crewCalculate(form);
 });
+// The role and unit the form was last worked out for, to tell when they change
+function crewRemember(form) {
+    form.data({rate: (crewRole(form) || {}).id, unit: form.find(".crewRateUnit").val()});
+}
 $("#addCrewModal-form .crewMarkup").val(crewDefaultMarkup);
-$("#addCrewModal-form").each(function () { crewCalculate($(this)); });
+$("#addCrewModal-form").each(function () { crewRemember($(this)); crewCalculate($(this)); });
 {% if "PROJECTS:PROJECT_CREW:EDIT"|instancePermissions %}
 $(".editCrewAssignment").click(function () {
     var crew = $(this).data("crew");
@@ -80,10 +173,19 @@ $(".editCrewAssignment").click(function () {
     form.find(".crewRateUnit").val(crew.rateUnit || "hour");
     form.find(".crewPriceMode").val(crew.priceMode || "percent");
     form.find(".crewMarkup").val(crew.priceMode ? crew.markup : (crew.cost ? "" : crewDefaultMarkup));
+    // A role that has since been deleted can be kept, but not chosen
+    form.find(".crewRate option.crewRateDeleted").remove();
+    if (crew.rate && crewRoles[crew.rate] && crewRoles[crew.rate].deleted) form.find(".crewRate").append($("<option class='crewRateDeleted'>").val(crew.rate).text(crewRoles[crew.rate].name + " (no longer on the rate card)"));
+    form.find(".crewRate").val(crew.rate || "");
+    form.find(".crewMeals").val(crew.meals || "");
+    form.find(".crewOvertime").val(typeof crew.overtime === "object" ? "own" : crew.overtime);
+    overtimeFill(form, typeof crew.overtime === "object" ? crew.overtime : {});
+    form.find(".crewRulesChanged").toggle(crew.rulesChanged === true);
+    crewRemember(form);
     // Changing the time of someone with a price changes the quote
     var locked = crew.priced && {{ project.crewMoney.setPrice ? "false" : "true" }};
     form.data("locked", locked);
-    form.find(".crewRateUnit").prop("disabled", locked);
+    form.find(".crewRateUnit, .crewRate").prop("disabled", locked);
     form.find(".crewQuantityLocked").toggle(locked);
     crewCalculate(form);
     $("#editCrewModal").modal("show");

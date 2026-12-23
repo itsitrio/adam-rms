@@ -1,5 +1,14 @@
 {# The fields of the add crew and edit crew forms, given an id "prefix". Those about money are only there for people who can set them (project.crewMoney); crewScript.twig works them #}
 <div class="form-row crewFields">
+    {% if crewRateCard.roles|length > 0 %}
+    <div class="form-group col-12">
+        <label for="{{ prefix }}-rate">Rate card role</label>
+        <select class="custom-select crewRate" id="{{ prefix }}-rate" name="crewRates_id">
+            <option value="">None: type it in below</option>
+            {% for rate in crewRateCard.roles %}{% if not rate.deleted %}<option value="{{ rate.id }}">{{ rate.name }}</option>{% endif %}{% endfor %}
+        </select>
+    </div>
+    {% endif %}
     <div class="form-group col-12">
         <label for="{{ prefix }}-role">Role</label>
         <input class="form-control" type="text" id="{{ prefix }}-role" name="crewAssignments_role" minlength="2" maxlength="500" required placeholder="Lighting operator">
@@ -23,9 +32,11 @@
             <select class="custom-select crewRateUnit" name="crewAssignments_rateUnit" aria-label="Charged by">
                 <option value="hour">hours</option>
                 <option value="day">days</option>
+                <option value="week">weeks</option>
                 <option value="flat">flat rate</option>
             </select>
         </div>
+        <small class="form-text text-muted crewHourly">One entry is one shift. Add another for each shift, as overtime counts the hours in this one.</small>
         <small class="form-text text-muted crewQuantityLocked" style="display: none;">Part of what the client is charged, so only someone who can add project payments can change it.</small>
     </div>
     {% if project.crewMoney.setCost %}
@@ -61,8 +72,27 @@
                 <input class="form-control crewPrice" type="text" inputmode="decimal" autocomplete="off" id="{{ prefix }}-price" name="crewAssignments_price">
             </div>
         </div>
+        <div class="form-group col-sm-6 crewHourly">
+            <label for="{{ prefix }}-meals">Meal penalties</label>
+            <input class="form-control crewMeals" type="number" min="0" max="99" step="1" id="{{ prefix }}-meals" name="crewAssignments_mealPenalties" placeholder="0">
+            <small class="form-text text-muted crewMealsUnset">The overtime rules don't have an amount for these.</small>
+        </div>
+        <div class="form-group col-sm-6 crewHourly">
+            <label for="{{ prefix }}-overtime">Overtime rules</label>
+            <select class="custom-select crewOvertime" id="{{ prefix }}-overtime" name="crewAssignments_overtimeOverride">
+                <option value="">usual rules</option>
+                <option value="none">none for this shift</option>
+                <option value="own">set for this shift</option>
+            </select>
+        </div>
+        <div class="col-12 crewOwnRules">{% include 'project/twigIncludes/overtimeFields.twig' with {'costs': project.crewMoney.setCost} %}</div>
         <div class="col-12">
+            <table class="table table-sm crewBreakdown mb-2" style="display: none;">
+                <thead><tr><th>Made up of</th><th class="text-right">Client pays</th>{% if project.crewMoney.setCost %}<th class="text-right">Costs you</th>{% endif %}</tr></thead>
+                <tbody></tbody>
+            </table>
             <p class="mb-1 crewSummary" aria-live="polite"></p>
+            <small class="form-text text-muted crewRulesChanged" style="display: none;">The overtime rules have changed since this was last saved. Saving it uses the current ones, as shown here.</small>
             <small class="form-text text-muted">A price adds a Staff line to the quote. It shows the role, time and rate, not the person's name{{ project.crewMoney.setCost ? " or cost" : "" }}. Leave it empty to charge nothing.</small>
         </div>
     {% endif %}

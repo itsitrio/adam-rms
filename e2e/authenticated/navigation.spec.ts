@@ -21,6 +21,7 @@ const sections: [string, string][] = [
   ["Asset statuses", "/instances/configuration/asset-status.php"],
   ["Calendar", "/instances/calendarSettings.php"],
   ["Finance", "/instances/configuration/finance.php"],
+  ["Rate card", "/instances/configuration/rate-card.php"],
   ["Documents", "/instances/configuration/invoices.php"],
   ["Categories", "/instances/customCategories.php"],
   ["Manufacturers", "/manufacturers.php"],

@@ -472,6 +472,17 @@
                             },
                         {% endif %}
                     ],
+                    {# How a crew line with overtime, a minimum call or meal penalties is made up. The line above has the total #}
+                    {% for line in payment.crewBreakdown|default([]) %}
+                    [
+                        "",
+                        { text: "{{ (line.label ~ ": " ~ (line.quantity + 0) ~ (line.unit == "hour" ? (line.quantity + 0 == 1 ? " hour" : " hours") : ""))|escape("js") }}", fontSize: 9, margin: [ 10, 0, 0, 0 ] },
+                        {% if GET['prices'] %}
+                        { text: "{{ line.rate|money|escape("js") }}", fontSize: 9, alignment: 'right' },
+                        { text: "{{ line.total|money|escape("js") }}", fontSize: 9, alignment: 'right' },
+                        {% endif %}
+                    ],
+                    {% endfor %}
                     {% endfor %}
                 ],
             },

@@ -186,6 +186,18 @@ test("the financial reports add up one year's revenue, costs, cash and debts", a
   const pack = await csv(asA, `report=close-pack&${YEAR}`);
   expect(rowOf(pack, "Net profit", "Profit & loss - Profit & loss account")[0]).toBe("-1635.00");
   expect(rowOf(pack, "Bank Transfer", "Cash received - By payment method").slice(0, 2)).toEqual(["1", "100.00"]);
+
+  //Crew who cost us 4 hours at £10 each: one the client isn't charged for, whose cost has no staff line, and one charged
+  //at £15, whose cost is on their staff line and mustn't count twice. Overtime makes the first's 5 hours' worth
+  const crew = async (fields: Record<string, string>) => (await ok(asA.api("/api/projects/crew/assign.php", { instances_id: a.instanceId, users: ["Report crew"], formData: formData({
+    projects_id: project, crewAssignments_role: "Rigger", crewAssignments_comment: "", crewAssignments_quantity: "4", crewAssignments_cost: "10", ...fields,
+  }) }), "adding crew")).response.crewAssignments[0] as number;
+  const added = [await crew({ crewAssignments_overtimeOverride: JSON.stringify({ dailyAfter: "2", dailyMultiplier: "1.5" }) }), await crew({ crewAssignments_price: "15" })];
+  const crewed = await csv(asA, `report=profit-and-loss&${YEAR}`);
+  expect(["Staff", "Crew and staff", "Gross margin"].map((label) => rowOf(crewed, label, "Profit & loss account")[0])).toEqual(["260.00", "210.00", "110.00"]);
+  expect(rowMentioning(await csv(asA, `report=project-profitability&${YEAR}`), "Booking test 2011-03-01").slice(6, 11)).toEqual(["365.00", "255.00", "110.00", "30.1%", "0"]);
+  for (const id of added) await ok(asA.api("/api/projects/crew/unassign.php", { instances_id: a.instanceId, crewAssignments_id: id }), "removing crew");
+  expect(rowOf(await csv(asA, `report=profit-and-loss&${YEAR}`), "Gross margin", "Profit & loss account")[0]).toBe("140.00");
 });
 
 test("a report prints on the business's letterhead and downloads as a spreadsheet", async ({ asA, tenants: { a } }) => {

@@ -1,0 +1,13 @@
+{# Reads and fills the fields of overtimeFields.twig inside a form, as crewRulesForForm() and crewRulesFromInput() write and read them #}
+function overtimeRead(form) {
+    var rules = {};
+    form.find("[data-rule]").each(function () {
+        if ($.trim($(this).val()) !== "") rules[$(this).data("rule")] = $.trim($(this).val());
+    });
+    return rules;
+}
+function overtimeFill(form, rules) {
+    form.find("[data-rule]").each(function () {
+        $(this).val(rules && rules[$(this).data("rule")] !== undefined ? rules[$(this).data("rule")] : "");
+    });
+}

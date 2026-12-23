@@ -2039,6 +2039,7 @@
             $('#crewList').sortable({
                 placeholder         : 'sort-highlight',
                 handle              : '.handle',
+                items               : '> tr[data-assignment]',
                 helper              : function (event, row) { // Keeps the row's columns as wide as they were while it's dragged
                     row.children().each(function () { $(this).width($(this).width()); });
                     return row;
@@ -2046,6 +2047,8 @@
                 forcePlaceholderSize: true,
                 zIndex              : 999999,
                 update: function( event, ui ) {
+                    // The lines that make up someone's total follow them
+                    $("#crewList tr[data-assignment]").each(function () { $(this).after($("#crewList tr[data-breakdown=" + $(this).data("assignment") + "]")); });
                     ajaxcall("projects/crew/sortRank.php", {
                         "order": $("#crewList").sortable('toArray', {attribute: 'data-assignment'}),
                         "projects_id": "{{ project.projects_id }}"
