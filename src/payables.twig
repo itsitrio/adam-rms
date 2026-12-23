@@ -1,0 +1,61 @@
+{% extends "assets/template.twig" %}
+
+{% block content %}
+    <div class="row">
+        {% for box, details in {total: ["info", "Owed to vendors", payables.total], older: ["danger", "Overdue", payables.total - payables.aging.current], week: ["warning", "Cash needed in 7 days", payables.week], month: ["secondary", "Cash needed in 30 days", payables.month]} %}
+        <div class="col-6 col-md-3">
+            <div class="small-box bg-{{ details[0] }}"><div class="inner"><h3 id="payables_{{ box }}">{{ details[2]|money }}</h3><p>{{ details[1] }}</p></div></div>
+        </div>
+        {% endfor %}
+    </div>
+    <p class="text-muted" id="payablesNotes">
+        Cash needed has what is overdue in it, but not bills that are disputed.
+        {% if payables.awaiting > 0 %}<a href="{{ CONFIG.ROOTURL }}/vendorBills.php?status=awaiting">{{ payables.awaiting|money }}</a> of what is owed still has to be approved.{% endif %}
+        {% if payables.disputed > 0 %}<a href="{{ CONFIG.ROOTURL }}/vendorBills.php?status=disputed">{{ payables.disputed|money }}</a> is disputed.{% endif %}
+        {% if payables.credit > 0 %}You have {{ payables.credit|money }} of credit with vendors to use.{% endif %}
+    </p>
+    <div class="card" id="payablesAging">
+        <div class="card-header"><h3 class="card-title">By vendor</h3><div class="card-tools"><a href="{{ CONFIG.ROOTURL }}/vendorBillsExport.php?type=bills&status=open" class="btn btn-default btn-sm"><i class="fas fa-file-csv"></i> Export</a></div></div>
+        <div class="card-body table-responsive p-0">
+            {% if payables.payees|length > 0 %}
+            <table class="table table-striped table-stack mb-0">
+                <thead><tr><th>Vendor</th>{% for age, details in constant("VENDOR_AGING") %}<th class="text-right">{{ details[0] }}</th>{% endfor %}<th class="text-right">Total</th><th class="text-right">Credit</th><th></th></tr></thead>
+                <tbody>
+                {% for payee in payables.payees %}
+                    <tr data-payee="{{ payee.payee }}">
+                        <td class="stack-title">{% if payee.vendors_id and "VENDORS:VIEW"|instancePermissions %}<a href="{{ CONFIG.ROOTURL }}/vendor.php?id={{ payee.vendors_id }}">{{ payee.name }}</a>{% else %}{{ payee.name }}{% endif %} <small class="text-muted">{{ payee.bills }} bill{{ payee.bills == 1 ? "" : "s" }}</small></td>
+                        {% for age, details in constant("VENDOR_AGING") %}<td class="text-md-right{{ payee.aging[age] == 0 ? ' stack-hide text-muted' : (age != 'current' ? ' text-danger') }}" data-label="{{ details[0] }}">{{ payee.aging[age]|money }}</td>{% endfor %}
+                        <td class="text-md-right" data-label="Total"><b>{{ payee.total|money }}</b></td>
+                        <td class="text-md-right{{ payee.credit == 0 ? ' stack-hide' }}" data-label="Credit">{% if payee.credit > 0 %}{{ payee.credit|money }}{% endif %}</td>
+                        <td class="stack-end text-right">{% if pay and pay.payees[payee.payee] is defined %}<button type="button" class="btn btn-default btn-sm" data-pay-payee="{{ payee.payee }}">Pay</button>{% endif %}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+                <tbody><tr class="font-weight-bold" id="payablesTotal"><td class="stack-title">Total</td>{% for age, details in constant("VENDOR_AGING") %}<td class="text-md-right" data-label="{{ details[0] }}">{{ payables.aging[age]|money }}</td>{% endfor %}<td class="text-md-right" data-label="Total">{{ payables.total|money }}</td><td class="text-md-right" data-label="Credit">{{ payables.credit|money }}</td><td class="stack-hide"></td></tr></tbody>
+            </table>
+            {% else %}<p class="text-muted m-3">Nothing is owed to any vendor.</p>{% endif %}
+        </div>
+    </div>
+    {% if payables.due|length > 0 %}
+    <div class="card" id="payablesDue">
+        <div class="card-header"><h3 class="card-title">Due in the next 7 days</h3></div>
+        <div class="card-body table-responsive p-0">
+            <table class="table table-striped table-stack mb-0">
+                <thead><tr><th>Bill</th><th>Vendor</th><th>Status</th><th>Due</th><th class="text-right">Owed</th></tr></thead>
+                <tbody>
+                {% for bill in payables.due %}
+                    <tr>
+                        <td class="stack-title"><a href="{{ CONFIG.ROOTURL }}/vendorBill.php?id={{ bill.vendorBills_id }}" class="stack-link">{{ bill.vendorBills_number }}</a></td>
+                        <td class="stack-meta">{{ bill.vendorBills_payeeName }}</td>
+                        <td class="stack-meta"><span class="badge badge-{{ bill.status.badge }}">{{ bill.status.name }}</span></td>
+                        <td class="stack-meta"><span>{% if bill.vendorBills_dueDate %}{{ bill.vendorBills_dueDate|localDate("date") }}{% else %}No due date{% endif %}{% if bill.daysOverdue > 0 %} <span class="badge badge-danger">{{ bill.daysOverdue }} day{{ bill.daysOverdue == 1 ? "" : "s" }} overdue</span>{% endif %}</span></td>
+                        <td class="stack-end text-right"><b>{{ bill.balance|money }}</b></td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+    {% include 'twigIncludes/vendorPay.twig' %}
+{% endblock %}

@@ -133,9 +133,16 @@ const writeCases: ApiCase[] = [
   { endpoint: "/api/purchaseOrders/receive.php", permission: "PURCHASE_ORDERS:RECEIVE", params: (a) => ({ purchaseOrders_id: a.subrentalOrderId, date: "2026-01-02", lines: JSON.stringify([{ line: a.subrentalLineId, quantity: "1" }]) }) },
   { endpoint: "/api/purchaseOrders/returnToVendor.php", permission: "PURCHASE_ORDERS:RECEIVE", params: (a) => ({ purchaseOrders_id: a.subrentalOrderId, date: "2026-01-02", lines: JSON.stringify([{ line: a.subrentalLineId, quantity: "1" }]) }) },
   { endpoint: "/api/purchaseOrders/reverseReceipt.php", permission: "PURCHASE_ORDERS:RECEIVE", params: (a) => ({ purchaseOrderReceipts_id: a.purchaseOrderReceiptId, reason: "Reversed by e2e" }) },
-  { endpoint: "/api/purchaseOrders/invoices/save.php", permission: "PURCHASE_ORDERS:EDIT", params: (a) => ({ purchaseOrders_id: a.subrentalOrderId, number: "New by e2e", date: "2026-01-02", amount: "5" }) },
-  { endpoint: "/api/purchaseOrders/invoices/delete.php", permission: "PURCHASE_ORDERS:EDIT", params: (a) => ({ purchaseOrderInvoices_id: a.purchaseOrderInvoiceId }) },
   { endpoint: "/api/purchaseOrders/delete.php", permission: "PURCHASE_ORDERS:DELETE", params: (a) => ({ purchaseOrders_id: a.purchaseOrderId }) },
+  // Vendor bills. More on who can do what to them in vendor-bills.spec.ts
+  { endpoint: "/api/vendorBills/save.php", permission: "VENDOR_BILLS:CREATE", params: () => ({ payeeName: "New by e2e", number: "New by e2e", date: "2026-01-02", amount: "5", lines: JSON.stringify([{ description: "Expense by e2e" }]) }) },
+  { endpoint: "/api/vendorBills/save.php", permission: "VENDOR_BILLS:EDIT", params: (a) => ({ vendorBills_id: a.vendorBillId, number: "Edited by e2e" }) },
+  { endpoint: "/api/vendorBills/status.php", permission: "VENDOR_BILLS:EDIT", params: (a) => ({ vendorBills_id: a.vendorBillId, action: "dispute", reason: "By e2e" }) },
+  { endpoint: "/api/vendorBills/status.php", permission: "VENDOR_BILLS:APPROVE", params: (a) => ({ vendorBills_id: a.vendorBillId, action: "approve" }) },
+  { endpoint: "/api/vendorBills/pay.php", permission: "VENDOR_BILLS:PAY", params: (a) => ({ date: "2026-01-02", amount: "5", bills: JSON.stringify([{ bill: a.approvedBillId, amount: "5" }]) }) },
+  { endpoint: "/api/vendorBills/credit.php", permission: "VENDOR_BILLS:PAY", params: () => ({ payeeName: "New by e2e", date: "2026-01-02", amount: "5" }) },
+  { endpoint: "/api/vendorBills/applyCredit.php", permission: "VENDOR_BILLS:PAY", params: (a) => ({ vendorPayments_id: a.vendorCreditId, bills: JSON.stringify([{ bill: a.approvedBillId, amount: "5" }]) }) },
+  { endpoint: "/api/vendorBills/voidPayment.php", permission: "VENDOR_BILLS:PAY", params: (a) => ({ vendorPayments_id: a.vendorCreditId, reason: "By e2e" }) },
   // Vendors
   { endpoint: "/api/vendors/new.php", permission: "VENDORS:CREATE", params: () => ({ vendors_name: "New by e2e" }) },
   { endpoint: "/api/vendors/edit.php", permission: "VENDORS:EDIT", params: (a) => ({ vendors_id: a.vendorId, vendors_name: "Renamed by e2e" }) },
@@ -224,6 +231,11 @@ const refusedPages: { file: string; url: string | ((a: Tenant) => string); permi
   { file: "purchaseOrder.php", url: "/purchaseOrder.php", permission: "PURCHASE_ORDERS:CREATE" },
   { file: "purchaseOrder.php", url: (a) => `/purchaseOrder.php?id=${a.purchaseOrderId}`, permission: "PURCHASE_ORDERS:VIEW" },
   { file: "purchaseOrderPdf.php", url: (a) => `/purchaseOrderPdf.php?id=${a.purchaseOrderId}&preview=1`, permission: "PURCHASE_ORDERS:VIEW" },
+  { file: "vendorBills.php", url: "/vendorBills.php", permission: "VENDOR_BILLS:VIEW" },
+  { file: "vendorBill.php", url: "/vendorBill.php", permission: "VENDOR_BILLS:CREATE" },
+  { file: "vendorBill.php", url: (a) => `/vendorBill.php?id=${a.vendorBillId}`, permission: "VENDOR_BILLS:VIEW" },
+  { file: "payables.php", url: "/payables.php", permission: "VENDOR_BILLS:VIEW" },
+  { file: "vendorBillsExport.php", url: "/vendorBillsExport.php?type=bills", permission: "VENDOR_BILLS:VIEW" },
   { file: "project/crew/vacancies.php", url: "/project/crew/vacancies.php", permission: "PROJECTS:PROJECT_CREW:VIEW:VIEW_AND_APPLY_FOR_CREW_ROLES" },
 ];
 const NOT_FOUND = "Oops! Page not found.";

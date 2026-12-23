@@ -138,6 +138,16 @@ When building a role group, start with the "View" permissions for each area it n
 | Purchase Orders – Receive | `PURCHASE_ORDERS:RECEIVE` | `PURCHASE_ORDERS:VIEW` | Also to return rented gear, and to reverse either. Changing crew entries or adding assets needs permission for those too |
 | Purchase Orders – Delete | `PURCHASE_ORDERS:DELETE` | `PURCHASE_ORDERS:VIEW` |  |
 
+### Vendor Bills
+
+| Permission | Code | Requires | Notes |
+|---|---|---|---|
+| Vendor Bills – View | `VENDOR_BILLS:VIEW` |  | Bills and their files, payments to vendors, and the [Payables](./payables) page |
+| Vendor Bills – Create | `VENDOR_BILLS:CREATE` | `VENDOR_BILLS:VIEW` |  |
+| Vendor Bills – Edit | `VENDOR_BILLS:EDIT` | `VENDOR_BILLS:VIEW` | Also to submit and dispute bills, and to void one that hasn't been approved |
+| Vendor Bills – Approve | `VENDOR_BILLS:APPROVE` | `VENDOR_BILLS:VIEW` | Also to take back an approval, and to void an approved bill |
+| Vendor Bills – Pay | `VENDOR_BILLS:PAY` | `VENDOR_BILLS:VIEW` | Recording and voiding payments, and recording and using credits |
+
 ### Locations
 
 | Permission | Code | Needs | Notes |

@@ -424,6 +424,7 @@ function purchaseOrderSetStatus(int $id, string $status, string $note = "", ?int
             if (count(purchaseOrderLines($id)) == 0) return "Add a line before issuing the purchase order";
             if (!$purchaseOrder['purchaseOrders_orderDate']) $update['purchaseOrders_orderDate'] = date("Y-m-d");
         }
+        if ($status == "cancelled" and $DBLIB->rawQueryOne("SELECT vendorBills_id FROM vendorBillLines JOIN vendorBills USING (vendorBills_id) WHERE purchaseOrders_id = ? AND vendorBillLines_deleted = 0 AND vendorBills_deleted = 0 AND vendorBills_status != 'void'", [$id])) return "There is a vendor's bill for this purchase order. Void it, or take the purchase order off it, first";
         $refused = purchaseOrderSourcesStatus($purchaseOrder, $status);
         if ($refused !== null) return $refused;
         $DBLIB->where("purchaseOrders_id", $id);

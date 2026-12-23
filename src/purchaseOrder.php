@@ -3,7 +3,7 @@ require_once __DIR__ . '/common/headSecure.php';
 require_once __DIR__ . '/common/libs/bCMS/purchaseOrders.php';
 require_once __DIR__ . '/common/libs/bCMS/vendorPaperwork.php';
 require_once __DIR__ . '/common/libs/bCMS/purchaseOrderEmails.php';
-require_once __DIR__ . '/common/libs/bCMS/purchaseOrderInvoices.php';
+require_once __DIR__ . '/common/libs/bCMS/vendorBills.php';
 //One purchase order, or without an id, a new one: for a project, a vendor or of a type if those are given
 
 if (!$AUTH->instancePermissionCheck("PURCHASE_ORDERS:VIEW")) die($TWIG->render('404.twig', $PAGEDATA));
@@ -43,8 +43,11 @@ if (isset($_GET['id'])) {
         $PAGEDATA['receiving'] = purchaseOrderReceivingForPage($purchaseOrder, $PAGEDATA['lines']);
         $PAGEDATA['canReceive'] = (in_array($purchaseOrder['purchaseOrders_status'], PURCHASE_ORDER_RECEIVABLE, true) and $AUTH->instancePermissionCheck("PURCHASE_ORDERS:RECEIVE"));
         if ($PAGEDATA['canReceive'] and $purchaseOrder['purchaseOrders_type'] == "goods" and $AUTH->instancePermissionCheck("ASSETS:CREATE")) $PAGEDATA['assetChoices'] = purchaseOrderAssetChoices();
-        $PAGEDATA['invoices'] = purchaseOrderInvoices($id);
-        $PAGEDATA['invoiceMatch'] = purchaseOrderInvoicesMatch($PAGEDATA['invoices'], $PAGEDATA['receiving']['totals']['total']);
+        if ($AUTH->instancePermissionCheck("VENDOR_BILLS:VIEW")) {
+            $PAGEDATA['bills'] = vendorBillsOfOrder($id);
+            $PAGEDATA['billing'] = vendorBillsOfOrders([$purchaseOrder])[$id];
+            $PAGEDATA['billing'] += ["tolerance" => vendorBillTolerance($PAGEDATA['billing']['received']['total']), "done" => vendorBillOrderDone($purchaseOrder, $PAGEDATA['billing'])];
+        }
     }
     $PAGEDATA['history'] = purchaseOrderHistory($id);
     $PAGEDATA['revisions'] = purchaseOrderRevisions($id);
