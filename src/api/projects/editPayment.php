@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../apiHeadSecure.php';
 require_once __DIR__ . '/../../common/libs/bCMS/projectFinance.php';
+require_once __DIR__ . '/../../common/libs/bCMS/crewPricing.php';
 use Money\Currency;
 use Money\Money;
 use Money\Currencies\ISOCurrencies;
@@ -24,6 +25,7 @@ $DBLIB->where("payments.payments_deleted", 0);
 $DBLIB->where("payments.payments_id", intval($array['payments_id']));
 $payment = $DBLIB->getOne("payments", ["payments.payments_id", "payments.projects_id", "payments.payments_type", "payments.payments_amount", "payments.payments_quantity"]);
 if (!$payment) finish(false, ["code" => "PARAM-ERROR", "message" => "Could not find the line"]);
+crewRefuseOwnedPayment($payment['payments_id']);
 
 $moneyParser = new DecimalMoneyParser(new ISOCurrencies());
 $currency = $AUTH->data['instance']['instances_config_currency'];

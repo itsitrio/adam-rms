@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../apiHeadSecure.php';
+require_once __DIR__ . '/../../common/libs/bCMS/crewPricing.php';
 
 if (!$AUTH->instancePermissionCheck("BUSINESS:BUSINESS_SETTINGS:EDIT")) die("Sorry - you can't access this page");
 $array = [];
@@ -39,9 +40,14 @@ if (array_key_exists('instances_config_depreciationMonths', $array)) {
     if (!preg_match('/^\d+$/', (string) $array['instances_config_depreciationMonths']) or intval($array['instances_config_depreciationMonths']) < 1 or intval($array['instances_config_depreciationMonths']) > 600) finish(false, ["code" => "PARAM-ERROR", "message" => "Depreciate assets over between 1 and 600 months"]);
     $array['instances_config_depreciationMonths'] = intval($array['instances_config_depreciationMonths']);
 }
+if (array_key_exists('instances_config_laborMarkupPercent', $array)) {
+    //What new crew are marked up by, over what they cost - empty for no default
+    $array['instances_config_laborMarkupPercent'] = crewDecimalParse($array['instances_config_laborMarkupPercent'], 10000);
+    if ($array['instances_config_laborMarkupPercent'] === false) finish(false, ["code" => "PARAM-ERROR", "message" => "The labor markup must be a percentage between 0 and 10,000"]);
+}
 
 $DBLIB->where("instances_id",$AUTH->data['instance']["instances_id"]);
-$result = $DBLIB->update("instances", (isset($documentsUpdate) ? ["instances_config_documents" => $documentsUpdate] : []) + array_intersect_key( $array, array_flip( ["instances_config_massUnit","instances_config_region","instances_config_paymentDueDays","instances_config_financialYearStart","instances_config_depreciationMonths","instances_name","instances_address","instances_phone","instances_email","instances_website","instances_weekStartDates","instances_logo","instances_emailHeader","instances_termsAndPayment", "instances_quoteTerms", "instances_cableColours"] ) ));
+$result = $DBLIB->update("instances", (isset($documentsUpdate) ? ["instances_config_documents" => $documentsUpdate] : []) + array_intersect_key( $array, array_flip( ["instances_config_massUnit","instances_config_region","instances_config_paymentDueDays","instances_config_financialYearStart","instances_config_depreciationMonths","instances_config_laborMarkupPercent","instances_name","instances_address","instances_phone","instances_email","instances_website","instances_weekStartDates","instances_logo","instances_emailHeader","instances_termsAndPayment", "instances_quoteTerms", "instances_cableColours"] ) ));
 echo $DBLIB->getLastError();
 if (!$result) finish(false, ["code" => "UPDATE-FAIL", "message"=> "Could not update instance"]);
 else {

@@ -1,5 +1,5 @@
 <div class="row">
-    <div class="col">
+    <div class="col-12">
         <div class="card">
             <div class="card-header d-flex justify-content-between align-items-center">
                 <h3 class="card-title">Crew</h3>
@@ -15,53 +15,81 @@
                 </div>
             </div>
             <div class="card-body p-0">
-                <ul id="crewList" class="todo-list">
+                {% if project.crewAssignments|length < 1 %}
+                    <p class="text-muted p-3 mb-0">Nobody is on the crew yet.</p>
+                {% else %}
+                {% set canRank = "PROJECTS:PROJECT_CREW:EDIT:CREW_RANKS"|instancePermissions %}
+                {% set canEdit = "PROJECTS:PROJECT_CREW:EDIT"|instancePermissions %}
+                {# The money columns only appear once someone has a cost or price #}
+                {% set showPrice = project.crewMoney.seePrice and (project.crewTotals.price > 0 or project.crewTotals.cost|default(0) > 0) %}
+                {% set showCost = showPrice and project.crewMoney.seeCost %}
+                <div class="table-responsive">
+                <table class="table table-stack mb-0" id="crewTable">
+                    <thead>
+                        <tr>
+                            {% if canRank %}<th style="width: 1px;"><span class="sr-only">Order</span></th>{% endif %}
+                            <th>Role</th>
+                            <th>Person</th>
+                            <th>Dates</th>
+                            <th>Time</th>
+                            {% if showCost %}<th class="text-right">Cost</th>{% endif %}
+                            {% if showPrice %}<th class="text-right">Price</th>{% endif %}
+                            {% if showCost %}<th class="text-right">Margin</th>{% endif %}
+                            {% if canEdit %}<th></th>{% endif %}
+                        </tr>
+                    </thead>
+                    <tbody id="crewList">
                     {% for crew in project.crewAssignments %}
-                        <li value="{{crew.crewAssignments_id}}"
-                            {% if crew.users_userid is null and crew.crewAssignments_personName is null %}
-                            class="danger"
-                            {% elseif crew.users_email|length < 1 %}
-                            class="warning"
-                            {% endif %}>
-                            {% if "PROJECTS:PROJECT_CREW:EDIT:CREW_RANKS"|instancePermissions %}
-                                <span class="handle">
-                                    <i class="fas fa-ellipsis-v"></i>
-                                    <i class="fas fa-ellipsis-v"></i>
-                                </span>
-                            {% endif %}
-                                <span class="text">
-                                    {{crew.crewAssignments_role}} -
-                                    {% if crew.users_userid is null and crew.crewAssignments_personName is null %}
-                                        <i>Vacant</i>
-                                    {% elseif crew.users_name1 %}
-                                        {% if "BUSINESS:USERS:VIEW:INDIVIDUAL_USER"|instancePermissions %}
-                                            <a href="{{ CONFIG.ROOTURL }}/user.php?id={{ crew.users_userid }}">
-                                        {% endif %}
-                                        {{ crew.users_name1 ~ " " ~ crew.users_name2 }}
-                                        {% if "BUSINESS:USERS:VIEW:INDIVIDUAL_USER"|instancePermissions %}
-                                            </a>
-                                        {% endif %}
-                                    {% else %}
-                                        {{ crew.crewAssignments_personName }}
-                                    {% endif %}
-                                </span>
-                            {% if crew.crewAssignments_comment|length > 0 %}
-                                <i class="fas fa-info-circle" data-toggle="popover" title="{{crew.crewAssignments_role|escape('html_attr')}}" data-content="{{ crew.crewAssignments_comment|escape('html_attr') }}"></i>
-                            {% endif %}
-                            <div class="tools">
-                                {% if "PROJECTS:PROJECT_CREW:EDIT"|instancePermissions %}
-                                    <i class="far fa-edit editCrewAssignment" data-assignment="{{ crew.crewAssignments_id }}" data-role="{{crew.crewAssignments_role|escape('html_attr')}}" data-comment="{{crew.crewAssignments_comment|escape('html_attr')}}" title="Edit"></i>
-                                    <i class="far fa-comment editCrewAssignmentComment" data-assignment="{{ crew.crewAssignments_id }}" data-comment="{{crew.crewAssignments_comment|escape('html_attr')}}" title="Edit comment"></i>
-                                    <i class="fas fa-trash deleteCrewAssignment" data-assignment="{{ crew.crewAssignments_id }}" title="Delete crew"></i>
+                        {% set name = crew.users_name1 ? crew.users_name1 ~ " " ~ crew.users_name2 : crew.crewAssignments_personName %}
+                        {% set perUnit = crew.crewAssignments_rateUnit in ["hour", "day"] ? "/" ~ crew.crewAssignments_rateUnit : "" %}
+                        <tr data-assignment="{{ crew.crewAssignments_id }}">
+                            {% if canRank %}<td class="handle stack-hide text-nowrap" style="cursor: move;" title="Drag to change the order"><i class="fas fa-ellipsis-v"></i> <i class="fas fa-ellipsis-v"></i></td>{% endif %}
+                            <td class="stack-title">{{ crew.crewAssignments_role }}{% if crew.crewAssignments_comment|length > 0 %}<small class="text-muted d-block" style="white-space: pre-line;">{{ crew.crewAssignments_comment }}</small>{% endif %}</td>
+                            <td class="stack-meta">
+                                {% if crew.users_userid is null and crew.crewAssignments_personName is null %}
+                                    <span class="badge badge-danger">Vacant</span>
+                                {% elseif crew.users_name1 and "BUSINESS:USERS:VIEW:INDIVIDUAL_USER"|instancePermissions %}
+                                    <a href="{{ CONFIG.ROOTURL }}/user.php?id={{ crew.users_userid }}">{{ name }}</a>
+                                {% else %}
+                                    {{ name }}
                                 {% endif %}
-                            </div>
-                        </li>
+                                {% if name|length > 0 and crew.users_email|length < 1 %}<span class="badge badge-warning">No email</span>{% endif %}
+                            </td>
+                            <td class="stack-meta">{% if crew.crewAssignments_start or crew.crewAssignments_end %}{% if crew.crewAssignments_start %}{{ crew.crewAssignments_start|localDate("datetime") }}{% endif %}{% if crew.crewAssignments_end %} to {{ crew.crewAssignments_end|localDate("datetime") }}{% endif %}{% endif %}</td>
+                            <td class="stack-meta">{% if crew.crewAssignments_rateUnit == "flat" %}Flat rate{% elseif crew.crewAssignments_quantity is not null %}{{ crew.crewAssignments_quantity + 0 }} {{ crew.crewAssignments_rateUnit }}{{ crew.crewAssignments_quantity + 0 == 1 ? "" : "s" }}{% endif %}</td>
+                            {% if showCost %}<td class="text-md-right" data-label="Cost">{% if crew.costTotal is not null %}<span>{{ crew.costTotal|money }}{% if perUnit %} <small class="text-muted">{{ crew.crewAssignments_cost|money ~ perUnit }}</small>{% endif %}</span>{% endif %}</td>{% endif %}
+                            {% if showPrice %}<td class="text-md-right" data-label="Price">{% if crew.priceTotal is not null %}<span>{{ crew.priceTotal|money }}{% if perUnit %} <small class="text-muted">{{ crew.crewAssignments_price|money ~ perUnit }}</small>{% endif %}</span>{% endif %}</td>{% endif %}
+                            {% if showCost %}<td class="text-md-right" data-label="Margin">{% if crew.margin is not null %}<span>{{ crew.margin|money }}{% if crew.priceTotal > 0 %} <small class="text-muted">{{ (crew.margin / crew.priceTotal * 100)|round(1) }}%</small>{% endif %}</span>{% endif %}</td>{% endif %}
+                            {% if canEdit %}
+                            <td class="text-right text-nowrap stack-end">
+                                {% set details = {"id": crew.crewAssignments_id, "name": name ?: "Vacant", "role": crew.crewAssignments_role, "comment": crew.crewAssignments_comment, "start": crew.crewAssignments_start ? crew.crewAssignments_start|date("Y-m-d\\TH:i") : "", "end": crew.crewAssignments_end ? crew.crewAssignments_end|date("Y-m-d\\TH:i") : "", "quantity": crew.crewAssignments_quantity is not null ? crew.crewAssignments_quantity + 0 : null, "rateUnit": crew.crewAssignments_rateUnit, "priced": crew.payments_id is not null} %}
+                                {% if project.crewMoney.setPrice %}{% set details = details|merge({"price": crew.crewAssignments_price|moneyDecimal}) %}{% endif %}
+                                {% if project.crewMoney.setCost %}{% set details = details|merge({"cost": crew.crewAssignments_cost|moneyDecimal, "priceMode": crew.crewAssignments_priceMode, "markup": crew.crewAssignments_priceMode == "percent" ? crew.crewAssignments_markupPercent + 0 : crew.crewAssignments_markupAmount|moneyDecimal}) %}{% endif %}
+                                <button type="button" title="Edit" class="btn btn-sm btn-default editCrewAssignment" data-crew="{{ details|json_encode }}"><i class="fa fa-pen"></i></button>
+                                <button type="button" title="Remove from the crew" class="btn btn-sm btn-danger deleteCrewAssignment" data-assignment="{{ crew.crewAssignments_id }}" data-priced="{{ crew.payments_id is not null ? 1 : 0 }}"><i class="fa fa-trash"></i></button>
+                            </td>
+                            {% endif %}
+                        </tr>
                     {% endfor %}
-                </ul>
+                    </tbody>
+                    {% if showPrice %}
+                    <tbody>
+                        <tr id="crewTotals" class="font-weight-bold" style="border-top: 1px solid var(--theme-border);">
+                            <td colspan="{{ canRank ? 5 : 4 }}" class="stack-title">Total{% if project.crewTotals.withoutCost|default(0) > 0 %} <small class="text-muted">{{ project.crewTotals.withoutCost }} priced without a cost, so the margin is less than this</small>{% endif %}</td>
+                            {% if showCost %}<td class="text-md-right" data-label="Cost"><span>{{ project.crewTotals.cost|money }}</span></td>{% endif %}
+                            <td class="text-md-right" data-label="Price"><span>{{ project.crewTotals.price|money }}</span></td>
+                            {% if showCost %}<td class="text-md-right" data-label="Margin"><span>{{ project.crewTotals.margin|money }}</span></td>{% endif %}
+                            {% if canEdit %}<td class="stack-hide"></td>{% endif %}
+                        </tr>
+                    </tbody>
+                    {% endif %}
+                </table>
+                </div>
+                {% endif %}
             </div>
         </div>
     </div>
-    <div class="col">
+    <div class="col-12">
         <div class="card">
             <div class="card-header d-flex justify-content-between align-items-center">
                 <h3 class="card-title">Crew Role Vacancies</h3>

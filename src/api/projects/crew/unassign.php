@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../../apiHeadSecure.php';
+require_once __DIR__ . '/../../../common/libs/bCMS/crewPricing.php';
 
 if (!$AUTH->instancePermissionCheck("PROJECTS:PROJECT_CREW:EDIT") or !isset($_POST['crewAssignments_id'])) die("404");
 
@@ -11,12 +12,21 @@ $DBLIB->where("projects.projects_deleted", 0);
 $assignment = $DBLIB->getone("crewAssignments", ["crewAssignments.crewAssignments_id", "crewAssignments.users_userid", "projects.projects_id", "projects.projects_name","crewAssignments.crewAssignments_role", "crewAssignments.projectsVacantRolesApplications_id"]);
 if (!$assignment) finish(false);
 else {
+    //Anyone who can remove crew can remove someone with a price: their Staff line goes with them. Locked so removing them twice at once can't take their price off the totals twice
+    $DBLIB->startTransaction();
+    $DBLIB->where("crewAssignments_id", $assignment['crewAssignments_id']);
+    $DBLIB->where("crewAssignments_deleted", 0);
+    if (!$DBLIB->setQueryOption("FOR UPDATE")->getOne("crewAssignments", ["crewAssignments_id"])) finish(false);
+    $projectFinanceCacher = new projectFinanceCacher($assignment['projects_id']);
+    if (!crewPaymentSync($assignment['crewAssignments_id'], $projectFinanceCacher, true) or !$projectFinanceCacher->save()) finish(false, ["code" => "PRICE-FAIL", "message" => "Could not take their price off the project"]);
+    $DBLIB->where("crewAssignments_id", $assignment['crewAssignments_id']);
+    if (!$DBLIB->update("crewAssignments", ["crewAssignments_deleted" => 1])) finish(false);
+    $DBLIB->commit();
+
     $bCMS->auditLog("UNASSIGN-CREW", "crewAssignments", $assignment['crewAssignments_id'], $AUTH->data['users_userid'],null, $assignment['projects_id']);
     if ($assignment["users_userid"]) {
         notify(10, $assignment["users_userid"], $AUTH->data['instance']['instances_id'], $AUTH->data['users_name1'] . " " . $AUTH->data['users_name2'] . " removed you from the crew of the project " . $assignment['projects_name'] . " in the role of " . $assignment["crewAssignments_role"]);
     }
-    $DBLIB->where("crewAssignments_id", $assignment['crewAssignments_id']);
-    if (!$DBLIB->update("crewAssignments", ["crewAssignments_deleted" => 1])) finish(false);
 
     if ($assignment["projectsVacantRolesApplications_id"]) {
         //They got this role through a vacancy, so give the vacancy its place back
@@ -45,7 +55,7 @@ else {
  *     path="/projects/crew/unassign.php", 
  *     summary="Unassign Crew", 
  *     description="Unassign crew from a project  
-Requires Instance Permission PROJECTS:PROJECT_CREW:EDIT
+Requires Instance Permission PROJECTS:PROJECT_CREW:EDIT. If they have a price, their Staff line on the project's finances is deleted too.
 ", 
  *     operationId="unassignCrew", 
  *     tags={"crew"}, 

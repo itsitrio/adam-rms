@@ -1,6 +1,7 @@
 <?php
 if (basename(__FILE__) == basename($_SERVER["SCRIPT_FILENAME"])) require_once __DIR__ . '/../apiHeadSecure.php'; //Only if it wasn't included from somewhere else
 require_once __DIR__ . '/../../common/libs/bCMS/projectFinance.php';
+require_once __DIR__ . '/../../common/libs/bCMS/crewPricing.php';
 use Money\Currencies\ISOCurrencies;
 use Money\Currency;
 use Money\Money;
@@ -210,9 +211,17 @@ function projectFinancials($project) {
     $DBLIB->orderBy("payments.payments_date", "ASC");
     $DBLIB->where("payments.projects_id", $project['projects_id']);
     $payments = $DBLIB->get("payments");
+    //Staff lines that belong to crew with a price, which are changed on the Crew tab
+    $DBLIB->where("projects_id", $project['projects_id']);
+    $DBLIB->where("crewAssignments_deleted", 0);
+    $DBLIB->where("payments_id", NULL, "IS NOT");
+    $crewPayments = array_column($DBLIB->get("crewAssignments", null, ["payments_id", "crewAssignments_id"]) ?: [], "crewAssignments_id", "payments_id");
+    $seeCosts = $AUTH->instancePermissionCheck("FINANCE:PAYMENTS_LEDGER:VIEW");
     $return['payments'] = ["received" => ["ledger" => [], "total" => new Money(null, new Currency($AUTH->data['instance']['instances_config_currency']))], "sales" => ["ledger" => [], "total" => new Money(null, new Currency($AUTH->data['instance']['instances_config_currency']))], "subHire" => ["ledger" => [], "total" => new Money(null, new Currency($AUTH->data['instance']['instances_config_currency']))], "staff" => ["ledger" => [], "total" => new Money(null, new Currency($AUTH->data['instance']['instances_config_currency']))]];
     foreach ($payments as $payment) {
         $payment['files'] = $bCMS->s3List(14, $payment['payments_id']);
+        $payment['crewAssignments_id'] = $crewPayments[$payment['payments_id']] ?? null;
+        if (!$seeCosts) unset($payment['payments_cost']); //What lines cost the business is only for those who can see the payments ledger
         $key = false;
         switch ($payment['payments_type']) {
             case 1:
@@ -534,6 +543,23 @@ $DBLIB->join("users", "crewAssignments.users_userid=users.users_userid", "LEFT")
 $DBLIB->orderBy("crewAssignments.crewAssignments_rank", "ASC");
 $DBLIB->orderBy("crewAssignments.crewAssignments_id", "ASC");
 $PAGEDATA['project']['crewAssignments'] = $DBLIB->get("crewAssignments", null, ["crewAssignments.*", "users.users_name1", "users.users_name2", "users.users_email"]);
+//What crew cost and are charged at, for those who can see it, and what it all comes to
+$crewAccess = crewMoneyAccess($PAGEDATA['project']['projectsTypes_config_finance'] == 1);
+$crewTotals = ["price" => 0, "cost" => 0, "withoutCost" => 0];
+foreach ($PAGEDATA['project']['crewAssignments'] as $key => $crew) {
+    $price = crewLineTotal($crew['crewAssignments_price'], $crew['crewAssignments_quantity']);
+    $cost = crewLineTotal($crew['crewAssignments_cost'], $crew['crewAssignments_quantity']);
+    $crewTotals['price'] += $price ?? 0;
+    $crewTotals['cost'] += $cost ?? 0;
+    if ($price !== null and $cost === null) $crewTotals['withoutCost']++;
+    $crew = crewHideMoney($crew, $crewAccess);
+    if ($crewAccess['seePrice']) $crew['priceTotal'] = $price;
+    if ($crewAccess['seeCost']) $crew += ["costTotal" => $cost, "margin" => ($price === null or $cost === null) ? null : $price - $cost];
+    $PAGEDATA['project']['crewAssignments'][$key] = $crew;
+}
+$PAGEDATA['project']['crewMoney'] = $crewAccess;
+if ($crewAccess['seePrice']) $PAGEDATA['project']['crewTotals'] = ["price" => $crewTotals['price']];
+if ($crewAccess['seeCost']) $PAGEDATA['project']['crewTotals'] = $crewTotals + ["margin" => $crewTotals['price'] - $crewTotals['cost']];
 
 //Files
 $PAGEDATA['files'] = $bCMS->s3List(7, $PAGEDATA['project']['projects_id']);
@@ -555,6 +581,8 @@ $DATA = [
     'FINANCIALS' => $PAGEDATA['FINANCIALS']
 ]; //Data that's safe to return to the app
 
+//A crew member's Staff line gives their price away, in its amount and its description
+if (!$crewAccess['seePrice']) $DATA['FINANCIALS']['payments']['staff']['ledger'] = array_values(array_filter($DATA['FINANCIALS']['payments']['staff']['ledger'], function ($payment) { return $payment['crewAssignments_id'] === null; }));
 
 if (basename(__FILE__) == basename($_SERVER["SCRIPT_FILENAME"])) finish(true, null, $DATA);
 

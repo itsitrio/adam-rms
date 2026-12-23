@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../../apiHeadSecure.php';
+require_once __DIR__ . '/../../../common/libs/bCMS/crewPricing.php';
 
 if (!$AUTH->instancePermissionCheck("PROJECTS:PROJECT_CREW:EDIT")) finish(false, ["error" => "PERMISSION_ERROR", "message" => "No Code to update"]);
 if (!isset($_POST['crewAssignments_id'])) finish(false, ["error" => "NO_ASSIGNMENT_ID", "message" => "No assignment ID provided"]);
@@ -7,22 +8,42 @@ if (!isset($_POST['crewAssignments_id'])) finish(false, ["error" => "NO_ASSIGNME
 $DBLIB->where("crewAssignments_id", $_POST['crewAssignments_id']);
 $DBLIB->where("crewAssignments_deleted", 0);
 $DBLIB->join("projects", "crewAssignments.projects_id=projects.projects_id", "LEFT");
+$DBLIB->join("projectsTypes", "projects.projectsTypes_id=projectsTypes.projectsTypes_id", "LEFT");
 $DBLIB->where("projects.instances_id", $AUTH->data['instance']['instances_id']);
 $DBLIB->where("projects.projects_deleted", 0);
-$assignment = $DBLIB->getone("crewAssignments", ["crewAssignments.crewAssignments_id", "crewAssignments.users_userid", "crewAssignments.crewAssignments_role", "projects.projects_id", "projects.projects_name"]);
+$assignment = $DBLIB->getone("crewAssignments", ["crewAssignments.crewAssignments_id", "crewAssignments.users_userid", "crewAssignments.crewAssignments_role", "projects.projects_id", "projects.projects_name", "projectsTypes.projectsTypes_config_finance"]);
 if (!$assignment) finish(false, ["error" => "NO_ASSIGNMENT", "message" => "No assignment found with that ID"]);
 else {
+    //The assignment, its Staff line and the project's running totals are saved together or not at all. Locking the row stops two people's changes both adjusting the totals from the same starting point
+    $DBLIB->startTransaction();
+    $DBLIB->where("crewAssignments_id", $assignment['crewAssignments_id']);
+    $DBLIB->where("crewAssignments_deleted", 0);
+    $current = $DBLIB->setQueryOption("FOR UPDATE")->getOne("crewAssignments");
+    if (!$current) finish(false, ["error" => "NO_ASSIGNMENT", "message" => "No assignment found with that ID"]);
+    $pricing = crewPricingFromInput($_POST, $current, crewMoneyAccess($assignment['projectsTypes_config_finance'] == 1));
+    if (isset($pricing['error'])) finish(false, $pricing['error']);
+    if (count($pricing['update']) > 0) {
+        $DBLIB->where("crewAssignments_id", $assignment['crewAssignments_id']);
+        if (!$DBLIB->update("crewAssignments", $pricing['update'])) finish(false, ["code" => "PRICE_UPDATE_FAIL", "message" => "Failed to update their times and price"]);
+    }
+
     $bCMS->auditLog("EDIT-CREW", "crewAssignments", $assignment['crewAssignments_id'], $AUTH->data['users_userid'],null, $assignment['projects_id']);
+    if (count($pricing['update']) > 0) $bCMS->auditLog("EDIT-CREW-PRICE", "crewAssignments", json_encode($pricing['update']), $AUTH->data['users_userid'], null, $assignment['projects_id'], $assignment['crewAssignments_id']);
     if (isset($_POST['crewAssignments_role'])) {
-        if ($assignment["users_userid"] and $_POST['crewAssignments_role'] != $assignment['crewAssignments_role']) { //Only email if the role name has changed, not just role comments
-            notify(20, $assignment["users_userid"], $AUTH->data['instance']['instances_id'], $AUTH->data['users_name1'] . " " . $AUTH->data['users_name2'] . " changed your role on the project " . $assignment['projects_name'] . " to be " . $bCMS->sanitizeString($_POST['crewAssignments_role']));
-        }
         $DBLIB->where("crewAssignments_id", $assignment['crewAssignments_id']);
         if (!($DBLIB->update("crewAssignments", ["crewAssignments_role" => $_POST['crewAssignments_role']]))) finish(false, ["code"=> "ROLE_UPDATE_FAIL", "message" => "Failed to update role"]);
     }
     if (isset($_POST['crewAssignments_comment'])) {
         $DBLIB->where("crewAssignments_id", $assignment['crewAssignments_id']);
         if (!($DBLIB->update("crewAssignments", ["crewAssignments_comment" => $_POST['crewAssignments_comment']]))) finish(false, ["code"=> "COMMENT_UPDATE_FAIL", "message" => "Failed to update comment"]); 
+    }
+    //The Staff line's description has the role in it, so it's kept up to date whatever changed
+    $projectFinanceCacher = new projectFinanceCacher($assignment['projects_id']);
+    if (!crewPaymentSync($assignment['crewAssignments_id'], $projectFinanceCacher) or !$projectFinanceCacher->save()) finish(false, ["code" => "PRICE_UPDATE_FAIL", "message" => "Could not update their price on the project"]);
+    $DBLIB->commit();
+
+    if (isset($_POST['crewAssignments_role']) and $assignment["users_userid"] and $_POST['crewAssignments_role'] != $assignment['crewAssignments_role']) { //Only email if the role name has changed, not just role comments
+        notify(20, $assignment["users_userid"], $AUTH->data['instance']['instances_id'], $AUTH->data['users_name1'] . " " . $AUTH->data['users_name2'] . " changed your role on the project " . $assignment['projects_name'] . " to be " . $bCMS->sanitizeString($_POST['crewAssignments_role']));
     }
     finish(true);
 }
@@ -31,7 +52,8 @@ else {
  *     path="/projects/crew/edit.php", 
  *     summary="Edit Crew Assignment", 
  *     description="Edit a crew assignment  
-Requires Instance Permission PROJECTS:PROJECT_CREW:EDIT
+Requires Instance Permission PROJECTS:PROJECT_CREW:EDIT (and PROJECTS:PROJECT_PAYMENTS:CREATE to change a price, or the hours or days of someone with one, with FINANCE:PAYMENTS_LEDGER:VIEW to change a cost or markup).
+Only the parameters sent are changed; an empty one is cleared. A price adds a Staff line to the project's finances, which follows the assignment.
 ", 
  *     operationId="editCrewAssignment", 
  *     tags={"crew"}, 
@@ -66,9 +88,19 @@ Requires Instance Permission PROJECTS:PROJECT_CREW:EDIT
  *         name="crewAssignments_role",
  *         in="query",
  *         description="Crew Assignment Role",
- *         required="true", 
+ *         required="false", 
  *         @OA\Schema(
  *             type="string"), 
  *         ), 
+ *     @OA\Parameter(name="crewAssignments_comment", in="query", description="Comment", required="false", @OA\Schema(type="string")),
+ *     @OA\Parameter(name="crewAssignments_start", in="query", description="When they start", required="false", @OA\Schema(type="string")),
+ *     @OA\Parameter(name="crewAssignments_end", in="query", description="When they finish", required="false", @OA\Schema(type="string")),
+ *     @OA\Parameter(name="crewAssignments_quantity", in="query", description="How many hours or days, e.g. 7.5", required="false", @OA\Schema(type="string")),
+ *     @OA\Parameter(name="crewAssignments_rateUnit", in="query", description="What the cost and price are for: hour, day or flat", required="false", @OA\Schema(type="string")),
+ *     @OA\Parameter(name="crewAssignments_cost", in="query", description="What one unit costs the business, as a decimal", required="false", @OA\Schema(type="string")),
+ *     @OA\Parameter(name="crewAssignments_priceMode", in="query", description="direct, percent or amount", required="false", @OA\Schema(type="string")),
+ *     @OA\Parameter(name="crewAssignments_price", in="query", description="What the client is charged for one unit, as a decimal, when the mode is direct", required="false", @OA\Schema(type="string")),
+ *     @OA\Parameter(name="crewAssignments_markupPercent", in="query", description="Percentage over the cost, when the mode is percent", required="false", @OA\Schema(type="string")),
+ *     @OA\Parameter(name="crewAssignments_markupAmount", in="query", description="Amount over the cost of one unit, when the mode is amount", required="false", @OA\Schema(type="string")),
  * )
  */

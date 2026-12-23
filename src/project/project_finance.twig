@@ -367,10 +367,10 @@
 								<tr>
 									<td style="width: 10px;">{{ payment.payments_quantity }}x</td>
 									<td>{{ payment.payments_supplier|nbsp}}</td>
-									<td>{{ payment.payments_comment|nl2br }}
+									<td>{{ payment.payments_comment|nl2br }}{% if payment.crewAssignments_id %} <span class="badge badge-info">From Crew</span>{% endif %}
 										{% if "FINANCE:PAYMENTS_LEDGER:VIEW"|instancePermissions %}
 											<br/><small class="text-muted paymentCost" id="paymentCost{{ payment.payments_id }}">{% if payment.payments_cost is not null %}Our cost: {{ payment.payments_cost|money }} each{% else %}No cost recorded{% endif %}</small>
-											{% if "PROJECTS:PROJECT_PAYMENTS:CREATE"|instancePermissions %}<a href="#" class="small paymentCostButton" data-paymentid="{{ payment.payments_id }}" data-cost="{{ payment.payments_cost is not null ? payment.payments_cost|moneyDecimal : '' }}">change</a>{% endif %}
+											{% if not payment.crewAssignments_id and "PROJECTS:PROJECT_PAYMENTS:CREATE"|instancePermissions %}<a href="#" class="small paymentCostButton" data-paymentid="{{ payment.payments_id }}" data-cost="{{ payment.payments_cost is not null ? payment.payments_cost|moneyDecimal : '' }}">change</a>{% endif %}
 										{% endif %}
 									</td>
 									<td style="width:100px;">{{ payment.payments_amount|money }}</td>
@@ -380,12 +380,18 @@
 											<button data-toggle="modal" data-target="#filesModal{{ payment.payments_id }}" type="button" class="btn btn-outline-secondary btn-sm">{{ (payment.files|length > 0 ? payment.files|length ~ '&nbsp;' : '')|raw }}<i class="fas fa-paperclip" style="display:inline;"></i>
 											</button>
 										{% endif %}
-										{% if "PROJECTS:PROJECT_PAYMENTS:CREATE"|instancePermissions %}
+										{% if payment.crewAssignments_id %}
+											{% if "PROJECTS:PROJECT_CREW:VIEW"|instancePermissions and project.projectsTypes_config_crew == 1 %}
+											<button type="button" title="Edit on the Crew tab" class="btn btn-sm btn-default overviewTabLink" data-tab="#crew-view">
+												<i class="fas fa-users"></i>
+											</button>
+											{% endif %}
+										{% elseif "PROJECTS:PROJECT_PAYMENTS:CREATE"|instancePermissions %}
 											<button title="Edit" class="btn btn-sm btn-default editPaymentButton" data-payment="{{ {"payments_id": payment.payments_id, "payments_type": payment.payments_type, "payments_quantity": payment.payments_quantity, "payments_supplier": payment.payments_supplier, "payments_comment": payment.payments_comment, "payments_amount": payment.payments_amount|moneyDecimal, "payments_cost": ("FINANCE:PAYMENTS_LEDGER:VIEW"|instancePermissions and payment.payments_cost is not null) ? payment.payments_cost|moneyDecimal : "", "payments_date": payment.payments_date, "payments_reference": payment.payments_reference, "payments_method": payment.payments_method}|json_encode }}">
 												<i class="fa fa-pen"></i>
 											</button>
 										{% endif %}
-										{% if "PROJECTS:PROJECT_PAYMENTS:DELETE"|instancePermissions %}
+										{% if not payment.crewAssignments_id and "PROJECTS:PROJECT_PAYMENTS:DELETE"|instancePermissions %}
 											<button title="Delete" class="btn btn-sm btn-danger deletePaymentButton" data-paymentid="{{ payment.payments_id }}">
 												<i class="fa fa-trash"></i>
 											</button>
