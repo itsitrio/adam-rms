@@ -10,7 +10,7 @@ if (!$PAGEDATA['choices']['type']) die($TWIG->render('404.twig', $PAGEDATA));
 
 $PAGEDATA['filters'] = documentSearchFilters([
 	"q" => $_GET['q'] ?? "", "type" => $_GET['type'] ?? [], "status" => $_GET['status'] ?? "", "from" => $_GET['from'] ?? "", "to" => $_GET['to'] ?? "", "project" => $_GET['project'] ?? "",
-	"client" => $_GET['client'] ?? "", "vendor" => $_GET['vendor'] ?? "", "min" => $_GET['min'] ?? "", "max" => $_GET['max'] ?? "", "revised" => $_GET['revised'] ?? "", "revisions" => $_GET['revisions'] ?? "",
+	"client" => $_GET['client'] ?? "", "vendor" => $_GET['vendor'] ?? "", "min" => $_GET['min'] ?? "", "max" => $_GET['max'] ?? "", "imported" => $_GET['imported'] ?? "", "revised" => $_GET['revised'] ?? "", "revisions" => $_GET['revisions'] ?? "",
 ]);
 $sort = (isset($_GET['sort']) and in_array($_GET['sort'], DOCUMENT_SEARCH_SORTS, true)) ? $_GET['sort'] : "date";
 $descending = !(isset($_GET['order']) and $_GET['order'] === "asc");

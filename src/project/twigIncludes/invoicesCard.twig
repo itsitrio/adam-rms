@@ -39,6 +39,12 @@
 			{{ projectInvoices.untracked|map(invoice => invoice.printed)|join(", ") }} {{ projectInvoices.untracked|length == 1 ? "is" : "are" }} from before {{ invoiceName|lower }}s kept what they bill, so {{ projectInvoices.untracked|length == 1 ? "it doesn't" : "they don't" }} count as having invoiced anything. {% if projectInvoices.list|filter(invoice => invoice.inForce)|length == 0 %}Generating the {{ invoiceName|lower }} again replaces {{ (projectInvoices.untracked|first).printed }} with a new revision that does.{% else %}Void {{ projectInvoices.untracked|length == 1 ? "it" : "them" }} if {{ projectInvoices.untracked|length == 1 ? "it has" : "they have" }} been replaced.{% endif %}
 		</div>
 	{% endif %}
+	{% if seePrices and projectInvoices.unlocked %}
+		<div class="card-body border-bottom py-2 small" id="invoicesUnlocked">
+			<i class="fas fa-info-circle text-info"></i>
+			{{ projectInvoices.unlocked|map(invoice => invoice.printed)|join(", ") }} {{ projectInvoices.unlocked|length == 1 ? "was" : "were" }} imported and {{ projectInvoices.unlocked|length == 1 ? "isn't" : "aren't" }} locked yet, so {{ projectInvoices.unlocked|length == 1 ? "it doesn't" : "they don't" }} count as having invoiced anything. Before you make another {{ invoiceName|lower }}, check what {{ projectInvoices.unlocked|length == 1 ? "it says" : "they say" }}, then confirm and lock {{ projectInvoices.unlocked|length == 1 ? "it" : "them" }}.
+		</div>
+	{% endif %}
 	<div class="card-body p-0">
 		<ul class="todo-list">
 			{% for invoice in projectInvoices.list %}
@@ -46,9 +52,10 @@
 				<li data-invoice="{{ invoice.documents_id }}" data-name="{{ invoice.printed }}">
 					<span class="handle"><i class="fa fa-file-invoice-dollar"></i></span>
 					<span class="text"{% if void %} style="text-decoration: line-through;"{% endif %}>{{ invoice.printed }}</span>
+					{% include 'project/twigIncludes/importedBadges.twig' with {imported: invoice} only %}
 					{% if invoice.documents_kind and (invoice.documents_kind != 'full' or seePrices) %}<span class="badge badge-secondary">{{ kinds[invoice.documents_kind] }}</span>{% endif %}
-					{% if invoice.state and (seePrices or void) %}<span class="badge badge-{{ statuses[invoice.state].badge }} invoiceState">{{ statuses[invoice.state].name }}</span>{% elseif not invoice.tracked and seePrices %}<span class="badge badge-light border" title="From before invoices kept what they bill">Not tracked</span>{% endif %}
-					{% if seePrices and invoice.tracked %}<span class="ml-2 invoiceTotal">{{ invoice.documents_total|money }}</span>{% endif %}
+					{% if invoice.state and (seePrices or void) %}<span class="badge badge-{{ statuses[invoice.state].badge }} invoiceState">{{ statuses[invoice.state].name }}</span>{% elseif not invoice.tracked and not invoice.unlocked and seePrices %}<span class="badge badge-light border" title="From before invoices kept what they bill">Not tracked</span>{% endif %}
+					{% if seePrices and (invoice.tracked or (invoice.unlocked and invoice.hasTotal)) %}<span class="ml-2 invoiceTotal">{{ invoice.documents_total|money }}</span>{% endif %}
 					<div class="tools" style="display: inline-block;">
 						{% if invoice.s3files_id %}<a href="{{ invoice.s3files_id|s3URL }}" style="color: var(--theme-input-text, #495057);" target="_blank" title="Download File"><i class="fas fa-cloud-download-alt"></i></a>{% endif %}
 					</div>
@@ -61,7 +68,9 @@
 						{{ invoice.documents_created|localDate("datetime") }}{% if invoice.users_name1 %} by {{ invoice.users_name1 ~ " " ~ invoice.users_name2 }}{% endif %}{% if invoice.s3files_name %} - {{ invoice.s3files_name }}{% endif %}
 						{% if void and seePrices %}<div>Voided {{ invoice.documents_voided|localDate }}: {{ invoice.documents_voidReason }}</div>{% endif %}
 					</div>
-					{% if not void %}
+					{% if invoice.unlocked %}
+						{% if mayEditImported.invoice %}<div class="small">{% include 'project/twigIncludes/importedButtons.twig' with {id: invoice.documents_id, type: 'invoice', name: invoice.printed} only %}</div>{% endif %}
+					{% elseif not void %}
 					<div class="small">
 						{% if seePrices and invoice.tracked %}<button type="button" class="btn btn-link btn-sm p-0 mr-2" data-toggle="collapse" data-target="#invoiceBills{{ invoice.documents_id }}" aria-expanded="false">What it billed</button>{% endif %}
 						{% if canCreate and invoice.tracked %}

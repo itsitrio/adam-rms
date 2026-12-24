@@ -150,11 +150,43 @@ Seeing amounts needs the **Projects - Project Payments: View** permission. Choos
 
 Invoices made before AnthroRMS kept what they bill are marked **Not tracked**. They count as having billed nothing, and a note on the card says so. The next ordinary invoice replaces the latest of them, as "INV-9 R2", for the whole project. To make a partial, deposit or final invoice instead, you're asked to confirm that the old ones are left out. If one of them is still good and you don't want to replace it, don't invoice its lines again.
 
+Those from before documents had numbers can be [imported and filled in](#imported), so that they count.
+
 ### Good to know
 
 - With **Include Sub-Projects** ticked, an invoice bills the sub-projects' lines too, and they can't be billed again from the sub-project.
 - Lines [hidden from invoices](#hiding-lines-from-quotes-and-invoices) but still charged for are printed together as "Other Items" on partial invoices.
 - Partial invoices need your installation to store files. A draft printout isn't kept and bills nothing.
+
+## Old documents that were imported {#imported}
+
+Quotes, invoices and delivery notes made before documents had numbers are only PDFs. The people who run your server can import them for your business, which gives each one a record. They stay on their projects, marked **Imported** for good, and **Not locked** until you've checked them.
+
+An imported document that isn't locked counts nowhere: not in what's been invoiced or is owed, the contract, or any report.
+
+### Fill in what it says
+
+Click **Edit** under it, on the **Documents** tab or the [Documents page](../business/documents#imported), and enter what the PDF says. You can leave things blank and come back.
+
+- **Quotes and invoices**: the date, total and status
+- **Invoices**: when it's due, whether it's **Full**, **Partial**, **Deposit** or **Final**, and how much of the total it billed. **Paid** and **Part paid** follow from the project's payments once it's locked
+- **Quotes**: when the client accepted it and who agreed, and which other PDFs were revisions of the same quote. Those then share a number, with revisions in the order of their dates. If they have no numbers they're grouped the same way, as "R2" and so on
+- **Delivery notes**: the date
+
+**Fill from the project as it is now** copies the project's lines and total. The project may have changed since the PDF was made, so check them against it before you save. With its lines, a quote can be compared with later revisions, and either can be found by what's on it. The total is then always that of the lines: **Remove the lines** lets you type a different one.
+
+### Confirm and lock
+
+When it's right, click **Confirm and lock**. A quote needs a total and status first, and an invoice a total, status, kind and amount billed. It can't be edited after that, and counts as one made here does:
+
+- An invoice changes the project's invoiced and outstanding figures and is in your reports, and later invoices bill only what's left. What it billed is spread over the project's lines, and anything more is an extra line
+- A quote the client accepted becomes the project's contract, unless another was accepted later
+
+You can't unlock one yourself. If it was wrong, ask the people who run your server.
+
+### Who can do this
+
+Quotes and invoices need the **Projects - Project Payments: View** and **Create** permissions, and marking an invoice as void needs **Delete**. Delivery notes only need permission to view projects.
 
 ## Call sheets {#call-sheets}
 

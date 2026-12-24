@@ -39,15 +39,16 @@
 	{% endif %}
 	<div class="card-body p-0">
 		<ul class="todo-list">
-			{% for document in contract.changeOrders|merge(contract.quotes)|sort((a, b) => [b.documents_number, b.documents_revision] <=> [a.documents_number, a.documents_revision]) %}
+			{% for document in contract.changeOrders|merge(contract.quotes)|sort((a, b) => b.sort <=> a.sort) %}
 				{% set isQuote = document.documents_type == 'quote' %}
 				{% if isQuote or seePrices %}
-				{% set previous = contract[isQuote ? 'quotes' : 'changeOrders']|filter(other => other.documents_number == document.documents_number and other.documents_revision < document.documents_revision and other.hasSnapshot)|first %}
+				{% set previous = contract[isQuote ? 'quotes' : 'changeOrders']|filter(other => other.group == document.group and other.documents_revision < document.documents_revision and other.hasSnapshot)|first %}
 				{% if not isQuote %}{% set previous = {documents_id: document.documents_basedOn} %}{% endif %}
 				<li data-document="{{ document.documents_id }}">
 					<span class="handle"><i class="fa {{ isQuote ? 'fa-file-pdf' : 'fa-exchange-alt' }}" title="{{ isQuote ? quoteName : changeOrderName }}"></i></span>
 					<span class="text">{{ document.printed }}</span>
-					{% if document.documents_status %}<span class="badge badge-{{ statuses[document.documents_status].badge }}">{{ statuses[document.documents_status].name }}</span>{% endif %}
+					{% include 'project/twigIncludes/importedBadges.twig' with {imported: document} only %}
+					{% if document.documents_status and (seePrices or not document.unlocked) %}<span class="badge badge-{{ statuses[document.documents_status].badge }}">{{ statuses[document.documents_status].name }}</span>{% endif %}
 					{% if seePrices and document.documents_total is not null %}<span class="ml-2">{{ document.documents_total|money }}</span>{% endif %}
 					<div class="tools" style="display: inline-block;">
 						{% if document.s3files_id %}<a href="{{ document.s3files_id|s3URL }}" style="color: var(--theme-input-text, #495057);" target="_blank" title="Download File"><i class="fas fa-cloud-download-alt"></i></a>{% endif %}
@@ -58,7 +59,9 @@
 					</div>
 					<div class="small">
 						{% if seePrices and document.hasSnapshot and previous and previous.documents_id %}<button type="button" class="btn btn-link btn-sm p-0 mr-2 quoteCompare" data-from="{{ previous.documents_id }}" data-to="{{ document.documents_id }}">What changed</button>{% endif %}
-						{% if canAccept %}
+						{% if document.unlocked %}
+							{% if mayEditImported.quote %}{% include 'project/twigIncludes/importedButtons.twig' with {id: document.documents_id, type: 'quote', name: document.printed} only %}{% endif %}
+						{% elseif canAccept %}
 							{% if document.documents_status == 'accepted' %}
 								<button type="button" class="btn btn-link btn-sm p-0 mr-2 documentStatus" data-status="{{ isQuote ? '' : 'sent' }}">Take back acceptance</button>
 							{% else %}

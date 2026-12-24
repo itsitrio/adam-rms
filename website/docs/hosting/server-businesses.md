@@ -55,6 +55,10 @@ If you set **Suspend new instances by default** on the [configuration page](./co
 
 **Login as Admin** opens the business as if you were one of its administrators, with every permission in it, so you can help its users or fix its settings. It needs the **Businesses: Full permissions in every business** server permission (`INSTANCES:FULL_PERMISSIONS_IN_INSTANCE`). To go back to your own business, choose it from the account menu in the top bar.
 
+## Importing a business's old documents
+
+**Old documents** opens the page that [imports the quotes, invoices and delivery notes](./import-documents) a business made before documents had numbers. It needs the **Businesses: Import a business's old documents, and unlock imported ones** server permission (`INSTANCES:DOCUMENTS:BACKFILL`).
+
 ## Deleting a business
 
 Deleting is in two steps, so a business can be brought back if it was deleted by mistake.

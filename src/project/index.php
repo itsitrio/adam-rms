@@ -19,6 +19,9 @@ if (count($PAGEDATA['project']['subProjects']) > 0) {
 $PAGEDATA['projectInvoices'] = projectInvoicesForPage($PAGEDATA['project'], $PAGEDATA['FINANCIALS'], $PAGEDATA['SUBPROJECTS'] ?? []);
 //The quotes, change orders and what the client has agreed to, and the call sheets, for the Documents tab
 $PAGEDATA['contract'] = projectContractForPage($PAGEDATA['project'], $PAGEDATA['FINANCIALS'], $PAGEDATA['SUBPROJECTS'] ?? []);
+//Which of the project's delivery notes were imported, and which types of imported documents the user can edit until they are locked
+$PAGEDATA['importedDeliveryNotes'] = documentImportNotes((int) $PAGEDATA['project']['projects_id']);
+$PAGEDATA['mayEditImported'] = array_map(fn($type) => documentImportMayEdit($type, $PAGEDATA['project']['projectsTypes_config_finance'] == 1), array_combine(DOCUMENT_IMPORT_FILES, DOCUMENT_IMPORT_FILES));
 if ($AUTH->instancePermissionCheck("PROJECTS:PROJECT_CREW:VIEW")) {
     require_once __DIR__ . '/../common/libs/Documents/callSheet.php';
     $PAGEDATA['callSheetDays'] = array_map("strval", array_keys(callSheetDays($PAGEDATA['project']['crewAssignments'])));

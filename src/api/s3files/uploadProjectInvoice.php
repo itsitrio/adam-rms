@@ -51,13 +51,13 @@ if (isset($_FILES['file'])) {
         if (!empty($_POST['same']) and $documentType == "quote") {
             //A new copy of the newest revision, which says the same. The one the client accepted is kept
             $latest = projectContract((int) $_POST['id'])['latest'];
-            if (!$latest or $latest['documents_id'] != $_POST['documents_id'] or $latest['documents_status'] == "accepted" or empty($_POST['snapshot'])) finish(false, ["code" => "PARAM-ERROR", "message" => "This revision can't be generated again. Make a new revision instead"]);
+            if (!$latest or $latest['documents_id'] != $_POST['documents_id'] or $latest['documents_status'] == "accepted" or $latest['documents_imported'] !== null or empty($_POST['snapshot'])) finish(false, ["code" => "PARAM-ERROR", "message" => "This revision can't be generated again. Make a new revision instead"]);
             $document = $latest;
             $sameRevision = true;
         } elseif (!empty($_POST['same']) and $documentType == "invoice") {
             //A new copy of an invoice that is already stored, such as with what has been paid since
             $invoice = invoiceById($_POST['documents_id']);
-            if (!$invoice or !$invoice['inForce'] or $invoice['projects_id'] != $_POST['id'] or $invoice['documents_id'] != $_POST['documents_id'] or empty($_POST['snapshot'])) finish(false, ["code" => "PARAM-ERROR", "message" => "This invoice can't be generated again"]);
+            if (!$invoice or !$invoice['inForce'] or $invoice['documents_imported'] !== null or $invoice['projects_id'] != $_POST['id'] or $invoice['documents_id'] != $_POST['documents_id'] or empty($_POST['snapshot'])) finish(false, ["code" => "PARAM-ERROR", "message" => "This invoice can't be generated again"]);
             $document = $invoice;
             $sameRevision = true;
         } elseif ($documentType == "invoice" and ctype_digit((string) $_POST['documents_id'])) {

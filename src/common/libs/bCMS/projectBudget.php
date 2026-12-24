@@ -142,6 +142,11 @@ function projectBudgets(array $totals): array
         $id = intval($row['projects_id']);
         $tip = projectContract($id)['tip'];
         $snapshot = $tip ? documentSnapshotLoad(intval($tip['documents_id'])) : null;
+        //An imported quote may have no lines on record, only what it came to
+        if (!$snapshot and $tip and $tip['documents_imported'] !== null) {
+            $budgets[$id]['basis'] = $tip['printed'];
+            $budgets[$id]['revenue']['contract'] = intval($tip['documents_total']);
+        }
         if (!$snapshot) continue;
         $budgets[$id]['basis'] = $tip['printed'];
         $budgets[$id]['revenue']['contract'] = array_sum(array_map(fn($line) => $line['project'] == $id ? $line['total'] : 0, $snapshot['lines']));

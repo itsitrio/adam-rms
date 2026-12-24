@@ -1,0 +1,2 @@
+{# What marks a document that was imported from an old PDF, until it is locked and after. Given imported (its row of documents) #}
+{% if imported.documents_imported %}<span class="badge badge-secondary" title="From a PDF that was made before documents had numbers">Imported</span>{% if not imported.documents_locked %} <span class="badge badge-warning" title="It counts nowhere until someone has checked it and locked it">Not locked</span>{% endif %}{% endif %}

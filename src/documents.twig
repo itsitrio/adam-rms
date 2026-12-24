@@ -17,6 +17,7 @@
     {% if filters.to %}{% set chips = chips|merge([{label: "To " ~ filters.to|localDate("date"), name: "to"}]) %}{% endif %}
     {% if filters.min is not null %}{% set chips = chips|merge([{label: "At least " ~ filters.min|money, name: "min"}]) %}{% endif %}
     {% if filters.max is not null %}{% set chips = chips|merge([{label: "At most " ~ filters.max|money, name: "max"}]) %}{% endif %}
+    {% if filters.imported %}{% set chips = chips|merge([{label: "Imported, not yet locked", name: "imported"}]) %}{% endif %}
     {% if filters.revised %}{% set chips = chips|merge([{label: "Has revisions", name: "revised"}]) %}{% endif %}
     {% if filters.revisions == "all" %}{% set chips = chips|merge([{label: "Earlier revisions too", name: "revisions"}]) %}{% endif %}
     <div class="row">
@@ -76,6 +77,12 @@
                                     <div class="form-group col-md-auto mb-2 d-none d-md-block"><button type="submit" class="btn btn-default btn-sm">Apply</button></div>
                                 </div>
                                 <div>
+                                {% if choices.imported or filters.imported %}
+                                <div class="form-check form-check-inline">
+                                    <input class="form-check-input" type="checkbox" name="imported" value="unlocked" id="documents_imported" {{ filters.imported ? "checked" }}>
+                                    <label class="form-check-label" for="documents_imported">Imported, not yet locked</label>
+                                </div>
+                                {% endif %}
                                 <div class="form-check form-check-inline">
                                     <input class="form-check-input" type="checkbox" name="revised" value="1" id="documents_revised" {{ filters.revised ? "checked" }}>
                                     <label class="form-check-label" for="documents_revised">Has revisions</label>
@@ -129,9 +136,12 @@
                                             {% endfor %}
                                         </details>
                                         {% endif %}
+                                        {% if document.mayEdit %}<div class="small text-nowrap">{% include 'project/twigIncludes/importedButtons.twig' with {id: document.id, type: document.source, name: document.printed} only %}</div>{% endif %}
                                     </td>
                                     <td class="stack-meta">{{ document.type }}{% if document.kind %} <span class="badge badge-secondary">{{ document.kind }}</span>{% endif %}</td>
-                                    <td class="stack-meta">{% if document.status %}<span class="badge badge-{{ document.status.badge }}">{{ document.status.name }}</span>{% endif %}</td>
+                                    <td class="stack-meta">{% if document.status %}<span class="badge badge-{{ document.status.badge }}">{{ document.status.name }}</span>{% endif %}
+                                        {% if document.imported %}{% include 'project/twigIncludes/importedBadges.twig' with {imported: {documents_imported: true, documents_locked: document.imported == "locked"}} only %}{% endif %}
+                                    </td>
                                     <td class="stack-meta">{% if document.project %}{% if document.project.url %}<a href="{{ CONFIG.ROOTURL }}{{ document.project.url }}">{{ document.project.name }}</a>{% else %}{{ document.project.name }}{% endif %}{% endif %}</td>
                                     <td class="stack-meta">{% if document.party %}{% if document.party.url %}<a href="{{ CONFIG.ROOTURL }}{{ document.party.url }}">{{ document.party.name }}</a>{% else %}{{ document.party.name }}{% endif %}{% endif %}</td>
                                     <td class="stack-meta">{{ document.date|localDate("date") }}</td>
@@ -181,5 +191,6 @@
             if (window.matchMedia("(min-width: 768px)").matches) $(this.form).trigger("submit");
         });
     </script>
+    {% if documents|filter(document => document.mayEdit) %}{% include 'project/twigIncludes/importedDocument.twig' %}{% endif %}
     <script src="{{ CONFIG.ROOTURL }}/static-assets/js/searchFilters.js"></script>
 {% endblock %}

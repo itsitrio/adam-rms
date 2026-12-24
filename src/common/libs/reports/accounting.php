@@ -51,12 +51,14 @@ function accountingRows(ReportContext $ctx, array $kinds): array
         $with = array_column($DBLIB->get("documents", null, ["DISTINCT projects_id"]) ?: [], "projects_id");
         $invoices = array_filter(invoicesOf($with), fn($invoice) => $invoice['inForce'] and $ctx->inPeriod($invoice['documents_created']) and isset($projects[$invoice['projects_id']]));
         $billed = invoicesBilled($invoices);
-        foreach ($invoices as $number => $invoice) {
+        foreach ($invoices as $key => $invoice) {
+            $number = $key;
             $project = $projects[$invoice['projects_id']];
+            if ($invoice['documents_number'] === null) $number = "imported-" . $invoice['documents_id'];
             $about = ["Document number" => $invoice['printed'], "Due date" => $invoice['documents_dueDate'] ?? "", "Name" => $project['clients_name'] ?? "", "Project" => $project['projects_name']];
             if (in_array("invoices", $kinds)) {
                 if ($invoice['documents_kind'] == "deposit") $add("Invoice", "invoice-" . $number, $invoice['documents_created'], "deposits", $invoice['documents_total'], ["Description" => "Deposit"] + $about);
-                else foreach ($billed[$number]['billed'] as $bill) $add("Invoice", "invoice-" . $number, $invoice['documents_created'], ["subHire" => "subrentalRevenue", "sales" => "salesRevenue", "staff" => "laborRevenue"][$bill['line']['group']] ?? "equipmentRevenue", $bill['amount'],
+                else foreach ($billed[$key]['billed'] as $bill) $add("Invoice", "invoice-" . $number, $invoice['documents_created'], ["subHire" => "subrentalRevenue", "sales" => "salesRevenue", "staff" => "laborRevenue"][$bill['line']['group']] ?? "equipmentRevenue", $bill['amount'],
                     ["Description" => $bill['line']['description'], "Project" => $projects[$bill['line']['project']]['projects_name'] ?? $project['projects_name']] + $about);
             }
             if (in_array("clientCredits", $kinds) and $invoice['documents_kind'] != "deposit" and $invoice['documents_credit'] > 0) $add("Client credit used", "client-credit-" . $number, $invoice['documents_created'], "deposits", $invoice['documents_credit'], ["Description" => "Deposits and other credit used", "Applies to" => $invoice['printed'], "Due date" => ""] + $about);
@@ -69,7 +71,7 @@ function accountingRows(ReportContext $ctx, array $kinds): array
         if ($ids) {
             $DBLIB->where("instances_id", $ctx->instanceId);
             $DBLIB->where("documents_id", $ids, "IN");
-            foreach ($DBLIB->get("documents", null, ["documents_id", "documents_prefix", "documents_number"]) as $document) $numbers[$document['documents_id']] = $document['documents_prefix'] . $document['documents_number'];
+            foreach ($DBLIB->get("documents", null, ["documents_id", "documents_prefix", "documents_number", "documents_created"]) as $document) $numbers[$document['documents_id']] = DocumentNumbers::printed($document + ["documents_revision" => 1]);
         }
         foreach ($payments as $payment) $add("Payment received", "payment-" . $payment['payments_id'], $payment['payments_date'], "paymentsReceived", $payment['total'], [
             "Name" => $payment['clients_name'] ?? "", "Description" => (string) $payment['payments_comment'], "Project" => $payment['projects_name'], "Method" => (string) $payment['payments_method'], "Reference" => (string) $payment['payments_reference'], "Applies to" => $numbers[$payment['documents_id'] ?? 0] ?? "",

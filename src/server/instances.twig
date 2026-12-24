@@ -129,6 +129,9 @@
                                             {% if "INSTANCES:EDIT"|serverPermissions %}
                                                 <button type="button" class="btn btn-secondary btn-sm" data-toggle="modal" data-target="#editModal{{ instance.instances_id }}"><i class="fas fa-cog"></i></button>
                                             {% endif %}
+                                            {% if "INSTANCES:DOCUMENTS:BACKFILL"|serverPermissions and instance.instances_deleted == 0 %}
+                                                <a href="{{ CONFIG.ROOTURL }}/server/importDocuments.php?id={{ instance.instances_id }}" class="btn btn-default btn-sm" title="Import this business's old documents">Old documents</a>
+                                            {% endif %}
                                             {% if "INSTANCES:FULL_PERMISSIONS_IN_INSTANCE"|serverPermissions and instance.instances_deleted == 0 and USERDATA.instance.instances_id != instance.instances_id %}
                                                 <a href="{{ CONFIG.ROOTURL }}/?i={{ instance.instances_id }}"
                                                 title="Login to Instance">

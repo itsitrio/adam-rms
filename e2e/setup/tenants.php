@@ -305,6 +305,15 @@ function tenant(string $letter): array {
     $db->prepare("UPDATE purchaseOrders SET documents_id = ? WHERE purchaseOrders_id = ?")->execute([$t['purchaseOrderDocumentId'], $t['purchaseOrderId']]);
     // What tests added to it
     $db->prepare("DELETE FROM documents WHERE purchaseOrders_id = ? AND documents_id != ?")->execute([$t['purchaseOrderId'], $t['purchaseOrderDocumentId']]);
+    // A quote that was imported from an old PDF and isn't locked yet, and a delivery note that is
+    $imported = ["documents_reserved" => 0, "documents_deleted" => 0, "projects_id" => $t['projectId'], "purchaseOrders_id" => null, "s3files_id" => null, "users_userid" => $manager, "documents_created" => "2020-01-01 00:00:00",
+        "documents_snapshot" => null, "documents_searchText" => null, "documents_dueDate" => null, "documents_imported" => "2024-01-01 00:00:00", "documents_locked" => null, "documents_lockedUser" => null, "documents_importGroup" => null, "documents_statedTotal" => null];
+    $t['importedQuoteId'] = upsert("documents", "documents_id", ["instances_id" => $instance, "documents_number" => 9000003, "documents_revision" => 1], [
+        "documents_type" => "quote", "documents_prefix" => "Q-", "documents_total" => 100, "documents_status" => "sent",
+    ] + $imported, $remembered['importedQuoteId'] ?? null);
+    $t['importedNoteId'] = upsert("documents", "documents_id", ["instances_id" => $instance, "documents_number" => 9000004, "documents_revision" => 1], [
+        "documents_type" => "deliveryNote", "documents_prefix" => "DN-", "documents_total" => null, "documents_status" => null, "documents_locked" => "2024-01-01 00:00:00",
+    ] + $imported, $remembered['importedNoteId'] ?? null);
     // A quote with nothing on it, which nobody has accepted
     $t['quoteDocumentId'] = upsert("documents", "documents_id", ["instances_id" => $instance, "documents_number" => 9000001, "documents_revision" => 1], [
         "documents_type" => "quote", "documents_prefix" => "Q-", "projects_id" => $t['projectId'], "purchaseOrders_id" => null, "s3files_id" => null,

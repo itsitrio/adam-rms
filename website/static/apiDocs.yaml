@@ -9077,6 +9077,44 @@ paths:
                 properties:
                   result: { description: 'Whether the request was successful', type: boolean }
                 type: object
+  /projects/documents/imported.php:
+    post:
+      tags:
+        - projects
+      summary: 'Get Imported Document'
+      description: "What is known of a document that was imported from an old PDF and isn't locked yet, to edit it. With fromProject, the lines of its project as they are now, and the hash to save them with\nRequires Instance Permission PROJECTS:VIEW, and for a quote or invoice PROJECTS:PROJECT_PAYMENTS:VIEW and PROJECTS:PROJECT_PAYMENTS:CREATE\n"
+      operationId: getImportedDocument
+      parameters:
+        -
+          name: documents_id
+          in: query
+          description: 'Document ID'
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: fromProject
+          in: query
+          description: "1 for the project's lines"
+          required: 'false'
+          schema:
+            type: number
+        -
+          name: subProjects
+          in: query
+          description: "1 to include its sub-projects' lines"
+          required: 'false'
+          schema:
+            type: number
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
+                type: object
   /projects/documents/invoiceChoices.php:
     post:
       tags:
@@ -9159,6 +9197,152 @@ paths:
           name: legacyOk
           in: query
           description: '1 if invoices from before AnthroRMS kept what they bill can be left out of account'
+          required: 'false'
+          schema:
+            type: number
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
+                type: object
+  /projects/documents/lockImported.php:
+    post:
+      tags:
+        - projects
+      summary: 'Lock Imported Document'
+      description: "Confirm what an imported document says. It can't be edited after that, and counts in the project's figures and in reports. A quote needs its total and status, and an invoice its total, kind, amount billed and status\nRequires Instance Permission PROJECTS:VIEW, and for a quote or invoice PROJECTS:PROJECT_PAYMENTS:VIEW and PROJECTS:PROJECT_PAYMENTS:CREATE\n"
+      operationId: lockImportedDocument
+      parameters:
+        -
+          name: documents_id
+          in: query
+          description: 'Document ID'
+          required: 'true'
+          schema:
+            type: number
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
+                type: object
+  /projects/documents/saveImported.php:
+    post:
+      tags:
+        - projects
+      summary: 'Edit Imported Document'
+      description: "Save what is known of a document that was imported from an old PDF and isn't locked yet. Anything but its date can be blank\nRequires Instance Permission PROJECTS:VIEW, and for a quote or invoice PROJECTS:PROJECT_PAYMENTS:VIEW and PROJECTS:PROJECT_PAYMENTS:CREATE. Making an invoice void requires PROJECTS:PROJECT_PAYMENTS:DELETE too\n"
+      operationId: saveImportedDocument
+      parameters:
+        -
+          name: documents_id
+          in: query
+          description: 'Document ID'
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: date
+          in: query
+          description: 'When it was made: YYYY-MM-DD'
+          required: 'true'
+          schema:
+            type: string
+        -
+          name: total
+          in: query
+          description: 'Its total, like 250.00. Ignored if it has lines, which it is the total of'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: status
+          in: query
+          description: 'sent, accepted or declined for a quote, or draft, sent or void for an invoice'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: acceptedDate
+          in: query
+          description: 'For an accepted quote: YYYY-MM-DD'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: acceptedName
+          in: query
+          description: 'For an accepted quote, who accepted it'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: acceptedNote
+          in: query
+          description: 'For an accepted quote'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: revisions
+          in: query
+          description: "For a quote, the documents_id of the imported quotes that are other revisions of it, separated by commas. Left as they are if it isn't given"
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: kind
+          in: query
+          description: 'For an invoice: full, partial, deposit or final'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: billed
+          in: query
+          description: 'For an invoice, how much it billed, like 250.00. The total for a full one'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: due
+          in: query
+          description: 'For an invoice: YYYY-MM-DD'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: voidReason
+          in: query
+          description: 'For a void invoice'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: lines
+          in: query
+          description: "project to copy the project's lines, none to remove its lines. Otherwise they are left as they are"
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: hash
+          in: query
+          description: 'For lines from the project, from imported.php'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: subProjects
+          in: query
+          description: "1 if those have its sub-projects' lines"
           required: 'false'
           schema:
             type: number
@@ -11582,6 +11766,68 @@ paths:
           name: limit
           in: query
           description: Limit
+          required: 'true'
+          schema:
+            type: number
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
+                type: object
+  /server/importDocuments.php:
+    post:
+      tags:
+        - instances
+      summary: 'Import Old Documents'
+      description: "Give each of a business's PDFs of quotes, invoices and delivery notes from before documents were numbered a record, to be edited and locked by its users. Returns how many of each were imported. Running it again only imports what hasn't been\nRequires Server Permission INSTANCES:DOCUMENTS:BACKFILL\n"
+      operationId: importOldDocuments
+      parameters:
+        -
+          name: instances_id
+          in: query
+          description: 'Business ID'
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: numbering
+          in: query
+          description: "next for the business's next numbers, oldest first, or none"
+          required: 'true'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
+                type: object
+  /server/unlockDocument.php:
+    post:
+      tags:
+        - instances
+      summary: 'Unlock Imported Document'
+      description: "Let a business's users edit an imported document again. It counts nowhere until they lock it once more\nRequires Server Permission INSTANCES:DOCUMENTS:BACKFILL\n"
+      operationId: unlockImportedDocument
+      parameters:
+        -
+          name: instances_id
+          in: query
+          description: 'Business ID'
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: documents_id
+          in: query
+          description: 'Document ID'
           required: 'true'
           schema:
             type: number
