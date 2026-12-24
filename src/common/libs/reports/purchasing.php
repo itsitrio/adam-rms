@@ -85,7 +85,7 @@ function reportBudgetVsActual(ReportContext $ctx)
             "Planned: what the project's lines were expected to cost when the accepted quote, or its latest accepted change order, was made. Crew are at the time quoted.",
             $withoutPlan > 0 ? "For " . $withoutPlan . " of these projects no accepted quote has that, so their planned costs are what their lines are expected to cost now." : null,
             "Committed: issued purchase orders, with sales tax and shipping. Received: what has come of them, with crew at the time they worked. Billed: vendors' bills that aren't drafts or void, for purchase orders and as expenses. Paid: what has been paid of those, with discounts taken.",
-            "Actual: what the project's lines cost now, with crew at the time they worked, or what vendors have delivered or billed where that is more, and expenses on approved bills. It isn't the sum of the columns before it.",
+            "Actual: what the project's lines cost now, with crew at the time they worked, or what vendors have delivered or billed where that is more, and expenses on approved bills, less vendors' credits used on its bills. It isn't the sum of the columns before it.",
             "Contract: what the client accepted, or what the project comes to if there is no accepted quote. Invoiced: by invoices that aren't void, without deposits. Planned margin is the contract less planned costs, and actual margin is what the project comes to now less actual costs.",
             "An area or project is flagged when its actual cost is over plan by more than " . floatval($threshold) . "%, which can be changed in the document settings.",
         ])),

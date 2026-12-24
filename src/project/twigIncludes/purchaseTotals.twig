@@ -4,7 +4,7 @@
 {% set hasBills = projectBills is defined and projectBills.committed + projectBills.billed > 0 %}
 {% if FINANCIALS.costs is defined or muted|length > 0 or hasBills %}
 <div class="px-3 py-2 small text-muted border-top" id="purchaseTotals">
-    {% if FINANCIALS.costs is defined %}<div>Sales, staff, {{ subrentalLabel("subrentals") }} and crew cost you <b id="purchaseCosts">{{ FINANCIALS.costs|money }}</b>{% if not FINANCIALS.billCosts.isZero %}, with <span id="purchaseBillCosts">{{ FINANCIALS.billCosts|money }}</span> of expenses on vendor bills{% endif %}</div>{% endif %}
+    {% if FINANCIALS.costs is defined %}<div>Sales, staff, {{ subrentalLabel("subrentals") }} and crew cost you <b id="purchaseCosts">{{ FINANCIALS.costs|money }}</b>{% if not FINANCIALS.billCosts.isZero %}, with <span id="purchaseBillCosts">{{ FINANCIALS.billCosts|money }}</span> of expenses on vendor bills{% endif %}{% if not FINANCIALS.vendorCredits.isZero %}, after <span id="purchaseVendorCredits">{{ FINANCIALS.vendorCredits|money }}</span> of credits from vendors{% endif %}</div>{% endif %}
     {% if hasBills %}<div id="purchaseBilled">Purchase orders come to <b>{{ projectBills.committed|money }}</b>. Vendors have billed <a href="{{ CONFIG.ROOTURL }}/vendorBills.php?project={{ project.projects_id }}">{{ projectBills.billed|money }}</a> and been paid <b>{{ projectBills.paid|money }}</b>.</div>{% endif %}
     {% if muted|length > 0 %}<div>{{ muted|length }} muted line{{ muted|length == 1 ? " isn't" : "s aren't" }} in what the client is charged.{% if FINANCIALS.costs is defined %} What a muted line costs is counted once it's on a purchase order.{% endif %}</div>{% endif %}
 </div>

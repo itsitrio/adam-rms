@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/../bCMS/vendorBills.php';
+require_once __DIR__ . '/../bCMS/projectBudget.php';
 
 /**
  * The figures the reports are built from. Everything here is scoped to one business (the context's instance) and
@@ -12,7 +12,7 @@ require_once __DIR__ . '/../bCMS/vendorBills.php';
  * - Only projects whose status is at the Won stage of the sales pipeline, and whose project type has finance turned
  *   on, are revenue. Revenue belongs to the date the project's delivery ends - when the work has been done.
  * - Costs are what the business pays: the cost recorded against each sales, subrental and staff line, what crew
- *   who aren't charged for (so have no staff line) cost, projects' expenses on vendor bills that aren't on a line, repairs, depreciation of assets that have a purchase cost, and
+ *   who aren't charged for (so have no staff line) cost, projects' expenses on vendor bills that aren't on a line, less credits from vendors used on projects' bills, repairs, depreciation of assets that have a purchase cost, and
  *   overheads (expenses).
  */
 
@@ -282,6 +282,12 @@ function reportUnchargedCrewCosts(ReportContext $ctx, array $projectIds)
 function reportVendorBillCosts(ReportContext $ctx, array $projectIds)
 {
     return array_map(fn($cost) => $ctx->money($cost), vendorBillsProjectCosts(array_values($projectIds), $ctx->instanceId));
+}
+
+/** What credits from vendors take off what projects cost, by project ID: only for those with any */
+function reportVendorCredits(ReportContext $ctx, array $projectIds)
+{
+    return array_map(fn($credit) => $ctx->money($credit), projectVendorCredits(array_values($projectIds)));
 }
 
 /**
