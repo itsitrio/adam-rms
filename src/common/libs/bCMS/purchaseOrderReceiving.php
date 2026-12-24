@@ -348,10 +348,10 @@ function purchaseOrderAssignProject(array $purchaseOrder)
     $DBLIB->where("projects.projects_id", $purchaseOrder['projects_id']);
     $DBLIB->where("projects.instances_id", $AUTH->data['instance']['instances_id']);
     $DBLIB->where("projects.projects_deleted", 0);
-    $project = $DBLIB->getOne("projects", ["projects.projects_id", "projects.projects_name", "projects.projects_archived", "projectsTypes.projectsTypes_config_assets"]);
+    $project = $DBLIB->getOne("projects", ["projects.projects_id", "projects.projects_name", "projects.projects_archived", "projectsTypes.*"]);
     if (!$project) return "The purchase order's project wasn't found";
     if ($project['projects_archived'] == 1) return "The purchase order's project is archived, so assets can't be assigned to it";
-    if ($project['projectsTypes_config_assets'] != 1) return "The purchase order's project is of a type that doesn't have assets";
+    if (!projectTypeHas($project, "assets")) return "The purchase order's project is of a type that doesn't have assets";
     return $project;
 }
 

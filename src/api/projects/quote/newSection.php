@@ -9,6 +9,7 @@ $DBLIB->where("projects.projects_deleted", 0);
 $DBLIB->where("projects.projects_id", $_POST['projects_id']);
 $project = $DBLIB->getone("projects", ["projects_id"]);
 if (!$project) finish(false, ["message" => "Cannot find project"]);
+projectTypeRefuse($project['projects_id'], ["finance", "assets"]);
 
 //New sections go at the end of the quote
 $DBLIB->where("projects_id", $project['projects_id']);

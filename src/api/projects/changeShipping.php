@@ -58,6 +58,7 @@ if (isset($_POST['projects_shipToVenue'])) {
     $described[] = $_POST['projects_shipToVenue'] === "1" ? "set the ship-to to the venue" : "stopped shipping to the venue";
 }
 if (count($update) == 0) finish(false, ["code" => "PARAM-ERROR", "message" => "No data for action"]);
+if (array_filter($update)) projectTypeRefuse($project['projects_id'], "delivery"); //Clearing them is always allowed
 
 $DBLIB->where("projects.instances_id", $AUTH->data['instance']['instances_id']);
 $DBLIB->where("projects.projects_id", $project['projects_id']);

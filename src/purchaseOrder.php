@@ -11,16 +11,21 @@ require_once __DIR__ . '/common/libs/bCMS/purchaseOrderToProject.php';
 if (!$AUTH->instancePermissionCheck("PURCHASE_ORDERS:VIEW")) die($TWIG->render('404.twig', $PAGEDATA));
 $instanceId = $AUTH->data['instance']['instances_id'];
 
-//The projects it can be for. Archived ones aren't offered, but one it is already for is
+//The projects it can be for. Archived ones and those of a type without purchasing aren't offered, but one it is already for is
 function purchaseOrderProjects(?int $current): array
 {
     global $DBLIB, $AUTH;
+    $withoutVenue = projectTypesWithout("venue", (int) $AUTH->data['instance']['instances_id']);
+    projectTypeWhere("purchasing", (int) $AUTH->data['instance']['instances_id'], [$current]);
     $DBLIB->where("projects.instances_id", $AUTH->data['instance']['instances_id']);
     $DBLIB->where("projects.projects_deleted", 0);
     if ($AUTH->instancePermissionCheck("PROJECTS:VIEW")) $DBLIB->where("(projects.projects_archived = 0 OR projects.projects_id = ?)", [$current ?? 0]);
     else $DBLIB->where("projects.projects_id", $current ?? 0);
     $DBLIB->orderBy("projects.projects_name", "ASC");
-    return $DBLIB->get("projects", null, ["projects.projects_id", "projects.projects_name", "projects.locations_id"]);
+    $projects = $DBLIB->get("projects", null, ["projects.projects_id", "projects.projects_name", "projects.locations_id", "projects.projectsTypes_id"]);
+    foreach ($projects as &$project) if (in_array($project['projectsTypes_id'], $withoutVenue)) $project['locations_id'] = null; //So it isn't offered as the ship-to
+    unset($project);
+    return $projects;
 }
 
 if (isset($_GET['id'])) {

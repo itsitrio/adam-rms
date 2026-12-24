@@ -30,6 +30,7 @@ $DBLIB->join("assets", "assetsAssignments.assets_id=assets.assets_id", "LEFT");
 $DBLIB->join("assetTypes", "assets.assetTypes_id=assetTypes.assetTypes_id", "LEFT");
 $assignment = $DBLIB->getone("assetsAssignments", ["assetsAssignments.assetsAssignments_id", "assetsAssignments.assetsAssignments_quantity", "assetsAssignments.assetsAssignments_customPrice", "assetsAssignments.assetsAssignments_dayRate", "assetsAssignments.assetsAssignments_weekRate", "assetsAssignments.assetsAssignments_discount", "assetsAssignments.assetsAssignments_excludedFromTotals", "assetsAssignments.projects_id", "projects.projects_dates_deliver_start", "projects.projects_dates_deliver_end", "assets.assets_id", "assets.assets_unserialized", "assets.assets_quantity", "assets.assets_dayRate", "assets.assets_weekRate", "assets.assets_mass", "assets.assets_value", "assetTypes.assetTypes_dayRate", "assetTypes.assetTypes_weekRate", "assetTypes.assetTypes_mass", "assetTypes.assetTypes_value"]);
 if (!$assignment) finish(false, ["message" => "Could not find assignment"]);
+if ($quantity > max(1, intval($assignment['assetsAssignments_quantity']))) projectTypeRefuse($assignment['projects_id'], "assets"); //Taking units off is removing them
 if ($assignment['assets_unserialized'] != 1 and $quantity != 1) finish(false, ["message" => "Only unserialized assets can be assigned in quantities - assign another asset of this type instead"]);
 
 $oldQuantity = (intval($assignment['assetsAssignments_quantity']) > 0 ? intval($assignment['assetsAssignments_quantity']) : 1);

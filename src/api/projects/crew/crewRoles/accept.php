@@ -17,6 +17,7 @@ $DBLIB->where("projectsVacantRolesApplications.projectsVacantRolesApplications_s
 $DBLIB->where("projectsVacantRolesApplications_id",$_POST["projectsVacantRolesApplications_id"]);
 $application = $DBLIB->getOne("projectsVacantRolesApplications", ["projectsVacantRolesApplications_id","projects_name","projects.projects_id","projectsVacantRoles_name","users.users_userid","projectsVacantRoles.projectsVacantRoles_id","projectsVacantRoles_slotsFilled"]);
 if (!$application) finish(false,["message"=>"Application not found"]);
+projectTypeRefuse($application['projects_id'], "vacancies");
 if (!$bCMS->userIsInInstance($application['users_userid'], $AUTH->data['instance']['instances_id'])) finish(false, ["message"=>"This user is no longer in the business"]);
 
 $insert = $DBLIB->insert("crewAssignments", [

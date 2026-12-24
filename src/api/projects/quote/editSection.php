@@ -11,6 +11,7 @@ $DBLIB->where("projects.projects_deleted", 0);
 $DBLIB->join("projects", "projectsQuoteSections.projects_id=projects.projects_id", "LEFT");
 $section = $DBLIB->getone("projectsQuoteSections", ["projectsQuoteSections.projectsQuoteSections_id", "projectsQuoteSections.projects_id", "projectsQuoteSections.projectsQuoteSections_rank"]);
 if (!$section) finish(false, ["message" => "Cannot find section"]);
+projectTypeRefuse($section['projects_id'], ["finance", "assets"]);
 
 if (isset($_POST['projectsQuoteSections_name'])) {
     if (strlen(trim($_POST['projectsQuoteSections_name'])) < 1) finish(false, ["message" => "A section needs a name"]);

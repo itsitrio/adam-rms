@@ -172,6 +172,11 @@
         margin: .5rem 0 0;
         width: 100%;
     }
+    /* A drop-down that narrows the list goes on a line of its own above the search box */
+    .searchBox > select.form-control {
+        flex: 0 0 100%;
+        margin: 0 0 .5rem !important;
+    }
 }
 
 /* The results come straight after the search box on phones; from 768px the filters are a column to their left */

@@ -10,8 +10,8 @@
                             <label for="poToProjectType">Add as</label>
                             {% set kind = {subrental: "subrental", labor: "labor"}[po.purchaseOrders_type] ?? "sale" %}
                             <select class="custom-select" id="poToProjectType">
-                                <option value="subrental" {{ kind == "subrental" ? 'selected' }}>{{ subrentalLabel() }}</option>
-                                <option value="sale" {{ kind == "sale" ? 'selected' }}>Sale - consumables or purchases</option>
+                                {% if 'subrental' in toProject.kinds %}<option value="subrental" {{ kind == "subrental" ? 'selected' }}>{{ subrentalLabel() }}</option>{% endif %}
+                                {% if 'sale' in toProject.kinds %}<option value="sale" {{ kind == "sale" ? 'selected' }}>Sale - consumables or purchases</option>{% endif %}
                                 <option value="labor" {{ kind == "labor" ? 'selected' }}>Labor</option>
                             </select>
                         </div>

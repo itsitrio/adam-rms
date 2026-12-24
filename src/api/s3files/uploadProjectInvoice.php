@@ -41,6 +41,9 @@ if (isset($_FILES['file'])) {
             break;
     }
 
+    $typeProblem = projectTypeDocumentProblem(projectTypeFeaturesOf($_POST['id']), ["quote" => "quote", "deliveryNote" => "deliveryNote", "changeOrder" => "changeOrder", "callSheet" => "callSheet"][$_POST['type']] ?? "invoice");
+    if ($typeProblem !== null) finish(false, ["code" => "TYPE-ERROR", "message" => $typeProblem]);
+
     //The number the document was given when it was made (DocumentNumbers::take). Without one it is stored without a number
     $document = null;
     $sameRevision = false;

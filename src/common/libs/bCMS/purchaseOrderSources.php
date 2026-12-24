@@ -622,7 +622,7 @@ function purchaseOrderCreateGroups(int $projectId, array $groups, bool $prevaili
 function purchaseOrderVenue(int $projectId): array
 {
     global $DBLIB, $AUTH;
-    if (!$AUTH->instancePermissionCheck("LOCATIONS:VIEW")) return [];
+    if (!$AUTH->instancePermissionCheck("LOCATIONS:VIEW") or projectTypeProblem($projectId, "venue") !== null) return [];
     $DBLIB->join("projects", "locations.locations_id=projects.locations_id", "INNER");
     $DBLIB->where("projects.projects_id", $projectId);
     $DBLIB->where("locations.instances_id", $AUTH->data['instance']['instances_id']);

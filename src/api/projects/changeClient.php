@@ -7,6 +7,7 @@ $DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
 $DBLIB->where("clients_id", $_POST['clients_id']);
 $client = $DBLIB->getone("clients",["clients_id", "clients_name"]);
 if (!$client) die("404");
+projectTypeRefuse($_POST['projects_id'], "client");
 
 
 //A brand belonging to one client can't stay on a project of another client, so moving the project removes it. Shared brands stay

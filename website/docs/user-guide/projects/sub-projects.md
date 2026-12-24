@@ -11,11 +11,11 @@ A common setup is to put the costs shared between the parts on the parent, and e
 
 ## Making a sub-project
 
-You need the **Projects: Create** permission. A sub-project can't have sub-projects of its own.
+You need the **Projects: Create** permission. A sub-project can't have sub-projects of its own, and nor can a project whose [type](../business/business-settings#project-types) has sub-projects turned off.
 
 - To create a new one, open the parent project, click **More**, then **New Sub-Project**. Choose its project type, enter its name, and it opens. It has the same project manager as the parent, and is run from the same address.
 - You can also choose a **Parent Project** when [creating a project](./projects.md#creating-a-project).
-- To move an existing project under a parent, open it, click **More**, then **Assign Parent Project**, and choose the parent. Choose **No Parent** to make it a project on its own again. This is only offered for a project that has no sub-projects itself.
+- To move an existing project under a parent, open it, click **More**, then **Assign Parent Project**, and choose the parent. Choose **No Parent** to make it a project on its own again. This is only offered for a project that has no sub-projects itself, and both projects need a type that includes sub-projects.
 
 ## Following the parent's status
 

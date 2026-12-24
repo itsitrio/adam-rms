@@ -5071,7 +5071,7 @@ paths:
       tags:
         - projectTypes
       summary: 'Edit Project Type'
-      description: "Edit a project type  \nRequires Instance Permission PROJECTS:PROJECT_TYPES:EDIT\n"
+      description: "Edit a project type  \nRequires Instance Permission PROJECTS:PROJECT_TYPES:EDIT, and PROJECTS:PROJECT_TYPES:DELETE to delete one, which no project may use\n"
       operationId: editProjectType
       parameters:
         -
@@ -5084,7 +5084,10 @@ paths:
               projectsTypes_id:
                 description: 'The project type id'
                 type: integer
-              projectTypes_name:
+              projectsTypes_deleted:
+                description: 'Delete the project type. Nothing else sent with it is saved'
+                type: boolean
+              projectsTypes_name:
                 description: 'The project type name'
                 type: string
               projectsTypes_config_finance:
@@ -5107,6 +5110,39 @@ paths:
                 type: boolean
               projectsTypes_config_crew:
                 description: 'Use crew in project type'
+                type: boolean
+              projectsTypes_description:
+                description: 'Shown when choosing a type for a new project'
+                type: string
+              projectsTypes_color:
+                description: 'A #rrggbb color, or empty for none'
+                type: string
+              projectsTypes_startStatus:
+                description: "The project status id new projects start with, or empty for the business's usual first status"
+                type: integer
+              projectsTypes_default:
+                description: 'Preselect this type for new projects'
+                type: boolean
+              projectsTypes_retired:
+                description: "Don't offer this type for new projects"
+                type: boolean
+              projectsTypes_config_delivery:
+                description: 'Use delivery and shipping in project type'
+                type: boolean
+              projectsTypes_config_subrentals:
+                description: 'Use subrentals (needs finance) in project type'
+                type: boolean
+              projectsTypes_config_sales:
+                description: 'Use sales (needs finance) in project type'
+                type: boolean
+              projectsTypes_config_vacancies:
+                description: 'Use crew vacancies (needs crew) in project type'
+                type: boolean
+              projectsTypes_config_purchasing:
+                description: 'Use purchasing (needs finance) in project type'
+                type: boolean
+              projectsTypes_config_subprojects:
+                description: 'Use sub-projects in project type'
                 type: boolean
             type: object
       responses:
@@ -5142,7 +5178,7 @@ paths:
           required: 'true'
           schema:
             properties:
-              projectTypes_name:
+              projectsTypes_name:
                 description: 'The project type name'
                 type: string
               projectsTypes_config_finance:
@@ -5166,6 +5202,39 @@ paths:
               projectsTypes_config_crew:
                 description: 'Use crew in project type'
                 type: boolean
+              projectsTypes_description:
+                description: 'Shown when choosing a type for a new project'
+                type: string
+              projectsTypes_color:
+                description: 'A #rrggbb color, or empty for none'
+                type: string
+              projectsTypes_startStatus:
+                description: "The project status id new projects start with, or empty for the business's usual first status"
+                type: integer
+              projectsTypes_default:
+                description: 'Preselect this type for new projects'
+                type: boolean
+              projectsTypes_retired:
+                description: "Don't offer this type for new projects"
+                type: boolean
+              projectsTypes_config_delivery:
+                description: 'Use delivery and shipping in project type'
+                type: boolean
+              projectsTypes_config_subrentals:
+                description: 'Use subrentals (needs finance) in project type'
+                type: boolean
+              projectsTypes_config_sales:
+                description: 'Use sales (needs finance) in project type'
+                type: boolean
+              projectsTypes_config_vacancies:
+                description: 'Use crew vacancies (needs crew) in project type'
+                type: boolean
+              projectsTypes_config_purchasing:
+                description: 'Use purchasing (needs finance) in project type'
+                type: boolean
+              projectsTypes_config_subprojects:
+                description: 'Use sub-projects in project type'
+                type: boolean
             type: object
       responses:
         '200':
@@ -5184,6 +5253,23 @@ paths:
               schema:
                 properties:
                   result: { description: 'Whether the request was successful', type: boolean }
+                type: object
+  /instances/projectTypes/starters.php:
+    post:
+      tags:
+        - projectTypes
+      summary: 'Add Starter Project Types'
+      description: "Add the ready-made project types the business has none of the same name as  \nRequires Instance Permission PROJECTS:PROJECT_TYPES:CREATE\n"
+      operationId: addStarterProjectTypes
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
+                  response: { description: 'added: the names of the types added', type: object }
                 type: object
   /instances/removeUser.php:
     post:
@@ -8230,7 +8316,7 @@ paths:
       tags:
         - projects
       summary: 'Change Project Type'
-      description: "Change the project type of a project  \nRequires Instance Permission PROJECTS:EDIT:PROJECT_TYPE\n"
+      description: "Change the project type of a project. Retired types can't be chosen. If the project has equipment, sales, subrentals, crew, purchasing or payments that the type doesn't include, it is refused (TYPE-ERROR). If it has anything else the type doesn't show, it has to be sent again with confirmed (TYPE-CONFIRM)\nRequires Instance Permission PROJECTS:EDIT:PROJECT_TYPE\n"
       operationId: changeProjectType
       parameters:
         -
@@ -8245,6 +8331,13 @@ paths:
           in: query
           description: 'Project Type id'
           required: 'true'
+          schema:
+            type: number
+        -
+          name: confirmed
+          in: query
+          description: '1 to change it although some of what the project has will be hidden'
+          required: 'false'
           schema:
             type: number
       responses:

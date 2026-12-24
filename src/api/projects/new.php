@@ -13,13 +13,24 @@ $projectsStatus = $DBLIB->getValue("projectsStatuses","projectsStatuses_id",1);
 $DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
 $DBLIB->where("projectsTypes_deleted", 0);
 $DBLIB->where("projectsTypes_id", $_POST['projectsType_id']);
-if (!$DBLIB->getOne("projectsTypes", ["projectsTypes_id"])) finish(false, ["code" => "PARAM-ERROR", "message" => "Project type not found"]);
-if (isset($_POST['projects_parent_project_id']) and $_POST['projects_parent_project_id'] !== "") {
+$projectType = $DBLIB->getOne("projectsTypes", ["projectsTypes_id", "projectsTypes_startStatus", "projectsTypes_retired"]);
+if (!$projectType) finish(false, ["code" => "PARAM-ERROR", "message" => "Project type not found"]);
+if ($projectType['projectsTypes_retired'] == 1) finish(false, ["code" => "TYPE-RETIRED", "message" => "That project type is retired, so it can't be used for new projects"]);
+if ($projectType['projectsTypes_startStatus']) {
+    //The status the type starts projects with, unless it has been deleted since
     $DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
+    $DBLIB->where("projectsStatuses_deleted", 0);
+    $DBLIB->where("projectsStatuses_id", $projectType['projectsTypes_startStatus']);
+    $projectsStatus = $DBLIB->getValue("projectsStatuses", "projectsStatuses_id") ?: $projectsStatus;
+}
+if (isset($_POST['projects_parent_project_id']) and $_POST['projects_parent_project_id'] !== "") {
+    $DBLIB->where("projects.instances_id", $AUTH->data['instance']['instances_id']);
     $DBLIB->where("projects_deleted", 0);
     $DBLIB->where("projects_id", $_POST['projects_parent_project_id']);
-    $parentProject = $DBLIB->getOne("projects", ["projects_id", "projects_manager", "instancesAddresses_id"]);
+    $DBLIB->join("projectsTypes", "projects.projectsTypes_id=projectsTypes.projectsTypes_id", "LEFT");
+    $parentProject = $DBLIB->getOne("projects", ["projects_id", "projects_manager", "instancesAddresses_id", "projectsTypes_config_subprojects"]);
     if (!$parentProject) finish(false, ["code" => "PARAM-ERROR", "message" => "Parent project not found"]);
+    if (!projectTypeHas($parentProject, "subprojects")) finish(false, ["code" => "TYPE-FEATURE-OFF", "message" => "The parent project's type doesn't use sub-projects"]);
 }
 if (!$bCMS->userIsInInstance($_POST['projects_manager'], $AUTH->data['instance']['instances_id'])) {
     // Sub-projects created from the project page take the parent's manager, who may since have left the business: they're managed by whoever creates them instead

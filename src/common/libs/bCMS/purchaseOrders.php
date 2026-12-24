@@ -657,6 +657,7 @@ function purchaseOrderFieldsFromPost(?array $purchaseOrder = null): array
         $DBLIB->where($field, $sent[$field]);
         $record = $DBLIB->getOne($table, $table == "locations" ? ["locations_id", "locations_name", "locations_address"] : ["projects_id"]);
         if (!$record) $invalid($name . " not found");
+        if ($table == "projects") projectTypeRefuse($record['projects_id'], "purchasing");
         $fields[$field] = $record[$field];
         //As for who it is for, what it says is copied unless it was sent
         if ($table == "locations") $fields += ["purchaseOrders_shipToName" => $record['locations_name'], "purchaseOrders_shipToAddress" => $record['locations_address']];

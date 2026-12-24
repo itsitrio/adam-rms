@@ -12,6 +12,7 @@ $DBLIB->where("projects.projects_deleted", 0);
 $DBLIB->where("projects.projects_id", $_POST['projects_id']);
 $project = $DBLIB->getone("projects", ["projects_id","projects_dates_deliver_start","projects_dates_deliver_end","projects_dates_finances_days", "projects_dates_finances_weeks"]);
 if (!$project) finish(false);
+projectTypeRefuse($project['projects_id'], ["delivery", "assets"]); //They are also when its assets are in use
 
 $projectFinanceHelper = new projectFinance();
 $projectFinanceCacher = new projectFinanceCacher($project['projects_id']);

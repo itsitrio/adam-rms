@@ -42,10 +42,11 @@ $PAGEDATA['bill'] = $bill;
 $PAGEDATA['orders'] = ($PAGEDATA['canEditMoney'] and $bill['vendorBills_payeeName'] !== "" and $AUTH->instancePermissionCheck("PURCHASE_ORDERS:VIEW")) ? vendorBillOrderChoices(vendorPayeeKey($bill, "vendorBills"), array_column($lines, "purchaseOrders_id")) : [];
 $PAGEDATA['lines'] = $lines;
 
-//The projects an expense can be for. Archived ones aren't offered, but those that lines are already for are
+//The projects an expense can be for. Archived ones and those of a type without purchasing aren't offered, but those that lines are already for are
 $PAGEDATA['projects'] = [];
 if ($PAGEDATA['canEditMoney']) {
     $current = implode(",", array_map("intval", [0, ...array_filter(array_column($lines, "projects_id"))]));
+    projectTypeWhere("purchasing", (int) $AUTH->data['instance']['instances_id'], array_column($lines, "projects_id"));
     $DBLIB->where("projects.instances_id", $AUTH->data['instance']['instances_id']);
     $DBLIB->where("projects.projects_deleted", 0);
     $DBLIB->where($AUTH->instancePermissionCheck("PROJECTS:VIEW") ? "(projects.projects_archived = 0 OR projects.projects_id IN ($current))" : "projects.projects_id IN ($current)");

@@ -29,6 +29,7 @@ $DBLIB->where("projects.projects_archived", 0);
 $DBLIB->where('assets_deleted', 0);
 $currentAsset = $DBLIB->getone("assets");
 if (!$currentAsset) finish(false);
+projectTypeRefuse($currentAsset['projects_id'], "assets");
 
 // Check Asset is free and available
 $DBLIB->where("assets.assets_id", $_POST['assets_id']);

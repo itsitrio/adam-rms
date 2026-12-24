@@ -25,6 +25,7 @@ $DBLIB->where("(projectsVacantRoles.projectsVacantRoles_deadline IS NULL OR proj
 $DBLIB->where("projectsVacantRoles_id",$array['projectsVacantRoles_id']);
 $role = $DBLIB->getOne("projectsVacantRoles",['projectsVacantRoles_id','projectsVacantRoles.projects_id','projects_manager','projects_name','projectsVacantRoles_name',"users.users_userid", "users.users_name1", "users.users_name2", "users.users_email","projectsVacantRoles_firstComeFirstServed","projectsVacantRoles_slots","projectsVacantRoles_slotsFilled","projects.projects_dates_use_end","projects.projects_dates_use_start"]);
 if (!$role) finish(false, ['message' => "Sorry, this role is not available"]);
+projectTypeRefuse($role['projects_id'], "vacancies");
 
 if ($role['projectsVacantRoles_firstComeFirstServed'] == 1 and $role['projectsVacantRoles_slotsFilled'] >= $role['projectsVacantRoles_slots']) finish(false, ["message" => "Sorry this role is fully subscribed"]);
 

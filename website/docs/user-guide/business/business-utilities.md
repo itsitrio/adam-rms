@@ -28,6 +28,7 @@ The same cards can be shown on your dashboard. A card's **×** (Remove from Dash
 
 ![The business calendar, showing a month of projects as colored bars](/img/screenshots/calendar.png)
 
+- To see only one [project type](./business-settings#project-types), choose it from the list at the top. A type with a color marks its projects with a stripe of it, and the colors are listed beside the box.
 - Use the buttons above it to move between dates and to switch between month, week, day and list views.
 - Week numbers are shown down the side. They're the week of the year unless your business has set its own week labels.
 - How the calendar starts, whether statuses and sub-projects are shown, and the week labels are set in **Settings > Calendar** (see [Calendar settings](./business-settings#calendar-settings)).

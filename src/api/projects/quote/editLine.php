@@ -17,6 +17,7 @@ $DBLIB->where("projects.projects_deleted", 0);
 $DBLIB->join("projects", "projectsQuoteLines.projects_id=projects.projects_id", "LEFT");
 $line = $DBLIB->getone("projectsQuoteLines", ["projectsQuoteLines.*"]);
 if (!$line) finish(false, ["message" => "Cannot find note line"]);
+projectTypeRefuse($line['projects_id'], ["finance", "assets"]);
 
 $update = [];
 if (isset($_POST['projectsQuoteLines_text'])) {

@@ -86,7 +86,7 @@ The person in charge of a project. Their projects show a star in the menu.
 Where a project is in your workflow. New businesses start with Added to RMS, Targeted, Quote Sent, Confirmed, Prep, Dispatched, Returned, Closed, Cancelled and Lead Lost, and can change them under **Settings** > **Project statuses**. A status can release its project's assets, so they can go on other projects; Cancelled and Lead Lost do by default.
 
 ### Project type
-A kind of project, which sets which parts of the project page it uses, such as finance or files. Set under **Settings** > **Project types**.
+A kind of project, which sets which parts of the project page it uses, such as finance or files, and what new projects start with. Set under **Settings** > **Project types**.
 
 ### Role
 What someone is in a business, which decides their permissions. Set under **Settings** > **Roles & permissions**. Each new business starts with an **Administrator** role that has every permission.

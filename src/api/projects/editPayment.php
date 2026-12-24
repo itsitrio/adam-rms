@@ -26,6 +26,7 @@ $DBLIB->where("payments.payments_id", intval($array['payments_id']));
 $payment = $DBLIB->getOne("payments", ["payments.payments_id", "payments.projects_id", "payments.payments_type", "payments.payments_amount", "payments.payments_discount", "payments.payments_quantity", "payments.payments_muted", "payments.payments_mass", "payments.vendors_id", "payments.payments_supplier", "payments.documents_id"]);
 if (!$payment) finish(false, ["code" => "PARAM-ERROR", "message" => "Could not find the line"]);
 crewRefuseOwnedPayment($payment['payments_id']);
+projectTypeRefuse($payment['projects_id'], PROJECT_TYPE_PAYMENTS[$payment['payments_type']] ?? "finance");
 
 $moneyParser = new DecimalMoneyParser(new ISOCurrencies());
 $currency = $AUTH->data['instance']['instances_config_currency'];

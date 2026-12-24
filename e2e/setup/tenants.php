@@ -221,7 +221,11 @@ function tenant(string $letter): array {
         "s3files_meta_size" => 1, "s3files_meta_public" => 0, "s3files_shareKey" => null, "s3files_meta_type" => 3,
         "s3files_meta_subType" => $t['assetTypeId'], "users_userid" => $manager, "s3files_meta_deleteOn" => null, "s3files_meta_physicallyStored" => 1,
     ], $remembered['fileId'] ?? null);
-    $t['projectTypeId'] = upsert("projectsTypes", "projectsTypes_id", ["instances_id" => $instance, "projectsTypes_name" => "$marker project type"], ["projectsTypes_deleted" => 0], $remembered['projectTypeId'] ?? null);
+    $projectTypeDefaults = ["projectsTypes_deleted" => 0, "projectsTypes_description" => null, "projectsTypes_color" => null, "projectsTypes_startStatus" => null, "projectsTypes_default" => 0, "projectsTypes_retired" => 0];
+    foreach (["finance", "files", "assets", "client", "venue", "notes", "crew", "delivery", "subrentals", "sales", "vacancies", "purchasing", "subprojects"] as $feature) $projectTypeDefaults["projectsTypes_config_$feature"] = 1;
+    $t['projectTypeId'] = upsert("projectsTypes", "projectsTypes_id", ["instances_id" => $instance, "projectsTypes_name" => "$marker project type"], $projectTypeDefaults, $remembered['projectTypeId'] ?? null);
+    // Those projectTypes/starters.php adds, so it adds them again
+    $db->prepare("DELETE t FROM projectsTypes t LEFT JOIN projects p ON p.projectsTypes_id = t.projectsTypes_id WHERE t.instances_id = ? AND t.projectsTypes_name IN ('Full Project', 'Dry Rental', 'Talent Only', 'Asset Sale', 'Internal') AND p.projects_id IS NULL")->execute([$instance]);
     foreach (["first" => 0, "second" => 1] as $name => $rank) {
         $t['projectStatusIds'][$name] = upsert("projectsStatuses", "projectsStatuses_id", ["instances_id" => $instance, "projectsStatuses_name" => "$marker status $name"], [
             "projectsStatuses_description" => "$marker", "projectsStatuses_foregroundColour" => "#000000", "projectsStatuses_backgroundColour" => "#ffffff",

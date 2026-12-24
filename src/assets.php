@@ -72,6 +72,7 @@ if (!$SEARCH['INSTANCE']) die($TWIG->render('404.twig', $PAGEDATA));
 
 //Evaluate dates or project
 if ($SEARCH['PROJECT_ID'] and $AUTH->instancePermissionCheck("PROJECTS:PROJECT_ASSETS:CREATE:ASSIGN_AND_UNASSIGN")) {
+    projectTypeWhere("assets", (int) $AUTH->data['instance']['instances_id']);
     $DBLIB->where("projects_id", $SEARCH['PROJECT_ID']);
     $DBLIB->where("projects.instances_id", $AUTH->data['instance']['instances_id']);
     $DBLIB->where("projects.projects_deleted", 0);
@@ -271,6 +272,7 @@ $RETURN['SPEED'] = microtime(true) - $scriptStartTime;
 $PAGEDATA['searchOptions'] = [];
 
 // Projects for search
+projectTypeWhere("assets", (int) $AUTH->data['instance']['instances_id']);
 $DBLIB->where("projects.instances_id", $AUTH->data['instance']['instances_id']);
 $DBLIB->where("projects.projects_deleted", 0);
 $DBLIB->where("projects.projects_archived", 0);

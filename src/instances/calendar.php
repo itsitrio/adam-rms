@@ -29,7 +29,17 @@ if (isset($_GET['location'])) {
     if ($PAGEDATA['LOCATION']) $PAGEDATA['pageConfig']['TITLE'] = $PAGEDATA['LOCATION']['locations_name'] . " Project Calendar";
 } else $PAGEDATA['LOCATION'] = false;
 
+//The types to choose from (also the key to the calendar's type colors), and the one it's narrowed to
+$DBLIB->where("projectsTypes_deleted", 0);
+$DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
+$DBLIB->orderBy("projectsTypes_retired", "ASC");
+$DBLIB->orderBy("projectsTypes_name", "ASC");
+$PAGEDATA['TYPES'] = $DBLIB->get("projectsTypes", null, ["projectsTypes_id", "projectsTypes_name", "projectsTypes_color"]);
+$PAGEDATA['TYPE'] = null;
+foreach ($PAGEDATA['TYPES'] as $type) if (isset($_GET['type']) and $type['projectsTypes_id'] == intval($_GET['type'])) $PAGEDATA['TYPE'] = $type;
+
 $DBLIB->where("projects.instances_id", $AUTH->data['instance']['instances_id']);
+if ($PAGEDATA['TYPE']) $DBLIB->where("projects.projectsTypes_id", $PAGEDATA['TYPE']['projectsTypes_id']);
 if ($PAGEDATA['LOCATION']) $DBLIB->where("projects.locations_id", $PAGEDATA['LOCATION']['locations_id']);
 else $DBLIB->where("projects.projects_archived", 0);
 $DBLIB->where("projects.projects_deleted", 0);
