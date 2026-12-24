@@ -1,23 +1,32 @@
 import type { BrowserContext, Page } from "@playwright/test";
 import { cacheCdn } from "../cdn";
 import { BASE_URL, TEST_USER } from "../env";
-import { businessPages, placeholders, serverPages } from "../pages";
+import { businessPages, modalProblems, placeholders, problemsOpening, serverPages } from "../pages";
 import { dbQuery, expect, formData, succeeded, test as base } from "../tenants";
 import { THEMES } from "../themes";
 
 /**
- * Opens every page in every theme and fails on anything that doesn't fit the theme:
+ * Opens every page at a desktop's width, once, and checks everything that needs it open.
+ *
+ * First, that it isn't broken: a PHP fatal error or uncaught exception (DEV_MODE prints them), a 5xx, the 404 page, or an
+ * uncaught JavaScript error (see problemsOpening). Most pages are driven by inline jQuery that no other test runs, so
+ * this is what notices a PR that breaks a script or a template on a page nobody clicked through. Its modals are then
+ * opened, to check none is written inside an element that scrolls and each can be used (see modalProblems).
+ *
+ * Then it puts the page in every theme and fails on anything that doesn't fit the theme:
  *   - in a dark theme, a light background (a white card, input, table row, dropdown, picker...) showing
  *   - in any theme, text that doesn't stand out from what's behind it
  * Printed pages and generated documents have no theme: they must stay white (or a pale print preview), whatever
  * the user chose.
  *
- * Each page is opened once, then each theme is put on it in turn, as the account page's picker does (by changing
+ * Each theme is put on the open page in turn, as the account page's picker does (by changing
  * the root element's data-theme), and scanned, with each of its tabs shown. Light, Dark and Black are checked on
  * every page. The other themes are the same rules with other values (static/themes.spec.ts checks those values
  * pair readably), so they're checked on a representative few pages and the widgets. A failure names the theme
  * (the start of the line), the page (the test) and the element. "A saved theme" below checks the other way in:
  * that a theme the user saved is what the server draws first.
+ *
+ * The pages are listed in ../pages.ts. pages-render.spec.ts opens them again at a phone's width.
  *
  * While working on it, narrow it down with environment variables:
  *   THEME_AUDIT_PAGES=project   only URLs matching this regular expression
@@ -278,8 +287,9 @@ const themesFor = (url: string) => (REPRESENTATIVE_PAGES.includes(url) ? allThem
 test.describe("as business A's full user", () => {
   for (const c of businessPages.filter((c) => wanted(c.url(placeholders)))) {
     const url = c.url(placeholders);
-    (c.fixme ? test.fixme : test)(`${url} fits ${REPRESENTATIVE_PAGES.includes(url) ? "every theme" : "Light, Dark and Black"}`, async ({ page, tenants: { a } }) => {
-      await open(page, c.url(a));
+    (c.fixme ? test.fixme : test)(`${url} renders without errors and fits ${REPRESENTATIVE_PAGES.includes(url) ? "every theme" : "Light, Dark and Black"}`, async ({ page, tenants: { a } }) => {
+      expect(await problemsOpening(page, c.url(a))).toEqual([]);
+      expect(await modalProblems(page)).toEqual([]); // before the audit, which leaves another tab open: modals in hidden tabs are skipped
       expect(await auditEach(page, themesFor(url))).toEqual([]);
     });
   }
@@ -454,11 +464,13 @@ test.describe("as business A's full user", () => {
 
 test.describe("as the super admin", () => {
   test.use({ who: "superAdmin" });
-  // server/brandingPreview.php is the login page, which has its own look and no themes
-  for (const url of serverPages.filter(wanted).filter((url) => url !== "/server/brandingPreview.php")) {
-    test(`${url} fits Light, Dark and Black`, async ({ page }) => {
-      await open(page, url);
-      expect(await auditEach(page, themes)).toEqual([]);
+  for (const url of serverPages.filter(wanted)) {
+    // server/brandingPreview.php is the login page, which has its own look and no themes
+    const themed = url !== "/server/brandingPreview.php";
+    test(`${url} renders without errors${themed ? " and fits Light, Dark and Black" : ""}`, async ({ page }) => {
+      expect(await problemsOpening(page, url)).toEqual([]);
+      expect(await modalProblems(page)).toEqual([]);
+      if (themed) expect(await auditEach(page, themes)).toEqual([]);
     });
   }
 });

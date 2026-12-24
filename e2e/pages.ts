@@ -3,8 +3,8 @@ import type { Tenant } from "./tenants";
 
 /**
  * Every page, with the records setup/tenants.php seeds for the IDs it needs: business pages (opened as business A's
- * full user) and server administration pages (opened as the super admin). Used by authenticated/pages-render.spec.ts
- * and authenticated/xss.spec.ts. Add new pages here.
+ * full user) and server administration pages (opened as the super admin). Used by authenticated/theme-audit.spec.ts,
+ * pages-render.spec.ts, sql-injection.spec.ts and xss.spec.ts. Add new pages here.
  */
 
 /** `fixme`: a note on a known bug that breaks the page, which marks its test test.fixme until it's fixed */
