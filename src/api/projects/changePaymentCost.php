@@ -19,7 +19,7 @@ $DBLIB->where("payments.payments_id", intval($_POST['payments_id']));
 $payment = $DBLIB->getOne("payments", ["payments.payments_id", "payments.payments_type", "payments.projects_id"]);
 if (!$payment) finish(false, ["code" => "PARAM-ERROR", "message" => "Could not find the line"]);
 crewRefuseOwnedPayment($payment['payments_id']);
-if ($payment['payments_type'] == 1) finish(false, ["code" => "PARAM-ERROR", "message" => "A payment received doesn't have a cost"]);
+if ($payment['payments_type'] == 1 or $payment['payments_type'] == projectFinance::PROJECT_DISCOUNT_TYPE) finish(false, ["code" => "PARAM-ERROR", "message" => "A payment received or a discount doesn't have a cost"]);
 
 $cost = moneyInputParse($_POST['payments_cost'], $AUTH->data['instance']['instances_config_currency']);
 if ($cost === false) finish(false, ["code" => "PARAM-ERROR", "message" => "The cost must be an amount, like 250.00"]);

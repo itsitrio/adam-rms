@@ -8512,6 +8512,9 @@ paths:
               crewAssignments_cost:
                 description: 'What one unit costs the business, as a decimal'
                 type: string
+              crewAssignments_discount:
+                description: 'A percentage from 0 to 100 off what the client is charged, for those who can set prices'
+                type: string
               crewAssignments_priceMode:
                 description: 'direct, percent or amount'
                 type: string
@@ -8824,6 +8827,13 @@ paths:
           name: crewAssignments_price
           in: query
           description: 'What the client is charged for one unit, as a decimal, when the mode is direct'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: crewAssignments_discount
+          in: query
+          description: 'A percentage from 0 to 100 off what the client is charged, for those who can set prices'
           required: 'false'
           schema:
             type: string
@@ -9601,7 +9611,7 @@ paths:
       tags:
         - projects
       summary: 'Edit Payment'
-      description: "Edit a payment received, sales item, subrental or staff cost on a project. Its type can't be changed.\nRequires Instance Permission PROJECTS:PROJECT_PAYMENTS:CREATE (and FINANCE:PAYMENTS_LEDGER:VIEW to change our cost)\n"
+      description: "Edit a payment received, sales item, subrental, staff cost or discount on a project. A discount on the project (type 5) has either payments_amount or payments_discount, a percentage of the project's total. payments_mass is what one unit of a subrental line weighs (send massUnit=lb if it is in pounds, otherwise it is kg). Its type can't be changed.\nRequires Instance Permission PROJECTS:PROJECT_PAYMENTS:CREATE (and FINANCE:PAYMENTS_LEDGER:VIEW to change our cost)\n"
       operationId: editPayment
       parameters:
         -
@@ -9796,7 +9806,7 @@ paths:
       tags:
         - projects
       summary: 'New Payment'
-      description: "Create a new project payment  \nRequires Instance Permission PROJECTS:PROJECT_PAYMENTS:CREATE\n"
+      description: "Create a new project payment, sales, subrental or staff line, or a discount on the whole project (payments_type 5: either payments_amount or payments_discount, a percentage of the project's total, with payments_comment as what documents call it). payments_mass is what one unit of a subrental line weighs (send massUnit=lb if it is in pounds, otherwise it is kg)  \nRequires Instance Permission PROJECTS:PROJECT_PAYMENTS:CREATE\n"
       operationId: newPayment
       parameters:
         -

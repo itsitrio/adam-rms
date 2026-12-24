@@ -55,6 +55,18 @@
 							{{ FINANCIALS.payments.subHire.total|money }}{% if FINANCIALS.payments.subHire.discounts|moneyPositive %}<br/><small class="text-muted text-nowrap">less {{ FINANCIALS.payments.subHire.discounts|money }}</small>{% endif %}
 						</td>
 					</tr>
+					{% if FINANCIALS.payments.discount.ledger %}
+					<tr id="projectDiscountsRow">
+						<td style="width: 35%;"></td>
+						<td style="width: 15%;text-align: right;"></td>
+						<td style="width: 35%;">
+							Discounts
+						</td>
+						<td style="width: 15%;text-align: right;">
+							&#8209;{{ FINANCIALS.payments.discount.total|money }}
+						</td>
+					</tr>
+					{% endif %}
 					<tr style="background-color: rgba(0,0,0,.03);">
                         <td style="width: 35%;"></td>
 						<td style="width: 15%;text-align: right;"></td>
@@ -101,6 +113,7 @@
 							<a class="dropdown-item newPayment" data-type="2" href="#">Add Sales Item</a>
 							<a class="dropdown-item newPayment" data-type="3" href="#">Add {{ subrentalLabel() }}</a>
 							<a class="dropdown-item newPayment" data-type="4" href="#">Add Staff Cost</a>
+							<a class="dropdown-item newPayment" data-type="5" href="#">Add Discount</a>
 						</div>
 					{% endif %}
 				</div>
@@ -324,6 +337,7 @@
 											<br/><small class="text-muted paymentCost" id="paymentCost{{ payment.payments_id }}">{% if payment.payments_cost is not null %}Our cost: {{ payment.payments_cost|money }} each{% else %}No cost recorded{% endif %}</small>
 											{% if "PROJECTS:PROJECT_PAYMENTS:CREATE"|instancePermissions %}<a href="#" class="small paymentCostButton" data-paymentid="{{ payment.payments_id }}" data-cost="{{ payment.payments_cost is not null ? payment.payments_cost|moneyDecimal : '' }}">change</a>{% endif %}
 										{% endif %}
+										{% if payment.formattedMass %}<br/><small class="text-muted paymentMass">Weight: {{ payment.formattedMass }}{% if payment.payments_quantity > 1 %} ({{ payment.payments_mass|mass }} each){% endif %}</small>{% endif %}
 										{% include 'project/twigIncludes/purchaseLineTags.twig' with {'key': lineKey} %}
 									</td>
 									<td style="width:100px;">{{ payment.payments_amount|money }}</td>
@@ -334,7 +348,7 @@
 											</button>
 										{% endif %}
 										{% if "PROJECTS:PROJECT_PAYMENTS:CREATE"|instancePermissions %}
-											<button title="Edit" class="btn btn-sm btn-default editPaymentButton" data-payment="{{ {"payments_id": payment.payments_id, "payments_type": payment.payments_type, "payments_quantity": payment.payments_quantity, "payments_supplier": payment.payments_supplier, "payments_comment": payment.payments_comment, "payments_amount": payment.payments_amount|moneyDecimal, "payments_discount": payment.payments_discount, "payments_cost": ("FINANCE:PAYMENTS_LEDGER:VIEW"|instancePermissions and payment.payments_cost is not null) ? payment.payments_cost|moneyDecimal : "", "payments_date": payment.payments_date, "payments_reference": payment.payments_reference, "payments_method": payment.payments_method}|json_encode }}">
+											<button title="Edit" class="btn btn-sm btn-default editPaymentButton" data-payment="{{ {"payments_id": payment.payments_id, "payments_type": payment.payments_type, "payments_quantity": payment.payments_quantity, "payments_supplier": payment.payments_supplier, "payments_comment": payment.payments_comment, "payments_amount": payment.payments_amount|moneyDecimal, "payments_discount": payment.payments_discount, "payments_mass": payment.payments_mass > 0 ? payment.payments_mass|massValue : "", "payments_cost": ("FINANCE:PAYMENTS_LEDGER:VIEW"|instancePermissions and payment.payments_cost is not null) ? payment.payments_cost|moneyDecimal : "", "payments_date": payment.payments_date, "payments_reference": payment.payments_reference, "payments_method": payment.payments_method}|json_encode }}">
 												<i class="fa fa-pen"></i>
 											</button>
 										{% endif %}
@@ -382,7 +396,7 @@
 										{% include 'project/twigIncludes/purchaseLineTags.twig' with {'key': lineKey} %}
 									</td>
 									<td style="width:100px;">{{ payment.payments_amount|money }}</td>
-									<td style="width:100px;text-align: right;">{{ payment.payments_amountTotal|money }}</td>
+									<td style="width:100px;text-align: right;">{% if payment.payments_discount > 0 %}{{ payment.payments_discountPrice|money }}<br/><small class="text-muted text-nowrap paymentDiscount">{{ payment.payments_discount|quantity }}% off {{ payment.payments_amountTotal|money }}</small>{% else %}{{ payment.payments_amountTotal|money }}{% endif %}</td>
 									<td>
 										{% if CONFIG.FILES_ENABLED == "Enabled" and "PROJECTS:PROJECT_PAYMENTS:VIEW:FILE_ATTACHMENTS"|instancePermissions %}
 											<button data-toggle="modal" data-target="#filesModal{{ payment.payments_id }}" type="button" class="btn btn-outline-secondary btn-sm">{{ (payment.files|length > 0 ? payment.files|length ~ '&nbsp;' : '')|raw }}<i class="fas fa-paperclip" style="display:inline;"></i>
@@ -395,7 +409,7 @@
 											</button>
 											{% endif %}
 										{% elseif "PROJECTS:PROJECT_PAYMENTS:CREATE"|instancePermissions %}
-											<button title="Edit" class="btn btn-sm btn-default editPaymentButton" data-payment="{{ {"payments_id": payment.payments_id, "payments_type": payment.payments_type, "payments_quantity": payment.payments_quantity, "payments_supplier": payment.payments_supplier, "payments_comment": payment.payments_comment, "payments_amount": payment.payments_amount|moneyDecimal, "payments_cost": ("FINANCE:PAYMENTS_LEDGER:VIEW"|instancePermissions and payment.payments_cost is not null) ? payment.payments_cost|moneyDecimal : "", "payments_date": payment.payments_date, "payments_reference": payment.payments_reference, "payments_method": payment.payments_method}|json_encode }}">
+											<button title="Edit" class="btn btn-sm btn-default editPaymentButton" data-payment="{{ {"payments_id": payment.payments_id, "payments_type": payment.payments_type, "payments_quantity": payment.payments_quantity, "payments_supplier": payment.payments_supplier, "payments_comment": payment.payments_comment, "payments_amount": payment.payments_amount|moneyDecimal, "payments_discount": payment.payments_discount, "payments_cost": ("FINANCE:PAYMENTS_LEDGER:VIEW"|instancePermissions and payment.payments_cost is not null) ? payment.payments_cost|moneyDecimal : "", "payments_date": payment.payments_date, "payments_reference": payment.payments_reference, "payments_method": payment.payments_method}|json_encode }}">
 												<i class="fa fa-pen"></i>
 											</button>
 										{% endif %}
@@ -414,6 +428,46 @@
 		{% endif %}
 	</div>
 	<div class="col-lg-6 col-md-6 col-sm-12">
+		{% if FINANCIALS.payments.discount.ledger %}
+			<div class="card" id="projectDiscounts">
+				<div class="card-header">
+					<h3 class="card-title">Discounts</h3>
+				</div>
+				<div class="card-body p-0">
+					<table class="table table-bordered">
+						<thead>
+							<tr>
+								<th style="width: 100%;">Description</th>
+								<th>Discount</th>
+								<th>Amount</th>
+								<th></th>
+							</tr>
+						</thead>
+						<tbody>
+							{% for payment in FINANCIALS.payments.discount.ledger %}
+								<tr>
+									<td>{{ payment.payments_comment|nl2br }}</td>
+									<td class="text-nowrap">{% if payment.payments_discount > 0 %}{{ payment.payments_discount|quantity }}% of {{ FINANCIALS.payments.beforeDiscount|money }}{% else %}{{ payment.payments_amount|money }}{% endif %}</td>
+									<td class="text-nowrap" style="text-align: right;">&#8209;{{ payment.payments_discountPrice|money }}</td>
+									<td class="text-nowrap">
+										{% if "PROJECTS:PROJECT_PAYMENTS:CREATE"|instancePermissions %}
+											<button title="Edit" class="btn btn-sm btn-default editPaymentButton" data-payment="{{ {"payments_id": payment.payments_id, "payments_type": payment.payments_type, "payments_comment": payment.payments_comment, "payments_amount": payment.payments_discount > 0 ? "" : payment.payments_amount|moneyDecimal, "payments_discount": payment.payments_discount, "payments_date": payment.payments_date}|json_encode }}">
+												<i class="fa fa-pen"></i>
+											</button>
+										{% endif %}
+										{% if "PROJECTS:PROJECT_PAYMENTS:DELETE"|instancePermissions %}
+											<button title="Delete" class="btn btn-sm btn-danger deletePaymentButton" data-paymentid="{{ payment.payments_id }}">
+												<i class="fa fa-trash"></i>
+											</button>
+										{% endif %}
+									</td>
+								</tr>
+							{% endfor %}
+						</tbody>
+					</table>
+				</div>
+			</div>
+		{% endif %}
 		{% if FINANCIALS.payments.received.ledger %}
 			<div class="card">
 				<div class="card-header">

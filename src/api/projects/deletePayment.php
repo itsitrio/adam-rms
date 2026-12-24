@@ -12,7 +12,7 @@ $DBLIB->where("projects.projects_deleted", 0);
 $DBLIB->join("projects", "payments.projects_id=projects.projects_id", "LEFT");
 $DBLIB->where("payments.payments_id", $_POST['payments_id']);
 $DBLIB->where("payments.payments_deleted", 0);
-$project = $DBLIB->getone("payments", ["payments.payments_id", "payments.projects_id","payments_type","payments_amount","payments_discount","payments_quantity","payments_muted"]);
+$project = $DBLIB->getone("payments", ["payments.payments_id", "payments.projects_id","payments_type","payments_amount","payments_discount","payments_quantity","payments_muted","payments_mass"]);
 if (!$project) finish(false);
 crewRefuseOwnedPayment($project['payments_id']);
 $projectFinanceCacher = new projectFinanceCacher($project['projects_id']);
@@ -25,7 +25,10 @@ if (!$update or $DBLIB->count < 1) finish(false); //Deleted by another request i
 
 
 $paymentAmount = projectFinance::paymentPrice($project, new Currency($AUTH->data['instance']['instances_config_currency']));
-if (!$project['payments_muted']) $projectFinanceCacher->adjustPayment($project['payments_type'],$paymentAmount,true);
+if (!$project['payments_muted']) {
+    $projectFinanceCacher->adjustPayment($project['payments_type'],$paymentAmount,true);
+    $projectFinanceCacher->adjust('projectsFinanceCache_mass', projectFinance::paymentMass($project), true);
+}
 $bCMS->auditLog("DELETE", "payments", $_POST['payments_id'], $AUTH->data['users_userid'],null, $project['projects_id']);
 
 if (!$projectFinanceCacher->save()) finish(false,["message"=>"Finance Cacher Save failed"]);

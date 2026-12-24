@@ -119,7 +119,30 @@ function quoteDocumentFinancials(array $project, array $financials, string $type
 {
     if (!empty($options['assets']) and $project['projectsTypes_config_assets'] == 1) $financials = quotePlacedFinancials($project, $financials);
     $kinds = $project['projectsTypes_config_finance'] == 1 ? array_keys(array_filter(QUOTE_LINE_OPTIONS, fn($option) => !empty($options[$option]))) : [];
-    return quoteLayoutArrange(crewDocumentFinancials($project, $financials, $type, $options, $settings), $kinds);
+    $financials = quoteLayoutArrange(crewDocumentFinancials($project, $financials, $type, $options, $settings), $kinds);
+    return empty($options['subHiresAsEquipment']) ? $financials : quoteSubrentalsAsEquipment($financials);
+}
+
+/**
+ * A document's financials (quoteDocumentFinancials()) for a client who isn't to be told that anything was subrented: the
+ * subrental lines have no supplier and are in date order, what they come to is in the equipment's totals (prices) in place
+ * of their own, and payments.subHire.asEquipment tells the templates not to call them subrentals
+ */
+function quoteSubrentalsAsEquipment(array $financials): array
+{
+    $subHire = &$financials['payments']['subHire'];
+    foreach (["ledger", "unplaced"] as $list) {
+        foreach ($subHire[$list] as $key => $line) $subHire[$list][$key]['payments_supplier'] = "";
+        usort($subHire[$list], function ($a, $b) { return [$a['payments_date'], $a['payments_id']] <=> [$b['payments_date'], $b['payments_id']]; });
+    }
+    $prices = &$financials['prices'];
+    $prices['subTotal'] = $prices['subTotal']->add($subHire['total'], $subHire['discounts']);
+    $prices['discounts'] = $prices['discounts']->add($subHire['discounts']);
+    $prices['total'] = $prices['total']->add($subHire['total']);
+    $subHire['total'] = $subHire['total']->multiply(0);
+    $subHire['discounts'] = $subHire['discounts']->multiply(0);
+    $subHire['asEquipment'] = true;
+    return $financials;
 }
 
 /**

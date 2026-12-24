@@ -23,7 +23,7 @@ $DBLIB->where("projects.instances_id", $AUTH->data['instance']['instances_id']);
 $DBLIB->where("projects.projects_deleted", 0);
 $DBLIB->where("payments.payments_deleted", 0);
 $DBLIB->where("payments.payments_id", intval($array['payments_id']));
-$payment = $DBLIB->getOne("payments", ["payments.payments_id", "payments.projects_id", "payments.payments_type", "payments.payments_amount", "payments.payments_discount", "payments.payments_quantity", "payments.payments_muted", "payments.vendors_id", "payments.payments_supplier", "payments.documents_id"]);
+$payment = $DBLIB->getOne("payments", ["payments.payments_id", "payments.projects_id", "payments.payments_type", "payments.payments_amount", "payments.payments_discount", "payments.payments_quantity", "payments.payments_muted", "payments.payments_mass", "payments.vendors_id", "payments.payments_supplier", "payments.documents_id"]);
 if (!$payment) finish(false, ["code" => "PARAM-ERROR", "message" => "Could not find the line"]);
 crewRefuseOwnedPayment($payment['payments_id']);
 
@@ -31,6 +31,7 @@ $moneyParser = new DecimalMoneyParser(new ISOCurrencies());
 $currency = $AUTH->data['instance']['instances_config_currency'];
 $update = [];
 
+if ($payment['payments_type'] == projectFinance::PROJECT_DISCOUNT_TYPE and trim($array['payments_amount'] ?? "") === "") $array['payments_amount'] = "0"; //A percentage has no amount
 if (!isset($array['payments_amount']) or !preg_match('/^\d+(\.\d+)?$/', trim($array['payments_amount']))) finish(false, ["code" => "PARAM-ERROR", "message" => "The amount must be a number"]);
 $update['payments_amount'] = $moneyParser->parse(trim($array['payments_amount']), $currency)->getAmount();
 $update['payments_comment'] = $array['payments_comment'] ?? "";
@@ -39,7 +40,19 @@ if (isset($array['payments_discount'])) {
     if ($update['payments_discount'] === false) finish(false, ["code" => "PARAM-ERROR", "message" => PAYMENT_DISCOUNT_ERROR]);
 }
 
-if ($payment['payments_type'] == 1) {
+if (isset($array['payments_mass'])) {
+    //What one unit of a subrental line weighs
+    $update['payments_mass'] = projectFinance::paymentMassInput($array['payments_mass'], $payment['payments_type'], $array['massUnit'] ?? null);
+    if ($update['payments_mass'] === false) finish(false, ["code" => "PARAM-ERROR", "message" => PAYMENT_MASS_ERROR]);
+}
+
+if ($payment['payments_type'] == projectFinance::PROJECT_DISCOUNT_TYPE) {
+    //A discount on the whole project: an amount, or a percentage of its total
+    if (!array_key_exists('payments_discount', $update)) $update['payments_discount'] = null;
+    if (($update['payments_amount'] > 0) == ($update['payments_discount'] !== null)) finish(false, ["code" => "PARAM-ERROR", "message" => PROJECT_DISCOUNT_ERROR]);
+    if (isset($array['payments_date']) and strtotime($array['payments_date']) !== false) $update['payments_date'] = date("Y-m-d H:i:s", strtotime($array['payments_date']));
+    $update['payments_quantity'] = 1;
+} elseif ($payment['payments_type'] == 1) {
     //A payment received
     if (isset($array['payments_date']) and strtotime($array['payments_date']) !== false) $update['payments_date'] = date("Y-m-d H:i:s", strtotime($array['payments_date']));
     if (isset($array['payments_reference'])) $update['payments_reference'] = $array['payments_reference'];
@@ -87,6 +100,7 @@ $newTotal = projectFinance::paymentPrice(array_replace($payment, $update), new C
 if (!$payment['payments_muted']) {
     $projectFinanceCacher->adjustPayment($payment['payments_type'], $oldTotal, true);
     $projectFinanceCacher->adjustPayment($payment['payments_type'], $newTotal, false);
+    $projectFinanceCacher->adjust('projectsFinanceCache_mass', projectFinance::paymentMass(array_replace($payment, $update)) - projectFinance::paymentMass($payment), false);
 }
 
 $bCMS->auditLog("UPDATE", "payments", json_encode($update), $AUTH->data['users_userid'], null, $payment['projects_id'], $payment['payments_id']);
@@ -99,7 +113,7 @@ finish(true);
 /** @OA\Post(
  *     path="/projects/editPayment.php",
  *     summary="Edit Payment",
- *     description="Edit a payment received, sales item, subrental or staff cost on a project. Its type can't be changed.
+ *     description="Edit a payment received, sales item, subrental, staff cost or discount on a project. A discount on the project (type 5) has either payments_amount or payments_discount, a percentage of the project's total. payments_mass is what one unit of a subrental line weighs (send massUnit=lb if it is in pounds, otherwise it is kg). Its type can't be changed.
 Requires Instance Permission PROJECTS:PROJECT_PAYMENTS:CREATE (and FINANCE:PAYMENTS_LEDGER:VIEW to change our cost)
 ",
  *     operationId="editPayment",

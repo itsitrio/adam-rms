@@ -145,6 +145,7 @@ Everyone added in one call gets the same details. Each person with a price gets 
  *             @OA\Property(property="crewAssignments_mealPenalties", type="number", description="How many meal penalties, for hourly crew"),
  *             @OA\Property(property="crewAssignments_overtimeOverride", type="string", description="Overtime rules for them alone, as in instances/crewRates/save.php. Empty to use their rate card role's, or the business's"),
  *             @OA\Property(property="crewAssignments_cost", type="string", description="What one unit costs the business, as a decimal"),
+ *             @OA\Property(property="crewAssignments_discount", type="string", description="A percentage from 0 to 100 off what the client is charged, for those who can set prices"),
  *             @OA\Property(property="crewAssignments_priceMode", type="string", description="direct, percent or amount"),
  *             @OA\Property(property="crewAssignments_price", type="string", description="What the client is charged for one unit, as a decimal, when the mode is direct"),
  *             @OA\Property(property="crewAssignments_markupPercent", type="string", description="Percentage over the cost, when the mode is percent"),

@@ -46,6 +46,7 @@ When you add or edit someone, fill in:
 - **Cost**: what an hour, a day, a week or the job costs your business.
 - **Price is**: **cost plus a percentage**, **cost plus an amount** (added to each hour, day or week), or **set by hand**. A marked-up price changes when the cost does; one set by hand stays as it is.
 - **Client price**: what the client pays for an hour, a day, a week or the job. It's worked out for you if you're using a markup.
+- **Discount %**: a percentage from 0 to 100 off what the client pays for this person, such as a goodwill gesture on one role. Leave it empty for none. Quotes and invoices print the full price and what it comes to after the discount. It doesn't change what the person costs you.
 
 What the client pays in all, what it costs you and your margin (the difference) are shown as you type. The crew list shows the same for each person, with a total at the bottom.
 
