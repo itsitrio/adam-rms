@@ -2,7 +2,6 @@
 require_once __DIR__ . '/projectFinance.php';
 require_once __DIR__ . '/purchaseOrders.php';
 
-
 /**
  * Adding lines typed onto a purchase order to its project, so that the client can be charged for them. Each makes a finance
  * line on the project that says what the purchase order's line does, and from then on is that line's, as if the purchase
