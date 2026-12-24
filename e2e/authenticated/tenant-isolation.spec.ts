@@ -109,6 +109,7 @@ const pageCases: PageCase[] = [
   { file: "purchaseOrder.php", label: "template", url: (t) => `/purchaseOrder.php?template=${t.purchaseOrderTemplateId}`, shows: (t) => `${t.marker} template line` },
   { file: "purchaseOrderPdf.php", url: (t) => `/purchaseOrderPdf.php?id=${t.purchaseOrderId}&preview=1`, shows: (t) => `${t.marker} purchase order line` },
   { file: "documents.php", label: "number", url: () => `/documents.php?q=9000000`, shows: (t) => `${t.marker} payee` }, // both have one with this number
+  { file: "documents.php", label: "quote number", url: () => `/documents.php?q=9000001`, shows: (t) => `${t.marker} project` },
   { file: "documents.php", label: "CSV", url: () => `/documents.php?sort=number&format=csv`, shows: (t) => `${t.marker} payee` },
   { file: "search.php", label: "document number", url: () => `/search.php?term=9000000`, shows: (t) => `${t.marker} payee` },
   { file: "vendorBill.php", url: (t) => `/vendorBill.php?id=${t.vendorBillId}`, shows: (t) => `${t.marker} invoice note` },

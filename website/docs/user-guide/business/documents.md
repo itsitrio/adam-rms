@@ -72,7 +72,8 @@ You only find documents you could open where they live:
 
 | Document | Needs [permission](./permissions-reference) to |
 |----------|-----------------------|
-| Quotes, change orders and invoices | View projects, and view their payments |
+| Quotes and change orders | View projects, and view quotes |
+| Invoices | View projects, and view their payments |
 | Delivery notes | View projects |
 | Purchase orders | View purchase orders |
 | Vendor bills | View vendor bills |

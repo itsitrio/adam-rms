@@ -1,6 +1,6 @@
 {# Front page of a PDF printed with its sub-projects, summarising the project and each of them #}
-{% set showMoney = GET['finance'] and "PROJECTS:PROJECT_PAYMENTS:VIEW"|instancePermissions and project.projectsTypes_config_finance == 1 %}
-{% set showPayments = showMoney and (documentType == "invoice" or (documentType == "quote" and GET['paymentsReceived'])) %}
+{% set showMoney = GET['finance'] and (documentType == "quote" ? "PROJECTS:QUOTES:VIEW" : "PROJECTS:PROJECT_PAYMENTS:VIEW")|instancePermissions and project.projectsTypes_config_finance == 1 %}
+{% set showPayments = showMoney and (documentType == "invoice" or (documentType == "quote" and GET['paymentsReceived'] and "PROJECTS:PROJECT_PAYMENTS:VIEW"|instancePermissions)) %}
 {% if INSTANCELOGO %}
 {
     image: "{{ INSTANCELOGO|escape("js") }}",

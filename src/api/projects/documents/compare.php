@@ -4,7 +4,7 @@
  */
 require_once __DIR__ . '/../../apiHeadSecure.php';
 
-if (!$AUTH->instancePermissionCheck("PROJECTS:VIEW") or !$AUTH->instancePermissionCheck("PROJECTS:PROJECT_PAYMENTS:VIEW")) finish(false, ["code" => "AUTH-ERROR", "message" => "No auth for action"]);
+if (!$AUTH->instancePermissionCheck("PROJECTS:VIEW") or !$AUTH->instancePermissionCheck("PROJECTS:QUOTES:VIEW")) finish(false, ["code" => "AUTH-ERROR", "message" => "No auth for action"]);
 foreach (["projects_id", "from", "to"] as $field) if (!isset($_POST[$field]) or !is_string($_POST[$field])) finish(false, ["code" => "PARAM-ERROR", "message" => "No data for action"]);
 
 $snapshots = [];
@@ -47,7 +47,7 @@ finish(true, null, [
  *     path="/projects/documents/compare.php",
  *     summary="Compare Quotes",
  *     description="What changed between two of a project's quotes and change orders, or between one of them and the project now: lines added, removed and changed, dates, and the difference in the total. Amounts are in minor units
-Requires Instance Permissions PROJECTS:VIEW and PROJECTS:PROJECT_PAYMENTS:VIEW
+Requires Instance Permissions PROJECTS:VIEW and PROJECTS:QUOTES:VIEW
 ",
  *     operationId="compareProjectDocuments",
  *     tags={"projects"},

@@ -23,11 +23,12 @@ const DOCUMENT_IMPORT_NUMBERING = ["next" => "Numbered after whatever exists", "
 //What an imported document can be until it is locked. An invoice's other states follow from its payments, as ever
 const DOCUMENT_IMPORT_STATUSES = ["quote" => ["sent", "accepted", "declined"], "invoice" => ["draft", "sent", "void"], "deliveryNote" => []];
 
-/** Whether the user can edit and lock imported documents of this type: as for making one, and for quotes and invoices seeing and changing what clients are charged. $finance is whether the project's type has finance on */
+/** Whether the user can edit and lock imported documents of this type: as for making one, and for quotes and invoices seeing and changing what clients are charged. A quote's status is part of it, so that also needs what accepting one does. $finance is whether the project's type has finance on */
 function documentImportMayEdit(string $type, bool $finance): bool
 {
     global $AUTH;
     if (!$AUTH->instancePermissionCheck("PROJECTS:VIEW")) return false;
+    if ($type == "quote" and (!$AUTH->instancePermissionCheck("PROJECTS:QUOTES:VIEW") or !$AUTH->instancePermissionCheck("PROJECTS:QUOTES:ACCEPT"))) return false;
     return $type == "deliveryNote" or ($finance and $AUTH->instancePermissionCheck("PROJECTS:PROJECT_PAYMENTS:VIEW") and $AUTH->instancePermissionCheck("PROJECTS:PROJECT_PAYMENTS:CREATE"));
 }
 

@@ -40,11 +40,18 @@ const DOCUMENT_SEARCH_NO_STATUS = ["none" => ["name" => "No status", "badge" => 
 //Whether a row of documents was imported and isn't locked yet: DocumentNumbers::isUnlocked()
 const DOCUMENT_SEARCH_UNLOCKED = "(documents.documents_imported IS NOT NULL AND documents.documents_locked IS NULL)";
 
-/** Whether the user can see documents that say what a client is charged: as the project's Documents tab has it, for the prices */
+/** Whether the user can see invoices: as the project's Documents tab has it, for the prices */
 function documentSearchSeesMoney(): bool
 {
     global $AUTH;
     return $AUTH->instancePermissionCheck("PROJECTS:VIEW") and $AUTH->instancePermissionCheck("PROJECTS:PROJECT_PAYMENTS:VIEW");
+}
+
+/** Whether the user can see quotes and change orders, with what they come to */
+function documentSearchSeesQuotes(): bool
+{
+    global $AUTH;
+    return $AUTH->instancePermissionCheck("PROJECTS:VIEW") and $AUTH->instancePermissionCheck("PROJECTS:QUOTES:VIEW");
 }
 
 /** What the business calls a type of document that projects have */
@@ -60,8 +67,8 @@ function documentSearchSources(): array
     $money = documentSearchSeesMoney();
     $own = "CASE WHEN documents.documents_status = 'accepted' THEN 'accepted' WHEN NOT " . DOCUMENT_SEARCH_CURRENT . " THEN 'superseded' ELSE COALESCE(documents.documents_status, 'none') END";
     return [
-        "quote" => documentSearchProjectSource("quote", documentSearchName("quote"), $money, array_diff_key(CHANGE_ORDER_STATUSES, ["draft" => 1]), $own),
-        "changeOrder" => documentSearchProjectSource("changeOrder", documentSearchName("changeOrder"), $money, CHANGE_ORDER_STATUSES, $own, "projectsTypes.projectsTypes_config_finance = 1"),
+        "quote" => documentSearchProjectSource("quote", documentSearchName("quote"), documentSearchSeesQuotes(), array_diff_key(CHANGE_ORDER_STATUSES, ["draft" => 1]), $own),
+        "changeOrder" => documentSearchProjectSource("changeOrder", documentSearchName("changeOrder"), documentSearchSeesQuotes(), CHANGE_ORDER_STATUSES, $own, "projectsTypes.projectsTypes_config_finance = 1"),
         "invoice" => array_replace(documentSearchProjectSource("invoice", documentSearchName("invoice"), $money, INVOICE_STATUSES, $own), ["status" => "documentSearchInvoiceStatus"]),
         "deliveryNote" => documentSearchProjectSource("deliveryNote", documentSearchName("deliveryNote"), $AUTH->instancePermissionCheck("PROJECTS:VIEW"), [], $own),
         "purchaseOrder" => documentSearchPurchaseOrders(),
