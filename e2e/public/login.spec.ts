@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { TEST_USER } from "../env";
 import { cacheCdn } from "../cdn";
+import { dbQuery } from "../tenants";
 
 test.beforeEach(async ({ page }) => {
   await cacheCdn(page.context());
@@ -52,4 +53,22 @@ test("after logging in, the visitor is sent to the page they asked for on the si
     form: { formInput: TEST_USER.email, password: TEST_USER.password },
   });
   expect((await response.json()).response.redirect).toBe(`${baseURL}/assets.php?page=2`);
+});
+
+// GHSA-hv94-2qcv-w9wh: the lockout once didn't engage. After more than six wrong passwords for a username in five
+// minutes, login.php refuses every attempt for it, the right password included.
+test("login is refused after too many wrong passwords, even with the right one", async ({ request }) => {
+  const login = async (password: string) => (await (await request.post("/api/login/login.php", { form: { formInput: TEST_USER.email, password } })).json()) as { result: boolean; error?: { message: string } };
+  const forget = () => dbQuery("DELETE FROM loginAttempts WHERE loginAttempts_textEntered = ?", [TEST_USER.email.toLowerCase()]);
+  forget();
+  try {
+    for (let attempt = 1; attempt <= 7; attempt++) expect((await login("not-the-password")).error?.message, `attempt ${attempt}`).toBe("Username, email or password incorrect");
+    const locked = await login(TEST_USER.password);
+    expect(locked.result).toBe(false);
+    expect(locked.error?.message).toContain("too many times");
+  } finally {
+    // Or every later test that logs in as the super admin would be locked out too
+    forget();
+  }
+  expect((await login(TEST_USER.password)).result).toBe(true);
 });
