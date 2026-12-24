@@ -91,7 +91,7 @@ function realValue(param: string, a: Tenant): string | number {
     instancePositions_id: a.positions.limited, projectsStatuses_id: a.projectStatusIds.second, projectsTypes_id: a.projectTypeId,
     projectsType_id: a.projectTypeId, s3files_id: a.fileId, assetsBarcodes_id: a.barcodeId, barcodes_id: a.barcodeId,
     assetsAssignmentsStatus_id: a.assignmentStatusId, signupCodes_id: a.signupCodeId, projectsNotes_id: a.noteId,
-    userModulesCertifications_id: a.certificationId, assets_tag: a.assetTag, text: a.assetTag,
+    projectsListViews_id: a.sharedListViewId, params: '{"view":"list"}', userModulesCertifications_id: a.certificationId, assets_tag: a.assetTag, text: a.assetTag,
   };
   return ids[param] ?? 1;
 }

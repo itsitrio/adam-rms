@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../common/headSecure.php';
+require_once __DIR__ . '/../common/libs/bCMS/projectsListViews.php';
 
 use Money\Currency;
 use Money\Money;
@@ -9,6 +10,13 @@ if (!$AUTH->instancePermissionCheck("PROJECTS:VIEW")) die($TWIG->render('404.twi
 $PAGEDATA['pageConfig'] = ["TITLE" => "Projects", "BREADCRUMB" => false];
 $instanceId = (int) $AUTH->data['instance']['instances_id'];
 $now = time();
+
+//The person's saved views and the ones shared with them. The page on its own opens the one they've chosen to open by default, if any
+$savedViews = projectsListViews();
+if (!$_GET) foreach ($savedViews as $savedView) if ($savedView['default']) {
+    header("Location: " . $CONFIG['ROOTURL'] . "/project/list.php?" . http_build_query($savedView['params'] + ["saved" => $savedView['id']]));
+    exit;
+}
 
 //The view: the one asked for, which is remembered for this person on this browser, or else the one they had last
 $viewCookie = "projectsView_" . $AUTH->data['users_userid'];
@@ -101,6 +109,21 @@ elseif ($PAGEDATA['LOCATION']) $PAGEDATA['pageConfig']['TITLE'] = $PAGEDATA['LOC
 elseif ($PAGEDATA['CLIENT']) $PAGEDATA['pageConfig']['TITLE'] = $PAGEDATA['CLIENT']['clients_name'] . " Projects";
 elseif ($PAGEDATA['STATUS']) $PAGEDATA['pageConfig']['TITLE'] = "Projects with status " . $PAGEDATA['STATUS']['projectsStatuses_fullName'];
 
+//The table's columns that can be hidden, and the ones it has until others are chosen. The other views only pass the choice on
+$optionalColumns = ["type", "client", "manager", "start", "end", "status", "total", "paid", "balance"];
+$defaultColumns = ["client", "start", "end", "status", "total", "paid", "balance"];
+$shownColumns = $defaultColumns;
+if (isset($_GET['cols']) and is_string($_GET['cols'])) {
+    $chosenColumns = array_values(array_intersect($optionalColumns, explode(",", $_GET['cols'])));
+    if ($chosenColumns or $_GET['cols'] === "none") $shownColumns = $chosenColumns;
+}
+if ($shownColumns !== $defaultColumns) $params['cols'] = implode(",", $shownColumns) ?: "none";
+
+//The saved view that was opened stays in the links, so that what's changed since can be saved to it
+$savedView = null;
+foreach ($savedViews as $candidate) if ($candidate['id'] === $filterId($_GET['saved'] ?? null)) $savedView = $candidate;
+if ($savedView) $params['saved'] = $savedView['id'];
+
 //Archived projects: "0" leaves them out, "1" shows only them, and the table can show "all". The board is for active projects only
 $archived = $_GET['archived'] ?? "0";
 if (!in_array($archived, $view == "table" ? ["0", "1", "all"] : ($view == "list" ? ["0", "1"] : ["0"]), true)) $archived = "0";
@@ -118,7 +141,7 @@ if ($balanceDue) {
     $chips[] = ["name" => "balance", "label" => "Balance due"];
 }
 if ($archived === "all") $chips[] = ["name" => "archived", "label" => "Archived: shown"];
-if ($view != "list") $params['view'] = $view;
+$params['view'] = $view; //Always, as the page with no parameters may open a saved view
 $PAGEDATA['archived'] = $archived;
 $PAGEDATA['chips'] = $chips;
 $PAGEDATA['viewParams'] = array_map(fn($name) => ["view" => $name] + $sharedParams, array_combine(array_keys($views), array_keys($views)));
@@ -278,7 +301,9 @@ if ($view == "list") {
     $sorts = [
         "id" => ["label" => "#", "by" => ["projects.projects_id"], "first" => "asc"],
         "name" => ["label" => "Project", "by" => ["projects.projects_name"], "first" => "asc"],
+        "type" => ["label" => "Type", "by" => ["projectsTypes.projectsTypes_name"], "first" => "asc"],
         "client" => ["label" => "Client", "by" => ["clientShown"], "first" => "asc"],
+        "manager" => ["label" => "Manager", "by" => ["users.users_name1", "users.users_name2"], "first" => "asc"],
         "start" => ["label" => "Starts", "by" => ["projects.projects_dates_use_start"], "first" => "desc"],
         "end" => ["label" => "Ends", "by" => ["projects.projects_dates_use_end"], "first" => "desc"],
         "status" => ["label" => "Status", "by" => ["topRank", "topStatus", "projectsStatuses.projectsStatuses_rank"], "first" => "asc"], //In the business's order
@@ -293,6 +318,8 @@ if ($view == "list") {
     if (in_array($dir, ["asc", "desc"], true)) $params['dir'] = $dir;
     else $dir = $sorts[$sort]['first'];
     $PAGEDATA['sorts'] = $sorts;
+    $PAGEDATA['optionalColumns'] = $optionalColumns;
+    $PAGEDATA['shownColumns'] = ["id", "name", ...$shownColumns];
     $PAGEDATA['sort'] = $sort;
     $PAGEDATA['dir'] = $dir;
 
@@ -322,7 +349,7 @@ if ($view == "list") {
     $PAGEDATA['presets'] = [];
     foreach ($presets as $name => $preset) $PAGEDATA['presets'][] = [
         "name" => $name,
-        "params" => $preset + array_diff_key($params, $presetFilters, ["sort" => 1, "dir" => 1]),
+        "params" => $preset + array_diff_key($params, $presetFilters, ["sort" => 1, "dir" => 1, "saved" => 1]),
         "active" => array_intersect_key($params, $presetFilters) == array_intersect_key($preset, $presetFilters),
     ];
 } else {
@@ -334,6 +361,23 @@ if ($view == "list") {
     $projects = $DBLIB->get("projects", null, $columns);
 }
 $PAGEDATA['params'] = $params;
+
+//The saved view the page is showing: the one that was opened, or else one that's the same as the page is now
+$comparable = function (array $params) {
+    unset($params['saved']);
+    $params = array_map("strval", $params);
+    ksort($params);
+    return $params;
+};
+$isShown = fn(array $savedView) => $comparable($savedView['params']) === $comparable($params);
+if (!$savedView) foreach ($savedViews as $candidate) if ($isShown($candidate)) {
+    $savedView = $candidate;
+    break;
+}
+$PAGEDATA['savedViews'] = $savedViews;
+$PAGEDATA['savedView'] = $savedView;
+$PAGEDATA['savedViewChanged'] = ($savedView and !$isShown($savedView));
+$PAGEDATA['canShareViews'] = $AUTH->instancePermissionCheck(PROJECTS_LIST_VIEW_SHARE_PERMISSION);
 
 //Their sub-projects, all in one query
 $PAGEDATA['PROJECTSLIST'] = [];

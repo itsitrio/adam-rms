@@ -5,7 +5,7 @@ import { dbQuery, expect, formData, seedTenants, succeeded, test, type Session, 
 
 /**
  * The projects list's three views: List (grouped by when), Table (sorted, with totals) and Board (a column for each
- * status), and the filters they share. The projects all have the same word in their names, which the tests search for,
+ * status), the filters they share, the table's columns and saved views. The projects all have the same word in their names, which the tests search for,
  * so other specs' projects stay out of the way.
  */
 
@@ -91,7 +91,7 @@ const open = (page: Page, query = "") => page.goto(`/project/list.php?q=${word}$
 /** The projects shown, in order, without the word they all have */
 const shown = async (page: Page) => (await page.locator(".projectName:visible").allInnerTexts()).map((name) => name.replace(`${word} `, ""));
 /** Answers the question that's open, once it has faded in: Bootstrap ignores a dialog being closed before then */
-const answer = async (page: Page, button: "accept" | "cancel") => {
+const answer = async (page: Page, button: "accept" | "cancel" | "delete") => {
   await page.waitForFunction(() => { const modal = (window as any).$(".bootbox").data("bs.modal"); return modal && modal._isShown && !modal._isTransitioning; });
   await page.locator(`.bootbox-${button}`).click();
 };
@@ -203,6 +203,97 @@ test("the table sorts by any column, totals every match and has its quick views"
     await open(page, `&view=table&sort=${sort}&dir=asc`);
     expect(await shown(page), sort).toHaveLength(6);
   }
+});
+
+test("the table's columns are chosen, stay chosen, and are kept with everything else in a saved view", async ({ page, asA, asLimitedA, tenants: { a } }) => {
+  const heads = page.locator(".projectsTable thead th");
+  /** How many columns the heading, the first project and the totals each have, counting a cell across several as several */
+  const widths = () => page.locator(".projectsTable").evaluate((table: HTMLTableElement) =>
+    [table.tHead!, table.tBodies[0], table.tFoot!].map((part) => [...part.rows[0].cells].reduce((sum, cell) => sum + cell.colSpan, 0)));
+  await open(page, "&view=table");
+  await expect(heads).toHaveText(["#", "Project", "Client", "Starts", "Ends", "Status", "Total", "Paid", "Balance"]);
+  await page.getByRole("button", { name: "Columns" }).click();
+  for (const name of ["Client", "Paid"]) await page.getByRole("checkbox", { name }).uncheck();
+  await page.getByRole("checkbox", { name: "Manager" }).check();
+  await page.getByRole("button", { name: "Apply" }).click();
+  await expect(heads).toHaveText(["#", "Project", "Manager", "Starts", "Ends", "Status", "Total", "Balance"]);
+  expect(await widths()).toEqual([8, 8, 8]);
+  await expect(page.locator(".projectsTable tfoot td")).toHaveText(["", "6 projects", "£212.50", "£147.50"]);
+  await expect(row(page, made.soon).locator("td").nth(6)).toHaveText("£172.50");
+  await page.getByRole("link", { name: "Total", exact: true }).click();
+  await expect(page).toHaveURL(/cols=manager%2Cstart%2Cend%2Cstatus%2Ctotal%2Cbalance.*sort=total&dir=desc/);
+  await expect(heads).toHaveCount(8);
+
+  // Saved, it's what the page opens with, but only when nothing else is asked for
+  const saved = page.locator(".projectsSaved-button");
+  const name = `<b>${word}</b> & "owed"`;
+  await saved.click();
+  await page.getByRole("button", { name: "Save as new view" }).click();
+  await page.locator("#savedViewName").fill(name);
+  await page.getByLabel("Open this when I open Projects").check();
+  await page.getByLabel("Share with everyone in the business").check();
+  await answer(page, "accept");
+  await expect(saved).toHaveText(name);
+  const address = new URL(page.url()).searchParams;
+  await page.goto("/project/list.php", { waitUntil: "domcontentloaded" });
+  const opened = new URL(page.url()).searchParams;
+  for (const params of [address, opened]) params.sort();
+  expect(opened.toString()).toBe(address.toString());
+  await expect(heads).toHaveText(["#", "Project", "Manager", "Starts", "Ends", "Status", "Total", "Balance"]);
+  await expect(page.getByRole("columnheader", { name: "Total" })).toHaveAttribute("aria-sort", "descending");
+  await expect(page.getByRole("navigation", { name: "Quick views" }).locator("[aria-current]")).toHaveText(name);
+
+  // Somebody else has it as a shared view, which isn't their default and which they can't change
+  const theirs = await asLimitedA.request.get("/project/list.php");
+  expect(new URL(theirs.url()).search).toBe("");
+  const limited = await theirs.text();
+  expect(limited).toContain(`&lt;b&gt;${word}&lt;/b&gt; &amp; &quot;owed&quot;`);
+  expect(limited).toContain(`Shared by Full ${a.marker}`);
+  expect(limited).not.toMatch(/class="[^"]*projectsSavedEdit|private view|Opens by default/);
+  const id = Number(opened.get("saved"));
+  for (const endpoint of ["save", "delete"]) expect(succeeded(await asLimitedA.api(`/api/projects/listViews/${endpoint}.php`, { projectsListViews_id: id, name: "Theirs" })), endpoint).toBe(false);
+  // One of their own takes over as their default from the last, and never holds anything but the page's parameters
+  const own = async (label: string) => (await ok(asLimitedA, "projects/listViews/save.php", { name: label, params: JSON.stringify({ view: "board", evil: "1", page: 3 }), isDefault: 1 })).projectsListViews_id;
+  const ids = [await own("First"), await own("Second")];
+  expect(dbQuery("SELECT projectsListViews_id id, projectsListViews_isDefault d, projectsListViews_params p FROM projectsListViews WHERE users_userid = ? ORDER BY 1", [a.users.limited.id]))
+    .toEqual(ids.map((id, i) => ({ id, d: i, p: '{"view":"board"}' })));
+  for (const params of ['{"view":"nonsense"}', '{"q":["x"]}', "[", JSON.stringify({ q: "x".repeat(256) })]) expect(succeeded(await asA.api("/api/projects/listViews/save.php", { name: "Bad", params })), params).toBe(false);
+  dbQuery("DELETE FROM projectsListViews WHERE users_userid = ?", [a.users.limited.id]);
+
+  expect((await asLimitedA.page("/project/list.php?view=table&sort=balance&cols=none")).body).toContain("Sorted by Balance, which is hidden.");
+
+  // Changed, and the change saved to it
+  await page.getByRole("navigation", { name: "View" }).getByRole("link", { name: "List" }).click();
+  await expect(saved).toHaveText(`${name}· changed`);
+  await saved.click();
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(saved).toHaveText(name);
+  // On a phone the menu fits. Opened from it, then renamed, then deleted, which leaves the page as it was before
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto("/project/list.php?view=list", { waitUntil: "domcontentloaded" });
+  await saved.click();
+  const box = (await page.locator(".projectsSaved-menu").boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(390);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await page.locator(".projectsSaved-menu").getByRole("link", { name }).click();
+  await expect(page).toHaveURL(new RegExp(`saved=${id}`));
+  await expect(page.locator(".projectName").first()).toContainText(word);
+  const edit = async () => {
+    await saved.click();
+    await page.locator(`.projectsSavedEdit[data-id="${id}"]`).click();
+    await expect(page.getByLabel("Open this when I open Projects")).toBeChecked();
+  };
+  await edit();
+  await page.locator("#savedViewName").fill("Renamed");
+  await answer(page, "accept");
+  await expect(saved).toHaveText("Renamed");
+  await edit();
+  await answer(page, "delete");
+  await answer(page, "accept");
+  await expect(saved).toHaveText("Saved views");
+  await page.goto("/project/list.php", { waitUntil: "domcontentloaded" });
+  expect(new URL(page.url()).search).toBe("");
 });
 
 test("the board has a column for each status, and moving a card changes the project's", async ({ page, asLimitedA, tenants: { a } }) => {

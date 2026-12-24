@@ -9897,6 +9897,78 @@ paths:
                 type: object
         '404':
           description: 'Permission Error'
+  /projects/listViews/delete.php:
+    post:
+      tags:
+        - projects
+      summary: 'Delete Projects List View'
+      description: 'Delete a saved view of the Projects page. Requires Instance Permission PROJECTS:VIEW, and BUSINESS:BUSINESS_SETTINGS:EDIT to delete one somebody else shared'
+      operationId: deleteProjectsListView
+      parameters:
+        -
+          name: projectsListViews_id
+          in: query
+          description: 'The saved view'
+          required: 'true'
+          schema:
+            type: number
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
+  /projects/listViews/save.php:
+    post:
+      tags:
+        - projects
+      summary: 'Save Projects List View'
+      description: 'Save a view of the Projects page (its view, filters, sorting and columns) under a name, or change one. Without an ID a new one is saved, which needs a name and params; with one, only what is sent is changed. Requires Instance Permission PROJECTS:VIEW, and BUSINESS:BUSINESS_SETTINGS:EDIT to share a view or to change one somebody else shared'
+      operationId: saveProjectsListView
+      parameters:
+        -
+          name: projectsListViews_id
+          in: query
+          description: 'The saved view to change - leave out to save a new one'
+          required: 'false'
+          schema:
+            type: number
+        -
+          name: name
+          in: query
+          description: 'Its name, up to 100 characters'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: params
+          in: query
+          description: "JSON object of the page's query parameters: view, q, client, location, status, type, manager, archived, when, balance, sort, dir, pageLimit and cols. Any others are left out"
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: shared
+          in: query
+          description: 'Whether everyone in the business can open it'
+          required: 'false'
+          schema:
+            type: boolean
+        -
+          name: isDefault
+          in: query
+          description: 'Whether the Projects page opens with it, for its owner. Any other default they had stops being one'
+          required: 'false'
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
   /projects/new.php:
     post:
       tags:

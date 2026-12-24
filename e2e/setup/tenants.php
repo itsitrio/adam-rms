@@ -447,6 +447,15 @@ function tenant(string $letter): array {
         "users_userid" => $manager, "maintenanceJobsMessages_deleted" => 0, "maintenanceJobsMessages_timestamp" => "2024-01-01 00:00:00",
     ], $remembered['maintenanceMessageId'] ?? null);
 
+    //Two saved views of the Projects page, both the full user's: one shared with the business and one only theirs
+    foreach (["sharedListViewId" => ["shared view", 1, ["view" => "list"]], "privateListViewId" => ["private view", 0, ["view" => "table", "cols" => "client,total"]]] as $key => [$name, $shared, $params]) {
+        $t[$key] = upsert("projectsListViews", "projectsListViews_id", ["instances_id" => $instance, "projectsListViews_name" => "$marker $name"], [
+            "users_userid" => $manager, "projectsListViews_params" => json_encode($params), "projectsListViews_shared" => $shared,
+            "projectsListViews_isDefault" => 0, "projectsListViews_updated" => "2024-01-01 00:00:00", "projectsListViews_deleted" => 0,
+        ], $remembered[$key] ?? null);
+    }
+    $db->prepare("DELETE FROM projectsListViews WHERE instances_id = ? AND projectsListViews_id NOT IN (?, ?)")->execute([$instance, $t['sharedListViewId'], $t['privateListViewId']]);
+
     $t['cmsPageId'] = upsert("cmsPages", "cmsPages_id", ["instances_id" => $instance, "cmsPages_description" => "$marker page description"], [
         "cmsPages_name" => "$marker page", "cmsPages_showNav" => 1, "cmsPages_visibleToGroups" => null, "cmsPages_navOrder" => 99,
         "cmsPages_archived" => 0, "cmsPages_deleted" => 0, "cmsPages_subOf" => null, "cmsPages_added" => "2024-01-01 00:00:00",

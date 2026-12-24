@@ -81,6 +81,9 @@ export type Tenant = {
   invoiceDocumentId: number;
   importedQuoteId: number;
   importedNoteId: number;
+  /** Saved views of the Projects page, both the full user's: one shared with the business and one only theirs */
+  sharedListViewId: number;
+  privateListViewId: number;
   cmsPageId: number;
   cmsPageDraftId: number;
   moduleId: number;
