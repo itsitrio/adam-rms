@@ -527,6 +527,12 @@
     justify-content: space-between;
     margin-top: .5rem;
 }
+.projectsToolbar-end {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem .75rem;
+    margin-left: auto;
+}
 .projectsToolbar .filterSheet-inline select {
     max-width: 100%;
 }
@@ -538,7 +544,7 @@
         gap: .5rem;
     }
     .projectsToolbar .filterSheet-inline select {
-        max-width: 14rem;
+        max-width: 11rem; /* Leaves room for the saved views on the same line */
     }
     .projectsToolbar .filterChips {
         flex-wrap: wrap;
@@ -548,15 +554,73 @@
     .projectsToolbar h1 {
         flex-basis: 100%;
     }
+    .projectsToolbar-end {
+        flex: 1 1 100%;
+    }
     .projectsToolbar .searchBox {
         flex: 1 1 100%;
         max-width: none;
         order: 1; /* The views and "New project" share the line above it */
     }
 }
+/* The menu of saved views, always at the right edge as its menu opens to the left. Its button has the name of the one
+   that's open, cut short where it doesn't fit */
+.projectsSaved {
+    margin-left: auto;
+}
+.projectsSaved-button {
+    display: flex;
+    align-items: center;
+    max-width: min(18rem, 60vw);
+}
+.projectsSaved-button > span:first-of-type {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.projectsSaved-menu {
+    width: min(20rem, calc(100vw - 2rem));
+    max-height: 50vh;
+    overflow-y: auto;
+}
+.projectsSaved-menu .dropdown-header {
+    padding: .25rem 1rem;
+    color: var(--theme-text-muted);
+    text-align: left;
+}
+.projectsSaved-view {
+    display: flex;
+    align-items: center;
+}
+.projectsSaved-view > .dropdown-item {
+    flex: 1 1 0;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.projectsSaved-view > .dropdown-item[aria-current] {
+    font-weight: 600;
+}
+.projectsSaved-view > .btn {
+    flex: 0 0 auto;
+    margin-right: .25rem;
+    color: var(--theme-text-muted);
+}
+/* The table's columns to choose from */
+.projectsColumns label.dropdown-item {
+    margin: 0;
+    font-weight: 400 !important; /* AdminLTE makes every label bold */
+    cursor: pointer;
+}
+.projectsColumns-buttons {
+    display: flex;
+    gap: .5rem;
+    padding: .5rem 1rem 0;
+}
 /* The table's quick views: a row of links, the one in use underlined */
 .projectsPresets {
     display: flex;
+    min-width: 0;
     gap: 1.25rem;
     padding: 0 1.25rem;
     overflow-x: auto;

@@ -108,6 +108,7 @@ const pageCases: PageCase[] = [
     url: (t: Tenant) => `/project/list.php?${filter}=${{ client: t.clientId, status: t.projectStatusIds.first, manager: t.users.full.id }[filter]}&view=list&pageLimit=1000`,
     shows: (t: Tenant) => `/project/?id=${t.projectId}" class="projectName`,
   })),
+  { file: "project/list.php", label: "saved view", url: (t) => `/project/list.php?view=list&saved=${t.sharedListViewId}`, shows: (t) => `${t.marker} shared view` },
   { file: "asset.php", url: (t) => `/asset.php?id=${t.assetTypeId}`, shows: (t) => `${t.marker} asset type` },
   { file: "assets.php", url: () => `/assets.php`, shows: (t) => `${t.marker} asset type` },
   { file: "assets.php", label: "location", url: (t) => `/assets.php?location=${t.locationId}`, shows: (t) => `${t.marker} location` },
@@ -201,6 +202,8 @@ const writeCases: WriteCase[] = [
   { endpoint: "/api/projects/archive.php", params: (t) => ({ projects_id: t.projectId }) },
   { endpoint: "/api/projects/unArchive.php", params: (t) => ({ projects_id: t.projectId }), control: false },
   { endpoint: "/api/projects/delete.php", params: (t) => ({ projects_id: t.projectId }) },
+  { endpoint: "/api/projects/listViews/save.php", params: (t) => ({ projectsListViews_id: t.sharedListViewId, name: "Renamed by e2e", params: '{"view":"board"}', shared: 0 }) },
+  { endpoint: "/api/projects/listViews/delete.php", params: (t) => ({ projectsListViews_id: t.sharedListViewId }) },
   { endpoint: "/api/projects/changeStatus.php", params: (t) => ({ projects_id: t.projectId, projectsStatuses_id: t.projectStatusIds.second }) },
   { endpoint: "/api/projects/changeSubProject.php", params: (t) => ({ projects_id: t.subProjectId, projects_parent_project_id: -1 }) },
   // Valid references from the caller's own business, applied to the target's project

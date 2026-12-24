@@ -1,0 +1,31 @@
+{# The menu of saved views: the page's parameters, kept under a name. Its buttons work from project_list.twig #}
+{% macro view(saved, current) %}
+<div class="projectsSaved-view">
+    <a class="dropdown-item" href="?{{ saved.params|merge({saved: saved.id})|url_encode }}"{% if current %} aria-current="true"{% endif %}>{{ saved.name }}
+        {%- if saved.default %}<small class="text-muted d-block">Opens by default</small>{% endif %}
+        {%- if saved.shared %}<small class="text-muted d-block">{{ saved.own ? "Shared with everyone" : "Shared by " ~ saved.owner }}</small>{% endif -%}
+    </a>
+    {% if saved.canEdit %}<button type="button" class="btn btn-sm projectsSavedEdit" data-id="{{ saved.id }}" data-name="{{ saved.name }}"{{ saved.own ? " data-own" }}{{ saved.shared ? " data-shared" }}{{ saved.default ? " data-default" }} aria-label="Edit {{ saved.name }}" title="Rename, share or delete"><i class="fas fa-pen" aria-hidden="true"></i></button>{% endif %}
+</div>
+{% endmacro %}
+{% set currentId = savedView and not savedViewChanged ? savedView.id : null %}
+{% set ownViews = savedViews|filter(saved => saved.own) %}
+{% set othersViews = savedViews|filter(saved => not saved.own) %}
+<div class="dropdown projectsSaved">
+    <button type="button" class="btn btn-default btn-sm dropdown-toggle projectsSaved-button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"{% if savedView %} aria-label="Saved views: {{ savedView.name }}{{ savedViewChanged ? ", changed" }}"{% endif %}><i class="fas fa-bookmark mr-1" aria-hidden="true"></i><span>{{ savedView ? savedView.name : "Saved views" }}</span>{% if savedViewChanged %}<span class="text-nowrap ml-1">· changed</span>{% endif %}</button>
+    <div class="dropdown-menu dropdown-menu-right projectsSaved-menu">
+        {% if savedViewChanged and savedView.canEdit %}<button type="button" class="dropdown-item projectsSavedUpdate" data-id="{{ savedView.id }}"><i class="fas fa-save fa-fw mr-1" aria-hidden="true"></i>Save changes</button>{% endif %}
+        <button type="button" class="dropdown-item projectsSavedNew"><i class="fas fa-plus fa-fw mr-1" aria-hidden="true"></i>Save as new view…</button>
+        <a class="dropdown-item" href="?{{ {view: view}|url_encode }}"><i class="fas fa-undo fa-fw mr-1" aria-hidden="true"></i>Clear to all projects</a>
+        {% if ownViews %}
+            <div class="dropdown-divider"></div>
+            <h6 class="dropdown-header">Your views</h6>
+            {% for saved in ownViews %}{{ _self.view(saved, saved.id == currentId) }}{% endfor %}
+        {% endif %}
+        {% if othersViews %}
+            <div class="dropdown-divider"></div>
+            <h6 class="dropdown-header">Shared views</h6>
+            {% for saved in othersViews %}{{ _self.view(saved, saved.id == currentId) }}{% endfor %}
+        {% endif %}
+    </div>
+</div>

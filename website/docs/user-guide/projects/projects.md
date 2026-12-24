@@ -54,6 +54,29 @@ The Table also has quick views above it:
 - **My projects**: the ones you manage.
 - **Everything**: archived projects too, marked **archived**.
 
+### Choosing the Table's columns
+
+Click **Columns** above the Table, tick the ones you want and click **Apply**. The number and name are always shown. **Type** and **Manager** are off until you turn them on. **Reset** brings back the usual columns. Hiding the column the Table is sorted by doesn't change the order; a note under the Table says what it's sorted by.
+
+Your choice stays while you sort, filter and change pages. To keep it for next time, save it as a view.
+
+### Saved views
+
+A saved view keeps the page as it is now under a name: List, Table or Board, the filters in use, the sorting and the columns. Your saved views are yours alone unless you share them.
+
+1. Set the page up the way you want it.
+2. Click **Saved views**, then **Save as new view**.
+3. Give it a name and click **Save**.
+
+To open one, choose it from **Saved views**. The ones that are a Table are also beside the quick views above it. While the page matches a saved view, the button shows that view's name. If you then change something, it says **changed**, and **Save changes** in the menu updates the view. **Clear to all projects** takes you back to the page with no filters.
+
+Click the pencil beside a view to rename it, change the options below or delete it.
+
+- **Open this when I open Projects**: **All Projects** in the sidebar then opens this view instead of the usual page. You can have one in each business. Everything on the page still works as normal, and links to one client's or venue's projects aren't affected. Clear the box to go back to the usual page.
+- **Share with everyone in the business**: everyone who can see projects gets the view in their **Saved views** menu, under **Shared views**. You need the **Business Settings: Edit** permission. Only you, or someone with that permission, can change or delete it. A filter on a manager stays on that person, whoever opens it.
+
+You can't have someone else's shared view open by default. Open it and save it as a view of your own first.
+
 ### Changing a status on the Board
 
 You need the **Projects: Edit - Status** permission. Drag a card to another column, or choose from its **Move to** menu. If the column has sub-statuses, you're asked which one. Sub-projects that follow their parent's status change with it. If the status can't be changed, because its equipment is now booked on another project for example, the card goes back and a message says why.

@@ -16,6 +16,12 @@ const writeCases: ApiCase[] = [
   // Projects
   { endpoint: "/api/projects/new.php", permission: "PROJECTS:CREATE", params: (a) => ({ projects_name: "New by e2e", projects_manager: a.users.full.id, projectsType_id: a.projectTypeId }) },
   { endpoint: "/api/projects/changeName.php", permission: "PROJECTS:EDIT:NAME", params: (a) => ({ projects_id: a.projectId, projects_name: "Renamed by e2e" }) },
+  // Saved views of the Projects page: sharing one, and changing one somebody else shared or that is only theirs
+  { endpoint: "/api/projects/listViews/save.php", label: "sharing", permission: "BUSINESS:BUSINESS_SETTINGS:EDIT", params: () => ({ name: "View by e2e", params: '{"view":"table"}', shared: 1 }) },
+  { endpoint: "/api/projects/listViews/save.php", label: "a shared view", permission: "BUSINESS:BUSINESS_SETTINGS:EDIT", params: (a) => ({ projectsListViews_id: a.sharedListViewId, name: "Renamed by e2e" }) },
+  { endpoint: "/api/projects/listViews/delete.php", label: "a shared view", permission: "BUSINESS:BUSINESS_SETTINGS:EDIT", params: (a) => ({ projectsListViews_id: a.sharedListViewId }) },
+  { endpoint: "/api/projects/listViews/save.php", label: "a private view", permission: "only its owner", params: (a) => ({ projectsListViews_id: a.privateListViewId, name: "Renamed by e2e" }) },
+  { endpoint: "/api/projects/listViews/delete.php", label: "a private view", permission: "only its owner", params: (a) => ({ projectsListViews_id: a.privateListViewId }) },
   { endpoint: "/api/projects/changePaymentCollection.php", permission: "PROJECTS:EDIT:PAYMENT_COLLECTION", params: (a) => ({ projects_id: a.projectId, projects_collectionStatus: "COLLECTIONS", projects_paymentDueDate: "2030-02-01" }) },
   { endpoint: "/api/projects/changeInvoiceDueDate.php", permission: "PROJECTS:EDIT:PAYMENT_COLLECTION", params: (a) => ({ projects_id: a.projectId, action: "lock", projects_invoiceDueDate: "2030-02-01" }) },
   { endpoint: "/api/projects/changeCallSheetNotes.php", permission: "PROJECTS:PROJECT_CREW:EDIT", params: (a) => ({ projects_id: a.projectId, projects_callSheetNotes: "Changed by e2e" }) },

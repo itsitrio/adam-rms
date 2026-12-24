@@ -63,11 +63,14 @@
                             <button type="submit" class="btn btn-primary btn-block">Show results</button>
                         </div>
                     </div>
+                    <div class="projectsToolbar-end">
                     {% if view != "board" %}
                     <nav class="btn-group btn-group-sm" aria-label="Active or archived">
                         {% for key, name in {"0": "Active", "1": "Archived"} %}<a class="btn btn-{{ archived == key ~ "" ? "primary" : "default" }}" href="?{{ (key == 1 ? params|merge({archived: 1}) : params|filter((value, name) => name != "archived"))|url_encode }}"{% if archived == key ~ "" %} aria-current="true"{% endif %}>{{ name }} {{ archivedCounts[key] }}</a>{% endfor %}
                     </nav>
                     {% endif %}
+                    {% include "project/twigIncludes/projectList/savedViews.twig" %}
+                    </div>
                 </div>
                 <div class="filterChips{{ chips|length < 1 ? " filterChips-none" }}" id="projectsFilterChips" aria-label="Filters in use">
                     <button type="button" class="btn btn-primary btn-sm filterChip filterChip-toggle" data-filter-sheet-open="projectsFilterSheet" aria-controls="projectsFilterSheet" aria-expanded="false" aria-haspopup="dialog"><i class="fas fa-sliders-h mr-1" aria-hidden="true"></i>Filters</button>
@@ -88,10 +91,25 @@
             {% endif %}
         </div>
         {% if view == "table" %}
-        <div class="card-footer p-0">
+        <div class="card-footer p-0 d-flex align-items-center">
             <nav class="projectsPresets" aria-label="Quick views">
-                {% for preset in presets %}<a href="?{{ preset.params|url_encode }}"{% if preset.active %} aria-current="true"{% endif %}>{{ preset.name }}</a>{% endfor %}
+                {% for preset in presets %}<a href="?{{ preset.params|url_encode }}"{% if preset.active and (not savedView or savedViewChanged) %} aria-current="true"{% endif %}>{{ preset.name }}</a>{% endfor %}
+                {% for saved in savedViews|filter(saved => saved.params.view == "table") %}<a href="?{{ saved.params|merge({saved: saved.id})|url_encode }}"{% if saved.id == savedView.id and not savedViewChanged %} aria-current="true"{% endif %}>{{ saved.name }}{% if saved.shared %}<i class="fas fa-users ml-1 text-muted" role="img" aria-label="Shared" title="Shared with everyone"></i>{% endif %}</a>{% endfor %}
             </nav>
+            <div class="dropdown ml-auto px-2">
+                <button type="button" class="btn btn-default btn-sm dropdown-toggle text-nowrap" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><i class="fas fa-columns mr-1" aria-hidden="true"></i>Columns</button>
+                <div class="dropdown-menu dropdown-menu-right projectsColumns">
+                    <form method="GET" id="projectsColumnsForm">
+                        {% for name, value in params|filter((value, name) => name != "cols") %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+                        <input type="hidden" name="cols">
+                        {% for key in optionalColumns %}<label class="dropdown-item"><input type="checkbox" value="{{ key }}" class="mr-2"{{ key in shownColumns ? " checked" }}>{{ sorts[key].label }}</label>{% endfor %}
+                        <div class="projectsColumns-buttons">
+                            <button type="submit" class="btn btn-primary btn-sm">Apply</button>
+                            {% if params.cols is defined %}<a class="btn btn-default btn-sm" href="?{{ params|filter((value, name) => name != "cols")|url_encode }}">Reset</a>{% endif %}
+                        </div>
+                    </form>
+                </div>
+            </div>
         </div>
         {% endif %}
     </div>
@@ -135,6 +153,66 @@
                 bootbox.confirm($("<div>").text("Archive " + $(this).attr("data-name") + ", and any sub-projects it has?").html(), function (result) {
                     if (result) ajaxcall("projects/archive.php", {"projects_id": id}, function () { location.reload(); });
                 });
+            });
+            $("#projectsColumnsForm").submit(function () {
+                const chosen = $(this).find(":checked").map(function () { return this.value; }).get();
+                this.elements.cols.value = chosen.join(",") || "none";
+            });
+
+            //Saved views: the page as it is now, and the box that names one and says who and what it's for
+            const pageParams = {{ params|filter((value, name) => name != "saved")|json_encode(constant("JSON_HEX_TAG"))|raw }};
+            const canShareViews = {{ canShareViews ? "true" : "false" }};
+            function savedViewDialog(view) {
+                let confirmDelete = false;
+                const tickBox = function (id, label) { return '<div class="form-check mb-2"><input type="checkbox" class="form-check-input" id="' + id + '"><label class="form-check-label" for="' + id + '">' + label + '</label></div>'; };
+                const form = $('<form>' + (view.id ? '' : '<p>Saves this page as it is now: its view, filters, sorting and columns.</p>') +
+                    '<div class="form-group"><label for="savedViewName">Name</label><input type="text" class="form-control" id="savedViewName" maxlength="100" required autocomplete="off"></div>' +
+                    (view.own ? tickBox("savedViewDefault", "Open this when I open Projects") : '') +
+                    (canShareViews || view.shared ? tickBox("savedViewShared", "Share with everyone in the business") : '') + '</form>');
+                form.find("#savedViewName").val(view.name);
+                form.find("#savedViewDefault").prop("checked", view.isDefault);
+                form.find("#savedViewShared").prop("checked", view.shared);
+                const buttons = {
+                    cancel: {label: "Cancel", className: "btn-default"},
+                    confirm: {label: "Save", className: "btn-primary", callback: function () {
+                        if (!form[0].reportValidity()) return false;
+                        const data = {"name": form.find("#savedViewName").val()};
+                        if (form.find("#savedViewDefault").length) data.isDefault = form.find("#savedViewDefault").prop("checked") ? 1 : 0;
+                        if (form.find("#savedViewShared").length) data.shared = form.find("#savedViewShared").prop("checked") ? 1 : 0;
+                        if (view.id) data.projectsListViews_id = view.id;
+                        else data.params = JSON.stringify(pageParams);
+                        ajaxcall("projects/listViews/save.php", data, function (result) {
+                            if (view.id) location.reload();
+                            else location.search = "?" + $.param($.extend({}, pageParams, {"saved": result.response.projectsListViews_id}));
+                        }, false);
+                    }},
+                };
+                const dialog = bootbox.dialog({
+                    title: view.id ? "Edit saved view" : "Save this view",
+                    message: form,
+                    buttons: view.id ? $.extend({remove: {label: "Delete", className: "btn-danger mr-auto bootbox-delete", callback: function () { confirmDelete = true; }}}, buttons) : buttons,
+                });
+                form.submit(function (event) {
+                    event.preventDefault();
+                    dialog.find(".bootbox-accept").click();
+                });
+                dialog.on("shown.bs.modal", function () { form.find("#savedViewName").focus(); });
+                dialog.on("hidden.bs.modal", function () {
+                    if (!confirmDelete) return;
+                    bootbox.confirm($("<div>").text("Delete the saved view " + view.name + "?" + (view.shared ? " It's shared, so nobody in the business will have it." : "")).html(), function (result) {
+                        if (result) ajaxcall("projects/listViews/delete.php", {"projectsListViews_id": view.id}, function () { location.reload(); }, false);
+                    });
+                });
+            }
+            $(".projectsSavedNew").click(function () { savedViewDialog({name: "", own: true, shared: false, isDefault: false}); });
+            $(".projectsSavedEdit").click(function () {
+                savedViewDialog({
+                    id: this.getAttribute("data-id"), name: this.getAttribute("data-name"), own: this.hasAttribute("data-own"),
+                    shared: this.hasAttribute("data-shared"), isDefault: this.hasAttribute("data-default"),
+                });
+            });
+            $(".projectsSavedUpdate").click(function () {
+                ajaxcall("projects/listViews/save.php", {"projectsListViews_id": this.getAttribute("data-id"), "params": JSON.stringify(pageParams)}, function () { location.reload(); }, false);
             });
         });
     </script>
