@@ -96,6 +96,7 @@ date_default_timezone_set($CONFIG['TIMEZONE']);
 // Include the bCMS class, which contains useful functions 
 require_once __DIR__ . '/libs/bCMS/bCMS.php';
 require_once __DIR__ . '/libs/bCMS/receivables.php';
+require_once __DIR__ . '/libs/bCMS/projectTypes.php';
 require_once __DIR__ . '/libs/Documents/DocumentNumbers.php';
 require_once __DIR__ . '/libs/Documents/contract.php';
 require_once __DIR__ . '/libs/Documents/invoices.php';
