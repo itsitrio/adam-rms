@@ -582,8 +582,9 @@ function assetStatuses($instanceId)
 }
 
 /**
- * How many of a business's assets are on projects that aren't archived with each status, keyed by status id. Those that haven't been given
- * one yet, which the dispatch board shows in the first status, are under "unset".
+ * How many of a business's assets are on projects with each status, keyed by status id: those on current projects under
+ * "current", and on archived ones under "archived". In each, assets that haven't been given a status yet, which the
+ * dispatch board shows in the first, are under "unset".
  */
 function assetStatusCounts($instanceId)
 {
@@ -593,13 +594,13 @@ function assetStatusCounts($instanceId)
     $DBLIB->where("assets.assets_deleted", 0);
     $DBLIB->where("assetsAssignments.assetsAssignments_deleted", 0);
     $DBLIB->where("projects.projects_deleted", 0);
-    $DBLIB->where("projects.projects_archived", 0); //An archived project is finished with, so it doesn't hold a status in place
     $DBLIB->join("assets", "assetsAssignments.assets_id=assets.assets_id", "INNER");
     $DBLIB->join("projects", "assetsAssignments.projects_id=projects.projects_id", "INNER");
     $DBLIB->groupBy("assetsAssignments.assetsAssignmentsStatus_id");
-    $counts = ["unset" => 0];
-    foreach ($DBLIB->get("assetsAssignments", null, ["assetsAssignments.assetsAssignmentsStatus_id", "COUNT(*) AS assigned"]) ?: [] as $row) {
-        $counts[$row['assetsAssignmentsStatus_id'] ?? "unset"] = intval($row['assigned']);
+    $DBLIB->groupBy("projects.projects_archived");
+    $counts = ["current" => ["unset" => 0], "archived" => ["unset" => 0]];
+    foreach ($DBLIB->get("assetsAssignments", null, ["assetsAssignments.assetsAssignmentsStatus_id", "projects.projects_archived", "COUNT(*) AS assigned"]) ?: [] as $row) {
+        $counts[$row['projects_archived'] == 1 ? "archived" : "current"][$row['assetsAssignmentsStatus_id'] ?? "unset"] = intval($row['assigned']);
     }
     return $counts;
 }

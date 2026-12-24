@@ -3,8 +3,8 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jqueryui/1.12.1/jquery-ui.min.js" integrity="sha256-KM512VNnjElC30ehFwehXjx1YCHPiQkOPmqnrWtpccM=" crossorigin="anonymous"></script>
 {% endblock %}
 {# One status's row. The script on this page makes the row of a status that's just been added from the same macro #}
-{% macro row(status, count, locations, canEdit) %}
-<div class="assetStatusRow border rounded" data-status="{{ status.assetsAssignmentsStatus_id }}" data-count="{{ count }}">
+{% macro row(status, count, archived, locations, canEdit) %}
+<div class="assetStatusRow border rounded" data-status="{{ status.assetsAssignmentsStatus_id }}" data-count="{{ count }}" data-archived="{{ archived }}">
     {% if canEdit %}<div class="assetStatusHandle handle text-muted" title="Drag to change the order"><i class="fas fa-ellipsis-v"></i> <i class="fas fa-ellipsis-v"></i></div>{% endif %}
     <div class="assetStatusNumber text-muted text-right"></div>
     <div class="assetStatusNameCell">
@@ -13,7 +13,7 @@
         <small class="assetStatusError text-danger" role="alert"></small>
     </div>
     <div class="assetStatusCountCell small">
-        <span class="assetStatusCount text-muted text-nowrap mr-1"></span>
+        <span class="assetStatusCount text-muted mr-1"></span>
         <span class="assetStatusSaved text-success" role="status"></span>
     </div>
     <div class="assetStatusEffectCell">
@@ -41,7 +41,7 @@
     .assetStatusHandle { cursor: move; white-space: nowrap; }
     .assetStatusNumber { flex: 0 0 1.5rem; }
     .assetStatusNameCell { flex: 1 1 0; min-width: 0; }
-    .assetStatusCountCell { flex: 0 0 5rem; }
+    .assetStatusCountCell { flex: 0 0 6.5rem; }
     .assetStatusEffectCell { flex: 0 0 15.5rem; }
     .assetStatusGroup { font-size: .8rem; letter-spacing: .04em; }
     /* On a phone the name keeps the top line with the handle and delete button, and the rest goes underneath */
@@ -60,9 +60,9 @@
         <p>The steps a piece of equipment goes through on a project, in order. They are the columns of each project's dispatch board, and the choices when you set the status of its assets or scan them. A step can also move the equipment out of the warehouse, back in, or to a location, so {{ CONFIG.PROJECT_NAME }} knows where it is.</p>
         <div id="assetStatusWarnings"></div>
         {# The dispatch board puts assets that haven't been given a status in the first one #}
-        <div id="assetStatusList" data-unset="{{ assetStatusCounts.unset }}">
+        <div id="assetStatusList" data-unset="{{ assetStatusCounts.current.unset }}" data-unset-archived="{{ assetStatusCounts.archived.unset }}">
             {% for status in USERDATA.instance['assetStatus'] %}
-                {{ statuses.row(status, assetStatusCounts[status.assetsAssignmentsStatus_id]|default(0), locations, canEdit) }}
+                {{ statuses.row(status, assetStatusCounts.current[status.assetsAssignmentsStatus_id]|default(0), assetStatusCounts.archived[status.assetsAssignmentsStatus_id]|default(0), locations, canEdit) }}
             {% endfor %}
         </div>
         <p class="text-muted" id="assetStatusNone" style="display: none;">No statuses yet.</p>
@@ -75,7 +75,7 @@
         </div>
         <small class="text-danger" id="assetStatusAddError" role="alert"></small>
     </form>
-    <template id="assetStatusTemplate">{{ statuses.row({}, 0, locations|filter(l => l.locations_archived != 1), canEdit) }}</template>
+    <template id="assetStatusTemplate">{{ statuses.row({}, 0, 0, locations|filter(l => l.locations_archived != 1), canEdit) }}</template>
     {% endif %}
 </div>
 <script>
@@ -123,13 +123,19 @@
                 heading = now;
                 //Assets that haven't been given a status yet are in the first
                 var count = Number(row.attr("data-count")) + (i === 0 ? Number(list.attr("data-unset")) : 0);
+                var archived = Number(row.attr("data-archived")) + (i === 0 ? Number(list.attr("data-unset-archived")) : 0), stuck = count + archived > 0 && rows().length < 2;
                 row.find(".assetStatusNumber").text(i + 1);
                 row.find(".assetStatusStart").toggle(i === 0);
-                row.find(".assetStatusCount").text(count === 0 ? "No assets" : count === 1 ? "1 asset" : count + " assets");
-                row.find(".assetStatusDelete").prop("disabled", count > 0 && rows().length < 2).attr("title", count > 0 && rows().length < 2 ? (count === 1 ? "1 asset has" : count + " assets have") + " this status, and there's no other to move " + (count === 1 ? "it" : "them") + " to. Add another status to delete this one" : "Delete");
+                row.find(".assetStatusCount").text(count === 0 ? (archived === 0 ? "No assets" : archived + " on archived projects") : (count === 1 ? "1 asset" : count + " assets") + (archived === 0 ? "" : ", " + archived + " more on archived projects"));
+                row.find(".assetStatusDelete").prop("disabled", stuck).attr("title", stuck ? haveIt(count + archived, archived) + ". There's no other to move " + (count + archived === 1 ? "it" : "them") + " to: add another status to delete this one" : "Delete");
             });
             $("#assetStatusNone").toggle(rows().length === 0);
             warnings();
+        }
+        /** "52 assets have this status, 40 of them on archived projects" */
+        function haveIt(total, archived) {
+            return (total === 1 ? "1 asset has this status" : total + " assets have this status") +
+                (archived === 0 ? "" : total === 1 ? ", on an archived project" : archived === total ? ", all on archived projects" : ", " + archived + " of them on archived projects");
         }
         /** What's stored for a row: what its fields go back to if a change is refused */
         function remember(row) {
@@ -196,7 +202,7 @@
             });
         }).on("click", ".assetStatusDelete", function () {
             var row = $(this).closest(".assetStatusRow");
-            var count = Number(row.attr("data-count")), all = rows(), step = all.index(row), first = step === 0 && all.length > 1;
+            var archived = Number(row.attr("data-archived")), count = Number(row.attr("data-count")) + archived, all = rows(), step = all.index(row), first = step === 0 && all.length > 1;
             var next = step + 1 < all.length ? step + 1 : step - 1; //Where its assets go unless another is chosen
             var message = $("<div>").append($("<p>").text("Are you sure you wish to delete the status " + quoted(row.data("saved").name) + "?"));
             if (count > 0) {
@@ -204,8 +210,8 @@
                 all.each(function (i) {
                     if (i !== step) $("<option>").val($(this).attr("data-status")).text((i + 1) + ". " + $(this).data("saved").name).attr("selected", i === next).appendTo(select);
                 });
-                $('<div class="form-group"></div>').append($('<label for="assetStatusMoveTo"></label>').text(count === 1 ? "1 asset has this status. Move it to:" : count + " assets have this status. Move them to:"), select,
-                    $('<small class="form-text text-muted"></small>').text("Assets on archived projects are moved too. This doesn't change where the equipment is recorded as being.")).appendTo(message);
+                $('<div class="form-group"></div>').append($('<label for="assetStatusMoveTo"></label>').text(haveIt(count, archived) + ". Move " + (count === 1 ? "it" : "them") + " to:"), select,
+                    $('<small class="form-text text-muted"></small>').text("This doesn't change where the equipment is recorded as being.")).appendTo(message);
             }
             if (first) $("<p>").text("Assets that haven't been given a status yet will be in " + quoted($(all[1]).data("saved").name) + ", which becomes the first.").appendTo(message);
             bootbox.confirm({
@@ -217,17 +223,17 @@
                 callback: function (result) {
                     if (!result) return;
                     //Assets with no status aren't moved, but a status they're in is only deleted when it's said where to
-                    var moveTo = count > 0 ? $("#assetStatusMoveTo").val() : first && Number(list.attr("data-unset")) > 0 ? $(all[1]).attr("data-status") : null;
+                    var moveTo = count > 0 ? $("#assetStatusMoveTo").val() : first && Number(list.attr("data-unset")) + Number(list.attr("data-unset-archived")) > 0 ? $(all[1]).attr("data-status") : null;
                     send("delete.php", function () { return $.extend({"statusId": row.attr("data-status")}, moveTo ? {"moveTo": moveTo} : {}); }, function (response) {
                         row.remove();
-                        if (moveTo) list.children('.assetStatusRow[data-status="' + moveTo + '"]').attr("data-count", response.assets);
+                        if (moveTo) list.children('.assetStatusRow[data-status="' + moveTo + '"]').attr({"data-count": response.assets, "data-archived": response.archived});
                         order = ids();
                         refresh();
                     }, function (message, error) {
                         //Assets given it since the page was opened: the next try offers to move them
                         if (error && error.code === "IN-USE") {
-                            row.attr("data-count", error.assets);
-                            list.attr("data-unset", error.unset);
+                            row.attr({"data-count": error.assets, "data-archived": error.archived});
+                            list.attr({"data-unset": error.unset, "data-unset-archived": error.unsetArchived});
                             refresh();
                         }
                         refused(row, message);

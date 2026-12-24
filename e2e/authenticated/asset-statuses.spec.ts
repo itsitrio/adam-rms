@@ -150,23 +150,23 @@ test("deleting a status moves the assets that have it to another, and those with
   const movements = () => dbQuery<{ c: number }>("SELECT COUNT(*) c FROM assetsMovements WHERE assets_id IN (SELECT assets_id FROM assetsAssignments WHERE projects_id IN (?, ?))", [project, archived])[0].c;
 
   // Refused with nowhere to move them, or somewhere that won't do
-  expect(await remove(packed)).toMatchObject({ result: false, error: { code: "IN-USE", message: "1 asset has this status. Move it to another status first" } });
+  expect(await remove(packed)).toMatchObject({ result: false, error: { code: "IN-USE", message: "2 assets have this status, 1 of them on archived projects. Move them to another status first", assets: 1, archived: 1 } });
   expect(await remove(shelved)).toMatchObject({ result: false, error: { code: "IN-USE" } });
   expect(await remove(packed, packed)).toMatchObject({ result: false, error: { code: "PARAM-ERROR" } });
   for (const elsewhere of [b.assignmentStatusId, others[0], "nowhere"]) expect(await remove(packed, elsewhere), String(elsewhere)).toMatchObject({ result: false, error: { code: "NOT-FOUND" } });
   expect(names(a)).toEqual(["Shelved", "Packed", "Sent", "Checked in"]);
   expect([statusOn(project), statusOn(archived)]).toEqual([packed, packed]);
 
-  // From the page: the next status is offered first. The archived project's asset isn't counted, but is moved
+  // From the page: the next status is offered first. The archived project's asset is moved too
   await open(page);
-  await expect(row(page, packed).locator(".assetStatusCount")).toHaveText("1 asset");
+  await expect(row(page, packed).locator(".assetStatusCount")).toHaveText("1 asset, 1 more on archived projects");
   await row(page, packed).locator(".assetStatusDelete").click();
-  await expect(page.locator(".bootbox")).toContainText("1 asset has this status. Move it to:");
+  await expect(page.locator(".bootbox")).toContainText("2 assets have this status, 1 of them on archived projects. Move them to:");
   await expect(page.locator("#assetStatusMoveTo")).toHaveValue(String(sent));
   await expect(page.locator("#assetStatusMoveTo option")).toHaveText(["1. Shelved", "3. Sent", "4. Checked in"]);
   await answer(page, "accept");
   await expect(row(page, packed)).toHaveCount(0);
-  await expect(row(page, sent).locator(".assetStatusCount")).toHaveText("1 asset");
+  await expect(row(page, sent).locator(".assetStatusCount")).toHaveText("1 asset, 1 more on archived projects");
   expect([statusOn(project), statusOn(archived)]).toEqual([sent, sent]);
   expect(movements(), "a new label, though “Sent” leaves the warehouse").toBe(0);
   expect(dbQuery("SELECT auditLog_actionData d FROM auditLog WHERE auditLog_actionType = 'DELETE-MOVE-ASSETS' ORDER BY auditLog_id DESC LIMIT 1")).toEqual([{ d: `Deleted status ${packed} and gave the 2 asset assignments that had it status ${sent}` }]);
@@ -180,20 +180,22 @@ test("deleting a status moves the assets that have it to another, and those with
   await expect(row(page, sent).locator(".assetStatusStart")).toBeVisible();
   expect(statusOn(unset)).toBeNull();
 
-  // One given an asset since the page was opened says so, then offers to move it - to the one before, as it's the last
-  dbQuery("UPDATE assetsAssignments SET assetsAssignmentsStatus_id = ? WHERE projects_id = ?", [checkedIn, project]);
+  // One given an asset since the page was opened says so, then offers to move it - to the one before, as it's the last.
+  // An archived project's asset alone is enough
+  dbQuery("UPDATE assetsAssignments SET assetsAssignmentsStatus_id = ? WHERE projects_id = ?", [checkedIn, archived]);
   await row(page, checkedIn).locator(".assetStatusDelete").click();
   await answer(page, "accept");
-  await expect(row(page, checkedIn).locator(".assetStatusError")).toHaveText("1 asset has this status. Move it to another status first");
+  await expect(row(page, checkedIn).locator(".assetStatusError")).toHaveText("1 asset has this status, on an archived project. Move it to another status first");
+  await expect(row(page, checkedIn).locator(".assetStatusCount")).toHaveText("1 on archived projects");
   await row(page, checkedIn).locator(".assetStatusDelete").click();
   await expect(page.locator("#assetStatusMoveTo")).toHaveValue(String(sent));
   await answer(page, "accept");
   await expect(row(page, checkedIn)).toHaveCount(0);
-  expect(statusOn(project)).toBe(sent);
+  expect(statusOn(archived)).toBe(sent);
 
   // The only one left has nowhere to move its assets to
   await expect(row(page, sent).locator(".assetStatusDelete")).toBeDisabled();
-  await expect(row(page, sent).locator(".assetStatusDelete")).toHaveAttribute("title", /there's no other to move them to/);
+  await expect(row(page, sent).locator(".assetStatusDelete")).toHaveAttribute("title", /There's no other to move them to/);
 });
 
 test("the endpoints check the name, and that every status is the business's own", async ({ asA, tenants: { a, b } }) => {

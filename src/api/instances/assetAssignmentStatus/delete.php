@@ -16,8 +16,15 @@ if (isset($_POST['moveTo']) and $_POST['moveTo'] !== "") {
 
 //Assets that haven't been given a status yet are in the first one. They're in whichever is first after this, so aren't moved
 $counts = assetStatusCounts($AUTH->data['instance']['instances_id']);
-$inUse = ($counts[$statusId] ?? 0) + ($statusId === array_key_first($statuses) ? $counts['unset'] : 0);
-if ($inUse > 0 and $moveTo === null) finish(false, ["code" => "IN-USE", "message" => ($inUse == 1 ? "1 asset has this status. Move it" : $inUse . " assets have this status. Move them") . " to another status first", "assets" => $counts[$statusId] ?? 0, "unset" => $counts['unset']]);
+$has = ["assets" => $counts['current'][$statusId] ?? 0, "archived" => $counts['archived'][$statusId] ?? 0, "unset" => $counts['current']['unset'], "unsetArchived" => $counts['archived']['unset']];
+$isFirst = $statusId === array_key_first($statuses);
+$archived = $has['archived'] + ($isFirst ? $has['unsetArchived'] : 0);
+$inUse = $has['assets'] + ($isFirst ? $has['unset'] : 0) + $archived;
+if ($inUse > 0 and $moveTo === null) {
+    $message = $inUse == 1 ? "1 asset has this status" : $inUse . " assets have this status";
+    if ($archived > 0) $message .= $inUse == 1 ? ", on an archived project" : ($archived == $inUse ? ", all on archived projects" : ", " . $archived . " of them on archived projects");
+    finish(false, ["code" => "IN-USE", "message" => $message . ". Move " . ($inUse == 1 ? "it" : "them") . " to another status first"] + $has);
+}
 
 $DBLIB->startTransaction();
 if ($moveTo !== null) {
@@ -48,12 +55,13 @@ if ($moveTo !== null) $bCMS->auditLog("DELETE-MOVE-ASSETS", "assetsAssignmentsSt
 $DBLIB->commit();
 
 if ($moveTo === null) finish(true);
-finish(true, null, ["moved" => $moved, "assets" => assetStatusCounts($AUTH->data['instance']['instances_id'])[$moveTo] ?? 0]);
+$counts = assetStatusCounts($AUTH->data['instance']['instances_id']);
+finish(true, null, ["moved" => $moved, "assets" => $counts['current'][$moveTo] ?? 0, "archived" => $counts['archived'][$moveTo] ?? 0]);
 
 /** @OA\Post(
  *     path="/instances/assetAssignmentStatus/delete.php", 
  *     summary="Delete Asset Assignment Status", 
- *     description="Delete an asset assignment status. Without moveTo, refused with the code IN-USE while any asset on a project that isn't archived has it (an asset that hasn't been given a status has the first one)  
+ *     description="Delete an asset assignment status. Without moveTo, refused with the code IN-USE while any asset on a project, archived or not, has it (an asset that hasn't been given a status has the first one)  
 Requires Instance Permission BUSINESS:BUSINESS_SETTINGS:EDIT
 ", 
  *     operationId="deleteAssetAssignmentStatus", 
@@ -73,7 +81,7 @@ Requires Instance Permission BUSINESS:BUSINESS_SETTINGS:EDIT
  *                 @OA\Property(
  *                     property="response", 
  *                     type="object", 
- *                     description="With moveTo: moved, how many asset assignments were given that status, and assets, how many assets on projects that aren't archived now have it",
+ *                     description="With moveTo: moved, how many asset assignments were given that status, and how many assets now have it: assets on current projects, and archived on archived ones",
  *                 ),
  *             ),
  *         ),
