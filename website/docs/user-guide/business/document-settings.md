@@ -174,7 +174,7 @@ These are replaced with the purchase order's details:
 | `{sender}` | Whoever is sending it |
 | `{manager}`, `{managerEmail}` | The account manager |
 
-A line is left out if everything in it that would be replaced is empty. For example, "Project: {project}" isn't sent for a purchase order without a project.
+A line is left out if everything in it that would be replaced is empty. For example, `Project: {project}` isn't sent for a purchase order without a project.
 
 **Let vendors confirm purchase orders from the email** adds a link to a page where the vendor can [confirm it or ask for a change](./purchase-orders#vendor-confirmation) without logging in. It's off to start with. Turning it off again stops every link you've sent; turning it back on makes those that haven't expired work again.
 
@@ -191,7 +191,7 @@ Each quote, invoice, delivery note and change order you generate gets a number, 
 
 ## Wording {#wording}
 
-Any of the words printed on the documents can be changed, such as "Our Reference", "Equipment", "Grand Total", the payment stamps ("Paid", "Part Paid", "Overdue" and so on) and "Mail payments to". Leave a box empty to keep the word as it is. "Estimate" and the note about lines marked Estimate are for [crew whose time is an estimate](../projects/crew#client-documents), on quotes and change orders only. "Revision {revision} - supersedes Revision {previous} dated {date}" is the line a [revised quote](../projects/documents#revisions) can print; the parts in braces are filled in. "Price effect of the new dates: {amount} (included in the lines below)" is for [change orders](../projects/documents#change-orders) when the project's dates have changed.
+Any of the words printed on the documents can be changed, such as "Our Reference", "Equipment", "Grand Total", the payment stamps ("Paid", "Part Paid", "Overdue" and so on) and "Mail payments to". Leave a box empty to keep the word as it is. "Estimate" and the note about lines marked Estimate are for [crew whose time is an estimate](../projects/crew#client-documents), on quotes and change orders only. `Revision {revision} - supersedes Revision {previous} dated {date}` is the line a [revised quote](../projects/documents#revisions) can print; the parts in braces are filled in. `Price effect of the new dates: {amount} (included in the lines below)` is for [change orders](../projects/documents#change-orders) when the project's dates have changed.
 
 ### Subrentals {#subrentals}
 
