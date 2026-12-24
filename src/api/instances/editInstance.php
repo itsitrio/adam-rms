@@ -24,6 +24,10 @@ if (array_key_exists('instances_config_region', $array)) {
         $documentsUpdate = json_encode($documents);
     }
 }
+//A 12-hour or 24-hour clock chosen over the region's usual one; nothing (null) follows the region
+if (array_key_exists('instances_config_clock', $array) and $array['instances_config_clock'] !== null) {
+    if (clockKey($array['instances_config_clock']) === null) finish(false, ["code" => "PARAM-ERROR", "message" => "The clock must be 12 or 24, or empty to follow the region"]);
+}
 if (array_key_exists('instances_config_paymentDueDays', $array)) {
     //Days after a project ends that its payment is due
     if (!is_numeric($array['instances_config_paymentDueDays']) or intval($array['instances_config_paymentDueDays']) != $array['instances_config_paymentDueDays'] or $array['instances_config_paymentDueDays'] < 0 or $array['instances_config_paymentDueDays'] > 365) finish(false, ["code" => "PARAM-ERROR", "message" => "Payment terms must be a whole number of days between 0 and 365"]);
@@ -47,7 +51,7 @@ if (array_key_exists('instances_config_laborMarkupPercent', $array)) {
 }
 
 $DBLIB->where("instances_id",$AUTH->data['instance']["instances_id"]);
-$result = $DBLIB->update("instances", (isset($documentsUpdate) ? ["instances_config_documents" => $documentsUpdate] : []) + array_intersect_key( $array, array_flip( ["instances_config_massUnit","instances_config_region","instances_config_paymentDueDays","instances_config_financialYearStart","instances_config_depreciationMonths","instances_config_laborMarkupPercent","instances_name","instances_address","instances_phone","instances_email","instances_website","instances_weekStartDates","instances_logo","instances_emailHeader","instances_termsAndPayment", "instances_quoteTerms", "instances_cableColours"] ) ));
+$result = $DBLIB->update("instances", (isset($documentsUpdate) ? ["instances_config_documents" => $documentsUpdate] : []) + array_intersect_key( $array, array_flip( ["instances_config_massUnit","instances_config_region","instances_config_clock","instances_config_paymentDueDays","instances_config_financialYearStart","instances_config_depreciationMonths","instances_config_laborMarkupPercent","instances_name","instances_address","instances_phone","instances_email","instances_website","instances_weekStartDates","instances_logo","instances_emailHeader","instances_termsAndPayment", "instances_quoteTerms", "instances_cableColours"] ) ));
 echo $DBLIB->getLastError();
 if (!$result) finish(false, ["code" => "UPDATE-FAIL", "message"=> "Could not update instance"]);
 else {
@@ -114,6 +118,11 @@ Requires Instance Permission BUSINESS:BUSINESS_SETTINGS:EDIT
  *                 property="instances_config_region", 
  *                 type="string", 
  *                 description="The region the business writes dates, times and numbers in: US, CA, GB, IE, AU, NZ, DE, FR, NL or ISO",
+ *             ),
+ *             @OA\Property(
+ *                 property="instances_config_clock", 
+ *                 type="string", 
+ *                 description="The clock the business writes times on: 12 or 24, or empty for its region's usual one",
  *             ),
  *             @OA\Property(
  *                 property="instances_address", 

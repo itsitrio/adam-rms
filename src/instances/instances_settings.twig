@@ -41,6 +41,16 @@
                             <small id="instancesRegionHelp" class="form-text text-muted">How dates, times and numbers are written, and which day weeks start on. Quotes, invoices, emails and other documents always use it; each person can choose their own region for their own screens on their account page.</small>
                         </div>
                         <div class="form-group">
+                            <label for="instancesClock">Clock</label>
+                            <select class="form-control" name="instances_config_clock" id="instancesClock" aria-describedby="instancesClockHelp">
+                                <option value="" {{ clockForBusiness() is null ? 'selected' }}>The region's usual clock</option>
+                                {% for key, clock in clockChoices() %}
+                                    <option value="{{ key }}" {{ clockForBusiness() == key ? 'selected' }}>{{ clock.name }} ({{ clock.example }})</option>
+                                {% endfor %}
+                            </select>
+                            <small id="instancesClockHelp" class="form-text text-muted">Whether times are written on a 12-hour or a 24-hour clock, if not as the region usually writes them. Documents use it too, unless a time format is chosen in the document settings.</small>
+                        </div>
+                        <div class="form-group">
                             <label>Show and enter masses in</label>
                             <select class="form-control" name="instances_config_massUnit">
                                 <option value="kg" {{ massUnit() == 'kg' ? 'selected' }}>Kilograms (kg)</option>

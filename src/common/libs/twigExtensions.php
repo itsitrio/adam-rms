@@ -242,7 +242,7 @@ $TWIG->addFilter(new \Twig\TwigFilter('localDate', function ($value, $style = "d
 }));
 // Dates as the business's region writes them, whatever the viewer has chosen: for documents, emails and public pages
 $TWIG->addFilter(new \Twig\TwigFilter('businessDate', function ($value, $style = "date") {
-    return regionDate($value, $style, regionForBusiness());
+    return regionDate($value, $style, regionForBusiness(), clockForBusiness());
 }));
 $TWIG->addFunction(new \Twig\TwigFunction('regionChoices', function () {
     return regionChoices();
@@ -250,9 +250,17 @@ $TWIG->addFunction(new \Twig\TwigFunction('regionChoices', function () {
 $TWIG->addFunction(new \Twig\TwigFunction('regionForBusiness', function () {
     return regionForBusiness();
 }));
+// The 12-hour and 24-hour clocks to choose from, with an example in a region (the business's when not given)
+$TWIG->addFunction(new \Twig\TwigFunction('clockChoices', function ($region = null) {
+    return clockChoices(regionKey($region) ?? regionForBusiness());
+}));
+// The clock the business chose over its region's ("12" or "24"), or null
+$TWIG->addFunction(new \Twig\TwigFunction('clockForBusiness', function () {
+    return clockForBusiness();
+}));
 // The date and time formats documents use when the business's document settings follow its region
 $TWIG->addFunction(new \Twig\TwigFunction('regionDocumentFormats', function () {
-    $region = REGIONS[regionForBusiness()];
+    $region = regionSettingsForBusiness();
     return ["date" => $region['documentDate'], "time" => $region['documentTime']];
 }));
 $TWIG->addFunction(new \Twig\TwigFunction('regionForJs', function () {

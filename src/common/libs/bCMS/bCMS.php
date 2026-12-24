@@ -1213,8 +1213,8 @@ function documentSettingsForDisplay($settings)
   foreach (DOCUMENT_LABELS as $key => $default) {
     if ($settings['labels'][$key] === "") $settings['labels'][$key] = $default;
   }
-  //Dates and times that follow the business's region ("") are written as the region writes them on documents
-  $region = REGIONS[regionForBusiness()];
+  //Dates and times that follow the business's region ("") are written as the region writes them on documents, on the clock the business chose
+  $region = regionSettingsForBusiness();
   $settings['dateFormatChosen'] = $settings['dateFormat'];
   $settings['timeFormatChosen'] = $settings['timeFormat'];
   if ($settings['dateFormat'] === "") $settings['dateFormat'] = $region['documentDate'];

@@ -13,6 +13,9 @@
  * the business picks others on its document settings page. Only these letters are used, so they can be turned into
  * moment.js formats for the date pickers: d j D l F M m n Y y H G h g i s a A and the separators . , / - : and space.
  *
+ * A business can also choose a 12-hour or 24-hour clock (instances_config_clock), whatever its region usually uses,
+ * and so can each user for their own screens (users_clock); NULL in either follows the region.
+ *
  * GB is the formats the app always used, so a business upgraded from a version without regions sees no change.
  */
 const REGIONS = [
@@ -30,6 +33,9 @@ const REGIONS = [
 const REGION_DEFAULT = "GB";
 // The region a new business starts in, from its currency (any other currency starts in REGION_DEFAULT)
 const REGION_FROM_CURRENCY = ["USD" => "US", "CAD" => "CA", "AUD" => "AU", "NZD" => "NZ"];
+// The clocks a business or a person can choose over their region's usual one, and how each writes a time when the
+// region doesn't already use that clock (a region that does keeps its own way of writing it)
+const REGION_CLOCKS = ["12" => ["name" => "12-hour", "time" => "g:i A", "timeSeconds" => "g:i:s A"], "24" => ["name" => "24-hour", "time" => "H:i", "timeSeconds" => "H:i:s"]];
 // The ways a date can be written (localDate's style), from a region's formats
 const REGION_DATE_STYLES = ["date", "time", "datetime", "datetimeSeconds", "timeSeconds", "dayMonth", "weekdayDate", "weekdayDayMonth", "weekdayDayMonthTime", "longDayMonth"];
 
@@ -68,6 +74,70 @@ function regionForViewer(): string
 }
 
 /**
+ * A clock's key ("12" or "24") if it is one, otherwise null
+ */
+function clockKey($key): ?string
+{
+    return ((is_string($key) or is_int($key)) and isset(REGION_CLOCKS[(string) $key])) ? (string) $key : null;
+}
+
+/**
+ * The clock a business (an instances row; the current business when not given) has chosen over its region's, or null
+ */
+function clockForBusiness($instance = null): ?string
+{
+    global $AUTH;
+    if ($instance === null and isset($GLOBALS['REGION_PUBLIC_BUSINESS'])) $instance = $GLOBALS['REGION_PUBLIC_BUSINESS'];
+    if ($instance === null and isset($AUTH) and $AUTH->login and $AUTH->data['instance']) $instance = $AUTH->data['instance'];
+    return is_array($instance) ? clockKey($instance['instances_config_clock'] ?? null) : null;
+}
+
+/**
+ * The clock the signed-in user sees their screens in, or null for their region's usual one: their own choice, or
+ * else their business's, unless they chose their own region (which then brings its own clock)
+ */
+function clockForViewer(): ?string
+{
+    global $AUTH;
+    if (isset($AUTH) and $AUTH->login) {
+        $own = clockKey($AUTH->data['users_clock'] ?? null);
+        if ($own !== null) return $own;
+        if (regionKey($AUTH->data['users_region'] ?? null) !== null) return null;
+    }
+    return clockForBusiness();
+}
+
+/**
+ * Whether a PHP date() time format is a 12-hour one
+ */
+function regionFormatIs12Hour(string $format): bool
+{
+    return (bool) preg_match('/[gh]/', $format);
+}
+
+/**
+ * A region's settings (a REGIONS entry) with its time formats on the clock given ("12", "24", or null for its own)
+ */
+function regionWithClock(string $region, ?string $clock = null): array
+{
+    $r = REGIONS[regionKey($region) ?? REGION_DEFAULT];
+    $clock = clockKey($clock);
+    if ($clock !== null and regionFormatIs12Hour($r['time']) !== ($clock === "12")) {
+        $r['time'] = $r['documentTime'] = REGION_CLOCKS[$clock]['time'];
+        $r['timeSeconds'] = REGION_CLOCKS[$clock]['timeSeconds'];
+    }
+    return $r;
+}
+
+/**
+ * The business's region settings on the clock it has chosen, as its documents, emails and public pages are written
+ */
+function regionSettingsForBusiness($instance = null): array
+{
+    return regionWithClock(regionForBusiness($instance), clockForBusiness($instance));
+}
+
+/**
  * The region a new business starts in, from its currency
  */
 function regionForCurrency($currency): string
@@ -76,11 +146,12 @@ function regionForCurrency($currency): string
 }
 
 /**
- * A PHP date() format for a way of writing dates (REGION_DATE_STYLES) in a region
+ * A PHP date() format for a way of writing dates (REGION_DATE_STYLES) in a region, on a clock ("12", "24", or null
+ * for the region's own)
  */
-function regionFormat(string $region, string $style): string
+function regionFormat(string $region, string $style, ?string $clock = null): string
 {
-    $r = REGIONS[regionKey($region) ?? REGION_DEFAULT];
+    $r = regionWithClock($region, $clock);
     switch ($style) {
         case "time": return $r['time'];
         case "timeSeconds": return $r['timeSeconds'];
@@ -96,10 +167,10 @@ function regionFormat(string $region, string $style): string
 }
 
 /**
- * A date written in a region's style. $value is anything Twig's date filter takes (a date string, a timestamp or a
- * DateTime); null or "" gives "".
+ * A date written in a region's style, on a clock. $value is anything Twig's date filter takes (a date string, a
+ * timestamp or a DateTime); null or "" gives "". With no region, it is written as the viewer sees their screens.
  */
-function regionDate($value, string $style = "date", ?string $region = null): string
+function regionDate($value, string $style = "date", ?string $region = null, ?string $clock = null): string
 {
     if ($value === null or $value === "") return "";
     if ($value instanceof \DateTimeInterface) $timestamp = $value->getTimestamp();
@@ -108,7 +179,8 @@ function regionDate($value, string $style = "date", ?string $region = null): str
         $timestamp = strtotime((string) $value);
         if ($timestamp === false) return "";
     }
-    return date(regionFormat($region ?? regionForViewer(), $style), $timestamp);
+    if ($region === null) $clock = clockForViewer();
+    return date(regionFormat($region ?? regionForViewer(), $style, $clock), $timestamp);
 }
 
 /**
@@ -131,7 +203,7 @@ function regionParseDate($text)
     $text = trim($text);
     $region = regionForViewer();
     foreach (["datetimeSeconds", "datetime", "date"] as $style) {
-        $parsed = \DateTime::createFromFormat("!" . regionFormat($region, $style), $text);
+        $parsed = \DateTime::createFromFormat("!" . regionFormat($region, $style, clockForViewer()), $text);
         $errors = \DateTime::getLastErrors();
         if ($parsed !== false and (!$errors or ($errors['warning_count'] == 0 and $errors['error_count'] == 0))) return $parsed->getTimestamp();
     }
@@ -146,14 +218,15 @@ function regionParseDate($text)
 function regionForJs(?string $region = null): array
 {
     $key = regionKey($region) ?? regionForViewer();
-    $r = REGIONS[$key];
+    $clock = regionKey($region) === null ? clockForViewer() : null;
+    $r = regionWithClock($key, $clock);
     return [
         "key" => $key,
-        "date" => regionMomentFormat(regionFormat($key, "date")),
-        "time" => regionMomentFormat(regionFormat($key, "time")),
-        "datetime" => regionMomentFormat(regionFormat($key, "datetime")),
+        "date" => regionMomentFormat(regionFormat($key, "date", $clock)),
+        "time" => regionMomentFormat(regionFormat($key, "time", $clock)),
+        "datetime" => regionMomentFormat(regionFormat($key, "datetime", $clock)),
         "weekStart" => $r['weekStart'],
-        "hour12" => (bool) preg_match('/[gh]/', $r['time']),
+        "hour12" => regionFormatIs12Hour($r['time']),
         "decimal" => $r['decimal'],
         "thousands" => $r['thousands'],
     ];
@@ -166,6 +239,16 @@ function regionChoices(): array
 {
     $choices = [];
     foreach (REGIONS as $key => $region) $choices[$key] = ["name" => $region['name'], "massUnit" => $region['massUnit'], "example" => date(regionFormat($key, "datetime"), mktime(15, 30, 0, 12, 31, 2030))];
+    return $choices;
+}
+
+/**
+ * The clocks to choose from, for settings pages: key => name and an example in a region
+ */
+function clockChoices(string $region): array
+{
+    $choices = [];
+    foreach (REGION_CLOCKS as $key => $clock) $choices[$key] = ["name" => $clock['name'], "example" => date(regionFormat($region, "time", (string) $key), mktime(15, 30, 0, 12, 31, 2030))];
     return $choices;
 }
 

@@ -45,7 +45,7 @@ Ruled, Accent and Soft share the same arrangement: your logo and address at the 
 ### The rest of the page
 
 - **Page size**: **A4** or **US Letter**.
-- **Dates** and **Times**: how they're written, such as "31 Jan 2030" or "Jan 31, 2030", and 12 or 24 hour times. "As the business's region writes them" follows the business's [region](./business-settings#basic-settings); changing the region also moves documents still using the old region's formats onto the new one's.
+- **Dates** and **Times**: how they're written, such as "31 Jan 2030" or "Jan 31, 2030", and 12 or 24 hour times. "As the business's region writes them" follows the business's [region](./business-settings#basic-settings), and for times its choice of 12-hour or 24-hour clock; changing the region also moves documents still using the old region's formats onto the new one's.
 - **Logo position** (left, centre or right) and **Logo size** (small, medium or large). The logo is set in [Branding](./business-settings#branding).
 - **Accent colour**: used for the heading bands and the rule under the title. Untick it for none.
 - **Running header and footer**: the text at the **Top left of each page** (your business's name if left empty) and **Bottom right of each page**, and whether to **Show the page header and footer on the first page too**.

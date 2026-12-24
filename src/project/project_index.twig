@@ -122,7 +122,7 @@
                                 {% endif %}
                                 <li class="nav-item"><a class="nav-link" href="#file-view" data-toggle="tab" title="{% if CONFIG.FILES_ENABLED == "Enabled" and USERDATA.instance.instances_storageEnabled == 1 and project.projectsTypes_config_files == 1 %}Files, {% endif %}{% if project.projectsTypes_config_notes == 1 %}Notes, {% endif %}Invoices & Quotes"><i class="fas fa-file-alt"></i> Documents</a></li>
                                 {% if "PROJECTS:PROJECT_PAYMENTS:VIEW"|instancePermissions and project.projectsTypes_config_finance == 1 %}
-                                    <li class="nav-item"><a class="nav-link" href="#payments-view" data-toggle="tab"><i class="fas fa-pound-sign"></i> Finance</a></li>
+                                    <li class="nav-item"><a class="nav-link" href="#payments-view" data-toggle="tab"><i class="fas fa-coins"></i> Finance</a></li>
                                 {% endif %}
                                 {% if moreTabs|trim %}
                                     {% include 'twigIncludes/tabBarMore.twig' with {'barId': 'nav-bar', 'moreTabs': moreTabs} %}
@@ -220,7 +220,7 @@
                                                     {% set collectionBadge = {"PAID": "success", "NOT_DUE": "info", "PAST_DUE": "warning", "COLLECTIONS": "danger", "WRITTEN_OFF": "dark"} %}
                                                     <div class="col-12 col-sm-6 col-xl-3">
                                                         <div class="info-box mb-2">
-                                                            <span class="info-box-icon bg-success"><i class="fas fa-pound-sign"></i></span>
+                                                            <span class="info-box-icon bg-success"><i class="fas fa-coins"></i></span>
                                                             <div class="info-box-content">
                                                                 <span class="info-box-text">Total <button type="button" class="btn btn-link p-0 align-baseline overviewTabLink" data-tab="#payments-view">{{ FINANCIALS.payments.subTotal|money }}</button></span>
                                                                 <span class="info-box-number text-wrap">{{ FINANCIALS.payments.total|money }} <small>still owed</small> <span class="badge badge-{{ collectionBadge[COLLECTION.state] ?? 'secondary' }}">{{ COLLECTION.stateName }}</span></span>
