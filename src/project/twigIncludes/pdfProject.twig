@@ -161,7 +161,7 @@
         {% if GET['masses'] %}{% set columnCount = columnCount + 1 %}{% endif %}
         {% if project.projectsTypes_config_finance == 1 %}
             {% if GET['prices'] %}{% set priceColumnCount = priceColumnCount + 1 %}{% endif %}
-            {% if GET['discounts'] %}{% set priceColumnCount = priceColumnCount + 1 %}{% endif %}
+            {% if discountColumn %}{% set priceColumnCount = priceColumnCount + 1 %}{% endif %}
         {% endif %}
         {% set columnCount = columnCount + priceColumnCount %}
         {% set tableWidths %}[
@@ -172,7 +172,7 @@
             {% if GET['masses'] %}'auto',{% endif %}
             {% if project.projectsTypes_config_finance == 1 %}
                 {% if GET['prices'] %}'auto',{% endif %}
-                {% if GET['discounts'] %}'auto',{% endif %}
+                {% if discountColumn %}'auto',{% endif %}
             {% endif %}
         ]{% endset %}
         {% set tableHeader %}[
@@ -183,7 +183,7 @@
             {% if GET['masses'] %}{{ DOCUMENTS.labels.mass|jsString }},{% endif %}
             {% if project.projectsTypes_config_finance == 1 %}
                 {% if GET['prices'] %}{{ (DOCUMENTS.labels.price ~ ' ' ~ moneySymbol())|jsString }},{% endif %}
-                {% if GET['discounts'] %}{{ (DOCUMENTS.labels.discount ~ ' ' ~ moneySymbol())|jsString }},{% endif %}
+                {% if discountColumn %}{{ (DOCUMENTS.labels.discount ~ ' ' ~ moneySymbol())|jsString }},{% endif %}
             {% endif %}
         ],{% endset %}
 
@@ -220,7 +220,7 @@
                                 },
                                 {% for i in range(2, columnCount - priceColumnCount) %}{},{% endfor %}
                                 {% if GET['prices'] %}{ text: '{{ section.totals.price|money|escape("js") }}', style: { bold: true } },{% endif %}
-                                {% if GET['discounts'] %}{ text: '{{ section.totals.discountPrice|money|escape("js") }}', style: { bold: true } },{% endif %}
+                                {% if discountColumn %}{ text: '{{ section.totals.discountPrice|money|escape("js") }}', style: { bold: true } },{% endif %}
                             ],
                         {% endif %}
                     ],

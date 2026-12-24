@@ -231,7 +231,7 @@ test("quotes, invoices and delivery notes can be made in each of the boxed layou
   const quote = text["ruled quote"];
   expect(quote).toMatch(/\|Quotation\|Quotation Number: Q-####\|Styled project\|Client\|/);
   for (const piece of [
-    "|Venue|", "|Deliver|Start|Finish|Collect|", "|Terms|", "|30 days|", "|Notes|Bring the long cables|", "|Qty|Description|Weight|Price|Price Extended|Disc|",
+    "|Venue|", "|Deliver|Start|Finish|Collect|", "|Terms|", "|30 days|", "|Notes|Bring the long cables|", "|Qty|Description|Weight|Price|Price Extended|After Disc|",
     "|2.00kg|£10.00|£20.00|£15.00|", "|Hired generator|£30.00|£30.00|£30.00|", "|4|Gaffer tape|£2.50|£10.00|£10.00|", "|2|Stage hand|£20.00|£40.00|£40.00|",
     "|Equipment Subtotal|£20.00|Discounts|-£5.00|Equipment Total|£15.00|Subrental Items|£30.00|Sales|£10.00|Staff|£40.00|Grand Total|£95.00|", "|Accepted by|Date",
   ]) expect(quote).toContain(piece);
@@ -265,7 +265,28 @@ test("quotes, invoices and delivery notes can be made in each of the boxed layou
   const current = await printed(page, url(id, "quote", details + money));
   expect(current).toContain("|Grand Total|£95.00|");
   expect(current).not.toContain("Payments Received");
+
+  // The prices after discounts have a column only if something printed is discounted, or they are the only prices. Under a heading, whose total goes across the columns
+  expect(current).toContain("|Price £|After Disc £|");
+  const setDiscount = (value: number, hidden = 0) => dbQuery("UPDATE assetsAssignments SET assetsAssignments_discount = ?, assetsAssignments_hidden = ? WHERE projects_id = ? AND assetsAssignments_comment = 'Handle with care'", [value, hidden, id]);
+  dbQuery("INSERT INTO projectsQuoteSections (projects_id, projectsQuoteSections_name) VALUES (?, 'Lighting')", [id]);
+  const [section] = dbQuery<{ id: number }>("SELECT projectsQuoteSections_id id FROM projectsQuoteSections WHERE projects_id = ?", [id]);
+  dbQuery("INSERT INTO projectsQuoteAllocations (projectsQuoteSections_id, assetsAssignments_id, projectsQuoteAllocations_quantity) SELECT ?, assetsAssignments_id, 1 FROM assetsAssignments WHERE projects_id = ?", [section.id, id]);
+  const discounted = await printed(page, url(id, "quote", details + money));
+  expect(discounted).toContain("|Lighting Total|£20.00|£15.00|");
+  setDiscount(0);
+  const plain = await printed(page, url(id, "quote", details + money));
+  expect(plain).toContain("|Lighting Total|£20.00|");
+  expect(plain).not.toContain("Lighting Total|£20.00|£");
+  expect(plain).not.toContain("After Disc");
+  expect(await printed(page, url(id, "quote", `${details}&finance=on&discounts=on`))).toContain("|After Disc £|");
   await settings(asA, { layout: "ruled" });
+  const boxed = await printed(page, url(id, "quote", details + money));
+  expect(boxed).toContain("|Qty|Description|Weight|Price|Price Extended|Lighting|");
+  expect(boxed).toMatch(/\|2\.00kg\|£10\.00\|£20\.00\|(\s*\|)*Lighting Total\|£20\.00\|/);
+  setDiscount(50, 1); // A discount on a line that isn't printed
+  expect((await asA.page(url(id, "quote", details + money))).body).not.toContain("After Disc");
+  setDiscount(50);
 
   // Each option still decides what is printed
   const bare = await printed(page, url(id, "quote", "&preview=1"));

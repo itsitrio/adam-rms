@@ -70,7 +70,7 @@ function projectQuoteLayout($project, $sections, $allocations, $assets, $assetsA
     $totals = function () use ($currency) {
         return ["quantity" => 0, "price" => new Money(0, $currency), "discountPrice" => new Money(0, $currency), "mass" => 0.0];
     };
-    $return = ["sections" => [], "unsectioned" => [], "unsectionedSUB" => [], "lines" => [], "linesTotal" => new Money(0, $currency), "typeCount" => 0];
+    $return = ["sections" => [], "unsectioned" => [], "unsectionedSUB" => [], "lines" => [], "linesTotal" => new Money(0, $currency), "typeCount" => 0, "discounted" => false]; //discounted: whether any line shown has a discount
     $typesShown = []; //Asset types of this business, and other businesses, that are shown - for the number of items
     foreach ($sections as $section) {
         $return['sections'][$section['projectsQuoteSections_id']] = $section + ["types" => [], "lines" => [], "totals" => $totals()];
@@ -104,6 +104,7 @@ function projectQuoteLayout($project, $sections, $allocations, $assets, $assetsA
             }
             $priceSoFar = $priceSoFar->add($item['price']);
             $discountPriceSoFar = $discountPriceSoFar->add($item['discountPrice']);
+            if (!$item['price']->equals($item['discountPrice'])) $return['discounted'] = true;
             $item['mass'] = $asset['mass'] / $asset['assetsAssignments_quantity'] * $part['quantity'];
             $item['formattedPrice'] = $moneyFormatter->format($item['price']);
             $item['formattedDiscountPrice'] = $moneyFormatter->format($item['discountPrice']);

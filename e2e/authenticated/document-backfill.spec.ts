@@ -306,7 +306,9 @@ test("one can be deleted, which leaves its PDF, takes it out of the figures and 
   expect(await lock(asA, locked)).toMatchObject({ result: true });
   expect(await remaining(asA, id)).toBe(4000);
   expect(await listed()).toBe(3);
-  expect((await tab(asA, id)).match(/importedDelete" data-id=/g)).toHaveLength(3);
+  const listing = await tab(asA, id);
+  expect(listing.match(/importedDelete" data-id=/g)).toHaveLength(3);
+  expect(listing.match(/>Confirm and lock<\/button>\s*<button[^>]*importedDelete"/g), "Delete is on the line of the other buttons").toHaveLength(2);
   const asB = await newSession(await playwright.request.newContext({ baseURL: BASE_URL }), b.users.full.email, seeded.password);
   expect(await remove(asB, open)).toMatchObject({ result: false, error: { code: "PARAM-ERROR" } });
   await asB.request.dispose();

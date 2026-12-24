@@ -68,20 +68,20 @@
 						{{ invoice.documents_created|localDate("datetime") }}{% if invoice.users_name1 %} by {{ invoice.users_name1 ~ " " ~ invoice.users_name2 }}{% endif %}{% if invoice.s3files_name %} - {{ invoice.s3files_name }}{% endif %}
 						{% if void and seePrices %}<div>Voided {{ invoice.documents_voided|localDate }}: {{ invoice.documents_voidReason }}</div>{% endif %}
 					</div>
-					{% if invoice.unlocked %}
-						{% if mayEditImported.invoice %}<div class="small">{% include 'project/twigIncludes/importedButtons.twig' with {id: invoice.documents_id, type: 'invoice', name: invoice.printed} only %}</div>{% endif %}
-					{% elseif not void %}
 					<div class="small">
-						{% if seePrices and invoice.tracked %}<button type="button" class="btn btn-link btn-sm p-0 mr-2" data-toggle="collapse" data-target="#invoiceBills{{ invoice.documents_id }}" aria-expanded="false">What it billed</button>{% endif %}
-						{% if canCreate and invoice.tracked %}
-							{% if invoice.balance > 0 %}<button type="button" class="btn btn-link btn-sm p-0 mr-2 newPayment" data-type="1" data-invoice="{{ invoice.documents_id }}" data-amount="{{ invoice.balance|moneyDecimal }}">Record payment</button>{% endif %}
-							{% if invoice.documents_status == 'sent' %}<button type="button" class="btn btn-link btn-sm p-0 mr-2 invoiceStatus" data-status="draft">Mark as draft</button>
-							{% else %}<button type="button" class="btn btn-link btn-sm p-0 mr-2 invoiceStatus" data-status="sent">Mark as sent</button>{% endif %}
+						{% if invoice.unlocked %}
+							{% if mayEditImported.invoice %}{% include 'project/twigIncludes/importedButtons.twig' with {id: invoice.documents_id, type: 'invoice', name: invoice.printed} only %}{% endif %}
+						{% elseif not void %}
+							{% if seePrices and invoice.tracked %}<button type="button" class="btn btn-link btn-sm p-0 mr-2" data-toggle="collapse" data-target="#invoiceBills{{ invoice.documents_id }}" aria-expanded="false">What it billed</button>{% endif %}
+							{% if canCreate and invoice.tracked %}
+								{% if invoice.balance > 0 %}<button type="button" class="btn btn-link btn-sm p-0 mr-2 newPayment" data-type="1" data-invoice="{{ invoice.documents_id }}" data-amount="{{ invoice.balance|moneyDecimal }}">Record payment</button>{% endif %}
+								{% if invoice.documents_status == 'sent' %}<button type="button" class="btn btn-link btn-sm p-0 mr-2 invoiceStatus" data-status="draft">Mark as draft</button>
+								{% else %}<button type="button" class="btn btn-link btn-sm p-0 mr-2 invoiceStatus" data-status="sent">Mark as sent</button>{% endif %}
+							{% endif %}
+							{% if canVoid %}<button type="button" class="btn btn-link btn-sm p-0 mr-2 text-danger invoiceVoid">Void</button>{% endif %}
 						{% endif %}
-						{% if canVoid %}<button type="button" class="btn btn-link btn-sm p-0 mr-2 text-danger invoiceVoid">Void</button>{% endif %}
+						{% if invoice.documents_imported and mayDeleteImported.invoice %}{% include 'project/twigIncludes/importedDelete.twig' with {id: invoice.documents_id, type: 'invoice', name: invoice.printed, locked: not invoice.unlocked} only %}{% endif %}
 					</div>
-					{% endif %}
-					{% if invoice.documents_imported and mayDeleteImported.invoice %}<div class="small">{% include 'project/twigIncludes/importedDelete.twig' with {id: invoice.documents_id, type: 'invoice', name: invoice.printed, locked: not invoice.unlocked} only %}</div>{% endif %}
 					{% if seePrices and invoice.tracked and not void %}
 					<div class="collapse" id="invoiceBills{{ invoice.documents_id }}">
 						<table class="table table-sm small mb-0">

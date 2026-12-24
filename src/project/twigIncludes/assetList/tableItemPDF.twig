@@ -15,7 +15,7 @@
         {% if GET['prices'] %}
             '{{ type['totals']['price']|money|escape("js") }}',
         {% endif %}
-        {% if GET['discounts'] %}
+        {% if discountColumn %}
             '{{ type['totals']['discountPrice']|money|escape("js") }}',
         {% endif %}
     {% endif %}
@@ -53,7 +53,7 @@
         {% endif %}
         {% if project.projectsTypes_config_finance == 1 %}
             {% if GET['prices'] %}'{{ assetAssignment.price|money|escape("js") }}',{% endif %}
-            {% if GET['discounts'] %}'{{ assetAssignment.discountPrice|money|escape("js") }}',{% endif %}
+            {% if discountColumn %}'{{ assetAssignment.discountPrice|money|escape("js") }}',{% endif %}
         {% endif %}
     ],
     {% endif %}

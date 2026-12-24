@@ -155,6 +155,11 @@ test("a business's documents follow its region, unless it picked other formats",
     const settings = JSON.parse(dbQuery<{ documents: string }>("SELECT instances_config_documents documents FROM instances WHERE instances_id = ?", [a.instanceId])[0].documents);
     expect([settings.dateFormat, settings.timeFormat]).toEqual(["", "H:i"]);
     expect(await quote()).toContain(jsEscaped("Jan 1, 2030 09:00"));
+    // As do reports, in their notes too
+    const report = async () => (await asA.page("/reports/report.php?report=profit-and-loss&period=custom&start=2026-12-01&end=2026-12-31")).body;
+    expect(await report()).toContain("Previous period: Nov 1, 2026 – Nov 30, 2026. Same period last year: Dec 1, 2025 – Dec 31, 2025.");
+    expect(succeeded(await setRegion(asA, a, "GB"))).toBe(true);
+    expect(await report()).toContain("Previous period: 1 Nov 2026 – 30 Nov 2026. Same period last year: 1 Dec 2025 – 31 Dec 2025.");
   } finally {
     reset(a);
   }
