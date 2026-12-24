@@ -49,6 +49,14 @@ Requires Instance Permission PURCHASE_ORDERS:VIEW",
  *             type="string"),
  *         ),
  *     @OA\Parameter(
+ *         name="id",
+ *         in="query",
+ *         description="Only the one with this ID",
+ *         required="false",
+ *         @OA\Schema(
+ *             type="number"),
+ *         ),
+ *     @OA\Parameter(
  *         name="status",
  *         in="query",
  *         description="Only those with this status",

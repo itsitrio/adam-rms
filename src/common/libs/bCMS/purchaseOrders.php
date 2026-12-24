@@ -228,7 +228,7 @@ function purchaseOrdersList(array $filters, int $page = 1, int $pageLimit = 20):
     global $DBLIB, $AUTH;
     $where = ["1=1"];
     $params = [];
-    foreach (["status" => "purchaseOrders.purchaseOrders_status", "type" => "purchaseOrders.purchaseOrders_type", "vendor" => "purchaseOrders.vendors_id", "project" => "purchaseOrders.projects_id"] as $filter => $column) {
+    foreach (["id" => "purchaseOrders.purchaseOrders_id", "status" => "purchaseOrders.purchaseOrders_status", "type" => "purchaseOrders.purchaseOrders_type", "vendor" => "purchaseOrders.vendors_id", "project" => "purchaseOrders.projects_id"] as $filter => $column) {
         if (!isset($filters[$filter]) or !is_scalar($filters[$filter]) or (string) $filters[$filter] === "") continue;
         $where[] = $column . " = ?";
         $params[] = (string) $filters[$filter];

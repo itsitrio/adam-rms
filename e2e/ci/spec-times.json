@@ -35,7 +35,7 @@
   "authenticated/document-address-options.spec.ts": 8,
   "authenticated/document-backfill.spec.ts": 30,
   "authenticated/document-search.spec.ts": 7,
-  "authenticated/document-settings.spec.ts": 47,
+  "authenticated/document-settings.spec.ts": 54,
   "authenticated/document-styles.spec.ts": 19,
   "authenticated/dropdown-layering.spec.ts": 4,
   "authenticated/field-lengths.spec.ts": 1,
