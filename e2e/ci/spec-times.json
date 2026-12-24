@@ -1,5 +1,6 @@
 {
   "authenticated/account.spec.ts": 4,
+  "authenticated/archived-asset-type.spec.ts": 2,
   "authenticated/asset-availability.spec.ts": 5,
   "authenticated/asset-groups.spec.ts": 1,
   "authenticated/asset-holds.spec.ts": 26,
