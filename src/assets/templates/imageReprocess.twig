@@ -10,7 +10,8 @@
 <script>
     window.imageReprocess = window.imageReprocess || (function () {
         var folders = {2: 'ASSET-THUMBNAIL', 3: 'ASSET-TYPE-FILE', 4: 'ASSET-FILE'}; // As the uploaders on the asset page name them
-        var routes = {2: '{{ fileUploadRoute(2) }}', 3: '{{ fileUploadRoute(3) }}', 4: '{{ fileUploadRoute(4) }}'}; // How each is uploaded: see uppy.twig
+        {% set uploadRoutes = {2: fileUploadRoute(2), 3: fileUploadRoute(3), 4: fileUploadRoute(4)} %}
+        var routes = {{ uploadRoutes|json_encode|raw }}; // How each is uploaded: see uppy.twig
         // Posts to an API endpoint, resolving to its response or failing with its message
         function post(endpoint, data) {
             var body = data;
@@ -43,6 +44,7 @@
                 if (route === 'app') form.append('filename', originalName);
                 return post(route === 'server' ? 's3files/upload.php' : 's3files/appUploader.php', form).then(function (response) { return response.id; });
             }
+            {% if 'direct' in uploadRoutes %}
             return fetch('{{ CONFIG.ROOTURL }}/api/s3files/generateSignatureUppy.php', {
                 method: 'POST',
                 headers: {accept: 'application/json', 'content-type': 'application/json'},
@@ -64,6 +66,7 @@
                     return post('s3files/uploadSuccess.php', {name: data.key, public: 0, size: blob.size, typeid: file.type, subtype: file.subtype, originalName: originalName});
                 });
             }).then(function (response) { return response.id; });
+            {% endif %}
         }
         function measure(blob) {
             return imageTools.loadImage(blob).then(function (image) {
