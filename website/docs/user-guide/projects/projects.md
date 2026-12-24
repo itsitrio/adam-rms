@@ -20,21 +20,53 @@ Projects that aren't archived are listed under **PROJECTS** in the sidebar, in t
 
 The colors and icons are set on your business's [project statuses](../business/business-settings), so they're whatever your business has chosen.
 
-To see every project, archived ones included, click **All Projects** in the sidebar.
+To see all of them, with their dates, clients and money, click **All Projects** in the sidebar.
 
-![The Projects list, showing each project's number, title and dates, type, client, manager, amount outstanding, payments received and status](/img/screenshots/projects-list.png)
+## The projects list
 
-The list shows each project's type, client, manager, how much is still outstanding, how much has been paid and its status. Sub-projects are listed under their parent, marked ↳. Archived projects come last, under **Archived Projects**. Use the **Search projects** box at the top to find projects by name. On a phone, each project is one item showing its number, name and dates, with the client and status underneath; tap it to open the project.
+The **List**, **Table** and **Board** buttons at the top show the same projects in three ways. The one you choose is remembered in your browser for next time. In each of them, click a project's name to open it.
 
-You can also list one client's projects from the [client's page](../business/clients), or the projects at one venue from [Locations](../business/locations). The client or venue is then shown as a chip under the search box, and a search looks only at its projects; click the chip's **×** to see every project again.
+- **List** groups projects by when they are: **Happening now**, **Next 30 days**, **Later**, **No dates yet**, **Recently finished** (ended in the last 30 days) and **Earlier**. What's coming up starts with the soonest, and what's over with the latest. A date a week or less away is highlighted. On a phone, each project is one item; tap it to open the project.
+- **Table** has one line for each project. Click a column heading to sort by it, and again to sort the other way. The last line adds up **Total**, **Paid** and **Balance** for every project that matches your filters, not only the ones on the page.
+- **Board** has a column for each of your business's [project statuses](../business/business-settings). A project on a sub-status is in the column of the status it belongs to, and its card says which sub-status it's on.
 
-To see only one [type](../business/business-settings#project-types) of project, choose it from the list beside the search box. A project is also shown if one of its sub-projects is of that type. If your business has given a type a color, it's beside the type's name.
+The colored square beside a name is the project's [type](../business/business-settings#project-types), if your business has given it a color. Point at it to see the type's name.
+
+### Payments
+
+**$25.00 of $100.00** means $25.00 has been paid of a total of $100.00, with what's still due beside it. A project with nothing charged on it says **No charges yet**. Money isn't shown for a project whose type doesn't use finance.
+
+A project with sub-projects shows a button with how many it has, such as **2 sub-projects**. Click it to see them. The money shown for the parent project includes its sub-projects'.
+
+### Finding and filtering projects
+
+- **Search** finds projects by name, client or number (**44** or **#44**). If it finds a sub-project, its parent is listed and opened to show it.
+- **Type**, **Client** and **Manager** each show only the projects of the one you choose. A project is also shown if one of its sub-projects is of the type. On a phone they're behind the **Filters** button.
+- The **status** buttons, on the List and Table, show how many projects are on each status. Click one to see only those.
+- **Active** and **Archived** switch between the projects in use and the ones you've archived. The Board only has active ones.
+
+The filters in use are shown as chips; click one to remove it. The list can also open with a filter already on, for one client from the [client's page](../business/clients), or for one venue from [Locations](../business/locations).
+
+The Table also has quick views above it:
+
+- **Upcoming**: projects that haven't ended, soonest first.
+- **Unpaid balances**: projects with something left to pay, archived ones included, largest first.
+- **My projects**: the ones you manage.
+- **Everything**: archived projects too, marked **archived**.
+
+### Changing a status on the Board
+
+You need the **Projects: Edit - Status** permission. Drag a card to another column, or choose from its **Move to** menu. If the column has sub-statuses, you're asked which one. Sub-projects that follow their parent's status change with it. If the status can't be changed, because its equipment is now booked on another project for example, the card goes back and a message says why.
+
+### Archiving from the list
+
+A project that has ended, has nothing left to pay and is on a status that releases its assets has an **Archive** button beside its payments, if you have the **Projects: Archive** permission.
 
 ## Creating a project
 
 You need the **Projects: Create** permission.
 
-1. Click **New Project** in the sidebar, or the **+** beside the search box on the projects list.
+1. Click **New Project** in the sidebar, or on the projects list.
 2. Fill in the form:
    - **Project Name** (required).
    - **Project Description**, if you want one.
@@ -54,5 +86,5 @@ If your business has as many projects as its plan allows, the form is replaced b
 
 Both are in the **More** menu on the project page.
 
-- **Archive** takes a project, and its sub-projects, out of the sidebar. It stays on the All Projects list, under Archived Projects, and opens as normal. **Remove from Archive** brings it back. You need the **Projects: Archive** permission.
+- **Archive** takes a project, and its sub-projects, out of the sidebar. It moves to **Archived** on the All Projects list, and opens as normal. **Remove from Archive** brings it back. You need the **Projects: Archive** permission.
 - **Delete** removes the project, and its sub-projects. You need the **Projects: Delete** permission. It can't be undone from the app, so archive a finished project instead.

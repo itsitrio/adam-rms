@@ -191,7 +191,7 @@ test("a status with sub-statuses is a heading that projects can't be on, and the
   expect(page).toContain("<b>Status: </b>Returned / Past Due");
   expect(page).toContain('text: "Returned\\u0020\\/\\u0020Invoiced"');
   expect(page).not.toContain('text: "Returned"');
-  for (const status of [second, returned]) expect((await asA.page(`/project/list.php?status=${status}`)).body).toMatch(new RegExp(`>#${project}</a>[\\s\\S]*Returned / Past Due`));
+  for (const status of [second, returned]) expect((await asA.page(`/project/list.php?status=${status}`)).body).toMatch(new RegExp(`/project/\\?id=${project}" class="projectName[\\s\\S]*Returned / Past Due`));
   const api = (await asA.api("/api/projects/data.php", { id: project })).json.response.project;
   expect(api).toMatchObject({ projectsStatuses_name: "Past Due", projectsStatuses_fullName: "Returned / Past Due" });
 

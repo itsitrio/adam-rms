@@ -26,7 +26,7 @@ test.describe("on a phone", () => {
     { name: "an asset's holds", url: (t) => `/asset.php?id=${t.assetTypeId}&asset=${t.assetId}`, table: "#assetHolds table", row: "tr:has(.assetHoldRemove)", button: ".assetHoldRemove" },
     { name: "clients", url: () => "/clients.php", table: ".card table.table-stack", button: ".archiveButton" },
     { name: "payments", url: () => "/ledger.php", table: ".card table.table-stack" },
-    { name: "projects", url: () => "/project/list.php", table: ".card table.table-stack" },
+    { name: "projects", url: () => "/project/list.php?view=list", table: ".card table.table-stack" },
   ];
 
   test("list tables show each row as an item that can be tapped, the page doesn't scroll sideways and row buttons are in reach", async ({ page, browser, asA, seeded: { a, password } }) => {
@@ -42,7 +42,7 @@ test.describe("on a phone", () => {
         expect(await pageScrollsSideways(page), `${list.name} scrolls sideways`).toBe(false);
         const table = page.locator(list.table).first();
         await expect(table.locator("thead")).toBeHidden();
-        // The first row with a title (the project list has an empty row before its first project)
+        // The first row with a title
         const row = (list.row ? table.locator(list.row) : table.locator("tbody > tr", { has: page.locator(".stack-title") })).first();
         await expect(row).toBeVisible();
         expect(await row.evaluate((r) => getComputedStyle(r).display)).toBe("flex");

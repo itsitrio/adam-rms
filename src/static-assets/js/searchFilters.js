@@ -6,7 +6,8 @@
  *    focus back on the button. From 768px the sheet is always on screen, beside or under the search box.
  *  - a chip with data-filter-clear="field name" (and data-filter-value for one value of a multiple select, or
  *    data-filter-reset for the value a select goes back to) clears that filter in its form and searches again.
- *  - from 768px, ticking a box in a .filterSheet-inline searches straight away.
+ *  - from 768px, ticking a box in a .filterSheet-inline, or choosing from a select with data-filter-submit there,
+ *    searches straight away.
  *  - an input with data-search-split sends "a, b; c" as one value each, as the keyword box this replaced did.
  */
 (function () {
@@ -122,9 +123,9 @@
         }
     });
 
-    // From 768px a short row of tick boxes under the search box searches as soon as one is ticked
+    // From 768px a short row of filters under the search box searches as soon as one is changed
     document.addEventListener("change", function (event) {
-        if (wide.matches && event.target.type === "checkbox" && event.target.closest(".filterSheet-inline")) submit(event.target.form);
+        if (wide.matches && (event.target.type === "checkbox" || event.target.hasAttribute("data-filter-submit")) && event.target.closest(".filterSheet-inline")) submit(event.target.form);
     });
 
     // Turned to landscape or made wider: the sheet becomes the sidebar, so it can't stay open as a dialog

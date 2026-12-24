@@ -144,12 +144,14 @@ test("the project list and the business calendar narrow to a type", async ({ asA
   await newProject(asA, a, sub, { projects_name: "Pink part", projects_parent_project_id: project });
 
   const list = (await asA.page(`/project/list.php?type=${type}`)).body;
-  expect(list).toContain(`>#${project}</a>`);
-  expect(list).not.toContain(`>#${a.projectId}</a>`);
+  // The sidebar links to projects too, so only the list's own links count
+  const link = (id: number) => `/project/?id=${id}" class="projectName`;
+  expect(list).toContain(link(project));
+  expect(list).not.toContain(link(a.projectId));
   expect(list).toContain("Remove filter: Type: Filtered");
-  expect(list).toMatch(/color: #db2777;"[^>]*><\/i>Filtered\s/);
+  expect(list).toMatch(/color: #db2777;"[^>]*aria-label="Filtered"/);
   // A sub-project's type finds it under its parent
-  expect((await asA.page(`/project/list.php?type=${sub}`)).body).toContain(`>#${project}</a>`);
+  expect((await asA.page(`/project/list.php?type=${sub}`)).body).toContain(link(project));
 
   // The sidebar lists projects too, so only what's in the calendar counts. Its fill is still the status's
   const events = async (query: string) => (await asA.page(`/instances/calendar.php${query}`)).body.split("events : [")[1].split("weekNumbers")[0];

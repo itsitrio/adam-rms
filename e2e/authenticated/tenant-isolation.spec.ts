@@ -102,6 +102,12 @@ const pageCases: PageCase[] = [
   { file: "project/crew/vacancy.php", url: (t) => `/project/crew/vacancy.php?id=${t.vacantRoleId}`, shows: (t) => `${t.marker} vacancy` },
   { file: "project/crew/applications.php", url: (t) => `/project/crew/applications.php?id=${t.vacantRoleId}`, shows: (t) => `${t.marker} application` },
   { file: "project/list.php", url: () => `/project/list.php`, shows: (t) => `${t.marker} project` },
+  // Narrowed to the other business's client, status or manager. The name's link is only in the list, not the sidebar
+  ...(["client", "status", "manager"] as const).map((filter) => ({
+    file: "project/list.php", label: filter,
+    url: (t: Tenant) => `/project/list.php?${filter}=${{ client: t.clientId, status: t.projectStatusIds.first, manager: t.users.full.id }[filter]}&view=list&pageLimit=1000`,
+    shows: (t: Tenant) => `/project/?id=${t.projectId}" class="projectName`,
+  })),
   { file: "asset.php", url: (t) => `/asset.php?id=${t.assetTypeId}`, shows: (t) => `${t.marker} asset type` },
   { file: "assets.php", url: () => `/assets.php`, shows: (t) => `${t.marker} asset type` },
   { file: "assets.php", label: "location", url: (t) => `/assets.php?location=${t.locationId}`, shows: (t) => `${t.marker} location` },
