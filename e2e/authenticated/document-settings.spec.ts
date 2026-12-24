@@ -641,4 +641,50 @@ test.describe("previewing the settings", () => {
       dbQuery("UPDATE purchaseOrders SET purchaseOrders_deleted = purchaseOrders_deleted - 2 WHERE instances_id = ? AND purchaseOrders_deleted > 1", [a.instanceId]);
     }
   });
+
+  test("another project or purchase order can be picked for the preview, and is remembered", async ({ page, asA, tenants: { a, password } }) => {
+    const picked = (await previewProject(asA, a)).project, newest = await newProject(asA, a, a.users.full.id, { start: "2037-08-02 09:00:00", end: "2037-08-02 18:00:00" });
+    dbQuery("UPDATE projects SET projects_name = 'Preview picked' WHERE projects_id = ?", [picked]);
+    dbQuery("UPDATE projects SET projects_name = 'Preview newest' WHERE projects_id = ?", [newest]);
+    const order = await newPurchaseOrder(asA), newestOrder = await newPurchaseOrder(asA);
+    const using = page.locator("#documentPreviewUsing");
+    /** Does something, and gives the ID of the record that the preview asks for because of it */
+    const asked = async (file: string, action: () => Promise<unknown>) => {
+      const [request] = await Promise.all([page.waitForRequest((request) => request.url().includes(`/${file}?`)), action()]);
+      expect(request.postData(), "the settings on the page are sent").toContain("layout=");
+      return Number(new URL(request.url()).searchParams.get("id"));
+    };
+    const pick = async (kind: string, term: string) => {
+      await page.locator(`#documentPreviewPick_${kind} .select2-selection`).click();
+      await page.locator(".select2-search__field").fill(term.replace(" for", ""));
+      await page.locator(".select2-results__option", { hasText: term }).click();
+    };
+    try {
+      await cacheCdn(page.context());
+      await login(page, a.users.full.email, password);
+      await page.goto("/instances/configuration/invoices.php#quote", { waitUntil: "domcontentloaded" });
+      const open = () => page.locator("#documentPreviewToggle").click();
+      expect(await asked("projectInvoice.php", open)).toBe(newest);
+      expect(await asked("projectInvoice.php", () => pick("project", "Preview picked"))).toBe(picked);
+      await expect(using).toContainText("Using Preview picked, with these settings");
+      expect(await asked("purchaseOrderPdf.php", () => page.locator("#documentPreviewType").selectOption("purchaseOrder"))).toBe(newestOrder.purchaseOrders_id);
+      expect(await asked("purchaseOrderPdf.php", () => pick("purchaseOrder", `${order.number} for`))).toBe(order.purchaseOrders_id);
+      await expect(using).toContainText(`Using ${order.number} for ${SHOWN}`);
+
+      // Remembered for the next visit, unless it has gone since
+      dbQuery("UPDATE purchaseOrders SET purchaseOrders_deleted = 1 WHERE purchaseOrders_id = ?", [order.purchaseOrders_id]);
+      await page.reload({ waitUntil: "domcontentloaded" });
+      expect(await asked("projectInvoice.php", open)).toBe(picked);
+      expect(await asked("purchaseOrderPdf.php", () => page.locator("#documentPreviewType").selectOption("purchaseOrder"))).toBe(newestOrder.purchaseOrders_id);
+      await expect(using).toContainText(`Using ${newestOrder.number} for`);
+
+      // A deleted one is refused, whoever asks
+      dbQuery("UPDATE projects SET projects_deleted = 1 WHERE projects_id = ?", [picked]);
+      for (const url of [`/project/projectInvoice.php?id=${picked}&type=quote&preview=1`, `/purchaseOrderPdf.php?id=${order.purchaseOrders_id}&preview=1`]) {
+        expect((await asA.api(url, { layout: "ruled" })).body, url).toContain("404");
+      }
+    } finally {
+      dbQuery("UPDATE projects SET projects_deleted = 1 WHERE projects_id IN (?, ?)", [picked, newest]);
+    }
+  });
 });
