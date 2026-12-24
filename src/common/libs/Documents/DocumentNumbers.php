@@ -49,7 +49,7 @@ class DocumentNumbers
             } else {
                 if ($last) {
                     $document['documents_number'] = $last['documents_number'];
-                    $document['documents_revision'] = $last['documents_revision'] + 1;
+                    $document['documents_revision'] = self::nextRevision($last);
                 } else {
                     $document['documents_number'] = self::next($instanceId);
                 }
@@ -168,7 +168,7 @@ class DocumentNumbers
         return [
             "documents_prefix" => self::prefix($type, $settings),
             "documents_number" => $last ? $last['documents_number'] : "####",
-            "documents_revision" => $last ? $last['documents_revision'] + (self::reusable($last) ? 0 : 1) : 1,
+            "documents_revision" => $last ? (self::reusable($last) ? $last['documents_revision'] : self::nextRevision($last)) : 1,
         ];
     }
 
@@ -257,6 +257,16 @@ class DocumentNumbers
         }
         foreach ($documents as $document) if ($document['documents_number'] == $revise) return $document;
         return null;
+    }
+
+    /** The revision after the last one of a document's number. An imported one that was deleted still has its own */
+    private static function nextRevision(array $document): int
+    {
+        global $DBLIB, $AUTH;
+        $DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
+        $DBLIB->where("documents_type", $document['documents_type']);
+        $DBLIB->where("documents_number", $document['documents_number']);
+        return (int) $DBLIB->getValue("documents", "MAX(documents_revision)") + 1;
     }
 
     /** Whether this is a reservation that was never confirmed, and isn't one someone else has just made */

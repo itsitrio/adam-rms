@@ -25,6 +25,7 @@
                 <li>The business has <b id="importNumbered">{{ preview.numbered|number_format }}</b> numbered document{{ preview.numbered == 1 ? "" : "s" }}, of every type.</li>
                 {% if preview.locked + preview.unlocked > 0 %}<li><b id="importDone">{{ (preview.locked + preview.unlocked)|number_format }}</b> {{ preview.locked + preview.unlocked == 1 ? "was" : "were" }} imported before. <b>{{ preview.unlocked|number_format }}</b> of those {{ preview.unlocked == 1 ? "isn't" : "aren't" }} locked yet.</li>{% endif %}
                 {% if preview.copies > 0 %}<li><b id="importCopies">{{ preview.copies|number_format }}</b> more PDF{{ preview.copies == 1 ? " is an earlier copy" : "s are earlier copies" }} of documents that have a record, so {{ preview.copies == 1 ? "it isn't" : "they aren't" }} imported.</li>{% endif %}
+                {% if preview.deleted > 0 %}<li><b id="importDeleted">{{ preview.deleted|number_format }}</b> {{ preview.deleted == 1 ? "was" : "were" }} imported before and deleted by the business, so {{ preview.deleted == 1 ? "it isn't" : "they aren't" }} imported again.</li>{% endif %}
             </ul>
         </div>
         <div class="card-footer">

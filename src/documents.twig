@@ -136,7 +136,7 @@
                                             {% endfor %}
                                         </details>
                                         {% endif %}
-                                        {% if document.mayEdit %}<div class="small text-nowrap">{% include 'project/twigIncludes/importedButtons.twig' with {id: document.id, type: document.source, name: document.printed} only %}</div>{% endif %}
+                                        {% if document.mayEdit or document.mayDelete %}<div class="small text-nowrap">{% if document.mayEdit %}{% include 'project/twigIncludes/importedButtons.twig' with {id: document.id, type: document.source, name: document.printed} only %}{% endif %}{% if document.mayDelete %}{% include 'project/twigIncludes/importedDelete.twig' with {id: document.id, type: document.source, name: document.printed, locked: document.imported == 'locked'} only %}{% endif %}</div>{% endif %}
                                     </td>
                                     <td class="stack-meta">{{ document.type }}{% if document.kind %} <span class="badge badge-secondary">{{ document.kind }}</span>{% endif %}</td>
                                     <td class="stack-meta">{% if document.status %}<span class="badge badge-{{ document.status.badge }}">{{ document.status.name }}</span>{% endif %}
@@ -191,6 +191,6 @@
             if (window.matchMedia("(min-width: 768px)").matches) $(this.form).trigger("submit");
         });
     </script>
-    {% if documents|filter(document => document.mayEdit) %}{% include 'project/twigIncludes/importedDocument.twig' %}{% endif %}
+    {% if documents|filter(document => document.mayEdit or document.mayDelete) %}{% include 'project/twigIncludes/importedDocument.twig' %}{% endif %}
     <script src="{{ CONFIG.ROOTURL }}/static-assets/js/searchFilters.js"></script>
 {% endblock %}
