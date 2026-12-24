@@ -10305,6 +10305,54 @@ paths:
                 type: object
         '404':
           description: 'Permission Error'
+  /purchaseOrders/addToProject.php:
+    post:
+      tags:
+        - purchaseOrders
+      summary: "Add a Purchase Order's Lines to Its Project"
+      description: "Make a finance line on the purchase order's project for lines that were typed onto the purchase order, at what they cost, and link them to it: from then on the purchase order's lines follow the project's, as if it had been made from them. All of the lines are added or none\nRequires Instance Permissions PURCHASE_ORDERS:EDIT (and PURCHASE_ORDERS:ISSUE once it has been issued), PROJECTS:VIEW, PROJECTS:PROJECT_PAYMENTS:VIEW, PROJECTS:PROJECT_PAYMENTS:CREATE and FINANCE:PAYMENTS_LEDGER:VIEW, and PROJECTS:PROJECT_ASSETS:EDIT:QUOTE_SECTIONS_AND_LINES to choose a heading\n"
+      operationId: addPurchaseOrderLinesToProject
+      parameters:
+        -
+          name: purchaseOrders_id
+          in: query
+          description: 'Purchase order ID'
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: type
+          in: query
+          description: 'What to add them as: subrental, sale or labor (a staff line)'
+          required: 'true'
+          schema:
+            type: string
+        -
+          name: lines
+          in: query
+          description: "A JSON list of {id, price, markup}: the line's ID, and either what the client pays for one or a percentage to add to its cost. Without either, the client pays nothing for it"
+          required: 'true'
+          schema:
+            type: string
+        -
+          name: projectsQuoteSections_id
+          in: query
+          description: 'A quote heading of the project to print them under'
+          required: 'false'
+          schema:
+            type: number
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
+                  response: { description: "payments: the ID of the project's line made for each line of the purchase order, by its ID", type: object }
+                type: object
+        '404':
+          description: 'Permission Error'
   /purchaseOrders/chooseQuote.php:
     post:
       tags:
