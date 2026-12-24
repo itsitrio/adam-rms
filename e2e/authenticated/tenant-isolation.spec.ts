@@ -158,6 +158,8 @@ const pageCases: PageCase[] = [
   { file: "instances/projectTypeEdit.php", url: (t) => `/instances/projectTypeEdit.php?id=${t.projectTypeId}`, shows: (t) => `${t.marker} project type` },
   { file: "instances/signupCodes.php", url: () => `/instances/signupCodes.php`, shows: (t) => `${t.marker} signup code` },
   { file: "search.php", url: () => `/search.php?term=E2E_TENANT`, shows: (t) => `${t.marker} project` },
+  // The page repeats what was searched for, so this looks for the link to the vendor rather than its name
+  { file: "search.php", label: "vendor", url: (t) => `/search.php?term=${encodeURIComponent(`${t.marker} vendor`)}`, shows: (t) => `/vendor.php?id=${t.vendorId}"`, hides: (t) => `/vendor.php?id=${t.vendorId}"` },
   { file: "instances/settings.php", url: () => `/instances/settings.php`, shows: (t) => `${t.marker} warehouse` },
   // The search box finds the business's records, and a search with a quote in it stays a search rather than ending
   // the LIKE '...' and adding an OR that drops the business filter

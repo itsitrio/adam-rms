@@ -44,6 +44,10 @@ const editVendor = (asA: Session, id: number, values: Partial<Shared>, extra: Pa
 const editClient = (asA: Session, id: number, values: Partial<Shared>, extra: Record<string, string | number> = {}) =>
   ok(asA, "/api/clients/edit.php", { formData: formData({ clients_id: id, ...as("clients", values), ...extra }) });
 
+/** Whether the search box in the top bar (search.php) finds a vendor, with a link to its page */
+const inGlobalSearch = async (session: Session, name: string, id: number) =>
+  mentions(await session.page(`/search.php?term=${encodeURIComponent(name)}`), `/vendor.php?id=${id}" class="stretched-link"`);
+
 /** Gives business A's limited role these permissions on top of its own for the length of `during` */
 async function withPermissions(a: Tenant, permissions: string[], during: () => Promise<void>) {
   const before = dbQuery<{ a: string }>("SELECT instancePositions_actions a FROM instancePositions WHERE instancePositions_id = ?", [a.positions.limited])[0].a;
@@ -78,8 +82,10 @@ test("a vendor can be added, edited, searched for, archived and restored", async
   const list = (query = "") => asA.page(`/vendors.php?q=${encodeURIComponent(values.name!)}${query}`);
   const row = `data-vendor-id="${id}"`;
   expect(mentions(await list(), row)).toBe(true);
+  expect(await inGlobalSearch(asA, values.name!, id)).toBe(true);
   await ok(asA, "/api/vendors/archive.php", { vendors_id: id });
   expect(mentions(await list(), row)).toBe(false);
+  expect(await inGlobalSearch(asA, values.name!, id)).toBe(false);
   expect(mentions(await list("&archive=1"), row)).toBe(true);
   expect(mentions(await asA.page(`/vendor.php?id=${id}`), row)).toBe(true);
   expect(await ok(asA, "/api/vendors/search.php", { term: values.name })).toEqual([]);
@@ -160,12 +166,14 @@ test("a linked pair syncs only once it's turned on, when the record being edited
 });
 
 test("syncing and linking need permission for both sides", async ({ asA, asLimitedA, tenants: { a } }) => {
-  const vendor = await newVendor(asA, details("Guarded"));
+  const guarded = details("Guarded");
+  const vendor = await newVendor(asA, guarded);
   const client = await newClient(asA, details("Guard"));
   // The limited role can view clients. One that can edit vendors can link them, but not sync, which would let it change the client
   await withPermissions(a, ["VENDORS:VIEW", "VENDORS:CREATE", "VENDORS:EDIT"], async () => {
     expect(succeeded(await asLimitedA.api("/api/vendors/copyFromClient.php", { clients_id: client, vendors_syncWithClient: 1 }))).toBe(false);
     expect(succeeded(await asLimitedA.api("/api/vendors/copyToClient.php", { vendors_id: vendor }))).toBe(false);
+    expect(await inGlobalSearch(asLimitedA, guarded.name!, vendor)).toBe(true);
     await ok(asLimitedA, "/api/vendors/link.php", { vendors_id: vendor, clients_id: client });
     expect(succeeded(await asLimitedA.api("/api/vendors/edit.php", { vendors_id: vendor, vendors_phone: "555-0104", vendors_syncWithClient: 1 }))).toBe(false);
     expect(vendorRow(vendor)).toMatchObject({ vendors_syncWithClient: 0 });
@@ -175,6 +183,7 @@ test("syncing and linking need permission for both sides", async ({ asA, asLimit
     expect(succeeded(await asLimitedA.api("/api/clients/edit.php", { formData: formData({ clients_id: client, vendors_syncWithClient: 1 }) }))).toBe(false);
     expect(succeeded(await asLimitedA.api("/api/vendors/copyToClient.php", { vendors_id: vendor }))).toBe(false);
     expect(succeeded(await asLimitedA.api("/api/vendors/search.php", {}))).toBe(false);
+    expect(await inGlobalSearch(asLimitedA, guarded.name!, vendor)).toBe(false);
     // The vendor isn't named on the client's page either
     expect(mentions(await asLimitedA.page(`/client.php?id=${client}`), "clientVendor")).toBe(false);
   });
