@@ -15,9 +15,11 @@ if (!$section) finish(false, ["message" => "Cannot find section"]);
 $DBLIB->where("projectsQuoteSections_id", $section['projectsQuoteSections_id']);
 if (!$DBLIB->update("projectsQuoteSections", ["projectsQuoteSections_deleted" => 1])) finish(false, ["message" => "Could not delete section"]);
 
-//Its note lines go to the end of the quote. Units allocated to it go back under their categories, as only sections that haven't been deleted are shown
+//Its note lines go to the end of the quote, and its subrentals, sales and staff back with others of their kind. Units allocated to it go back under their categories, as only sections that haven't been deleted are shown
 $DBLIB->where("projectsQuoteSections_id", $section['projectsQuoteSections_id']);
-$DBLIB->update("projectsQuoteLines", ["projectsQuoteSections_id" => null]);
+$DBLIB->update("projectsQuoteLines", ["projectsQuoteSections_id" => null, "projectsQuoteLines_position" => null]);
+$DBLIB->where("projectsQuoteSections_id", $section['projectsQuoteSections_id']);
+$DBLIB->update("projectsQuotePlacements", ["projectsQuoteSections_id" => null, "projectsQuotePlacements_position" => null]);
 
 $bCMS->auditLog("DELETE", "projectsQuoteSections", $section['projectsQuoteSections_id'], $AUTH->data['users_userid'], null, $section['projects_id']);
 finish(true);
@@ -25,7 +27,7 @@ finish(true);
 /** @OA\Post(
  *     path="/projects/quote/deleteSection.php",
  *     summary="Delete Quote Section",
- *     description="Remove a quote section. Its assets go back under their asset categories, and its note lines to the end of the quote
+ *     description="Remove a quote section. Its assets go back under their asset categories, its subrentals, sales and staff with others of their kind, and its note lines to the end of the quote
 Requires Instance Permission PROJECTS:PROJECT_ASSETS:EDIT:QUOTE_SECTIONS_AND_LINES
 ",
  *     operationId="deleteQuoteSection",

@@ -21,7 +21,7 @@ Which tabs you see depends on the project's type (set by your business, see [pro
 | **Add Assets** | Opens the assets page to add equipment. See [Assets on a Project](./assets) |
 | **Assets List** | The equipment on the project. See [Assets on a Project](./assets) |
 | **Asset Dispatch** | A board for picking and sending out equipment. See [Dispatching Assets](./dispatch) |
-| **Quote Layout** | Your own headings and note lines for quotes. See [Quotes, Invoices and Files](./documents#quote-layout) |
+| **Quote Layout** | Every line of the project's quotes and invoices, and your own headings to put them under. See [Quotes, Invoices and Files](./documents#quote-layout) |
 | **Documents** | Documents for the client and files for your team. See [Quotes, Invoices and Files](./documents) |
 | **Finance** | Totals, payments and costs. See [Project Finance](./finance) |
 | **Crew** | Who's working on it, and vacancies. See [Project Crew](./crew) |

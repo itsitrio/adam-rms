@@ -100,10 +100,18 @@ stack: [
     ], [
         {% if showEquipment %}
             {# The project's own headings, in the order it gives them #}
-            {% for section in FINANCIALS.quote.sections %}{% if section.types|length > 0 or section.lines|length > 0 %}
+            {% for section in FINANCIALS.quote.sections %}{% if section.rows|length > 0 %}
                 { section: {{ section.projectsQuoteSections_name|jsString }} },
-                {% for type in section.types %}{% include 'project/twigIncludes/assetList/typeRowsBoxedPDF.twig' %}{% set units = units + type.totals.quantity %}{% if GET['showAll'] or type.assets|length == 1 %}{% for asset in type.assets %}{% if asset.assetsAssignments_linkedTo %}{% set linked = true %}{% endif %}{% endfor %}{% endif %}{% endfor %}
-                {% for line in section.lines %}{% include 'project/twigIncludes/assetList/lineItemBoxedPDF.twig' %}{% set units = units + line.projectsQuoteLines_quantity %}{% endfor %}
+                {# In the order of the Quote Layout tab. Subrentals, sales and staff placed under a heading are here instead of with their kind below #}
+                {% for row in section.rows %}
+                    {% if row.type is defined %}
+                        {% include 'project/twigIncludes/assetList/typeRowsBoxedPDF.twig' with {type: row.type} %}{% set units = units + row.type.totals.quantity %}{% if GET['showAll'] or row.type.assets|length == 1 %}{% for asset in row.type.assets %}{% if asset.assetsAssignments_linkedTo %}{% set linked = true %}{% endif %}{% endfor %}{% endif %}
+                    {% elseif row.payment is defined %}
+                        {% include 'project/twigIncludes/assetList/paymentRowsBoxedPDF.twig' with {payment: row.payment, counted: row.kind != 'staff'} %}{% if row.kind != 'staff' %}{% set units = units + row.payment.payments_quantity %}{% endif %}
+                    {% else %}
+                        {% include 'project/twigIncludes/assetList/lineItemBoxedPDF.twig' with {line: row.line} %}{% set units = units + row.line.projectsQuoteLines_quantity %}
+                    {% endif %}
+                {% endfor %}
                 {% if showPrices or showDiscounts %}
                     { total: {{ (section.projectsQuoteSections_name ~ " Total")|jsString }}, cells: { {% if showPrices %}price: {{ section.totals.price|money|jsString }},{% endif %}{% if showDiscounts %}discount: {{ section.totals.discountPrice|money|jsString }},{% endif %} } },
                 {% endif %}
@@ -129,10 +137,9 @@ stack: [
         {% endif %}
         {# Subrentals and sales under who supplies them; staff in one list in date order, as who supplies them isn't for the client #}
         {% for ledger, option in {subHire: ['subHires', labels.additionalHires], sales: ['sales', labels.sales], staff: ['staff', labels.staff]} %}
-            {% set lines = FINANCIALS.payments[ledger].ledger %}
+            {% set lines = FINANCIALS.payments[ledger].unplaced %}
             {% if hasFinance and GET[option[0]] and lines|length > 0 %}
                 {% set byDate = ledger == 'staff' %}
-                {% set lines = byDate ? FINANCIALS.payments.staff.printed : lines %}
                 {% set currentSupplier = "" %}
                 { section: {{ option[1]|jsString }} },
                 {% for payment in lines %}
@@ -140,15 +147,10 @@ stack: [
                         {% set currentSupplier = payment.payments_supplier %}
                         { section: {{ currentSupplier|jsString }}, level: 2 },
                     {% endif %}
-                    { cells: { quantity: "{{ payment.payments_quantity }}", item: {{ payment.payments_comment|jsString }}, {% if showPrices %}each: {{ payment.payments_amount|money|jsString }}, price: {{ payment.payments_amountTotal|money|jsString }}, {% if showDiscounts %}discount: {{ payment.payments_amountTotal|money|jsString }},{% endif %}{% endif %}{% if not byDate %}out: docBlocks.tickBox(), in: docBlocks.tickBox(),{% endif %} } },
-                    {% if payment.printNames|default([]) %}{ sub: true, cells: { item: { text: {{ payment.printNames|join(", ")|jsString }}, margin: [8, 0, 0, 0] } } },{% endif %}
-                    {# How a crew line with overtime, a minimum call or meal penalties is made up. The line above has the total #}
-                    {% for line in payment.crewBreakdown|default([]) %}
-                    { sub: true, cells: { item: { text: {{ (line.label ~ ": " ~ (payment.payments_quantity > 1 ? payment.payments_quantity ~ " x ") ~ (line.quantity + 0) ~ (line.unit == "hour" ? (line.quantity + 0 == 1 ? " hour" : " hours") : ""))|jsString }}, margin: [8, 0, 0, 0] }, {% if showPrices %}each: {{ line.rate|money|jsString }}, price: {{ line.total|money|jsString }},{% endif %} } },
-                    {% endfor %}
+                    {% include 'project/twigIncludes/assetList/paymentRowsBoxedPDF.twig' with {counted: not byDate} %}
                     {% if not byDate %}{% set units = units + payment.payments_quantity %}{% endif %}
                 {% endfor %}
-                {% if showPrices %}{ total: {{ (option[1] ~ " Total")|jsString }}, cells: { price: {{ FINANCIALS.payments[ledger].total|money|jsString }},{% if showDiscounts %} discount: {{ FINANCIALS.payments[ledger].total|money|jsString }},{% endif %} } },{% endif %}
+                {% if showPrices %}{ total: {{ (option[1] ~ " Total")|jsString }}, cells: { price: {{ FINANCIALS.payments[ledger].unplacedTotal|money|jsString }},{% if showDiscounts %} discount: {{ FINANCIALS.payments[ledger].unplacedTotal|money|jsString }},{% endif %} } },{% endif %}
             {% endif %}
         {% endfor %}
     ]),

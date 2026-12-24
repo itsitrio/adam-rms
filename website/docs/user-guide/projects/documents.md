@@ -216,14 +216,23 @@ You need the **Projects - Project Crew: View** permission to make or open call s
 
 ## Quote Layout
 
-By default a quote lists the equipment under its asset categories. The **Quote Layout** tab lets you use your own headings instead, such as Lighting, Sound and Video for a stage, and add note lines. The layout is used on quotes, invoices and delivery notes. You need the **Projects - Project Assets: Edit - Quote Sections and Lines** permission to change it.
+By default a quote lists the equipment under its asset categories, then the subrentals, sales and staff. The **Quote Layout** tab lets you use your own headings instead, such as Lighting, Audio and Video, and put any line under any of them: equipment, subrentals, sales, labor and note lines. The layout is used on quotes, invoices and delivery notes. You need the **Projects - Project Assets: Edit - Quote Sections and Lines** permission to change it.
 
-![The Quote Layout tab with two headings, Lighting and Sound and radio mics, a note line with a price under the second heading, and a Delivery and pickup note line at the end of the quote](/img/screenshots/project-quote-layout.png)
+![The Quote Layout tab with two headings, Lighting and Sound and radio mics, each with its total and the lines printed under it. Every line has a kind, a quantity, a price and a Move to menu](/img/screenshots/project-quote-layout.png)
 
-- Click **+ Heading** to add a heading. Use the arrows to reorder headings, the pencil to rename one and the bin to delete it.
-- To put equipment under a heading, select it on the **Assets List** and click **Place in quote section** (the layers button). If you select one asset that has several units, such as 10 microphones, you can split the units between headings, for example 6 under Sound and 4 under Video.
-- Anything not under a heading is listed under its asset category, after the headings.
-- Click **+ Note Line** to add a line that isn't an asset, such as transport or a subrental, under a heading or at the end of the quote. A note line can have a quantity and a price; its price is added to the project's equipment total. Leave the price empty for a plain note.
+The tab shows every line of the project's documents in the order they're printed, one row for each printed line. Lines under a heading are in it; the rest are under **Unplaced**, in the groups they're printed in after the headings.
+
+- Click **+ Heading** to add a heading. Drag headings by the dots, or use the arrows, to reorder them. Use the pencil to rename one and the bin to delete it: its lines are unplaced, not deleted. A heading with nothing under it isn't printed.
+- **To place a line**, drag it by the dots, or click **Move to…** on its row and choose a heading, or **Unplaced** to take it out of one. **Move to…** also has **Up**, **Down** and **To the top** to change the order of the lines under a heading.
+- **To move several lines**, tick them, then click **Move to…** in the bar above the lines.
+- **To put some of a line's units under another heading**, click **Move to…**, then **Split…**. For example, 6 of 10 microphones can be under Audio and 4 under Video.
+- You can also place equipment from the **Assets List**: select it and click **Place in quote section** (the layers button).
+- Use the filter box to find a line by name, and click a group under **Unplaced** to close it.
+- Click **+ Note Line** to add a line that isn't on the project any other way, such as transport. A note line can have a quantity and a price; its price is added to the project's equipment total. Leave the price empty for a plain note.
+
+Only where a line is printed changes, never what is charged. A subrental under Lighting is in that heading's total on the document, and still counts as a subrental in the project's totals and reports. The **Subrentals**, **Sales** and **Staff** options for each document still decide whether those lines are printed at all, wherever they are.
+
+Lines marked **Hidden** aren't printed: equipment that is [hidden from quotes](#hiding-lines-from-quotes-and-invoices), and crew and finance lines that are [muted](./finance#muted). You can place them ready for when they are shown again. If you can't see what crew are charged at, their lines aren't listed.
 
 ### Hiding lines from quotes and invoices
 

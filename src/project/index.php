@@ -231,6 +231,10 @@ $PAGEDATA['potentialManagerPersonas'] = $DBLIB->get("usersPersonas", null, ["use
 //Edit Options - can create sub projects?
 $PAGEDATA['canCreateSubProjects'] = $bCMS->instanceHasProjectCapacity($AUTH->data['instance']['instances_id']);
 
+//The Quote Layout tab: every line, where it's printed
+require_once __DIR__ . '/../common/libs/bCMS/quoteLayout.php';
+$PAGEDATA['quoteBoard'] = isset($_GET['list']) ? null : quoteBoard($PAGEDATA['project'], $PAGEDATA['FINANCIALS']);
+
 if (isset($_GET['list']) and $PAGEDATA['project']['projectsTypes_config_assets'] == 1 and (count($PAGEDATA['FINANCIALS']['assetsAssigned'])>0 or count($PAGEDATA['FINANCIALS']['assetsAssignedSUB'])>0)) echo $TWIG->render('project/project_assetsPage.twig', $PAGEDATA);
 else echo $TWIG->render('project/project_index.twig', $PAGEDATA);
 ?>

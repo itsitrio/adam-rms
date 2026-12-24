@@ -59,6 +59,8 @@ const writeCases: ApiCase[] = [
     ["editLine", (a: Tenant) => ({ projectsQuoteLines_id: a.quoteLineId, projectsQuoteLines_text: "Changed by e2e" })],
     ["deleteLine", (a: Tenant) => ({ projectsQuoteLines_id: a.quoteLineId })],
     ["allocate", (a: Tenant) => ({ assetsAssignments: [a.assignmentId], projectsQuoteSections_id: a.quoteSectionId })],
+    ["place", (a: Tenant) => ({ projects_id: a.projectId, projectsQuoteSections_id: a.quoteSectionId, items: `asset:${a.assignmentId}` })],
+    ["orderSections", (a: Tenant) => ({ projects_id: a.projectId, order: String(a.quoteSectionId) })],
   ] as const).map(([name, params]) => ({ endpoint: `/api/projects/quote/${name}.php`, permission: "PROJECTS:PROJECT_ASSETS:EDIT:QUOTE_SECTIONS_AND_LINES", params })),
   // Assets
   { endpoint: "/api/assets/newAssetFromType.php", permission: "ASSETS:CREATE", params: (a) => ({ formData: formData({ assetTypes_id: a.assetTypeId }) }) },
