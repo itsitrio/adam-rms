@@ -12,7 +12,7 @@ Open the list from **Vendor Bills**, under **BUSINESS** in the side menu. Seeing
 
 ## The list
 
-The **Bills** tab lists every bill, newest first. Search by its number or who it's from, and filter by status, when it's due, vendor or project (on a phone, tap **Filters** first). The status **Anything owed** shows everything still to be paid.
+The **Bills** tab lists every bill, newest first. Search by its number or who it's from, and filter by status, when it's due, vendor or project (on a phone, tap **Filters** first). Bills are also on the [Documents](./documents) page, with your own documents. The status **Anything owed** shows everything still to be paid.
 
 **Received, not billed** lists the purchase orders with more received than their vendors have billed you for, and how much. **Bill** starts a bill for one.
 

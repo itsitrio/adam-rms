@@ -1,6 +1,6 @@
 <?php
 /**
- * Finding the business's numbered documents, by number or by anything else: the Documents page (documents.php) and the
+ * Finding the business's numbered documents and its vendors' bills, by number or by anything else: the Documents page (documents.php) and the
  * documents in the search box at the top of every page (Search.php).
  *
  * Each kind of document is a source (documentSearchSources()). A search asks each source the user may see for what matches,
@@ -19,7 +19,10 @@
  *             doesn't have finds none of its documents. "number" must be a whole number, as they are sorted together: a
  *             source whose numbers can be anything, such as a vendor's own, leaves it out
  *   search    [SQL with one ?, ...] of what the words of a search can be in
- *   numbers   function: the IDs of the documents with the number that was typed, from documentNumberParse()
+ *   numbers   function: the IDs of the documents with the number that was typed, from documentNumberParse(). Or if its numbers can
+ *             be anything, "numbersAsTyped", which is given what was typed
+ *   projects  only if a document can be for several projects, instead of a project column: SQL to select their IDs, that a
+ *             condition on the document's ID can be put after
  *   statuses  [key => ["name", "badge"]]
  *   status    function: SQL for being in one of these statuses, given a list of keys of statuses (from no request: checked)
  *   rows      function: what to show for these IDs, as [id => row]. See documentSearchRows()
@@ -28,6 +31,7 @@
  */
 
 require_once __DIR__ . '/../bCMS/purchaseOrders.php';
+require_once __DIR__ . '/../bCMS/vendorBills.php';
 
 const DOCUMENT_SEARCH_WORDS = 6; //More words than this in a search are left out of it
 const DOCUMENT_SEARCH_SORTS = ["date", "number", "total"];
@@ -61,6 +65,7 @@ function documentSearchSources(): array
         "invoice" => array_replace(documentSearchProjectSource("invoice", documentSearchName("invoice"), $money, INVOICE_STATUSES, $own), ["status" => "documentSearchInvoiceStatus"]),
         "deliveryNote" => documentSearchProjectSource("deliveryNote", documentSearchName("deliveryNote"), $AUTH->instancePermissionCheck("PROJECTS:VIEW"), [], $own),
         "purchaseOrder" => documentSearchPurchaseOrders(),
+        "vendorBill" => documentSearchVendorBills(),
     ];
 }
 
@@ -122,6 +127,29 @@ function documentSearchPurchaseOrders(): array
         "statuses" => array_map(fn($status) => array_intersect_key($status, ["name" => 1, "badge" => 1]), PURCHASE_ORDER_STATUSES) + ["superseded" => DOCUMENT_SEARCH_NO_STATUS['superseded']],
         "status" => fn($keys) => "IF(purchaseOrders.documents_id = documents.documents_id, purchaseOrders.purchaseOrders_status, 'superseded') IN ('" . implode("','", $keys) . "')",
         "rows" => "documentSearchPurchaseOrderRows",
+    ];
+}
+
+/** The source for vendors' bills, which aren't in the documents table. Their numbers are the vendors' own, so they can be anything, and two can be the same */
+function documentSearchVendorBills(): array
+{
+    global $DBLIB, $AUTH;
+    $instanceId = $AUTH->data['instance']['instances_id'];
+    return [
+        "types" => ["vendorBill" => "Vendor Bill"],
+        "allowed" => $AUTH->instancePermissionCheck("VENDOR_BILLS:VIEW"),
+        "from" => "vendorBills",
+        "where" => "vendorBills.instances_id = ? AND vendorBills.vendorBills_deleted = 0",
+        "params" => [$instanceId],
+        "columns" => ["id" => "vendorBills.vendorBills_id", "type" => "'vendorBill'", "date" => "vendorBills.vendorBills_date", "total" => "vendorBills.vendorBills_amount", "vendor" => "vendorBills.vendors_id"],
+        //Each line can be for a project, or for a purchase order that is for one
+        "projects" => "SELECT projects.projects_id AS id FROM vendorBillLines LEFT JOIN purchaseOrders ON purchaseOrders.purchaseOrders_id = vendorBillLines.purchaseOrders_id
+            JOIN projects ON projects.projects_id = COALESCE(vendorBillLines.projects_id, purchaseOrders.projects_id) AND projects.projects_deleted = 0 WHERE vendorBillLines.vendorBillLines_deleted = 0 AND vendorBillLines.vendorBills_id",
+        "search" => ["vendorBills.vendorBills_number LIKE ?", "vendorBills.vendorBills_payeeName LIKE ?"],
+        "numbersAsTyped" => fn($text) => array_column($DBLIB->rawQuery("SELECT vendorBills_id FROM vendorBills WHERE instances_id = ? AND vendorBills_deleted = 0 AND vendorBills_number = ?", [$instanceId, $text]) ?: [], "vendorBills_id"),
+        "statuses" => array_map(fn($status) => array_intersect_key($status, ["name" => 1, "badge" => 1]), VENDOR_BILL_STATUSES),
+        "status" => fn($keys) => "vendorBills.vendorBills_status IN ('" . implode("','", $keys) . "')",
+        "rows" => "documentSearchVendorBillRows",
     ];
 }
 
@@ -252,14 +280,19 @@ function documentSearch(array $filters, string $sort = "date", bool $descending 
             if (!isset($source['statuses'][$filters['status']])) continue;
             $where[] = $source['status']([$filters['status']]);
         }
-        foreach (["project", "client", "vendor"] as $record) if ($filters[$record] !== null) $match($record, " = ?", $filters[$record]);
+        foreach (["project", "client", "vendor"] as $record) if ($filters[$record] !== null and !($record == "project" and isset($source['projects']))) $match($record, " = ?", $filters[$record]);
+        if ($filters['project'] !== null and isset($source['projects'])) {
+            $where[] = "? IN (" . $source['projects'] . " = " . $columns['id'] . ")";
+            $values[] = $filters['project'];
+        }
         if ($filters['from'] !== "") $match("date", " >= ?", $filters['from'] . " 00:00:00");
         if ($filters['to'] !== "") $match("date", " <= ?", $filters['to'] . " 23:59:59");
         if ($filters['min'] !== null) $match("total", " >= ?", $filters['min']);
         if ($filters['max'] !== null) $match("total", " <= ?", $filters['max']);
         if ($filters['revised']) $where[] = $columns['revised'] ?? "0=1";
         if ($filters['imported'] !== "") $where[] = $columns['unlocked'] ?? "0=1";
-        $ids = $number ? $source['numbers']($number) : [];
+        if (isset($source['numbersAsTyped'])) $ids = $filters['q'] === "" ? [] : $source['numbersAsTyped']($filters['q']);
+        else $ids = $number ? $source['numbers']($number) : [];
         $isExact = $ids ? $columns['id'] . " IN (" . implode(",", array_map("intval", $ids)) . ")" : "0";
         //An earlier revision that was asked for by its number is found whether or not the others are
         if ($filters['revisions'] !== "all" and $filters['imported'] === "" and isset($columns['current'])) $where[] = "(" . $columns['current'] . " OR " . $isExact . ")";
@@ -293,8 +326,8 @@ function documentSearch(array $filters, string $sort = "date", bool $descending 
  *   printed   its number, as it is printed on it
  *   status    ["key", "name", "badge"], or null if it has none
  *   date, due, total   as stored, or null
- *   project   ["name", "url"], and party, the client or who it was bought from. url is null if the user can't open it. Either can be null
- *   by        who made it
+ *   project   ["name", "url"], and party, the client or who it was bought from. url is null if the user can't open it, or it is several projects. Either can be null
+ *   by        who made it, or entered it
  *   imported  "unlocked" or "locked" for one that was imported, otherwise null, and mayEdit, whether the user may edit it (only until it is locked)
  *   file      its PDF's s3files_id, or null. Whether the user may open it is up to s3URL(), as ever
  *   url       where it lives, without the ROOTURL
@@ -400,6 +433,32 @@ function documentSearchPurchaseOrderRows(array $ids): array
     ), $rows);
 }
 
+/** documentSearchRows() for vendors' bills */
+function documentSearchVendorBillRows(array $ids): array
+{
+    global $DBLIB, $AUTH;
+    if (!$ids) return [];
+    $in = implode(",", array_map("intval", $ids));
+    $seeVendors = $AUTH->instancePermissionCheck("VENDORS:VIEW");
+    $seeProjects = $AUTH->instancePermissionCheck("PROJECTS:VIEW");
+    $projects = array_map(fn($lines) => array_filter(array_column($lines, "projects_name", "project"), fn($name) => $name !== null), vendorBillLinesOf($ids));
+    //The newest PDF that is attached to each
+    $files = array_column($DBLIB->rawQuery("SELECT s3files_id, s3files_meta_subType FROM s3files WHERE instances_id = ? AND s3files_meta_type = ? AND s3files_meta_subType IN (" . $in . ") AND LOWER(s3files_extension) = 'pdf'
+        AND s3files_meta_physicallyStored = 1 AND (s3files_meta_deleteOn IS NULL OR s3files_meta_deleteOn >= NOW()) ORDER BY s3files_id ASC", [$AUTH->data['instance']['instances_id'], VENDOR_BILL_FILE_TYPE]) ?: [], "s3files_id", "s3files_meta_subType");
+    $rows = [];
+    foreach (vendorBillRows("vendorBills.vendorBills_id IN (" . $in . ")") as $bill) {
+        $id = $bill['vendorBills_id'];
+        $rows[$id] = [
+            "type" => "Vendor Bill", "kind" => null, "printed" => $bill['vendorBills_number'], "status" => documentSearchStatus($bill['vendorBills_status'], VENDOR_BILL_STATUSES),
+            "date" => $bill['vendorBills_date'], "due" => $bill['vendorBills_dueDate'], "total" => $bill['vendorBills_amount'],
+            "project" => $projects[$id] ? ["name" => implode(", ", $projects[$id]), "url" => ($seeProjects and count($projects[$id]) == 1) ? "/project/?id=" . array_key_first($projects[$id]) : null] : null,
+            "party" => ["name" => $bill['vendorBills_payeeName'], "url" => ($bill['vendors_id'] !== null and $seeVendors) ? "/vendor.php?id=" . $bill['vendors_id'] : null],
+            "by" => $bill['enteredByName'], "file" => $files[$id] ?? null, "url" => "/vendorBill.php?id=" . $id, "imported" => null, "mayEdit" => false, "earlier" => [],
+        ];
+    }
+    return $rows;
+}
+
 /** What the filters can be: ["type", "status", "project", "client", "vendor" => [value => name]], and "imported", whether any were imported and aren't locked yet. The records are those with documents that the user may see */
 function documentSearchChoices(): array
 {
@@ -415,8 +474,9 @@ function documentSearchChoices(): array
     foreach (["project" => "project", "client" => "client", "vendor" => "vendor"] as $record => $column) {
         $selects = $params = [];
         foreach ($sources as $source) {
-            if (!isset($source['columns'][$column])) continue;
-            $selects[] = "SELECT " . $source['columns'][$column] . " AS id FROM " . $source['from'] . " WHERE " . $source['where'];
+            if ($record == "project" and isset($source['projects'])) $selects[] = $source['projects'] . " IN (SELECT " . $source['columns']['id'] . " FROM " . $source['from'] . " WHERE " . $source['where'] . ")";
+            elseif (isset($source['columns'][$column])) $selects[] = "SELECT " . $source['columns'][$column] . " AS id FROM " . $source['from'] . " WHERE " . $source['where'];
+            else continue;
             array_push($params, ...$source['params']);
         }
         if (!$selects) continue;
