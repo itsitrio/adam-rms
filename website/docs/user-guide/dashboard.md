@@ -95,7 +95,7 @@ From left to right:
 
 ### The bar at the bottom on phones
 
-On a phone, a bar along the bottom of the screen takes you to the **Dashboard**, **Assets**, **Projects** and the barcode scanner (**Scan**), and **More** opens the menu down the left. The section you're in is highlighted. You only see the items your role allows.
+On a phone, a bar along the bottom of the screen takes you to the **Dashboard**, **Assets**, **Projects** and the barcode scanner (**Scan**), and **More** opens the menu down the left. The section you're in is highlighted. You only see the items your role allows. You can [choose the four places yourself](#arrange-your-menu).
 
 ## The menu
 
@@ -110,6 +110,68 @@ The menu down the left takes you everywhere else. You only see the items your ro
 - **PAGES**: your business's [CMS pages](./cms/cms-pages), if it has any in the menu.
 - **HELP**: this guide, and **Support** if your installation has a support link.
 - **SERVER ADMIN**: for people who look after the installation.
+
+That's the menu as it comes. You can arrange your own, and your business may have arranged one for you.
+
+## Arrange your menu
+
+![The menu being edited: Save and Cancel at the top, then each section with its heading in a box and its links below, each with dots to drag it by, up and down arrows and a hide button.](/img/screenshots/sidebar-edit.png)
+
+1. Choose **Edit sidebar** at the bottom of the menu. On a phone, open the menu with **More** first.
+2. Change what you like:
+   - **Move** a link by dragging its dots, or with its up and down arrows. A link moved past the end of its section goes into the next one.
+   - **Hide** a link you don't use with its crossed-out eye. It moves to **Hidden** at the bottom, where its eye brings it back.
+   - **Rename** a section by typing over its heading. Leave the heading empty for a section with none.
+   - **Move** a section by its dots or arrows, and remove one with its **×**: its links join the section above.
+   - **Collapse** a section with the button beside its heading. It then shows as only its heading until you choose it, and opens by itself when you're on one of its pages.
+   - **+ Section** adds a section at the end, to drag links into.
+   - **+ Link** adds a link of your own (see below).
+3. Choose **Save**, or **Cancel** to put things back as they were.
+
+Your menu is yours alone, and it's kept separately for each business you belong to. To go back to your business's default, choose **Edit sidebar**, then **Reset to default**.
+
+Hiding a link only tidies it away. It doesn't change what you can open: the page is still there from search, from other pages and from its address. In the same way, a link shows only if your role lets you open its page, wherever it's been put.
+
+When a new version of AnthroRMS adds a page, its link appears at the end of the section it belongs to, even in a menu you've arranged.
+
+### Add a link of your own
+
+![The "Add a link" box: a name, an address, a grid of icons to choose from, and "Open in a new tab".](/img/screenshots/sidebar-link.png)
+
+A link of your own can open any page here, such as a search you run often or one project, or any other website.
+
+1. Open the page you want, and copy its address from your browser's address bar.
+2. Choose **Edit sidebar**, then **+ Link**.
+3. Give it a **Name**, paste the **Address**, and choose an **Icon**. Tick **Open in a new tab** if you'd like it to.
+4. Choose **Add link**. It's added to the first section: move it where you want it, then choose **Save**.
+
+Change a link of your own with its pencil, and delete it with its trash can.
+
+### The list of projects
+
+The projects listed in the menu are one item, **List of projects**, which you can move or hide like a link. While it's shown, the editor has two choices under **List of projects**:
+
+- **Show**: **Every project**, or **Only ones I manage or crew**.
+- **At most**: how many to list. Leave it empty for all of them. When there are more, a last line says how many and opens All Projects.
+
+Your business's [CMS pages](./cms/cms-pages) are one item too, **CMS pages**.
+
+### The bar at the bottom on phones {#bottom-bar-places}
+
+Under **Bottom bar on phones**, choose up to four places for the [bar at the bottom](#the-bar-at-the-bottom-on-phones), or **Nothing** to leave a place empty. **More** is always last.
+
+### Set the default menu for your business
+
+If you can edit your business's settings, you can choose the menu people see before they arrange their own:
+
+1. Choose **Edit sidebar** and arrange the menu the way you want it, links of your own and the bottom bar included.
+2. Choose **Save as default for the business**.
+3. Under **Who it's for**, choose **Everyone in the business**, or **Only the role** and a role. A role's default is used before the one for everyone.
+4. Choose **Save as default**.
+
+People who have arranged their own menu keep theirs. Each person only sees the links they're allowed to. To stop using a default, choose it under **Who it's for** and choose **Remove this default**.
+
+Saving a default doesn't save your own menu: choose **Save** as well if you want to keep it for yourself, or **Cancel** to leave yours as it was.
 
 ## Related pages
 

@@ -98,6 +98,7 @@ const writeCases: ApiCase[] = [
   { endpoint: "/api/instances/editInstancePublicSite.php", permission: "BUSINESS:BUSINESS_SETTINGS:EDIT", params: () => ({ formData: formData({ enabled: "on" }) }) },
   { endpoint: "/api/instances/dashboardNotice.php", permission: "BUSINESS:BUSINESS_SETTINGS:EDIT", params: () => ({ notice: "Changed by e2e" }) },
   { endpoint: "/api/instances/dashboardDefault.php", permission: "BUSINESS:BUSINESS_SETTINGS:EDIT", params: () => ({ layout: JSON.stringify([{ widget: "myCalendar", width: "full" }]), instancePositions_id: "" }) },
+  { endpoint: "/api/instances/sidebarDefault.php", permission: "BUSINESS:BUSINESS_SETTINGS:EDIT", params: () => ({ layout: JSON.stringify({ sections: [{ name: "Mine", items: [{ link: "assets" }] }] }), instancePositions_id: "" }) },
   { endpoint: "/api/instances/editInstanceMfaPolicy.php", permission: "BUSINESS:SETTINGS:EDIT:REQUIRE_MFA", params: () => ({ instances_mfaRequired: 1, instances_mfaRememberDays: 7 }) },
   { endpoint: "/api/instances/editInstanceTrustedDomains.php", permission: "BUSINESS:SETTINGS:EDIT:TRUSTED_DOMAINS", params: (a) => ({ formData: formData({ domains: "example.org", instancePositions_id: a.positions.limited, userInstances_label: "e2e" }) }) },
   { endpoint: "/api/instances/assetAssignmentStatus/new.php", permission: "BUSINESS:BUSINESS_SETTINGS:EDIT", params: () => ({ statusName: "E2E_TENANT_A_SECRET status by e2e", statusOrder: 5 }) },

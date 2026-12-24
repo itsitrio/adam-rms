@@ -319,6 +319,10 @@ $TWIG->addFunction(new \Twig\TwigFunction('settingsMenu', function () {
 $TWIG->addFunction(new \Twig\TwigFunction('serverMenu', function () {
     return serverMenu();
 }));
+//The sidebar as this user has arranged it (or their business has), with only what they may open - see sidebarLayout
+$TWIG->addFunction(new \Twig\TwigFunction('sidebarMenu', function ($projects = [], $cmsPages = []) {
+    return sidebarLayout::forUser(is_array($projects) ? $projects : [], is_array($cmsPages) ? count($cmsPages) : 0);
+}));
 //The business's addresses besides its main one - see businessAddresses()
 $TWIG->addFunction(new \Twig\TwigFunction('businessAddresses', function () {
     return businessAddresses();

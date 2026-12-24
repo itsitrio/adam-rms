@@ -756,6 +756,35 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SimpleResponse'
+  /account/sidebarLayout.php:
+    post:
+      tags:
+        - account
+      summary: 'Get or Save Sidebar Layout'
+      description: "Save how your sidebar is arranged in the current business (sections, links, hidden links, links of your own, the list of projects and the phone's bottom bar), go back to the business's default, or, with no parameters, get the current arrangement and what can go in it"
+      operationId: sidebarLayout
+      parameters:
+        -
+          name: layout
+          in: query
+          description: 'JSON object: sections (list of {id, name, collapsed, items} where an item is {link: key} or {custom: {name, icon, url, newTab}}), hidden (list of link keys), projects ({show: all or mine, limit}) and bottomBar (up to four link keys)'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: reset
+          in: query
+          description: "Set to go back to the business's default sidebar instead"
+          required: 'false'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
   /account/softDelete.php:
     post:
       tags:
@@ -5206,6 +5235,42 @@ paths:
                   result: { description: 'Whether the request was successful', type: boolean }
                   response: { description: 'An array of users', type: array }
                 type: object
+  /instances/sidebarDefault.php:
+    post:
+      tags:
+        - instances
+      summary: 'Set Default Sidebar'
+      description: 'Set the sidebar people in the business see until they arrange their own, for everyone or for one role. Requires Instance Permission BUSINESS:BUSINESS_SETTINGS:EDIT'
+      operationId: sidebarDefault
+      parameters:
+        -
+          name: layout
+          in: query
+          description: 'JSON object, as for account/sidebarLayout.php'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: instancePositions_id
+          in: query
+          description: 'The role the default is for - empty for everyone in the business'
+          required: 'false'
+          schema:
+            type: number
+        -
+          name: remove
+          in: query
+          description: 'Set to remove the default instead'
+          required: 'false'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
   /instances/signupCodes/edit.php:
     post:
       tags:

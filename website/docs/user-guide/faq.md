@@ -40,6 +40,9 @@ Yes: under **Profile** on your account page, see [Business when you log in](./ac
 ### How do I change what's on my dashboard?
 Choose **Edit dashboard**. See [Arrange your dashboard](./dashboard#arrange-your-dashboard).
 
+### How do I change what's in the menu down the left?
+Choose **Edit sidebar** at the bottom of the menu. See [Arrange your menu](./dashboard#arrange-your-menu).
+
 ### A widget I added to my dashboard disappeared after saving
 You probably removed it earlier with its **×** on the business **Stats** page. Add it back there.
 
