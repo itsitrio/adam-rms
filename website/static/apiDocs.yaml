@@ -10942,7 +10942,7 @@ paths:
       tags:
         - purchaseOrders
       summary: 'Receive a Purchase Order'
-      description: "Record that some or all of an issued purchase order has come. More than was ordered can be received, which is pointed out in warnings and in its history. A file, such as a packing slip or timesheet, can be sent as multipart/form-data in the field file\nRequires Instance Permission PURCHASE_ORDERS:RECEIVE. Changing crew entries also needs PROJECTS:PROJECT_CREW:EDIT and permission to set their costs or prices, and adding assets needs ASSETS:CREATE, with ASSETS:ASSET_TYPES:CREATE for a new asset type"
+      description: "Record that some or all of an issued purchase order has come. More than was ordered can be received, which is pointed out in warnings and in its history. A file, such as a packing slip or timesheet, can be sent as multipart/form-data in the field file\nRequires Instance Permission PURCHASE_ORDERS:RECEIVE. Changing crew entries also needs PROJECTS:PROJECT_CREW:EDIT and permission to set their costs or prices, and adding assets needs ASSETS:CREATE, with ASSETS:ASSET_TYPES:CREATE for a new asset type, and PROJECTS:PROJECT_ASSETS:CREATE:ASSIGN_AND_UNASSIGN to assign them to the project"
       operationId: receivePurchaseOrder
       parameters:
         -
@@ -10969,7 +10969,7 @@ paths:
         -
           name: lines
           in: query
-          description: "A JSON list of what came: {line: a line's ID, quantity, time: how many hours or days each really took if the line has a time (as ordered without it), assets: to add them to the assets, {type: an asset type's ID, or new: {name, manufacturer, category}, count, together: true for one asset with that quantity}}"
+          description: "A JSON list of what came: {line: a line's ID, quantity, time: how many hours or days each really took if the line has a time (as ordered without it), assets: to add them to the assets, {type: an asset type's ID, or new: {name, manufacturer, category}, count, together: true for one asset with that quantity, assign: the ID of the purchase order's project, to assign them to it}}"
           required: 'false'
           schema:
             type: string
@@ -10988,7 +10988,7 @@ paths:
               schema:
                 properties:
                   result: { description: 'Whether the request was successful', type: boolean }
-                  response: { properties: { purchaseOrderReceipts_id: { description: 'The new receipt', type: number }, status: { description: "The purchase order's status now", type: string }, assets: { description: 'The IDs of the assets that were added', type: array, items: { type: number } }, warnings: { description: 'Such as a line that more came of than was ordered', type: array, items: { type: string } } }, type: object }
+                  response: { properties: { purchaseOrderReceipts_id: { description: 'The new receipt', type: number }, status: { description: "The purchase order's status now", type: string }, assets: { description: 'The IDs of the assets that were added', type: array, items: { type: number } }, assigned: { description: 'The IDs of those that were assigned to the project', type: array, items: { type: number } }, notAssigned: { description: "Those that should have been but couldn't be, which are kept: assets_id, assets_tag and message, which is why. They are in warnings too", type: array, items: { type: object } }, warnings: { description: 'Such as a line that more came of than was ordered', type: array, items: { type: string } } }, type: object }
                 type: object
         '404':
           description: 'Permission Error'
