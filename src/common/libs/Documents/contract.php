@@ -103,8 +103,8 @@ function documentSnapshotLines(int $projectId, array $financials, bool $publishe
     foreach (["subHire", "sales", "staff"] as $ledger) foreach ($financials['payments'][$ledger]['ledger'] as $payment) {
         $add([
             "key" => $payment['crewAssignments_id'] !== null ? "crew:" . $payment['crewAssignments_id'] : "payment:" . $payment['payments_id'], "group" => $ledger,
-            "description" => (string) $payment['payments_comment'], "quantity" => (int) $payment['payments_quantity'],
-            "unit" => (int) $payment['payments_amount']->getAmount(), "total" => (int) $payment['payments_amountTotal']->getAmount(), "estimate" => in_array($payment['crewAssignments_id'], $estimates),
+            "description" => (string) $payment['payments_comment'], "quantity" => (int) $payment['payments_quantity'], "discount" => $payment['payments_discount'] > 0 ? round((float) $payment['payments_discount'], 4) : 0,
+            "unit" => (int) $payment['payments_amount']->getAmount(), "total" => (int) $payment['payments_discountPrice']->getAmount(), "estimate" => in_array($payment['crewAssignments_id'], $estimates),
         ]);
     }
     return $lines;

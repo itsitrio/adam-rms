@@ -132,6 +132,18 @@ test("two revisions can be compared, line by line", async ({ asA, tenants: { a }
   expect((await compare(asA, id, second.id, first.id)).delta).toBe(-6400);
 });
 
+test("a discount given on a sale after the quote is accepted is a change to it", async ({ asA, tenants: { a } }) => {
+  const { id } = await project(asA, a);
+  await addSale(asA, id, "Gaffer tape", "5.00", 2);
+  const quote = await generate(asA, id, "quote");
+  await accept(asA, quote.id);
+  const [{ id: tape }] = dbQuery<{ id: number }>("SELECT payments_id id FROM payments WHERE projects_id = ?", [id]);
+  await ok(asA, "/api/projects/editPayment.php", { formData: formData({ payments_id: tape, payments_amount: "5.00", payments_quantity: 2, payments_comment: "Gaffer tape", payments_discount: "20" }) });
+  expect(await compare(asA, id, quote.id, "current")).toMatchObject({ delta: -200, from: { total: 4000 }, to: { total: 3800 }, changes: [{ change: "changed", before: { total: "£10.00" }, after: { total: "£8.00" }, delta: -200 }] });
+  expect((await printed(asA, id, "changeOrder", "&preview=1")).text).toContain("less 20%");
+  expect(await total(asA, id)).toBe(3800);
+});
+
 test("a quote's acceptance is recorded, and can be taken back", async ({ asA, tenants: { a } }) => {
   const { id } = await project(asA, a);
   const quote = await generate(asA, id, "quote");

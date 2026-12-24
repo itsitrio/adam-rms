@@ -211,7 +211,7 @@ function reportClientName($project)
 }
 
 /**
- * Lines of the payments table for the business's projects - each with its total (amount x quantity) and, for sales,
+ * Lines of the payments table for the business's projects - each with its total (amount x quantity, less any discount) and, for sales,
  * subrental and staff lines, its cost (cost x quantity, or null if no cost has been recorded). A muted line isn't charged
  * for, and is only here once there's a purchase order for it, for its cost.
  *
@@ -243,7 +243,7 @@ function reportPayments(ReportContext $ctx, array $types, $projectIds = null, $s
         if ($row['payments_muted'] == 1) $rows[$key]['payments_amount'] = $row['payments_amount'] = 0;
         $quantity = intval($row['payments_quantity']) > 0 ? intval($row['payments_quantity']) : 1;
         $rows[$key]['quantityCounted'] = $quantity;
-        $rows[$key]['total'] = $ctx->money($row['payments_amount'])->multiply($quantity);
+        $rows[$key]['total'] = projectFinance::paymentPrice(array_replace($row, ["payments_quantity" => $quantity]), $ctx->currency);
         $rows[$key]['costTotal'] = $row['payments_cost'] === null ? null : $ctx->money($row['payments_cost'])->multiply($quantity);
         $rows[$key]['date'] = substr($row['payments_date'], 0, 10);
     }

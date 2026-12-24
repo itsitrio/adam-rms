@@ -53,7 +53,7 @@ function crewDocumentFinancials($project, $financials, $type, $options, $setting
     $hasFinance = $project['projectsTypes_config_finance'] == 1;
     if (!($type == "quote" ? ($hasFinance and $AUTH->instancePermissionCheck("PROJECTS:QUOTES:VIEW")) : crewMoneyAccess($hasFinance)['seePrice'])) {
         $staff['ledger'] = array_values(array_filter($staff['ledger'], function ($line) { return $line['crewAssignments_id'] === null; }));
-        $staff['total'] = array_reduce($staff['ledger'], function ($total, $line) { return $total->add($line['payments_amountTotal']); }, new Money(0, new Currency($AUTH->data['instance']['instances_config_currency'])));
+        $staff['total'] = array_reduce($staff['ledger'], function ($total, $line) { return $total->add($line['payments_discountPrice']); }, new Money(0, new Currency($AUTH->data['instance']['instances_config_currency'])));
     }
     $staff['printed'] = $staff['ledger'];
     $staff['estimateNote'] = "";
@@ -98,7 +98,7 @@ function crewDocumentFinancials($project, $financials, $type, $options, $setting
         }
         $group = &$printed[$key];
         $group['payments_quantity'] += $line['payments_quantity'];
-        $group['payments_amountTotal'] = $group['payments_amountTotal']->add($line['payments_amountTotal']);
+        foreach (['payments_amountTotal', 'payments_discountPrice'] as $sum) $group[$sum] = $group[$sum]->add($line[$sum]);
         foreach ($line['crewBreakdown'] as $index => $part) $group['crewBreakdown'][$index]['total'] += $part['total'];
         $group['printNames'] = [...$group['printNames'], ...$line['printNames']];
         $group['quoteItems'] = [...($group['quoteItems'] ?? []), ...($line['quoteItems'] ?? [])];

@@ -4,7 +4,6 @@ require_once __DIR__ . '/../../common/libs/bCMS/projectFinance.php';
 require_once __DIR__ . '/../../common/libs/bCMS/crewPricing.php';
 require_once __DIR__ . '/../../common/libs/bCMS/purchaseOrderSources.php';
 use Money\Currency;
-use Money\Money;
 use Money\Currencies\ISOCurrencies;
 use Money\Parser\DecimalMoneyParser;
 
@@ -24,7 +23,7 @@ $DBLIB->where("projects.instances_id", $AUTH->data['instance']['instances_id']);
 $DBLIB->where("projects.projects_deleted", 0);
 $DBLIB->where("payments.payments_deleted", 0);
 $DBLIB->where("payments.payments_id", intval($array['payments_id']));
-$payment = $DBLIB->getOne("payments", ["payments.payments_id", "payments.projects_id", "payments.payments_type", "payments.payments_amount", "payments.payments_quantity", "payments.payments_muted", "payments.vendors_id", "payments.payments_supplier", "payments.documents_id"]);
+$payment = $DBLIB->getOne("payments", ["payments.payments_id", "payments.projects_id", "payments.payments_type", "payments.payments_amount", "payments.payments_discount", "payments.payments_quantity", "payments.payments_muted", "payments.vendors_id", "payments.payments_supplier", "payments.documents_id"]);
 if (!$payment) finish(false, ["code" => "PARAM-ERROR", "message" => "Could not find the line"]);
 crewRefuseOwnedPayment($payment['payments_id']);
 
@@ -35,6 +34,10 @@ $update = [];
 if (!isset($array['payments_amount']) or !preg_match('/^\d+(\.\d+)?$/', trim($array['payments_amount']))) finish(false, ["code" => "PARAM-ERROR", "message" => "The amount must be a number"]);
 $update['payments_amount'] = $moneyParser->parse(trim($array['payments_amount']), $currency)->getAmount();
 $update['payments_comment'] = $array['payments_comment'] ?? "";
+if (isset($array['payments_discount'])) {
+    $update['payments_discount'] = projectFinance::paymentDiscount($array['payments_discount'], $payment['payments_type']);
+    if ($update['payments_discount'] === false) finish(false, ["code" => "PARAM-ERROR", "message" => PAYMENT_DISCOUNT_ERROR]);
+}
 
 if ($payment['payments_type'] == 1) {
     //A payment received
@@ -79,8 +82,8 @@ $DBLIB->where("payments_id", $payment['payments_id']);
 if (!$DBLIB->update("payments", $update)) finish(false, ["code" => "UPDATE-FAIL", "message" => "Could not save the line"]);
 
 //Take the old total off the project's running totals and put the new one on
-$oldTotal = (new Money($payment['payments_amount'], new Currency($currency)))->multiply($payment['payments_quantity']);
-$newTotal = (new Money($update['payments_amount'], new Currency($currency)))->multiply($update['payments_quantity']);
+$oldTotal = projectFinance::paymentPrice($payment, new Currency($currency));
+$newTotal = projectFinance::paymentPrice(array_replace($payment, $update), new Currency($currency));
 if (!$payment['payments_muted']) {
     $projectFinanceCacher->adjustPayment($payment['payments_type'], $oldTotal, true);
     $projectFinanceCacher->adjustPayment($payment['payments_type'], $newTotal, false);
@@ -104,6 +107,6 @@ Requires Instance Permission PROJECTS:PROJECT_PAYMENTS:CREATE (and FINANCE:PAYME
  *     @OA\Response(response="200", description="Success", @OA\MediaType(mediaType="application/json", @OA\Schema(type="object",
  *         @OA\Property(property="result", type="boolean", description="Whether the request was successful"),
  *     ))),
- *     @OA\Parameter(name="formData", in="query", description="Form data: payments_id, payments_amount, payments_comment, and payments_quantity, payments_supplier and payments_cost for sales, subrental and staff lines, or payments_date, payments_reference, payments_method and documents_id (the invoice it is for, or empty for the project as a whole) for payments received", required="true", @OA\Schema(type="object")),
+ *     @OA\Parameter(name="formData", in="query", description="Form data: payments_id, payments_amount, payments_comment, and payments_quantity, payments_supplier and payments_cost for sales, subrental and staff lines, payments_discount (a percentage from 0 to 100 off what the client is charged, left as it is if it isn't sent) for sales and subrental lines, or payments_date, payments_reference, payments_method and documents_id (the invoice it is for, or empty for the project as a whole) for payments received", required="true", @OA\Schema(type="object")),
  * )
  */
