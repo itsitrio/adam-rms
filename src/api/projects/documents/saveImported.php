@@ -26,7 +26,7 @@ finish(true);
  *     path="/projects/documents/saveImported.php",
  *     summary="Edit Imported Document",
  *     description="Save what is known of a document that was imported from an old PDF and isn't locked yet. Anything but its date can be blank
-Requires Instance Permission PROJECTS:VIEW, and for a quote or invoice PROJECTS:PROJECT_PAYMENTS:VIEW and PROJECTS:PROJECT_PAYMENTS:CREATE. Making an invoice void requires PROJECTS:PROJECT_PAYMENTS:DELETE too
+Requires Instance Permission PROJECTS:VIEW, and for a quote or invoice PROJECTS:PROJECT_PAYMENTS:VIEW and PROJECTS:PROJECT_PAYMENTS:CREATE, with PROJECTS:QUOTES:VIEW and PROJECTS:QUOTES:ACCEPT for a quote. Making an invoice void requires PROJECTS:PROJECT_PAYMENTS:DELETE too
 ",
  *     operationId="saveImportedDocument",
  *     tags={"projects"},

@@ -24,7 +24,7 @@ finish(true, null, documentImportLines($now) + ["hash" => documentImportHash($no
  *     path="/projects/documents/imported.php",
  *     summary="Get Imported Document",
  *     description="What is known of a document that was imported from an old PDF and isn't locked yet, to edit it. With fromProject, the lines of its project as they are now, and the hash to save them with
-Requires Instance Permission PROJECTS:VIEW, and for a quote or invoice PROJECTS:PROJECT_PAYMENTS:VIEW and PROJECTS:PROJECT_PAYMENTS:CREATE
+Requires Instance Permission PROJECTS:VIEW, and for a quote or invoice PROJECTS:PROJECT_PAYMENTS:VIEW and PROJECTS:PROJECT_PAYMENTS:CREATE, with PROJECTS:QUOTES:VIEW and PROJECTS:QUOTES:ACCEPT for a quote
 ",
  *     operationId="getImportedDocument",
  *     tags={"projects"},

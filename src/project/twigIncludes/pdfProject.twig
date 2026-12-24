@@ -502,9 +502,9 @@
         {% endif %}
         {% if FINANCIALS.payments.staff.estimateNote %}{ text: {{ FINANCIALS.payments.staff.estimateNote|jsString }}, fontSize: 9, margin: [ 0, 5, 0, 0 ] },{% endif %}
     {% endif %}
-    {% if GET['finance'] and "PROJECTS:PROJECT_PAYMENTS:VIEW"|instancePermissions and project.projectsTypes_config_finance == 1 %}
+    {% if GET['finance'] and (documentType == "quote" ? "PROJECTS:QUOTES:VIEW" : "PROJECTS:PROJECT_PAYMENTS:VIEW")|instancePermissions and project.projectsTypes_config_finance == 1 %}
     {# An invoice always takes off the payments received; a quote only when asked to, otherwise its grand total is what its lines add up to #}
-    {% set showPayments = documentType == "invoice" or (documentType == "quote" and GET['paymentsReceived']) %}
+    {% set showPayments = documentType == "invoice" or (documentType == "quote" and GET['paymentsReceived'] and "PROJECTS:PROJECT_PAYMENTS:VIEW"|instancePermissions) %}
     { text: {{ DOCUMENTS.labels.summary|jsString }}, style: { fontSize: 20, bold: true }, margin: [ 0, 20, 0, 5 ] },
     {
         table: {

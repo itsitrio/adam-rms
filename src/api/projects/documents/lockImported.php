@@ -24,7 +24,7 @@ finish(true);
  *     path="/projects/documents/lockImported.php",
  *     summary="Lock Imported Document",
  *     description="Confirm what an imported document says. It can't be edited after that, and counts in the project's figures and in reports. A quote needs its total and status, and an invoice its total, kind, amount billed and status
-Requires Instance Permission PROJECTS:VIEW, and for a quote or invoice PROJECTS:PROJECT_PAYMENTS:VIEW and PROJECTS:PROJECT_PAYMENTS:CREATE
+Requires Instance Permission PROJECTS:VIEW, and for a quote or invoice PROJECTS:PROJECT_PAYMENTS:VIEW and PROJECTS:PROJECT_PAYMENTS:CREATE, with PROJECTS:QUOTES:VIEW and PROJECTS:QUOTES:ACCEPT for a quote
 ",
  *     operationId="lockImportedDocument",
  *     tags={"projects"},

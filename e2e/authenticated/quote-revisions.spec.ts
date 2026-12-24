@@ -348,7 +348,32 @@ test("quotes from before revisions kept what they said still work", async ({ asA
   expect(number((await generate(asA, id, "quote")).id)).toBe(`${number(old.id)} R2`);
 });
 
-test("only those who can see payments see prices, compare quotes or open change orders", async ({ asA, asLimitedA, tenants: { a, b } }) => {
+test("the generate form offers the money on quotes to those who can see quotes, and on invoices to those who can see payments", async ({ page, asA, tenants: { a, password } }) => {
+  const { id } = await project(asA, a);
+  const [{ actions }] = dbQuery<{ actions: string }>("SELECT instancePositions_actions actions FROM instancePositions WHERE instancePositions_id = ?", [a.positions.limited]);
+  const allow = (permissions: string) => dbQuery("UPDATE instancePositions SET instancePositions_actions = ? WHERE instancePositions_id = ?", [permissions, a.positions.limited]);
+  try {
+    await cacheCdn(page.context());
+    await login(page, a.users.limited.email, password);
+    for (const [permission, offered] of [["PROJECTS:QUOTES:VIEW", "Quote"], ["PROJECTS:PROJECT_PAYMENTS:VIEW", "Invoice"]]) {
+      allow(`${actions},${permission}`);
+      for (const type of ["Quote", "Invoice", "Delivery Note"]) {
+        await page.goto(`/project/?id=${id}`, { waitUntil: "domcontentloaded" });
+        await page.locator('.nav-link[href="#file-view"]').click();
+        await page.getByRole("button", { name: `Create ${type}`, exact: true }).click();
+        await expect(page.locator("#pdfGenerateModal .modal-title")).toHaveText(`Create ${type}`);
+        const finance = page.locator('#pdfGenerateModal input[name="finance"]');
+        if (type === offered) await expect(finance).toBeEnabled();
+        else if (type !== "Delivery Note") await expect(finance).toBeDisabled();
+        await expect(finance).toBeVisible({ visible: type === offered });
+      }
+    }
+  } finally {
+    allow(actions);
+  }
+});
+
+test("only those who can see quotes see their prices, compare them or open their PDFs and change orders", async ({ asA, asLimitedA, tenants: { a, b } }) => {
   const { id } = await project(asA, a);
   await addSale(asA, id, "Safety chain", "1.23");
   const quote = await generate(asA, id, "quote");
@@ -356,11 +381,45 @@ test("only those who can see payments see prices, compare quotes or open change 
   await addSale(asA, id, "Gaffer tape", "5.00");
   const order = await generate(asA, id, "changeOrder");
   const page = (await asLimitedA.page(`/project/?id=${id}`)).body;
-  expect(page).toContain(number(quote.id));
+  expect(page).toContain(number(quote.id)); // In the project's log
+  expect(page).not.toContain(`data-document="${quote.id}"`);
+  expect(page, "they can still make one").toContain('data-quote="true"');
   for (const hidden of ["Contract total", "contractTrail", "£31.23", number(order.id), "documentAccept", "callSheetModal"]) expect(page, hidden).not.toContain(hidden);
   expect(succeeded(await asLimitedA.api("/api/projects/documents/compare.php", { projects_id: id, from: quote.id, to: "current" }))).toBe(false);
   expect((await store(asLimitedA, await make(asA, id, "changeOrder"))).result).toBe(false);
-  for (const [session, allowed] of [[asA, true], [asLimitedA, false]] as const) expect(succeeded(await session.api("/api/file/index.php", { f: order.file }))).toBe(allowed);
+  for (const file of [quote.file, order.file]) for (const [session, allowed] of [[asA, true], [asLimitedA, false]] as const) expect(succeeded(await session.api("/api/file/index.php", { f: file }))).toBe(allowed);
+
+  // With that permission alone: everything about the quote, but nothing about payments or what invoices come to
+  await ok(asA, "/api/projects/newPayment.php", { formData: formData({ projects_id: id, payments_type: 1, payments_amount: "7.77", payments_date: "2037-01-01" }) });
+  const [{ actions }] = dbQuery<{ actions: string }>("SELECT instancePositions_actions actions FROM instancePositions WHERE instancePositions_id = ?", [a.positions.limited]);
+  const allow = (permissions: string) => dbQuery("UPDATE instancePositions SET instancePositions_actions = ? WHERE instancePositions_id = ?", [permissions, a.positions.limited]);
+  const paper = async (type: string) => (await printed(asLimitedA, id, type, "&finance=on&sales=on&prices=on&paymentsReceived=on")).text;
+  try {
+    allow(`${actions},PROJECTS:QUOTES:VIEW`);
+    const own = (await asLimitedA.page(`/project/?id=${id}`)).body;
+    for (const shown of ["contractTrail", "£31.23", number(order.id), 'id="pdfMoneyOptions"', 'id="quoteCompareModal"']) expect(own, shown).toContain(shown);
+    for (const hidden of ["£7.77", 'mr-2 documentAccept"', 'id="invoiceAccount"', 'id="pdfPaymentsReceivedOptions"', 'id="pdfLockDueDate"']) expect(own, hidden).not.toContain(hidden);
+    for (const file of [quote.file, order.file]) expect(succeeded(await asLimitedA.api("/api/file/index.php", { f: file }))).toBe(true);
+    expect((await compare(asLimitedA, id, quote.id, "current")).delta).toBe(500);
+    expect(await paper("quote")).toContain("£36.23");
+    expect(await paper("quote")).not.toContain("£7.77");
+    expect(await paper("invoice")).not.toContain("£36.23");
+    allow(`${actions},PROJECTS:PROJECT_PAYMENTS:VIEW`);
+    expect(await paper("quote")).not.toContain("£36.23");
+    expect(succeeded(await asLimitedA.api("/api/file/index.php", { f: quote.file }))).toBe(false);
+    // Nor can they make a link that opens one
+    for (const [more, shares] of [["", false], [",PROJECTS:QUOTES:VIEW", true]] as const) {
+      allow(`${actions},FILES:FILE_ATTACHMENTS:EDIT:SHARING_SETTINGS${more}`);
+      for (const file of [quote.file, order.file]) {
+        await asLimitedA.api("/api/file/share.php", { s3files_id: file });
+        expect(!!dbQuery<{ shareKey: string | null }>("SELECT s3files_shareKey shareKey FROM s3files WHERE s3files_id = ?", [file])[0].shareKey, more).toBe(shares);
+      }
+    }
+    allow(`${actions},PROJECTS:PROJECT_PAYMENTS:VIEW,PROJECTS:QUOTES:VIEW`);
+    expect(await paper("quote")).toContain("£7.77");
+  } finally {
+    allow(actions);
+  }
 
   // A document can't be compared through another project, or a number of another business's be marked
   expect(succeeded(await asA.api("/api/projects/documents/compare.php", { projects_id: a.projectId, from: quote.id, to: "current" }))).toBe(false);

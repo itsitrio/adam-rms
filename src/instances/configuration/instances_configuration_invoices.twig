@@ -375,7 +375,7 @@
                         <option value="quote">Quote</option>
                         <option value="invoice">Invoice</option>
                         <option value="deliveryNote">Delivery note</option>
-                        {% if "PROJECTS:PROJECT_PAYMENTS:VIEW"|instancePermissions %}<option value="changeOrder">Change order</option>{% endif %}
+                        {% if "PROJECTS:QUOTES:VIEW"|instancePermissions %}<option value="changeOrder">Change order</option>{% endif %}
                         {% if "PROJECTS:PROJECT_CREW:VIEW"|instancePermissions %}<option value="callSheet">Call sheet</option>{% endif %}
                         {% if "PURCHASE_ORDERS:VIEW"|instancePermissions %}<option value="purchaseOrder">Purchase order</option>{% endif %}
                     </select>

@@ -34,7 +34,7 @@ switch ($_GET['type']) {
         break;
     case 'changeOrder':
         //Nothing but prices, so only for those who can see them
-        if (!$AUTH->instancePermissionCheck("PROJECTS:PROJECT_PAYMENTS:VIEW") or $PAGEDATA['project']['projectsTypes_config_finance'] != 1) die($TWIG->render('404.twig', $PAGEDATA));
+        if (!$AUTH->instancePermissionCheck("PROJECTS:QUOTES:VIEW") or $PAGEDATA['project']['projectsTypes_config_finance'] != 1) die($TWIG->render('404.twig', $PAGEDATA));
         $typeId = CHANGE_ORDER_FILE_TYPE;
         $PAGEDATA['documentType'] = "changeOrder";
         $PAGEDATA['GET']['fileType'] = documentName('changeOrder', DOCUMENT_NAMES['changeOrder']);

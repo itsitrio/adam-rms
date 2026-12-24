@@ -19,7 +19,7 @@ const writeCases: ApiCase[] = [
   { endpoint: "/api/projects/changePaymentCollection.php", permission: "PROJECTS:EDIT:PAYMENT_COLLECTION", params: (a) => ({ projects_id: a.projectId, projects_collectionStatus: "COLLECTIONS", projects_paymentDueDate: "2030-02-01" }) },
   { endpoint: "/api/projects/changeInvoiceDueDate.php", permission: "PROJECTS:EDIT:PAYMENT_COLLECTION", params: (a) => ({ projects_id: a.projectId, action: "lock", projects_invoiceDueDate: "2030-02-01" }) },
   { endpoint: "/api/projects/changeCallSheetNotes.php", permission: "PROJECTS:PROJECT_CREW:EDIT", params: (a) => ({ projects_id: a.projectId, projects_callSheetNotes: "Changed by e2e" }) },
-  { endpoint: "/api/projects/documents/setStatus.php", permission: "PROJECTS:PROJECT_PAYMENTS:CREATE", params: (a) => ({ documents_id: a.quoteDocumentId, status: "accepted", date: "2030-01-05", name: "Accepted by e2e" }) },
+  { endpoint: "/api/projects/documents/setStatus.php", permission: "PROJECTS:QUOTES:ACCEPT", params: (a) => ({ documents_id: a.quoteDocumentId, status: "accepted", date: "2030-01-05", name: "Accepted by e2e" }) },
   { endpoint: "/api/projects/documents/saveImported.php", permission: "PROJECTS:PROJECT_PAYMENTS:CREATE", params: (a) => ({ documents_id: a.importedQuoteId, date: "2020-02-01" }) },
   { endpoint: "/api/projects/documents/lockImported.php", permission: "PROJECTS:PROJECT_PAYMENTS:VIEW", params: (a) => ({ documents_id: a.importedQuoteId }) },
   { endpoint: "/api/projects/documents/deleteImported.php", permission: "PROJECTS:PROJECT_PAYMENTS:DELETE", params: (a) => ({ documents_id: a.importedQuoteId }) },
@@ -197,7 +197,7 @@ const writeCases: ApiCase[] = [
 const refusedPages: { file: string; url: string | ((a: Tenant) => string); permission: string }[] = [
   { file: "project/new.php", url: "/project/new.php", permission: "PROJECTS:CREATE" },
   { file: "project/projectInvoice.php (call sheet)", url: (a) => `/project/projectInvoice.php?id=${a.projectId}&type=callSheet`, permission: "PROJECTS:PROJECT_CREW:VIEW" },
-  { file: "project/projectInvoice.php (change order)", url: (a) => `/project/projectInvoice.php?id=${a.projectId}&type=changeOrder`, permission: "PROJECTS:PROJECT_PAYMENTS:VIEW" },
+  { file: "project/projectInvoice.php (change order)", url: (a) => `/project/projectInvoice.php?id=${a.projectId}&type=changeOrder`, permission: "PROJECTS:QUOTES:VIEW" },
   { file: "newAsset.php", url: "/newAsset.php", permission: "ASSETS:CREATE" },
   { file: "ledger.php", url: "/ledger.php", permission: "FINANCE:PAYMENTS_LEDGER:VIEW" },
   { file: "receivables.php", url: "/receivables.php", permission: "FINANCE:PAYMENTS_LEDGER:VIEW" },
@@ -291,6 +291,62 @@ test.describe("a user with only view permissions", () => {
     expect(mentions(page, "brandEditButton")).toBe(false);
     expect(mentions(await asA.page(`/client.php?id=${a.clientId}`), "brandEditButton"), "control: the full-access user can").toBe(true);
   });
+});
+
+test.describe("quotes and payments have their own permissions", () => {
+  const VIEW = "PROJECTS:QUOTES:VIEW", ACCEPT = "PROJECTS:QUOTES:ACCEPT", PAYMENTS = "PROJECTS:PROJECT_PAYMENTS:VIEW", CREATE = "PROJECTS:PROJECT_PAYMENTS:CREATE";
+  const cases: { has: string[]; quotes?: true; invoices?: true; accepts?: true; bills?: true; editsImported?: true }[] = [
+    { has: [] },
+    { has: [VIEW], quotes: true },
+    { has: [VIEW, ACCEPT], quotes: true, accepts: true },
+    { has: [PAYMENTS, CREATE], invoices: true, bills: true },
+    { has: [PAYMENTS, CREATE, VIEW], quotes: true, invoices: true, bills: true },
+    { has: [PAYMENTS, CREATE, VIEW, ACCEPT], quotes: true, invoices: true, accepts: true, bills: true, editsImported: true },
+  ];
+  for (const c of cases) {
+    test(`with ${c.has.join(", ") || "none of them"}`, async ({ asLimitedA, tenants: { a, b } }) => {
+      dbQuery("UPDATE instancePositions SET instancePositions_actions = ? WHERE instancePositions_id = ?", [["PROJECTS:VIEW", ...c.has].join(","), a.positions.limited]);
+      try {
+        // Finding them, on the Documents page and from the top bar
+        for (const [number, printed, sees] of [[9000001, "Q-9000001", c.quotes], [9000002, "INV-9000002", c.invoices]] as const) {
+          expect(mentions(await asLimitedA.page(`/documents.php?q=${number}`), `text-nowrap">${printed}<`), printed).toBe(!!sees);
+          const found = await asLimitedA.api("/api/search/search.php", { term: number }, "GET");
+          expect(found.json.response.documents.results.map((result: any) => result.printed), printed).toEqual(sees ? [printed] : []);
+        }
+
+        // On the project
+        const page = (await asLimitedA.page(`/project/?id=${a.projectId}`)).body;
+        expect(page.includes(`data-document="${a.quoteDocumentId}"`)).toBe(!!c.quotes);
+        expect(page.slice(0, page.indexOf('id="log-view"')).includes("Q-9000001"), "anywhere but in the log of who did what").toBe(!!c.quotes);
+        expect(page.slice(page.indexOf('id="pdfGenerateModal"')).includes("Q-9000001")).toBe(!!c.quotes);
+        expect(page.includes('class="btn btn-link btn-sm p-0 mr-2 documentAccept"')).toBe(!!c.accepts);
+        expect(page.includes('id="payments-view"') && page.includes('id="newPaymentModal"')).toBe(!!c.bills);
+        expect(succeeded(await asLimitedA.api("/api/projects/documents/compare.php", { projects_id: a.projectId, from: a.quoteDocumentId, to: "current" }))).toBe(!!c.quotes);
+        expect(mentions(await asLimitedA.page(`/project/projectInvoice.php?id=${a.projectId}&type=changeOrder`), NOT_FOUND)).toBe(!c.quotes);
+
+        // Accepting one, but never another business's
+        const setStatus = (id: number) => asLimitedA.api("/api/projects/documents/setStatus.php", { documents_id: id, status: "accepted", date: "2030-01-05", name: "Accepted by e2e" });
+        const others = snapshot(b.instanceId);
+        expect(succeeded(await setStatus(b.quoteDocumentId))).toBe(false);
+        expect(snapshot(b.instanceId)).toEqual(others);
+        expect(succeeded(await setStatus(a.quoteDocumentId))).toBe(!!c.accepts);
+        expect(dbQuery("SELECT documents_status status FROM documents WHERE documents_id = ?", [a.quoteDocumentId])).toEqual([{ status: c.accepts ? "accepted" : null }]);
+
+        // What an imported quote says includes whether it was accepted, so editing one needs both
+        expect(succeeded(await asLimitedA.api("/api/projects/documents/saveImported.php", { documents_id: a.importedQuoteId, date: "2020-02-01", total: "5.00", status: "accepted", acceptedDate: "2020-02-02", acceptedName: "E2E" }))).toBe(!!c.editsImported);
+        expect(succeeded(await asLimitedA.api("/api/projects/documents/imported.php", { documents_id: a.importedQuoteId }))).toBe(!!c.editsImported);
+
+        dbQuery("UPDATE instancePositions SET instancePositions_actions = CONCAT(instancePositions_actions, ',PROJECTS:PROJECT_PAYMENTS:DELETE') WHERE instancePositions_id = ?", [a.positions.limited]);
+        expect(succeeded(await asLimitedA.api("/api/projects/documents/deleteImported.php", { documents_id: a.importedQuoteId }))).toBe(!!(c.quotes && c.invoices));
+
+        // Invoices stay with payments
+        expect(succeeded(await asLimitedA.api("/api/projects/documents/invoiceChoices.php", { projects_id: a.projectId }))).toBe(!!c.bills);
+        expect(succeeded(await asLimitedA.api("/api/projects/documents/setInvoiceStatus.php", { documents_id: a.invoiceDocumentId, status: "draft" }))).toBe(!!c.bills);
+      } finally {
+        seedTenants();
+      }
+    });
+  }
 });
 
 test.describe("reprocessing pictures", () => {

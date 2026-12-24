@@ -16,7 +16,7 @@ finish(true);
  *     path="/projects/documents/deleteImported.php",
  *     summary="Delete Imported Document",
  *     description="Delete a quote, invoice or delivery note that was imported from an old PDF, whether or not it is locked. It counts nowhere after that, and what an invoice billed can be invoiced again. Its PDF stays on the project. It can't be undone, and is refused while payments are recorded for it, or a change order was accepted on top of it
-Requires Instance Permission PROJECTS:VIEW and PROJECTS:PROJECT_PAYMENTS:DELETE, and for a quote or invoice PROJECTS:PROJECT_PAYMENTS:VIEW
+Requires Instance Permission PROJECTS:VIEW and PROJECTS:PROJECT_PAYMENTS:DELETE, and for a quote or invoice PROJECTS:PROJECT_PAYMENTS:VIEW, with PROJECTS:QUOTES:VIEW for a quote
 ",
  *     operationId="deleteImportedDocument",
  *     tags={"projects"},

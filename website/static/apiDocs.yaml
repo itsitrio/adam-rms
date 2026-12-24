@@ -9066,7 +9066,7 @@ paths:
       tags:
         - projects
       summary: 'Compare Quotes'
-      description: "What changed between two of a project's quotes and change orders, or between one of them and the project now: lines added, removed and changed, dates, and the difference in the total. Amounts are in minor units\nRequires Instance Permissions PROJECTS:VIEW and PROJECTS:PROJECT_PAYMENTS:VIEW\n"
+      description: "What changed between two of a project's quotes and change orders, or between one of them and the project now: lines added, removed and changed, dates, and the difference in the total. Amounts are in minor units\nRequires Instance Permissions PROJECTS:VIEW and PROJECTS:QUOTES:VIEW\n"
       operationId: compareProjectDocuments
       parameters:
         -
@@ -9104,7 +9104,7 @@ paths:
       tags:
         - projects
       summary: 'Delete Imported Document'
-      description: "Delete a quote, invoice or delivery note that was imported from an old PDF, whether or not it is locked. It counts nowhere after that, and what an invoice billed can be invoiced again. Its PDF stays on the project. It can't be undone, and is refused while payments are recorded for it, or a change order was accepted on top of it\nRequires Instance Permission PROJECTS:VIEW and PROJECTS:PROJECT_PAYMENTS:DELETE, and for a quote or invoice PROJECTS:PROJECT_PAYMENTS:VIEW\n"
+      description: "Delete a quote, invoice or delivery note that was imported from an old PDF, whether or not it is locked. It counts nowhere after that, and what an invoice billed can be invoiced again. Its PDF stays on the project. It can't be undone, and is refused while payments are recorded for it, or a change order was accepted on top of it\nRequires Instance Permission PROJECTS:VIEW and PROJECTS:PROJECT_PAYMENTS:DELETE, and for a quote or invoice PROJECTS:PROJECT_PAYMENTS:VIEW, with PROJECTS:QUOTES:VIEW for a quote\n"
       operationId: deleteImportedDocument
       parameters:
         -
@@ -9128,7 +9128,7 @@ paths:
       tags:
         - projects
       summary: 'Get Imported Document'
-      description: "What is known of a document that was imported from an old PDF and isn't locked yet, to edit it. With fromProject, the lines of its project as they are now, and the hash to save them with\nRequires Instance Permission PROJECTS:VIEW, and for a quote or invoice PROJECTS:PROJECT_PAYMENTS:VIEW and PROJECTS:PROJECT_PAYMENTS:CREATE\n"
+      description: "What is known of a document that was imported from an old PDF and isn't locked yet, to edit it. With fromProject, the lines of its project as they are now, and the hash to save them with\nRequires Instance Permission PROJECTS:VIEW, and for a quote or invoice PROJECTS:PROJECT_PAYMENTS:VIEW and PROJECTS:PROJECT_PAYMENTS:CREATE, with PROJECTS:QUOTES:VIEW and PROJECTS:QUOTES:ACCEPT for a quote\n"
       operationId: getImportedDocument
       parameters:
         -
@@ -9260,7 +9260,7 @@ paths:
       tags:
         - projects
       summary: 'Lock Imported Document'
-      description: "Confirm what an imported document says. It can't be edited after that, and counts in the project's figures and in reports. A quote needs its total and status, and an invoice its total, kind, amount billed and status\nRequires Instance Permission PROJECTS:VIEW, and for a quote or invoice PROJECTS:PROJECT_PAYMENTS:VIEW and PROJECTS:PROJECT_PAYMENTS:CREATE\n"
+      description: "Confirm what an imported document says. It can't be edited after that, and counts in the project's figures and in reports. A quote needs its total and status, and an invoice its total, kind, amount billed and status\nRequires Instance Permission PROJECTS:VIEW, and for a quote or invoice PROJECTS:PROJECT_PAYMENTS:VIEW and PROJECTS:PROJECT_PAYMENTS:CREATE, with PROJECTS:QUOTES:VIEW and PROJECTS:QUOTES:ACCEPT for a quote\n"
       operationId: lockImportedDocument
       parameters:
         -
@@ -9284,7 +9284,7 @@ paths:
       tags:
         - projects
       summary: 'Edit Imported Document'
-      description: "Save what is known of a document that was imported from an old PDF and isn't locked yet. Anything but its date can be blank\nRequires Instance Permission PROJECTS:VIEW, and for a quote or invoice PROJECTS:PROJECT_PAYMENTS:VIEW and PROJECTS:PROJECT_PAYMENTS:CREATE. Making an invoice void requires PROJECTS:PROJECT_PAYMENTS:DELETE too\n"
+      description: "Save what is known of a document that was imported from an old PDF and isn't locked yet. Anything but its date can be blank\nRequires Instance Permission PROJECTS:VIEW, and for a quote or invoice PROJECTS:PROJECT_PAYMENTS:VIEW and PROJECTS:PROJECT_PAYMENTS:CREATE, with PROJECTS:QUOTES:VIEW and PROJECTS:QUOTES:ACCEPT for a quote. Making an invoice void requires PROJECTS:PROJECT_PAYMENTS:DELETE too\n"
       operationId: saveImportedDocument
       parameters:
         -
@@ -9444,7 +9444,7 @@ paths:
       tags:
         - projects
       summary: 'Set Quote or Change Order Status'
-      description: "Mark a quote or change order as accepted by the client, or take that back, or mark a change order as a draft, sent or declined. The quote accepted last, and the change orders accepted on it, are the project's contract\nRequires Instance Permission PROJECTS:PROJECT_PAYMENTS:CREATE\n"
+      description: "Mark a quote or change order as accepted by the client, or take that back, or mark a change order as a draft, sent or declined. The quote accepted last, and the change orders accepted on it, are the project's contract\nRequires Instance Permission PROJECTS:QUOTES:ACCEPT\n"
       operationId: setProjectDocumentStatus
       parameters:
         -
@@ -11688,7 +11688,7 @@ paths:
         -
           name: type
           in: query
-          description: 'What type of file is this - invoice, quote, deliveryNote, changeOrder (requires Instance Permission PROJECTS:PROJECT_PAYMENTS:VIEW) or callSheet (requires Instance Permission PROJECTS:PROJECT_CREW:VIEW)?'
+          description: 'What type of file is this - invoice, quote, deliveryNote, changeOrder (requires Instance Permission PROJECTS:QUOTES:VIEW) or callSheet (requires Instance Permission PROJECTS:PROJECT_CREW:VIEW)?'
           required: 'true'
           schema:
             type: string

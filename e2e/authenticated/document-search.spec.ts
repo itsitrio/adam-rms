@@ -153,7 +153,10 @@ test("only the documents a user could open where they live are found", async ({ 
     ["PROJECTS:VIEW", [DN]],
     ["PROJECTS:PROJECT_PAYMENTS:VIEW,VENDORS:VIEW", []],
     ["PURCHASE_ORDERS:VIEW", [PO]],
-    ["PROJECTS:VIEW,PROJECTS:PROJECT_PAYMENTS:VIEW", [CO, DN, VOIDED, INV, Q]],
+    ["PROJECTS:QUOTES:VIEW,VENDORS:VIEW", []],
+    ["PROJECTS:VIEW,PROJECTS:PROJECT_PAYMENTS:VIEW", [DN, VOIDED, INV]],
+    ["PROJECTS:VIEW,PROJECTS:QUOTES:VIEW", [CO, DN, Q]],
+    ["PROJECTS:VIEW,PROJECTS:PROJECT_PAYMENTS:VIEW,PROJECTS:QUOTES:VIEW", [CO, DN, VOIDED, INV, Q]],
   ];
   for (const [permissions, expected] of cases) {
     allow(a, permissions);
@@ -164,7 +167,7 @@ test("only the documents a user could open where they live are found", async ({ 
       expect(csv.body.trim().split("\n"), permissions).toHaveLength(expected.length + 1);
     }
     // By number too, from the top bar and its API
-    for (const [number, printed] of [[INVOICE, INV], [ORDER, PO], [DELIVERY, DN]] as const) {
+    for (const [number, printed] of [[QUOTE, Q], [INVOICE, INV], [ORDER, PO], [DELIVERY, DN]] as const) {
       const found = (await asLimitedA.api("/api/search/search.php", { term: number }, "GET")).json.response.documents;
       expect(found.results.map((result: any) => result.printed), `${permissions} ${printed}`).toEqual(expected.includes(printed) ? [printed] : []);
       expect((await asLimitedA.page(`/search.php?term=${number}`)).body.includes(printed), `${permissions} ${printed}`).toBe(expected.includes(printed));
@@ -177,7 +180,7 @@ test("only the documents a user could open where they live are found", async ({ 
   expect(body).not.toContain(`/vendor.php?id=`);
   expect(body).not.toContain(`/project/?id=${project}`);
   // A project of a type without finance has no change orders, and doesn't say what the others come to
-  allow(a, "PROJECTS:VIEW,PROJECTS:PROJECT_PAYMENTS:VIEW");
+  allow(a, "PROJECTS:VIEW,PROJECTS:PROJECT_PAYMENTS:VIEW,PROJECTS:QUOTES:VIEW");
   dbQuery("UPDATE projectsTypes SET projectsTypes_config_finance = 0 WHERE projectsTypes_id = ?", [a.projectTypeId]);
   try {
     expect(await listed(asLimitedA, YEAR)).toEqual([DN, VOIDED, INV, Q]);

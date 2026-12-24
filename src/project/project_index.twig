@@ -940,6 +940,7 @@
             </div>
         </div>
     </div>
+    {% if contract %}
     <div class="modal fade" id="projectQuotesModal">
         <div class="modal-dialog modal-lg">
             <div class="modal-content">
@@ -958,6 +959,7 @@
             </div>
         </div>
     </div>
+    {% endif %}
     <div class="modal fade" id="projectInvoicesModal">
         <div class="modal-dialog modal-lg">
             <div class="modal-content">
@@ -976,7 +978,7 @@
     </div>
     {% include 'project/twigIncludes/quoteRevisionModals.twig' %}
     {% include 'project/twigIncludes/invoiceModals.twig' %}
-    {% if contract.quotes|filter(quote => quote.documents_imported) or projectInvoices.list|filter(invoice => invoice.documents_imported) or importedDeliveryNotes %}{% include 'project/twigIncludes/importedDocument.twig' %}{% endif %}
+    {% if (contract and contract.quotes|filter(quote => quote.documents_imported)) or projectInvoices.list|filter(invoice => invoice.documents_imported) or importedDeliveryNotes %}{% include 'project/twigIncludes/importedDocument.twig' %}{% endif %}
     <div class="modal fade" id="pdfGenerateModal">
         <div class="modal-dialog modal-xl">
             <form id="pdfGenerate" method="GET" action="{{CONFIG.ROOTURL}}/project/projectInvoice.php" target="_blank">
@@ -994,7 +996,7 @@
                         <input type="hidden" name="pdf" value="true">
                         <input type="hidden" name="type" value="">
                         <input type="hidden" name="id" value="{{ project.projects_id }}">
-                        {% if contract.latest %}
+                        {% if contract and contract.latest %}
                             <div class="form-group" id="pdfNumbering">
                                 <label for="pdfNumberingSelect">Number</label>
                                 <select class="form-control form-control-sm" name="numbering" id="pdfNumberingSelect">
@@ -1107,7 +1109,9 @@
                                     <label class="form-check-label" title="Lines with the same published name are shown together as one line">Merge Lines with the Same Published Name</label>
                                 </div>
                             {% endif %}
-                            {% if "PROJECTS:PROJECT_PAYMENTS:VIEW"|instancePermissions and project.projectsTypes_config_finance == 1  %}
+                            {# The money on a quote is for those who can see quotes, and on the others for those who can see payments: pdfGenerateModal turns these off for a document it isn't for #}
+                            {% if (contract or "PROJECTS:PROJECT_PAYMENTS:VIEW"|instancePermissions) and project.projectsTypes_config_finance == 1  %}
+                                <div id="pdfMoneyOptions">
                                 <hr/>
                                 <div class="form-check">
                                     <input class="form-check-input" type="checkbox" name="finance" checked>
@@ -1164,10 +1168,12 @@
                                     <input class="form-check-input" type="checkbox" name="dueDate" checked>
                                     <label class="form-check-label">Invoice &amp; Payment Due Dates</label>
                                 </div>
+                                {% if "PROJECTS:PROJECT_PAYMENTS:VIEW"|instancePermissions %}
                                 <div class="form-check" id="pdfPaymentsReceivedOptions">
                                     <input class="form-check-input" type="checkbox" name="paymentsReceived">
                                     <label class="form-check-label" title="Takes payments already received off the quote's total and lists them above it, as an invoice does. Otherwise the total is for everything quoted">Show Payments Received</label>
                                 </div>
+                                {% endif %}
                                 <div class="form-check" id="pdfPaymentStampOptions">
                                     <input class="form-check-input" type="checkbox" name="paymentStamp">
                                     <label class="form-check-label" title="Shows Paid, Part Paid, Overdue, No Balance Due or In Credit by the title, worked out from the payments received. Nothing is shown when nothing has been paid and it isn't due yet">Payment Status Stamp</label>
@@ -1181,12 +1187,13 @@
                                     </div>
                                     {% endfor %}
                                 </div>
-                                {% if "PROJECTS:EDIT:PAYMENT_COLLECTION"|instancePermissions %}
+                                {% if "PROJECTS:EDIT:PAYMENT_COLLECTION"|instancePermissions and "PROJECTS:PROJECT_PAYMENTS:VIEW"|instancePermissions %}
                                     <div class="form-check" id="pdfLockDueDate">
                                         <input class="form-check-input" type="checkbox" name="lockDueDate" {% if project.projects_invoiceDueDate %}checked disabled{% endif %}>
                                         <label class="form-check-label" title="Keeps the invoice date and due date on the project, so later changes to the project's dates or the payment terms don't move them. Applies when you generate the PDF, not for a draft printout">{% if project.projects_invoiceDueDate %}Due date locked in ({{ project.projects_invoiceDueDate|localDate("date") }}){% else %}Lock in the due date when generating the PDF{% endif %}</label>
                                     </div>
                                 {% endif %}
+                                </div>
                             {% endif %}
                         </div>
                         {% if USERDATA.instance.userInstances_id %}
@@ -1233,7 +1240,7 @@
         }
         /** The same revision can only be made again if it would say the same, which depends on whether it has the sub-projects too */
         function pdfNumberingUpdate(choose) {
-            {% if contract.remake %}
+            {% if contract and contract.remake %}
             var same = {{ contract.remake.problem ? 'false' : 'true' }} && !!$('#pdfGenerateModal input[name="subProjects"]').prop("checked") === {{ contract.remake.subProjects ? 'true' : 'false' }};
             $('#pdfNumberingSelect option[value="same"]').prop("disabled", !same);
             if (choose || (!same && $("#pdfNumberingSelect").val() !== "new")) $("#pdfNumberingSelect").val(same ? "same" : "revise");
@@ -1268,6 +1275,8 @@
                         $('#pdfGenerateModal input[name="type"]').val("invoice");
                     }
                 }
+                var seesMoney = $('#pdfGenerateModal input[name="type"]').val() == "quote" ? {{ contract ? 'true' : 'false' }} : {{ "PROJECTS:PROJECT_PAYMENTS:VIEW"|instancePermissions ? 'true' : 'false' }};
+                $("#pdfMoneyOptions").toggle(seesMoney).find("input, select").not('[name="lockDueDate"]').prop("disabled", !seesMoney);
                 $("#pdfDueDateOptions, #pdfPaymentStampOptions, #pdfLockDueDate").toggle($('#pdfGenerateModal input[name="type"]').val() == "invoice");
                 $("#pdfInvoiceSections .form-check").toggle($('#pdfGenerateModal input[name="type"]').val() == "invoice").find("input").prop("checked", false);
                 if (typeof pdfInvoiceReset === "function") pdfInvoiceReset();
