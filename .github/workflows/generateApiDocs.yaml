@@ -23,13 +23,13 @@ jobs:
         with:
           php-version: "8.3"
           extensions: zip, mysqli, intl, gd
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.head_ref }}
           token: ${{ secrets.GITHUB_TOKEN }}
       - name: Cache Composer packages
         id: composer-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: vendor
           key: ${{ runner.os }}-php-${{ hashFiles('**/composer.lock') }}
@@ -54,7 +54,7 @@ jobs:
           $yaml = $openapi->toYaml();
           file_put_contents('website/static/apiDocs.yaml', $yaml);
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: "apiDocs.yaml"
           path: "website/static/apiDocs.yaml"
