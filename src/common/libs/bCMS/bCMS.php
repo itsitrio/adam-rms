@@ -920,7 +920,7 @@ const DOCUMENT_LABELS = [
 const DOCUMENT_LABEL_LENGTH = 50;
 const DOCUMENT_LABEL_LENGTHS = ["estimateNote" => 300, "supersedes" => 200, "notYetInvoicedNote" => 200];
 //Tick box settings, and what they are unless the business chooses otherwise. The names are those printed on quotes and invoices (crewDocuments.php), and startMuted is for new crew and finance lines (purchaseOrderSources.php)
-const DOCUMENT_SWITCHES = ["firstPage" => false, "showCrewNames" => false, "showSupplierNames" => true, "startMuted" => false, "poConfirmLink" => false, "vendorPaperwork" => false,
+const DOCUMENT_SWITCHES = ["firstPage" => false, "showCrewNames" => false, "showSupplierNames" => false, "startMuted" => false, "poConfirmLink" => false, "vendorPaperwork" => false,
   //For vendor bills (vendorBills.php)
   "poAutoClose" => false, "billsAutoApprove" => false, "billsNotOwnApproval" => false, "billsBlockPaperwork" => false];
 //Free text settings and how long each can be. Those ending _ are one for each type of document
