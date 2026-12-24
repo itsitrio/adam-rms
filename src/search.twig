@@ -68,18 +68,18 @@
                         </h3>
                         <div class="card-tools pull-right">
                             
-                            {% if results['total'] > 0 and results['results'] > limit %}
+                            {% if results['total'] > 0 and results['total'] > limit %}
                                 <ul class="pagination pagination-sm m-0">
 
                                     {% set page = (offset/limit)|round(0, 'ceil') + 1  %}
                                     {% set total_pages =  (results['total']/limit)|round(0, 'ceil') %}
 
                                     {% if page > 1 %}
-                                        <li class="page-item"><a class="page-link" href="{{ CONFIG.ROOTURL }}/search.php?offset={{ (page-2) * limit }}&limit={{ limit }}&term={{ term }}">&laquo;</a></li>
+                                        <li class="page-item"><a class="page-link" href="{{ CONFIG.ROOTURL }}/search.php?offset={{ (page-2) * limit }}&limit={{ limit }}&term={{ term|url_encode }}">&laquo;</a></li>
                                     {% endif %}
                                     {% for i in range((page> 3 ? page-2 : 1), (total_pages > 5 and page +2 < total_pages ? page+2 : total_pages)) %}
                                         <li class="page-item">
-                                            <a class="page-link" href="{{ CONFIG.ROOTURL }}/search.php?offset={{ (i - 1) * limit }}&limit={{ limit }}&term={{ term }}">
+                                            <a class="page-link" href="{{ CONFIG.ROOTURL }}/search.php?offset={{ (i - 1) * limit }}&limit={{ limit }}&term={{ term|url_encode }}">
                                                 {% if page == i %}
                                                     <b>{{ i }}</b>
                                                 {% else %}
@@ -89,7 +89,7 @@
                                         </li>
                                     {% endfor %}
                                     {% if page < total_pages %}
-                                        <li class="page-item"><a class="page-link" href="{{ CONFIG.ROOTURL }}/search.php?offset={{ page * limit }}&limit={{ limit }}&term={{ term }}">&raquo;</a></li>
+                                        <li class="page-item"><a class="page-link" href="{{ CONFIG.ROOTURL }}/search.php?offset={{ page * limit }}&limit={{ limit }}&term={{ term|url_encode }}">&raquo;</a></li>
                                     {% endif %}
                                 </ul>
                             {% endif %}
