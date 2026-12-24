@@ -40,6 +40,7 @@ On a phone, tap **Filters** first.
 - **Project**, **Client** and **Vendor**
 - **From** and **To**: when the document, or that revision of it, was made
 - **Smallest total** and **Largest total**
+- **Imported, not yet locked**: only [imported documents](#imported) that someone still has to check. It's there while your business has any
 - **Has revisions**: only documents that have been revised
 - **Current revision only**: on unless you untick it. Earlier revisions are then listed too, as **Superseded**
 
@@ -50,6 +51,12 @@ Click **Number**, **Date** or **Total** at the top of the list to sort by it, an
 Click a number to go to the document: a purchase order's page, or its project's [Documents tab](../projects/documents) with the document highlighted. The file icon at the end of the row opens the PDF. If a document has been revised, **earlier** under its number opens the revisions before it.
 
 Purchase orders from before this page was added have no total against their earlier revisions.
+
+## Imported documents {#imported}
+
+Quotes, invoices and delivery notes from before documents had numbers aren't listed until the people who run your server import them for your business. Ask them if you'd like that. Imported documents are marked **Imported**, and **Not locked** until someone has checked them. If they were imported without numbers, they're listed as "Imported" with their date, and can't be found by number.
+
+Click **Edit** under one to enter what its PDF says, and **Confirm and lock** when it's right. Until then it counts nowhere. See [Old documents that were imported](../projects/documents#imported).
 
 ## Download the list
 

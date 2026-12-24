@@ -20,7 +20,7 @@ test.afterEach(() => {
 const NOT_FOUND = "Oops! Page not found.";
 const pages = [
   "server/index.php", "server/analytics/index.php", "server/analytics/pageViews.php", "server/analytics/tables.php", "server/auditLog.php",
-  "server/config.php", "server/instances.php", "server/permissions.php", "server/users.php",
+  "server/config.php", "server/importDocuments.php?id=1", "server/instances.php", "server/permissions.php", "server/users.php",
 ];
 for (const file of pages) {
   test(`${file} is only for server admins`, async ({ asA }) => {

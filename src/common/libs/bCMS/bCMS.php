@@ -776,7 +776,7 @@ function serverMenu()
     "Server" => [
       ["Configuration", "fas fa-cog", "server/config.php", $can("CONFIG:SET")],
       ["Branding", "fas fa-paint-brush", "server/branding.php", $can("CONFIG:SET")],
-      ["Businesses", "fas fa-city", "server/instances.php", $can("INSTANCES:VIEW")],
+      ["Businesses", "fas fa-city", "server/instances.php", $can("INSTANCES:VIEW"), ["server/instances.php", "server/importDocuments.php"]],
     ],
     "People" => [
       ["Users", "fas fa-users", "server/users.php", $can("USERS:VIEW")],

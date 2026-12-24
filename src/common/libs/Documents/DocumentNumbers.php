@@ -9,7 +9,10 @@
  * Making a PDF needs its number before the PDF exists, so it's done in two steps: take() reserves the number, then
  * store() confirms it once the document is safely kept. A reservation that is never confirmed is used again next time.
  *
- * Everything here is for the current business.
+ * Everything here is for the current business, except next().
+ *
+ * PDFs from before documents were numbered can be imported (documentImport.php). They have documents_imported, may have no
+ * number, and count nowhere until they are locked: see isUnlocked().
  */
 class DocumentNumbers
 {
@@ -37,8 +40,7 @@ class DocumentNumbers
         $DBLIB->startTransaction();
         try {
             //Holding the business's row makes requests at the same moment wait their turn, for the counter and the revisions
-            $counter = $DBLIB->rawQueryOne("SELECT instances_documentCounter FROM instances WHERE instances_id = ? FOR UPDATE", [$instanceId]);
-            if (!$counter) throw new Exception("Business not found");
+            self::hold($instanceId);
             $last = ($projectId !== null and !$newNumber) ? self::latest($type, $projectId, $revise) : null;
             if ($last and self::reusable($last)) {
                 $DBLIB->where("documents_id", $last['documents_id']);
@@ -49,9 +51,7 @@ class DocumentNumbers
                     $document['documents_number'] = $last['documents_number'];
                     $document['documents_revision'] = $last['documents_revision'] + 1;
                 } else {
-                    $document['documents_number'] = $counter['instances_documentCounter'] + 1;
-                    $DBLIB->where("instances_id", $instanceId);
-                    if (!$DBLIB->update("instances", ["instances_documentCounter" => $document['documents_number']])) throw new Exception("Could not count the document's number");
+                    $document['documents_number'] = self::next($instanceId);
                 }
                 $document['documents_id'] = $DBLIB->insert("documents", $document);
                 if (!$document['documents_id']) throw new Exception("Could not reserve the document's number");
@@ -62,6 +62,25 @@ class DocumentNumbers
             throw $e;
         }
         return $document;
+    }
+
+    /** Holds a business's row until the transaction ends, so that only one request at a time numbers its documents. Returns the last number taken */
+    public static function hold(int $instanceId): int
+    {
+        global $DBLIB;
+        $counter = $DBLIB->rawQueryOne("SELECT instances_documentCounter FROM instances WHERE instances_id = ? FOR UPDATE", [$instanceId]);
+        if (!$counter) throw new Exception("Business not found");
+        return (int) $counter['instances_documentCounter'];
+    }
+
+    /** Takes a business's next number, or the first of the next $count. Only in a transaction, which holds its counter until it ends */
+    public static function next(int $instanceId, int $count = 1): int
+    {
+        global $DBLIB;
+        $number = self::hold($instanceId) + 1;
+        $DBLIB->where("instances_id", $instanceId);
+        if (!$DBLIB->update("instances", ["instances_documentCounter" => $number + $count - 1])) throw new Exception("Could not count the document's number");
+        return $number;
     }
 
     /**
@@ -153,17 +172,60 @@ class DocumentNumbers
         ];
     }
 
-    /** A document's number as it is printed, such as Q-1042 or Q-1042 R2 */
+    /** Whether a document was imported and hasn't been locked yet: it can be edited, and counts nowhere */
+    public static function isUnlocked(array $document): bool
+    {
+        return $document['documents_imported'] !== null and $document['documents_locked'] === null;
+    }
+
+    /** What tells one of a business's documents of a type from another, whatever its revision: its number, or for one that was imported without one a negative number */
+    public static function key(array $document): int
+    {
+        return (int) ($document['documents_number'] ?? -($document['documents_importGroup'] ?? $document['documents_id']));
+    }
+
+    /** A document's number as it is printed, such as Q-1042 or Q-1042 R2. One that was imported without a number has its date instead, for which the row needs documents_created */
     public static function printed($document)
     {
         if (!$document) return "";
-        return $document['documents_prefix'] . $document['documents_number'] . ($document['documents_revision'] > 1 ? " R" . $document['documents_revision'] : "");
+        return ($document['documents_number'] === null && !empty($document['documents_created']) ? "Imported " . regionDate($document['documents_created']) : $document['documents_prefix'] . $document['documents_number']) . ($document['documents_revision'] > 1 ? " R" . $document['documents_revision'] : "");
+    }
+
+    /** printed() for a document that goes to a client, where one without a number is called what it is: Quote of Jan 5, 2024 */
+    public static function printedForClient(array $document): string
+    {
+        if ($document['documents_number'] !== null) return self::printed($document);
+        $type = $document['documents_type'];
+        return documentName($type, $type == "quote" ? "Quote" : DOCUMENT_NAMES[$type]) . " of " . date(documentSettings()['dateFormat'], strtotime($document['documents_created']));
     }
 
     /** What the business puts before the number of this type of document */
     public static function prefix($type, $settings = null)
     {
         return ($settings ?? documentSettingsStored())['prefix'][$type] ?? "";
+    }
+
+    /**
+     * The newest revision of the number that a new document of a project follows on from, unless it is given another, or null
+     * for a number of its own. That is the highest number, of those that documents were made with here if there are any:
+     * imported ones got their numbers when they were imported, so theirs are high however old they are, and the newest of
+     * those is the one with the latest date. An imported document that isn't locked is never followed on from, and nor is an
+     * imported invoice, as the PDF the client has must stay as it is.
+     *
+     * @param array $documents Stored documents of one type and project, highest number and revision first
+     */
+    public static function followed(array $documents): ?array
+    {
+        $newest = $made = [];
+        foreach ($documents as $document) {
+            if ($document['documents_number'] === null) continue;
+            $newest[$document['documents_number']] ??= $document;
+            if ($document['documents_imported'] === null) $made[$document['documents_number']] = true;
+        }
+        $newest = array_filter($newest, fn($document) => !self::isUnlocked($document) and ($document['documents_imported'] === null or $document['documents_type'] != "invoice"));
+        foreach ($newest as $number => $document) if (isset($made[$number])) return $document;
+        usort($newest, fn($a, $b) => [$b['documents_created'], $b['documents_id']] <=> [$a['documents_created'], $a['documents_id']]);
+        return $newest[0] ?? null;
     }
 
     /**
@@ -177,13 +239,16 @@ class DocumentNumbers
         $DBLIB->where("projects_id", $projectId);
         $DBLIB->where("documents_type", $type);
         $DBLIB->where("documents_deleted", 0);
+        $DBLIB->where("documents_number", null, "IS NOT");
         $DBLIB->orderBy("documents_number", "DESC");
         $DBLIB->orderBy("documents_revision", "DESC");
         $documents = $DBLIB->get("documents") ?: [];
         if ($revise === true) {
             //The newest number with a document that was kept: a new number may have been taken since for one that never was
             $kept = array_values(array_filter($documents, fn($document) => $document['documents_reserved'] == 0));
-            $revise = ($kept[0] ?? $documents[0] ?? null)['documents_number'] ?? null;
+            $reserved = array_values(array_filter($documents, fn($document) => $document['documents_reserved'] == 1));
+            $revise = (self::followed($kept) ?? $reserved[0] ?? null)['documents_number'] ?? null;
+            if ($revise === null) return null;
         }
         if ($revise === false) {
             $perNumber = array_count_values(array_column($documents, "documents_number"));

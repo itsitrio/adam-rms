@@ -14,7 +14,8 @@
  *   from      SQL: its table and joins, with the alias "documents" only if it is the documents table
  *   where     SQL that keeps it to the current business's documents that aren't deleted, and params for its ?s
  *   columns   [name => SQL] for each of id, type, number, revision, date, total, project, client, vendor, current (whether
- *             it is the newest revision) and revised (whether it has more than one). A search that needs one that a source
+ *             it is the newest revision), revised (whether it has more than one) and unlocked (whether it was imported and
+ *             isn't locked yet). A search that needs one that a source
  *             doesn't have finds none of its documents. "number" must be a whole number, as they are sorted together: a
  *             source whose numbers can be anything, such as a vendor's own, leaves it out
  *   search    [SQL with one ?, ...] of what the words of a search can be in
@@ -32,6 +33,8 @@ const DOCUMENT_SEARCH_WORDS = 6; //More words than this in a search are left out
 const DOCUMENT_SEARCH_SORTS = ["date", "number", "total"];
 //What a document that has no status of its own, or has been replaced by a newer revision, is shown as
 const DOCUMENT_SEARCH_NO_STATUS = ["none" => ["name" => "No status", "badge" => null], "superseded" => ["name" => "Superseded", "badge" => "light"]];
+//Whether a row of documents was imported and isn't locked yet: DocumentNumbers::isUnlocked()
+const DOCUMENT_SEARCH_UNLOCKED = "(documents.documents_imported IS NOT NULL AND documents.documents_locked IS NULL)";
 
 /** Whether the user can see documents that say what a client is charged: as the project's Documents tab has it, for the prices */
 function documentSearchSeesMoney(): bool
@@ -53,7 +56,7 @@ function documentSearchSources(): array
     $money = documentSearchSeesMoney();
     $own = "CASE WHEN documents.documents_status = 'accepted' THEN 'accepted' WHEN NOT " . DOCUMENT_SEARCH_CURRENT . " THEN 'superseded' ELSE COALESCE(documents.documents_status, 'none') END";
     return [
-        "quote" => documentSearchProjectSource("quote", documentSearchName("quote"), $money, ["accepted" => CHANGE_ORDER_STATUSES['accepted']], $own),
+        "quote" => documentSearchProjectSource("quote", documentSearchName("quote"), $money, array_diff_key(CHANGE_ORDER_STATUSES, ["draft" => 1]), $own),
         "changeOrder" => documentSearchProjectSource("changeOrder", documentSearchName("changeOrder"), $money, CHANGE_ORDER_STATUSES, $own, "projectsTypes.projectsTypes_config_finance = 1"),
         "invoice" => array_replace(documentSearchProjectSource("invoice", documentSearchName("invoice"), $money, INVOICE_STATUSES, $own), ["status" => "documentSearchInvoiceStatus"]),
         "deliveryNote" => documentSearchProjectSource("deliveryNote", documentSearchName("deliveryNote"), $AUTH->instancePermissionCheck("PROJECTS:VIEW"), [], $own),
@@ -61,14 +64,18 @@ function documentSearchSources(): array
     ];
 }
 
-/** Whether a row of documents is the newest revision of its number */
+/** Whether a row of documents is the newest revision of its number, or for an imported one without a number, of those it was put together with */
 const DOCUMENT_SEARCH_CURRENT = "(NOT EXISTS (SELECT 1 FROM documents newer WHERE newer.instances_id = documents.instances_id AND newer.documents_number = documents.documents_number
-    AND newer.documents_type = documents.documents_type AND newer.documents_revision > documents.documents_revision AND newer.documents_reserved = 0 AND newer.documents_deleted = 0))";
+    AND newer.documents_type = documents.documents_type AND newer.documents_revision > documents.documents_revision AND newer.documents_reserved = 0 AND newer.documents_deleted = 0)
+    AND NOT EXISTS (SELECT 1 FROM documents newer WHERE newer.instances_id = documents.instances_id AND newer.documents_importGroup = documents.documents_importGroup
+    AND newer.documents_revision > documents.documents_revision AND newer.documents_deleted = 0))";
 const DOCUMENT_SEARCH_REVISED = "(EXISTS (SELECT 1 FROM documents other WHERE other.instances_id = documents.instances_id AND other.documents_number = documents.documents_number
-    AND other.documents_type = documents.documents_type AND other.documents_revision <> documents.documents_revision AND other.documents_reserved = 0 AND other.documents_deleted = 0))";
+    AND other.documents_type = documents.documents_type AND other.documents_revision <> documents.documents_revision AND other.documents_reserved = 0 AND other.documents_deleted = 0)
+    OR EXISTS (SELECT 1 FROM documents other WHERE other.instances_id = documents.instances_id AND other.documents_importGroup = documents.documents_importGroup
+    AND other.documents_revision <> documents.documents_revision AND other.documents_deleted = 0))";
 const DOCUMENT_SEARCH_COLUMNS = [
     "id" => "documents.documents_id", "type" => "documents.documents_type", "number" => "documents.documents_number", "revision" => "documents.documents_revision", "date" => "documents.documents_created",
-    "current" => DOCUMENT_SEARCH_CURRENT, "revised" => DOCUMENT_SEARCH_REVISED,
+    "current" => DOCUMENT_SEARCH_CURRENT, "revised" => DOCUMENT_SEARCH_REVISED, "unlocked" => DOCUMENT_SEARCH_UNLOCKED,
 ];
 
 /** A source for one type of document that a project has. They live on its Documents tab, and one whose project is deleted isn't found */
@@ -124,7 +131,7 @@ function documentSearchInvoiceStatus(array $keys): string
     $any = ["0=1"];
     if (in_array("void", $keys)) $any[] = "documents.documents_status = 'void'";
     if (in_array("superseded", $keys)) $any[] = "(COALESCE(documents.documents_status, '') <> 'void' AND NOT " . DOCUMENT_SEARCH_CURRENT . ")";
-    if (in_array("none", $keys)) $any[] = "(documents.documents_kind IS NULL AND COALESCE(documents.documents_status, '') <> 'void' AND " . DOCUMENT_SEARCH_CURRENT . ")";
+    if (in_array("none", $keys)) $any[] = "((documents.documents_kind IS NULL OR " . DOCUMENT_SEARCH_UNLOCKED . ") AND COALESCE(documents.documents_status, '') <> 'void' AND " . DOCUMENT_SEARCH_CURRENT . ")";
     if (array_intersect($keys, ["draft", "sent", "partPaid", "paid"])) {
         $ids = array_keys(array_filter(invoiceStates(), fn($state) => in_array($state, $keys, true)));
         if ($ids) $any[] = "(projectsTypes.projectsTypes_config_finance = 1 AND documents.documents_id IN (" . implode(",", array_map("intval", $ids)) . "))";
@@ -181,7 +188,8 @@ function documentSearchByNumber(array $parsed, array $types): array
  * The filters in a request, checked, for documentSearch(). What isn't valid is left out.
  *
  * @param array $input q, type (one or a list), status, from and to (Y-m-d), project, client, vendor, min and max (amounts as
- *   typed), revised ("1" for only those with more than one revision) and revisions ("all" to find earlier revisions too)
+ *   typed), imported ("unlocked" for only those that were imported and aren't locked yet, whatever their revision), revised
+ *   ("1" for only those with more than one revision) and revisions ("all" to find earlier revisions too)
  * @return array those, with min and max in minor units, and "problems": what to tell the user is wrong with them
  */
 function documentSearchFilters(array $input): array
@@ -195,7 +203,7 @@ function documentSearchFilters(array $input): array
         "q" => mb_substr($text("q"), 0, 200), "problems" => [],
         "type" => array_values(array_intersect($types, is_array($input['type'] ?? null) ? array_filter($input['type'], "is_string") : [$text("type")])),
         "status" => in_array($text("status"), $statuses, true) ? $text("status") : "",
-        "revised" => $text("revised") === "1", "revisions" => $text("revisions") === "all" ? "all" : "",
+        "imported" => $text("imported") === "unlocked" ? "unlocked" : "", "revised" => $text("revised") === "1", "revisions" => $text("revisions") === "all" ? "all" : "",
     ];
     foreach (["project", "client", "vendor"] as $record) $filters[$record] = (ctype_digit($text($record)) and strlen($text($record)) < 11) ? (int) $text($record) : null;
     foreach (["from" => "from", "to" => "to"] as $name => $label) {
@@ -250,10 +258,11 @@ function documentSearch(array $filters, string $sort = "date", bool $descending 
         if ($filters['min'] !== null) $match("total", " >= ?", $filters['min']);
         if ($filters['max'] !== null) $match("total", " <= ?", $filters['max']);
         if ($filters['revised']) $where[] = $columns['revised'] ?? "0=1";
+        if ($filters['imported'] !== "") $where[] = $columns['unlocked'] ?? "0=1";
         $ids = $number ? $source['numbers']($number) : [];
         $isExact = $ids ? $columns['id'] . " IN (" . implode(",", array_map("intval", $ids)) . ")" : "0";
         //An earlier revision that was asked for by its number is found whether or not the others are
-        if ($filters['revisions'] !== "all" and isset($columns['current'])) $where[] = "(" . $columns['current'] . " OR " . $isExact . ")";
+        if ($filters['revisions'] !== "all" and $filters['imported'] === "" and isset($columns['current'])) $where[] = "(" . $columns['current'] . " OR " . $isExact . ")";
         if ($words) {
             $found = [];
             foreach ($words as $word) {
@@ -286,6 +295,7 @@ function documentSearch(array $filters, string $sort = "date", bool $descending 
  *   date, due, total   as stored, or null
  *   project   ["name", "url"], and party, the client or who it was bought from. url is null if the user can't open it. Either can be null
  *   by        who made it
+ *   imported  "unlocked" or "locked" for one that was imported, otherwise null, and mayEdit, whether the user may edit it (only until it is locked)
  *   file      its PDF's s3files_id, or null. Whether the user may open it is up to s3URL(), as ever
  *   url       where it lives, without the ROOTURL
  *   earlier   the revisions before it, newest first: [printed, date, total, url, file]
@@ -309,32 +319,34 @@ function documentSearchDocuments(array $ids, string $columns, string $joins): ar
     $file = "LEFT JOIN s3files ON s3files.s3files_id = documents.s3files_id AND s3files_meta_physicallyStored = 1 AND (s3files_meta_deleteOn IS NULL OR s3files_meta_deleteOn >= NOW())";
     $rows = $DBLIB->rawQuery(
         "SELECT documents.documents_id, documents.documents_type, documents.documents_prefix, documents.documents_number, documents.documents_revision, documents.documents_created, documents.documents_dueDate, documents.documents_total,
-            documents.documents_kind, documents.documents_status, documents.projects_id, NOT " . DOCUMENT_SEARCH_CURRENT . " AS superseded, users.users_name1, users.users_name2, s3files.s3files_id, " . $columns . "
+            documents.documents_kind, documents.documents_status, documents.documents_imported, documents.documents_locked, documents.documents_importGroup, documents.projects_id, NOT " . DOCUMENT_SEARCH_CURRENT . " AS superseded, users.users_name1, users.users_name2, s3files.s3files_id, " . $columns . "
         FROM documents LEFT JOIN users ON users.users_userid = documents.users_userid " . $file . " " . $joins . "
         WHERE documents.instances_id = ? AND documents.documents_id IN (" . implode(",", array_map("intval", $ids)) . ")",
         [$AUTH->data['instance']['instances_id']]
     ) ?: [];
-    //The revisions before each, by type and number
+    //The revisions before each, by type and number, or for imported ones without a number by what they were put together with
     $earlier = [];
-    $numbers = array_unique(array_column(array_filter($rows, fn($row) => $row['documents_revision'] > 1), "documents_number"));
-    if ($numbers) {
-        foreach ($DBLIB->rawQuery(
-            "SELECT documents_id, documents_type, documents_prefix, documents_number, documents_revision, documents_created, documents_total, s3files.s3files_id FROM documents " . $file . "
-            WHERE documents.instances_id = ? AND documents_number IN (" . implode(",", array_map("intval", $numbers)) . ") AND documents_reserved = 0 AND documents_deleted = 0 ORDER BY documents_revision DESC",
+    $revised = array_filter($rows, fn($row) => $row['documents_revision'] > 1);
+    foreach (["documents_number", "documents_importGroup"] as $column) {
+        $numbers = array_unique(array_filter(array_column($revised, $column), fn($number) => $number !== null));
+        if ($numbers) foreach ($DBLIB->rawQuery(
+            "SELECT documents_id, documents_type, documents_prefix, documents_number, documents_importGroup, documents_revision, documents_created, documents_total, s3files.s3files_id FROM documents " . $file . "
+            WHERE documents.instances_id = ? AND " . $column . " IN (" . implode(",", array_map("intval", $numbers)) . ") AND documents_reserved = 0 AND documents_deleted = 0 ORDER BY documents_revision DESC",
             [$AUTH->data['instance']['instances_id']]
-        ) as $row) $earlier[$row['documents_type']][$row['documents_number']][] = $row;
+        ) as $row) $earlier[$row['documents_type']][DocumentNumbers::key($row)][] = $row;
     }
-    foreach ($rows as $key => $row) $rows[$key]['earlier'] = array_filter($earlier[$row['documents_type']][$row['documents_number']] ?? [], fn($other) => $other['documents_revision'] < $row['documents_revision']);
+    foreach ($rows as $key => $row) $rows[$key]['earlier'] = array_filter($earlier[$row['documents_type']][DocumentNumbers::key($row)] ?? [], fn($other) => $other['documents_revision'] < $row['documents_revision']);
     return array_column($rows, null, "documents_id");
 }
 
 /** A row for documentSearchRows() from one of documentSearchDocuments(). $url is a function that gives where one of its revisions lives */
-function documentSearchRow(array $row, string $type, ?string $kind, ?array $status, bool $seeTotal, ?array $project, ?array $party, callable $url): array
+function documentSearchRow(array $row, string $type, ?string $kind, ?array $status, bool $seeTotal, ?array $project, ?array $party, callable $url, bool $mayEdit = false): array
 {
     $total = fn($document) => ($seeTotal and $document['documents_total'] !== null) ? (int) $document['documents_total'] : null;
     return [
         "type" => $type, "kind" => $kind, "printed" => DocumentNumbers::printed($row), "status" => $status, "date" => $row['documents_created'], "due" => $row['documents_dueDate'], "total" => $total($row),
         "project" => $project, "party" => $party, "by" => trim($row['users_name1'] . " " . $row['users_name2']), "file" => $row['s3files_id'], "url" => $url($row),
+        "imported" => $row['documents_imported'] === null ? null : (DocumentNumbers::isUnlocked($row) ? "unlocked" : "locked"), "mayEdit" => ($mayEdit and DocumentNumbers::isUnlocked($row)),
         "earlier" => array_map(fn($other) => ["printed" => DocumentNumbers::printed($other), "date" => $other['documents_created'], "total" => $total($other), "url" => $url($other), "file" => $other['s3files_id']], array_values($row['earlier'])),
     ];
 }
@@ -365,7 +377,8 @@ function documentSearchProjectRows(array $ids, string $type): array
             ["name" => $row['projects_name'], "url" => $project],
             $row['clients_id'] === null ? null : ["name" => $row['clients_name'], "url" => $seeClients ? "/client.php?id=" . $row['clients_id'] : null],
             //The Documents tab, which shows this one (project_index.twig). It lists delivery notes, and earlier revisions of invoices, by their files
-            fn($document) => $project . (($type != "deliveryNote" and ($type != "invoice" or !($document['superseded'] ?? true))) ? "&show=document-" . $document['documents_id'] : ($document['s3files_id'] ? "&show=file-" . $document['s3files_id'] : "")) . "#file-view"
+            fn($document) => $project . (($type != "deliveryNote" and ($type != "invoice" or !($document['superseded'] ?? true))) ? "&show=document-" . $document['documents_id'] : ($document['s3files_id'] ? "&show=file-" . $document['s3files_id'] : "")) . "#file-view",
+            documentImportMayEdit($type, $row['projectsTypes_config_finance'] == 1)
         );
     }, $rows);
 }
@@ -387,13 +400,13 @@ function documentSearchPurchaseOrderRows(array $ids): array
     ), $rows);
 }
 
-/** What the filters can be: ["type", "status", "project", "client", "vendor" => [value => name]]. The records are those with documents that the user may see */
+/** What the filters can be: ["type", "status", "project", "client", "vendor" => [value => name]], and "imported", whether any were imported and aren't locked yet. The records are those with documents that the user may see */
 function documentSearchChoices(): array
 {
     global $DBLIB, $AUTH;
     $instanceId = $AUTH->data['instance']['instances_id'];
     $sources = array_filter(documentSearchSources(), fn($source) => $source['allowed']);
-    $choices = ["type" => array_merge([], ...array_values(array_column($sources, "types"))), "status" => [], "project" => [], "client" => [], "vendor" => []];
+    $choices = ["type" => array_merge([], ...array_values(array_column($sources, "types"))), "status" => [], "project" => [], "client" => [], "vendor" => [], "imported" => false];
     foreach ($sources as $source) $choices['status'] += array_column(array_map(fn($key, $status) => ["key" => $key, "name" => $status['name']], array_keys($source['statuses']), $source['statuses']), "name", "key");
     //Those for documents without a status, or that have been replaced, go last
     $last = array_intersect_key($choices['status'], DOCUMENT_SEARCH_NO_STATUS);
@@ -414,6 +427,11 @@ function documentSearchChoices(): array
             [...$params, $instanceId]
         ) ?: [], "name", "id");
     }
+    $DBLIB->where("instances_id", $instanceId);
+    $DBLIB->where("documents_type", array_keys($choices['type']), "IN");
+    $DBLIB->where("documents_deleted", 0);
+    $DBLIB->where(DOCUMENT_SEARCH_UNLOCKED);
+    $choices['imported'] = $DBLIB->getValue("documents", "documents_id") !== null;
     return $choices;
 }
 
@@ -430,11 +448,11 @@ function documentSearchSendCsv(array $filters, string $sort, bool $descending): 
     fwrite($out, "\xEF\xBB\xBF"); //So Excel reads it as UTF-8
     //As in reportSendCsv(): cells starting with these would run as formulas in a spreadsheet
     $write = fn($cells) => fputcsv($out, array_map(fn($cell) => (strlen((string) $cell) > 0 and in_array(((string) $cell)[0], ["=", "+", "-", "@", "\t", "\r"]) and !is_numeric($cell)) ? "'" . $cell : $cell, $cells));
-    $write(["Number", "Type", "Kind", "Status", "Project", "Client, vendor or payee", "Date", "Due", "Total (" . $currency . ")", "Made by", "Link"]);
+    $write(["Number", "Type", "Kind", "Status", "Project", "Client, vendor or payee", "Date", "Due", "Total (" . $currency . ")", "Made by", "Link", "Imported"]);
     for ($offset = 0; $found = documentSearch($filters, $sort, $descending, 5000, $offset)['rows']; $offset += 5000) {
         foreach (documentSearchRows($found) as $row) $write([
             $row['printed'], $row['type'], $row['kind'] ?? "", $row['status']['name'] ?? "", $row['project']['name'] ?? "", $row['party']['name'] ?? "", substr($row['date'], 0, 10), $row['due'] ?? "",
-            $row['total'] === null ? "" : $formatter->format(new Money\Money($row['total'], new Money\Currency($currency))), $row['by'], $CONFIG['ROOTURL'] . $row['url'],
+            $row['total'] === null ? "" : $formatter->format(new Money\Money($row['total'], new Money\Currency($currency))), $row['by'], $CONFIG['ROOTURL'] . $row['url'], ["locked" => "Imported", "unlocked" => "Imported, not locked yet"][$row['imported']] ?? "",
         ]);
     }
     fclose($out);

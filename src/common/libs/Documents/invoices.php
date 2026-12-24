@@ -11,7 +11,7 @@
  * A deposit bills no lines. It asks for money that becomes credit, for the invoices after it to use.
  *
  * Invoices stored before this (documents_kind is null) are "untracked": what they billed isn't known, so they are listed but
- * never count as having billed anything.
+ * never count as having billed anything. Imported invoices (documentImport.php) are untracked too, until they are locked.
  *
  * Money is in minor units of the business's currency. Nothing here checks permissions, except invoiceDraft().
  */
@@ -33,8 +33,8 @@ const INVOICE_METHODS = ["full", "lines", "percent", "amount", "deposit", "final
 /**
  * The invoices of these projects, and any others that bill their lines (a project's invoice can have its sub-projects on it).
  *
- * @return array By number, lowest first: the documents row of the newest revision without its snapshot, with "printed" (its
- *               number), "ids" (every revision's documents_id), "tracked", "inForce", and its PDF's s3files_id and name if it still has one
+ * @return array By number (DocumentNumbers::key()), oldest first (invoiceSort()): the documents row of the newest revision without its snapshot, with "printed" (its
+ *               number), "ids" (every revision's documents_id), "tracked", "inForce", "unlocked" (whether it was imported and isn't locked yet), and its PDF's s3files_id and name if it still has one
  */
 function invoicesOf(array $projectIds): array
 {
@@ -43,7 +43,7 @@ function invoicesOf(array $projectIds): array
     if (!$projectIds) return [];
     $rows = $DBLIB->rawQuery(
         "SELECT documents.documents_id, documents_type, documents_prefix, documents_number, documents_revision, documents.projects_id, documents_created, documents_total, documents_status, documents_kind,
-            documents_dueDate, documents_credit, documents_creditHeld, documents_billsProjects, documents_voided, documents_voidReason, users.users_name1, users.users_name2, s3files.s3files_id, s3files.s3files_name
+            documents_dueDate, documents_credit, documents_creditHeld, documents_billsProjects, documents_voided, documents_voidReason, documents_imported, documents_locked, documents_total IS NOT NULL AS hasTotal, users.users_name1, users.users_name2, s3files.s3files_id, s3files.s3files_name
         FROM documents
             LEFT JOIN users ON users.users_userid = documents.users_userid
             LEFT JOIN s3files ON s3files.s3files_id = documents.s3files_id AND s3files_meta_physicallyStored = 1 AND (s3files_meta_deleteOn IS NULL OR s3files_meta_deleteOn >= NOW())
@@ -54,14 +54,38 @@ function invoicesOf(array $projectIds): array
     ) ?: [];
     $invoices = [];
     foreach ($rows as $row) {
-        $row['ids'] = [...($invoices[$row['documents_number']]['ids'] ?? []), (int) $row['documents_id']];
+        $number = DocumentNumbers::key($row);
+        $row['ids'] = [...($invoices[$number]['ids'] ?? []), (int) $row['documents_id']];
         $row['printed'] = DocumentNumbers::printed($row);
-        $row['tracked'] = $row['documents_kind'] !== null;
+        $row['unlocked'] = DocumentNumbers::isUnlocked($row);
+        $row['tracked'] = ($row['documents_kind'] !== null and !$row['unlocked']);
         $row['inForce'] = ($row['tracked'] and $row['documents_status'] !== "void");
         foreach (["documents_total", "documents_credit", "documents_creditHeld"] as $amount) $row[$amount] = (int) $row[$amount];
-        $invoices[$row['documents_number']] = $row;
+        $invoices[$number] = $row;
     }
-    return $invoices;
+    return invoiceSort($invoices);
+}
+
+/**
+ * Puts invoices in the order they were made, oldest first. That is by their numbers, except for imported ones, which got theirs
+ * when they were imported: each goes before the first of the others that is from after its date.
+ */
+function invoiceSort(array $invoices): array
+{
+    ksort($invoices);
+    $imported = array_filter($invoices, fn($invoice) => ($invoice['documents_imported'] ?? null) !== null);
+    if (!$imported) return $invoices;
+    uasort($imported, fn($a, $b) => [$a['documents_created'], $a['documents_id']] <=> [$b['documents_created'], $b['documents_id']]);
+    $sorted = [];
+    foreach (array_diff_key($invoices, $imported) as $number => $invoice) {
+        foreach ($imported as $other => $old) {
+            if ($old['documents_created'] >= $invoice['documents_created']) break;
+            $sorted[$other] = $old;
+            unset($imported[$other]);
+        }
+        $sorted[$number] = $invoice;
+    }
+    return $sorted + $imported;
 }
 
 /** What each of these invoices bills, by number: the "invoice" part of its snapshot, with the names of its projects if it has several. Only those in force, without deposits */
@@ -275,7 +299,8 @@ function invoiceAllocate(array $invoices, array $payments): array
         $general += $amount;
     }
     $invoices = array_filter($invoices, fn($invoice) => $invoice['inForce']);
-    ksort($invoices);
+    $invoices = invoiceSort($invoices);
+    $order = array_flip(array_keys($invoices));
     $results = [];
     $deposits = [];
     $held = 0;
@@ -285,10 +310,10 @@ function invoiceAllocate(array $invoices, array $payments): array
             $results[$number] = ["paid" => $deposits[$number], "credit" => 0];
         } else $held = $invoice['documents_creditHeld'];
     }
-    $use = function ($wanted, $before = null) use (&$deposits, &$general, &$results) { //Takes from the deposits, oldest first
+    $use = function ($wanted, $before = null) use (&$deposits, &$general, &$results, $order) { //Takes from the deposits, oldest first
         $used = 0;
         foreach ($deposits as $number => $left) {
-            if ($before !== null and $number >= $before) continue;
+            if ($before !== null and $order[$number] >= $order[$before]) continue;
             $take = max(0, min($left, $wanted - $used));
             $deposits[$number] -= $take;
             $used += $take;
@@ -392,15 +417,16 @@ function invoiceStates(): array
     $instanceId = $AUTH->data['instance']['instances_id'];
     $projects = [];
     foreach ($DBLIB->rawQuery(
-        "SELECT documents_id, documents_number, projects_id, documents_total, documents_status, documents_kind, documents_credit, documents_creditHeld, documents_billsProjects FROM documents
+        "SELECT documents_id, documents_number, documents_importGroup, documents_created, documents_imported, documents_locked, projects_id, documents_total, documents_status, documents_kind, documents_credit, documents_creditHeld, documents_billsProjects FROM documents
         WHERE instances_id = ? AND documents_type = 'invoice' AND documents_reserved = 0 AND documents_deleted = 0 ORDER BY documents_number ASC, documents_revision ASC",
         [$instanceId]
     ) ?: [] as $row) {
-        $row['ids'] = [...($projects[$row['projects_id']][$row['documents_number']]['ids'] ?? []), (int) $row['documents_id']];
-        $row['tracked'] = $row['documents_kind'] !== null;
+        $number = DocumentNumbers::key($row);
+        $row['ids'] = [...($projects[$row['projects_id']][$number]['ids'] ?? []), (int) $row['documents_id']];
+        $row['tracked'] = ($row['documents_kind'] !== null and !DocumentNumbers::isUnlocked($row));
         $row['inForce'] = ($row['tracked'] and $row['documents_status'] !== "void");
         foreach (["documents_total", "documents_credit", "documents_creditHeld"] as $amount) $row[$amount] = (int) $row[$amount];
-        $projects[$row['projects_id']][$row['documents_number']] = $row;
+        $projects[$row['projects_id']][$number] = $row;
     }
     $projects = array_filter(array_map(fn($invoices) => array_filter($invoices, fn($invoice) => $invoice['inForce']), $projects));
     $received = [];
@@ -441,14 +467,15 @@ function invoiceScope(array $project, array $children): array
  * What the project comes to, for its invoices: what the client agreed to if there is an accepted quote for the same projects,
  * and otherwise what it is now.
  *
- * @return array [total (as it is now), contract (or null), contractNumber]
+ * @return array [total (as it is now), contract (or null), contractNumber, contractPrinted (what a document calls it)]
  */
 function invoiceProjectTotal(array $now): array
 {
     $tip = projectContract($now['projects'][0]['id'])['tip'];
     $agreed = $tip ? documentSnapshotLoad((int) $tip['documents_id']) : null;
-    $same = ($agreed and array_column($agreed['projects'], "id") == array_column($now['projects'], "id"));
-    return ["total" => $now['totals']['total'], "contract" => $same ? $agreed['totals']['total'] : null, "contractNumber" => $same ? $tip['printed'] : null];
+    //An imported quote may have no lines on record, only what it came to, which is for the project by itself
+    $same = $agreed ? array_column($agreed['projects'], "id") == array_column($now['projects'], "id") : ($tip and $tip['documents_imported'] !== null and count($now['projects']) === 1);
+    return ["total" => $now['totals']['total'], "contract" => $same ? (int) ($agreed['totals']['total'] ?? $tip['documents_total']) : null, "contractNumber" => $same ? $tip['printed'] : null, "contractPrinted" => $same ? DocumentNumbers::printedForClient($tip) : null];
 }
 
 /**
@@ -493,27 +520,30 @@ function invoiceDraft(array $project, array $financials, array $children, array 
     //Which number it gets
     $billers = array_filter($mine, fn($invoice) => $invoice['inForce'] and $invoice['documents_kind'] != "deposit");
     $untracked = array_filter($mine, fn($invoice) => !$invoice['tracked'] and $invoice['documents_status'] !== "void");
+    $replaceable = array_filter($untracked, fn($invoice) => !$invoice['unlocked']);
     $revise = false;
     if ($numbering !== "" and $numbering !== "new") {
         [$what, $number] = array_pad(explode(":", $numbering, 2), 2, "");
         $chosen = $mine[$number] ?? null;
         if (!$chosen or !in_array($what, ["revise", "same"], true)) return "Invoice not found";
+        if ($chosen['documents_imported'] !== null) return $chosen['printed'] . " was imported, so it can't be made again. Its PDF is on the project";
         if (!$chosen['inForce']) return $chosen['printed'] . ($chosen['tracked'] ? " is void, so it can't be made again" : " is from before invoices kept what they bill, so it can't be made again");
         if ($what === "same") return invoiceAgain($project, $financials, $chosen, $now, $canView);
         if ($chosen['documents_status'] != "draft") return $chosen['printed'] . " has been marked as sent, so it can't be revised. Mark it as a draft first, or void it";
         $revise = (int) $number;
     } elseif ($numbering === "") {
-        $newest = end($billers) ?: null;
+        $made = array_filter($billers, fn($invoice) => $invoice['documents_imported'] === null); //The PDF of an imported one is what the client has, so it isn't made again
+        $newest = end($made) ?: null;
         if ($newest and $method === "full" and invoicesBilled([$newest])[0]['method'] === "full") {
             if ($newest['documents_status'] == "draft") $revise = (int) $newest['documents_number'];
             else {
                 $rows = invoiceLines($now['lines'], invoicesBilled($invoices), $scope);
                 if (!array_filter($rows, fn($row) => $row['remaining'] !== 0)) return invoiceAgain($project, $financials, $newest, $now, $canView);
             }
-        } elseif (!$billers and $untracked and $method === "full") $revise = (int) end($untracked)['documents_number']; //As it was before: it replaces the one there is, so nothing is billed twice
+        } elseif (!$billers and $replaceable and $method === "full") $revise = (int) end($replaceable)['documents_number']; //As it was before: it replaces the one there is, so nothing is billed twice
     }
     $others = array_filter($invoices, fn($number) => $number !== $revise, ARRAY_FILTER_USE_KEY);
-    if ($untracked and !$billers and $method !== "full" and $asked("legacyOk") === "") return end($untracked)['printed'] . " is from before invoices kept what they bill, so what it billed isn't known and would be left to invoice again. Tick that you understand to carry on";
+    if ($untracked and !$billers and $method !== "full" and $asked("legacyOk") === "") return end($untracked)['printed'] . (end($untracked)['unlocked'] ? " was imported and isn't locked yet, so what" : " is from before invoices kept what they bill, so what") . " it billed isn't known and would be left to invoice again. Tick that you understand to carry on";
 
     //What it bills
     $rows = invoiceLines($now['lines'], invoicesBilled($others), $scope);
@@ -654,7 +684,7 @@ function invoiceForPrinting(array $project, array $now, array $scope, array $inv
 {
     global $DBLIB;
     $projectId = (int) $project['projects_id'];
-    $number = $invoice['documents_number'];
+    $number = (int) $invoice['documents_number'];
     $mine = array_filter($invoices, fn($other) => $other['projects_id'] == $projectId);
     $payments = invoicePayments($projectId, $mine, $scope);
     $money = invoiceAllocate($mine, $payments);
@@ -665,9 +695,10 @@ function invoiceForPrinting(array $project, array $now, array $scope, array $inv
     $names = count($now['projects']) > 1 ? array_column($now['projects'], "name", "id") : [];
 
     $previous = [];
-    foreach ($invoices as $key => $other) {
-        if (!$other['inForce'] or $key >= $number) continue;
-        $previous[] = ["number" => $other['printed'], "kind" => $other['documents_kind'], "date" => $other['documents_created'], "total" => $other['documents_total'], "rows" => isset($billed[$key]) ? invoicePrintedRows($billed[$key]['billed'], $billed[$key]['names']) : []];
+    foreach (invoiceSort($invoices) as $key => $other) {
+        if ($key === $number) break;
+        if (!$other['inForce']) continue;
+        $previous[] = ["number" => DocumentNumbers::printedForClient($other), "kind" => $other['documents_kind'], "date" => $other['documents_created'], "total" => $other['documents_total'], "rows" => isset($billed[$key]) ? invoicePrintedRows($billed[$key]['billed'], $billed[$key]['names']) : []];
     }
     $rest = [];
     foreach ($left as $key => $row) if ($row['remaining'] !== 0) $rest[] = invoiceBill($key, $row, $row['remaining'], invoiceQuantityLeft($row));
@@ -693,7 +724,7 @@ function invoiceForPrinting(array $project, array $now, array $scope, array $inv
         "rows" => invoicePrintedRows($bills['billed'], $names), "previous" => $previous,
         "remaining" => ["rows" => invoicePrintedRows($rest, $names), "total" => array_sum(array_column($left, "remaining"))],
         "account" => [
-            "total" => $totals['contract'] ?? $totals['total'], "contract" => $totals['contractNumber'], "changes" => $totals['total'] - ($totals['contract'] ?? $totals['total']),
+            "total" => $totals['contract'] ?? $totals['total'], "contract" => $totals['contractPrinted'], "changes" => $totals['total'] - ($totals['contract'] ?? $totals['total']),
             "invoiced" => array_sum(array_column($left, "invoiced")), "remaining" => array_sum(array_column($left, "remaining")),
             "deposits" => $money['deposits']['received'], "applied" => $paid['credit'], "credit" => $money['available'], "received" => array_sum($payments),
         ],
@@ -811,6 +842,7 @@ function invoiceSetStatus(array $invoice, string $status, string $reason = ""): 
         $error = null;
         if (!$current or $current['documents_id'] != $invoice['documents_id']) $error = "There is a newer revision of this invoice";
         elseif ($current['documents_status'] === "void") $error = $current['printed'] . " is void";
+        elseif ($current['unlocked']) $error = $current['printed'] . " was imported and isn't locked yet, so edit it instead";
         elseif (!$current['tracked'] and $status != "void") $error = $current['printed'] . " is from before invoices had a status";
         if ($error) {
             $DBLIB->rollback();
@@ -847,7 +879,8 @@ function invoiceForPayment($value, int $projectId, $current = null)
  *   list       invoiceAccount()'s, newest first, with the rows each bills
  *   numbers    [documents_id => printed number] of every revision, for the payments made to them
  *   summary    {total, contract, contractNumber, invoiced, remaining, received, credit, held, outstanding}
- *   untracked  the untracked ones that aren't void
+ *   untracked  the untracked ones that aren't void, besides those in unlocked
+ *   unlocked   those that were imported and aren't locked yet, unless they are void
  *   elsewhere  printed numbers of invoices of other projects that bill this one's lines
  *   canChoose  whether what an invoice bills can be chosen: only where they are stored, as nothing is known about them otherwise
  *   dues       when one is due unless it is given a date
@@ -874,7 +907,8 @@ function projectInvoicesForPage(array $project, array $financials, array $childr
             "invoiced" => array_sum(array_column($rows, "invoiced")), "remaining" => array_sum(array_column($rows, "remaining")), "received" => $received, "credit" => $account['money']['available'],
             "held" => min($account['money']['held'], $account['money']['available']), "outstanding" => array_sum(array_column($billing, "balance")), "subProjects" => count($children) > 0,
         ],
-        "untracked" => array_values(array_filter($account['invoices'], fn($invoice) => !$invoice['tracked'] and $invoice['documents_status'] !== "void")),
+        "untracked" => array_values(array_filter($account['invoices'], fn($invoice) => !$invoice['tracked'] and !$invoice['unlocked'] and $invoice['documents_status'] !== "void")),
+        "unlocked" => array_values(array_filter($account['invoices'], fn($invoice) => $invoice['unlocked'] and $invoice['documents_status'] !== "void")),
         "elsewhere" => array_values(array_map(fn($invoice) => $invoice['printed'], array_filter(invoicesOf([$projectId]), fn($invoice) => $invoice['inForce'] and $invoice['projects_id'] != $projectId))),
         "canChoose" => ($project['projectsTypes_config_finance'] == 1 and $CONFIG['FILES_ENABLED'] == "Enabled" and $AUTH->data['instance']['instances_storageEnabled'] == 1 and $AUTH->instancePermissionCheck("PROJECTS:PROJECT_PAYMENTS:VIEW") and $AUTH->instancePermissionCheck("PROJECTS:PROJECT_PAYMENTS:CREATE")),
         "dues" => ["project" => invoiceDueDate($project, "full"), "terms" => invoiceDueDate($project, "partial")],

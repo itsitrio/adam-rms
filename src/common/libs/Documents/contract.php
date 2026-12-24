@@ -8,6 +8,9 @@
  * contract once it is accepted. So the contract is always the last snapshot in that chain, and comparing it with the
  * project as it is now gives what hasn't been issued yet.
  *
+ * A quote that was imported (documentImport.php) is listed, but isn't part of the contract until it is locked, and has a
+ * snapshot only if someone filled it in from the project.
+ *
  * Money is in minor units of the business's currency. Nothing here checks permissions, which is up to whatever calls it.
  */
 
@@ -239,7 +242,9 @@ function documentSnapshotLoad(int $documentId): ?array
 
 /**
  * A project's stored quotes and change orders, newest first, without their snapshots: the documents row with "printed"
- * (its number), "hasSnapshot", who made it, and its PDF's file, or null if that has been deleted
+ * (its number), "hasSnapshot", who made it, and its PDF's file, or null if that has been deleted. "group" is the same for
+ * the revisions of one, "sort" puts them in this order, and "unlocked" is whether it was imported and isn't locked yet.
+ * Imported ones come after the others, by date, as what number they have only says when they were imported.
  */
 function contractDocuments(int $projectId): array
 {
@@ -247,6 +252,7 @@ function contractDocuments(int $projectId): array
     $rows = $DBLIB->rawQuery(
         "SELECT documents.documents_id, documents_type, documents_prefix, documents_number, documents_revision, documents.projects_id, documents_created, documents_total, documents_basedOn, documents_status,
             documents_acceptedDate, documents_acceptedName, documents_acceptedNote, documents_acceptedRecorded, documents_snapshot IS NOT NULL AS hasSnapshot,
+            documents_imported, documents_locked, documents_importGroup,
             users.users_name1, users.users_name2, s3files.s3files_id, s3files.s3files_name
         FROM documents
             LEFT JOIN users ON users.users_userid = documents.users_userid
@@ -255,14 +261,22 @@ function contractDocuments(int $projectId): array
         ORDER BY documents_number DESC, documents_revision DESC",
         [$AUTH->data['instance']['instances_id'], $projectId]
     );
-    foreach ($rows as $key => $row) $rows[$key]['printed'] = DocumentNumbers::printed($row);
+    $made = $dates = [];
+    foreach ($rows as $key => $row) {
+        $group = $row['documents_type'] . ":" . DocumentNumbers::key($row);
+        $rows[$key] += ["printed" => DocumentNumbers::printed($row), "group" => $group, "unlocked" => DocumentNumbers::isUnlocked($row)];
+        if ($row['documents_imported'] === null) $made[$group] = (int) $row['documents_number'];
+        $dates[$group] = max($dates[$group] ?? "", $row['documents_created']);
+    }
+    foreach ($rows as $key => $row) $rows[$key]['sort'] = [$made[$row['group']] ?? 0, $dates[$row['group']], $row['group'], (int) $row['documents_revision']];
+    usort($rows, fn($a, $b) => $b['sort'] <=> $a['sort']);
     return $rows;
 }
 
 /**
  * Where a project's contract has got to:
  *   quotes, changeOrders  from contractDocuments()
- *   latest                the quote to make revisions of: the newest number's newest revision, or null
+ *   latest                the quote to make revisions of: the newest number's newest revision (DocumentNumbers::followed()), or null
  *   trail                 the accepted quote in force, then each change order accepted on it. Empty if there is no accepted quote
  *   tip                   the last of the trail, or null
  *   total                 what the contract comes to, or null if there is none or it isn't known
@@ -273,9 +287,9 @@ function projectContract(int $projectId): array
     $documents = contractDocuments($projectId);
     $contract = ["quotes" => [], "changeOrders" => [], "latest" => null, "trail" => [], "tip" => null, "total" => null, "open" => null];
     foreach ($documents as $document) $contract[$document['documents_type'] == "quote" ? "quotes" : "changeOrders"][] = $document;
-    $contract['latest'] = $contract['quotes'][0] ?? null;
+    $contract['latest'] = DocumentNumbers::followed($contract['quotes']);
 
-    $accepted = array_filter($contract['quotes'], fn($quote) => $quote['documents_status'] == "accepted");
+    $accepted = array_filter($contract['quotes'], fn($quote) => $quote['documents_status'] == "accepted" and !$quote['unlocked']);
     if (!$accepted) return $contract;
     usort($accepted, fn($a, $b) => [$b['documents_acceptedRecorded'], $b['documents_id']] <=> [$a['documents_acceptedRecorded'], $a['documents_id']]);
     $contract['trail'] = [$accepted[0]];
@@ -311,6 +325,7 @@ function projectSnapshotNow(array $project, array $financials, bool $subProjects
 function quoteRemakeProblem(?array $quote, array $now): ?string
 {
     if (!$quote) return "There is no quote to generate again yet";
+    if ($quote['documents_imported'] !== null) return $quote['printed'] . " was imported, so the copy the client has is kept. Make a new revision instead";
     if ($quote['documents_status'] == "accepted") return $quote['printed'] . " has been accepted, so the copy the client accepted is kept. Make a new revision instead";
     $before = documentSnapshotLoad((int) $quote['documents_id']);
     if (!$before) return $quote['printed'] . " is from before revisions kept what they said, so it can't be generated again. Make a new revision instead";
@@ -336,7 +351,7 @@ function changeOrderDraft(array $project, array $financials, array $contract, bo
     $now = projectSnapshotNow($project, $financials, $before['subProjects'] ?? false, null, "changeOrder");
     $changes = documentChanges($before ?? ["lines" => []], $now);
     if (!documentChangesForDisplay($changes, true) and !$example) return "Nothing has changed since " . $tip['printed'];
-    return $now + ["changes" => $changes, "previousTotal" => $before['totals']['total'] ?? 0, "basis" => $before ? $tip['printed'] : "", "basedOn" => $before ? (int) $tip['documents_id'] : null];
+    return $now + ["changes" => $changes, "previousTotal" => $before['totals']['total'] ?? 0, "basis" => $before ? DocumentNumbers::printedForClient($tip) : "", "basedOn" => $before ? (int) $tip['documents_id'] : null];
 }
 
 /** What a revision prints about the one it replaces ("Revision 2 - supersedes Revision 1 dated ..."), or "" if it is the first */
@@ -370,6 +385,19 @@ function contractDocumentById($id): ?array
     ) ?: null;
 }
 
+/** The columns of a document that the client has accepted, from the date (Y-m-d), name and note entered, or what is wrong with them */
+function contractAcceptance(array $acceptance)
+{
+    global $AUTH;
+    $date = DateTime::createFromFormat("!Y-m-d", $acceptance['date'] ?? "");
+    if (!$date or $date->format("Y-m-d") !== $acceptance['date']) return "Enter the date it was accepted";
+    $name = trim($acceptance['name'] ?? "");
+    if ($name === "" or mb_strlen($name) > 200) return "Enter who accepted it, in up to 200 characters";
+    $note = trim($acceptance['note'] ?? "");
+    if (mb_strlen($note) > 1000) return "The note can be up to 1000 characters";
+    return ["documents_status" => "accepted", "documents_acceptedDate" => $acceptance['date'], "documents_acceptedName" => $name, "documents_acceptedNote" => $note === "" ? null : $note, "documents_acceptedUser" => $AUTH->data['users_userid']];
+}
+
 /**
  * Changes the status of a quote or change order. Accepting a change order makes it the contract, so it must have been made
  * from the contract as it is now. Accepting can be undone until something else has been accepted on top of it.
@@ -383,16 +411,13 @@ function contractSetStatus(array $document, string $status, array $acceptance = 
 {
     global $DBLIB, $AUTH, $bCMS;
     $isQuote = $document['documents_type'] == "quote";
+    if (DocumentNumbers::isUnlocked($document)) return "This was imported and isn't locked yet, so edit it instead";
     if (!($isQuote ? in_array($status, ["", "accepted"], true) : isset(CHANGE_ORDER_STATUSES[$status]))) return "Status not recognized";
     $update = ["documents_status" => $status === "" ? null : $status, "documents_acceptedDate" => null, "documents_acceptedName" => null, "documents_acceptedNote" => null, "documents_acceptedRecorded" => null, "documents_acceptedUser" => null];
     if ($status == "accepted") {
-        $date = DateTime::createFromFormat("!Y-m-d", $acceptance['date'] ?? "");
-        if (!$date or $date->format("Y-m-d") !== $acceptance['date']) return "Enter the date it was accepted";
-        $name = trim($acceptance['name'] ?? "");
-        if ($name === "" or mb_strlen($name) > 200) return "Enter who accepted it, in up to 200 characters";
-        $note = trim($acceptance['note'] ?? "");
-        if (mb_strlen($note) > 1000) return "The note can be up to 1000 characters";
-        $update = ["documents_status" => "accepted", "documents_acceptedDate" => $acceptance['date'], "documents_acceptedName" => $name, "documents_acceptedNote" => $note === "" ? null : $note, "documents_acceptedUser" => $AUTH->data['users_userid']];
+        $update = contractAcceptance($acceptance);
+        if (is_string($update)) return $update;
+        $name = $update['documents_acceptedName'];
     }
 
     $DBLIB->startTransaction();

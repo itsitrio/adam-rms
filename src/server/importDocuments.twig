@@ -1,0 +1,128 @@
+{% extends "assets/serverTemplate.twig" %}
+{% block settings %}
+    {% set names = {quote: "Quotes", invoice: "Invoices", deliveryNote: "Delivery notes"} %}
+    {% set nameOfOne = {quote: "Quote", invoice: "Invoice", deliveryNote: "Delivery note"} %}
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">Old documents of <b>{{ business.instances_name }}</b></h3>
+            <div class="card-tools"><a href="{{ CONFIG.ROOTURL }}/server/instances.php" class="btn btn-sm btn-default">All businesses</a></div>
+        </div>
+        <div class="card-body">
+            <p>Quotes, invoices and delivery notes from before documents had numbers are only PDFs on their projects. Importing them gives each one a record, so that it's in the business's list of documents and its users can fill in what it says. Only this business is changed. The PDFs stay as they are, on the same projects.</p>
+            <p>An imported document counts nowhere until one of the business's users has checked it and locked it.</p>
+            <h5>To import</h5>
+            <div class="table-responsive">
+                <table class="table table-sm" id="importPreview">
+                    <thead><tr><th>Type</th><th class="text-right">PDFs without a record</th><th>From</th><th>To</th></tr></thead>
+                    <tbody>
+                    {% for type, found in preview.types %}
+                        <tr data-type="{{ type }}"><td>{{ names[type] }}</td><td class="text-right">{{ found.count|number_format }}</td><td>{{ found.from|localDate }}</td><td>{{ found.to|localDate }}</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <ul class="mb-0">
+                <li>The business has <b id="importNumbered">{{ preview.numbered|number_format }}</b> numbered document{{ preview.numbered == 1 ? "" : "s" }}, of every type.</li>
+                {% if preview.locked + preview.unlocked > 0 %}<li><b id="importDone">{{ (preview.locked + preview.unlocked)|number_format }}</b> {{ preview.locked + preview.unlocked == 1 ? "was" : "were" }} imported before. <b>{{ preview.unlocked|number_format }}</b> of those {{ preview.unlocked == 1 ? "isn't" : "aren't" }} locked yet.</li>{% endif %}
+                {% if preview.copies > 0 %}<li><b id="importCopies">{{ preview.copies|number_format }}</b> more PDF{{ preview.copies == 1 ? " is an earlier copy" : "s are earlier copies" }} of documents that have a record, so {{ preview.copies == 1 ? "it isn't" : "they aren't" }} imported.</li>{% endif %}
+            </ul>
+        </div>
+        <div class="card-footer">
+            {% if preview.total > 0 %}
+            <form id="importForm">
+                <fieldset>
+                    <legend class="h6">How should they be numbered?</legend>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="numbering" value="next" id="numberingNext" required>
+                        <label class="form-check-label" for="numberingNext"><b>Numbered after whatever exists</b><br><span class="text-muted">They take the business's next numbers, oldest first. Their numbers are out of date order, but nothing that has a number changes.</span></label>
+                    </div>
+                    <div class="form-check mt-2">
+                        <input class="form-check-input" type="radio" name="numbering" value="none" id="numberingNone">
+                        <label class="form-check-label" for="numberingNone"><b>No number</b><br><span class="text-muted">They're listed as Imported, with their date. They can be found by project, client and date, but not by number.</span></label>
+                    </div>
+                </fieldset>
+                <button type="submit" class="btn btn-primary mt-3">Import {{ preview.total|number_format }} document{{ preview.total == 1 ? "" : "s" }}</button>
+            </form>
+            {% else %}
+            <span class="text-muted" id="importNothing">There is nothing to import.</span>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if preview.locked > 0 %}
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">Locked imported documents</h3>
+            <div class="card-tools">
+                <form class="input-group input-group-sm" style="width: 200px;" method="GET">
+                    <input type="hidden" name="id" value="{{ business.instances_id }}">
+                    <input type="search" name="q" class="form-control" placeholder="Number or project" aria-label="Search locked documents" value="{{ search }}">
+                    <div class="input-group-append"><button type="submit" class="btn btn-default" title="Search" aria-label="Search"><i class="fa fa-search"></i></button></div>
+                </form>
+            </div>
+        </div>
+        <div class="card-body table-responsive p-0">
+            <p class="px-3 pt-3">Unlock one if the business has to correct it. It stops counting toward the project's figures and reports until they lock it again.</p>
+            <table class="table" id="importLocked">
+                <thead><tr><th>Document</th><th>Type</th><th>Project</th><th>Date</th><th>Locked</th><th></th></tr></thead>
+                <tbody>
+                {% for document in locked %}
+                    <tr data-document="{{ document.documents_id }}">
+                        <td>{{ document.printed }}</td>
+                        <td>{{ nameOfOne[document.documents_type] }}</td>
+                        <td>{{ document.projects_name }}</td>
+                        <td>{{ document.documents_created|localDate }}</td>
+                        <td>{{ document.documents_locked|localDate("datetime") }}{% if document.users_name1 %} by {{ document.users_name1 ~ " " ~ document.users_name2 }}{% endif %}</td>
+                        <td class="text-right"><button type="button" class="btn btn-default btn-sm unlockDocument" data-name="{{ document.printed }}">Unlock</button></td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="6" class="text-muted">No results</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if pagination.total > 1 %}
+        <div class="card-footer clearfix">
+            <ul class="pagination pagination-sm m-0 float-right">
+                {% if pagination.page > 1 %}<li class="page-item"><a class="page-link" href="?{{ {page: (pagination.page - 1)}|modifyGet }}">&laquo;</a></li>{% endif %}
+                <li class="page-item active"><span class="page-link">{{ pagination.page }} of {{ pagination.total }}</span></li>
+                {% if pagination.page < pagination.total %}<li class="page-item"><a class="page-link" href="?{{ {page: (pagination.page + 1)}|modifyGet }}">&raquo;</a></li>{% endif %}
+            </ul>
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+    <script>
+        $(document).ready(function () {
+            var business = {{ business.instances_id }};
+            $("#importForm").on("submit", function (e) {
+                e.preventDefault();
+                var button = $(this).find("button"), numbering = $(this).find("input[name=numbering]:checked").val();
+                bootbox.confirm({
+                    title: "Import old documents?",
+                    message: $("<div>").text({{ ("This gives " ~ preview.total|number_format ~ (preview.total == 1 ? " PDF" : " PDFs") ~ " of " ~ business.instances_name ~ " a record")|jsString }} + (numbering === "next" ? ", with the business's next numbers. " : ", without numbers. ") + "It can't be undone.").html(),
+                    buttons: { confirm: { label: "Import" }, cancel: { label: "Cancel", className: "btn-default" } },
+                    callback: function (result) {
+                        if (!result) return;
+                        button.prop("disabled", true);
+                        ajaxcall("server/importDocuments.php", { instances_id: business, numbering: numbering }, function (data) {
+                            var counts = data.response;
+                            bootbox.alert("Imported. Quotes: " + counts.quote + ", invoices: " + counts.invoice + ", delivery notes: " + counts.deliveryNote + ".", function () { location.reload(); });
+                        });
+                    }
+                });
+            });
+            $(".unlockDocument").on("click", function () {
+                var id = $(this).closest("tr").attr("data-document");
+                bootbox.confirm({
+                    title: "Unlock this document?",
+                    message: $("<div>").text($(this).attr("data-name") + " will stop counting toward its project's figures and the business's reports until they lock it again.").html(),
+                    buttons: { confirm: { label: "Unlock", className: "btn-warning" }, cancel: { label: "Cancel", className: "btn-default" } },
+                    callback: function (result) {
+                        if (result) ajaxcall("server/unlockDocument.php", { instances_id: business, documents_id: id }, function () { location.reload(); });
+                    }
+                });
+            });
+        });
+    </script>
+{% endblock %}

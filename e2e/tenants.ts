@@ -76,6 +76,8 @@ export type Tenant = {
   /** A stored quote for the project that says nothing and hasn't been accepted */
   quoteDocumentId: number;
   invoiceDocumentId: number;
+  importedQuoteId: number;
+  importedNoteId: number;
   cmsPageId: number;
   cmsPageDraftId: number;
   moduleId: number;

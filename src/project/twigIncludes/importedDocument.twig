@@ -1,0 +1,182 @@
+{# The dialog that edits an imported document until it is locked, and what the buttons of one do: .importedEdit and .importedLock, each with
+   data-imported (its documents_id), data-type and data-name. Used by the Documents tab and the Documents page #}
+<div class="modal fade" id="importedModal">
+    <div class="modal-dialog modal-lg">
+        <form class="modal-content" id="importedForm" autocomplete="off">
+            <div class="modal-header">
+                <h4 class="modal-title"></h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted">This was imported from an old PDF. Enter what the PDF says. You can save it part finished and come back to it: it counts nowhere until it's locked. <a href="#" target="_blank" id="importedFile">Open the PDF</a></p>
+                <div class="form-row">
+                    <div class="form-group col-md-4">
+                        <label for="importedDate">Date</label>
+                        <input type="date" class="form-control" name="date" id="importedDate" max="{{ "now"|date("Y-m-d") }}" required>
+                    </div>
+                    <div class="form-group col-md-4" data-types="quote invoice">
+                        <label for="importedTotal">Total {{ moneySymbol() }}</label>
+                        <input type="text" inputmode="decimal" class="form-control" name="total" id="importedTotal">
+                        <small class="form-text text-muted" id="importedTotalNote">The total of the lines below.</small>
+                    </div>
+                    <div class="form-group col-md-4" data-types="quote invoice">
+                        <label for="importedStatus">Status</label>
+                        <select class="form-control" name="status" id="importedStatus"></select>
+                    </div>
+                </div>
+                <div data-types="invoice">
+                    <div class="form-row">
+                        <div class="form-group col-md-4">
+                            <label for="importedKind">Kind</label>
+                            <select class="form-control" name="kind" id="importedKind">
+                                <option value="">Choose</option>
+                                {% for kind, name in constant('INVOICE_KINDS') %}<option value="{{ kind }}">{{ name }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div class="form-group col-md-4" id="importedBilledRow">
+                            <label for="importedBilled">Amount billed {{ moneySymbol() }}</label>
+                            <input type="text" inputmode="decimal" class="form-control" name="billed" id="importedBilled">
+                            <small class="form-text text-muted">How much of the total this invoice asked for.</small>
+                        </div>
+                        <div class="form-group col-md-4">
+                            <label for="importedDue">Due</label>
+                            <input type="date" class="form-control" name="due" id="importedDue">
+                        </div>
+                    </div>
+                    <p class="small text-muted">Paid and Part paid aren't chosen: once the invoice is locked, they follow from the payments on the project.</p>
+                    <div class="form-group" id="importedVoidRow">
+                        <label for="importedVoidReason">Why it is void</label>
+                        <textarea class="form-control" name="voidReason" id="importedVoidReason" maxlength="1000" rows="2"></textarea>
+                    </div>
+                </div>
+                <div data-types="quote">
+                    <div class="form-row" id="importedAcceptedRow">
+                        <div class="form-group col-md-4">
+                            <label for="importedAcceptedDate">Accepted on</label>
+                            <input type="date" class="form-control" name="acceptedDate" id="importedAcceptedDate">
+                        </div>
+                        <div class="form-group col-md-4">
+                            <label for="importedAcceptedName">Accepted by</label>
+                            <input type="text" class="form-control" name="acceptedName" id="importedAcceptedName" maxlength="200" placeholder="Who agreed to it for the client">
+                        </div>
+                        <div class="form-group col-md-4">
+                            <label for="importedAcceptedNote">Note (optional)</label>
+                            <input type="text" class="form-control" name="acceptedNote" id="importedAcceptedNote" maxlength="1000">
+                        </div>
+                    </div>
+                    <div class="form-group" id="importedRevisionsRow">
+                        <div class="font-weight-bold">Other revisions of this quote</div>
+                        <small class="form-text text-muted mt-0 mb-1" id="importedRevisionsNote"></small>
+                        <div id="importedRevisions"></div>
+                    </div>
+                </div>
+                <div data-types="quote invoice" class="border-top pt-3">
+                    <div class="font-weight-bold">Lines</div>
+                    <p class="mb-2" id="importedLinesNote"></p>
+                    <div class="table-responsive" id="importedLinesTable" style="max-height: 35vh;">
+                        <table class="table table-sm"><thead><tr><th>Line</th><th class="text-right">Quantity</th><th class="text-right">Total</th></tr></thead><tbody></tbody><tfoot></tfoot></table>
+                    </div>
+                    <div class="form-check mb-2" id="importedSubProjectsRow">
+                        <input class="form-check-input" type="checkbox" id="importedSubProjects">
+                        <label class="form-check-label" for="importedSubProjects">Copy the sub-projects' lines too</label>
+                    </div>
+                    <button type="button" class="btn btn-default btn-sm" id="importedFill">Fill from the project as it is now</button>
+                    <button type="button" class="btn btn-default btn-sm" id="importedClear">Remove the lines</button>
+                </div>
+            </div>
+            <div class="modal-footer justify-content-between">
+                <button type="button" class="btn btn-default" data-dismiss="modal">Cancel</button>
+                <div>
+                    <button type="submit" class="btn btn-primary" name="then" value="">Save</button>
+                    <button type="submit" class="btn btn-success" name="then" value="lock">Save, confirm and lock</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+<script>
+    $(document).ready(function () {
+        var form = $("#importedForm"), editing = null, lines = null;
+        //Only what this type of document has, and what the choices made so far need
+        function show() {
+            form.find("[data-types]").each(function () { $(this).toggle($(this).attr("data-types").split(" ").indexOf(editing.type) !== -1); });
+            var status = $("#importedStatus").val();
+            $("#importedAcceptedRow").toggle(status === "accepted").find("#importedAcceptedDate, #importedAcceptedName").prop("required", editing.type === "quote" && status === "accepted");
+            $("#importedVoidRow").toggle(status === "void").find("textarea").prop("required", editing.type === "invoice" && status === "void");
+            $("#importedBilledRow").toggle($("#importedKind").val() !== "full");
+            $("#importedTotal").prop("readonly", !!editing.lines);
+            $("#importedTotalNote, #importedLinesTable, #importedClear").toggle(!!editing.lines);
+            $("#importedLinesNote").toggleClass("alert alert-warning", lines === "project").toggleClass("small", lines !== "project").text(lines === "project"
+                ? "These are the project's lines today. The project may have changed since the PDF was made, so check them against it before you save."
+                : editing.lines ? "Saved with this document." : "None. If the project hasn't changed since, you can copy its lines, so that this can be " + (editing.type === "quote" ? "compared with later quotes and " : "") + "found by what's on it. The project may have changed since the PDF was made, so check them.");
+            $("#importedSubProjectsRow").toggle(editing.hasSubProjects);
+            var body = $("#importedLinesTable tbody").empty(), foot = $("#importedLinesTable tfoot").empty();
+            if (!editing.lines) return;
+            $.each(editing.lines.rows, function (i, line) {
+                body.append($("<tr>").append($("<td>").text(line.description + (line.project ? " (" + line.project + ")" : "")), $('<td class="text-right">').text(line.quantity), $('<td class="text-right text-nowrap">').text(line.total)));
+            });
+            foot.append($("<tr>").append($('<th colspan="2">').text("Total"), $('<th class="text-right text-nowrap">').text(editing.lines.totalFormatted)));
+        }
+        function lock(id, type, name) {
+            var says = { quote: "It becomes part of the project's record. If the client accepted it, it can become the project's contract, which changes what's left to invoice.", invoice: "This changes the project's invoiced and outstanding figures, and the invoice is counted in your reports.", deliveryNote: "It becomes part of the project's record." };
+            bootbox.confirm({
+                title: "This document is good: lock it?",
+                message: $("<div>").text(name + " can't be edited after this. " + says[type] + " Only the people who run this server can unlock it.").html(),
+                buttons: { confirm: { label: "Confirm and lock", className: "btn-success" }, cancel: { label: "Cancel", className: "btn-default" } },
+                callback: function (result) {
+                    if (result) ajaxcall("projects/documents/lockImported.php", { documents_id: id }, function () { location.reload(); }, false);
+                    else if (editing) location.reload(); //It was saved first
+                }
+            });
+        }
+        $(".importedLock").on("click", function () { lock($(this).attr("data-imported"), $(this).attr("data-type"), $(this).attr("data-name")); });
+        $(".importedEdit").on("click", function () {
+            ajaxcall("projects/documents/imported.php", { documents_id: $(this).attr("data-imported") }, function (data) {
+                editing = data.response;
+                lines = null;
+                form[0].reset();
+                form.find(".modal-title").text("Edit " + editing.printed + " - " + editing.project);
+                $("#importedFile").toggle(!!editing.file).attr("href", editing.file || "#");
+                $("#importedStatus").empty().append($('<option value="">').text("Not entered"), $.map(editing.statuses, function (status) {
+                    return $("<option>").val(status.key).text(status.name).prop("disabled", status.key === "void" && !editing.mayVoid);
+                }));
+                $.each(["date", "total", "status", "kind", "billed", "due", "voidReason", "acceptedDate", "acceptedName", "acceptedNote"], function (i, name) { form.find('[name="' + name + '"]').val(editing[name]); });
+                $("#importedRevisionsRow").toggle(editing.revisions.length > 0);
+                $("#importedRevisionsNote").text(editing.revisionsFixed ? "These can't be changed, as one of them is locked." : "Tick the PDFs that were revisions of this same quote. They share a number, with revisions in the order of their dates.");
+                $("#importedRevisions").empty().append($.map(editing.revisions, function (quote) {
+                    var id = "importedRevision" + quote.documents_id;
+                    return $('<div class="form-check">').append($('<input class="form-check-input" type="checkbox">').attr("id", id).val(quote.documents_id).prop({ checked: quote.with, disabled: editing.revisionsFixed }), $('<label class="form-check-label">').attr("for", id).text(quote.name));
+                }));
+                show();
+                $("#importedModal").modal("show");
+            }, false);
+        });
+        $("#importedStatus, #importedKind").on("change", show);
+        $("#importedFill").on("click", function () {
+            ajaxcall("projects/documents/imported.php", { documents_id: editing.documents_id, fromProject: 1, subProjects: $("#importedSubProjects").prop("checked") ? 1 : "" }, function (data) {
+                editing.lines = data.response;
+                lines = "project";
+                $("#importedTotal").val(data.response.totalTyped);
+                show();
+            }, false);
+        });
+        $("#importedSubProjects").on("change", function () { if (lines === "project") $("#importedFill").trigger("click"); });
+        $("#importedClear").on("click", function () {
+            editing.lines = null;
+            lines = "none";
+            show();
+        });
+        form.on("submit", function (e) {
+            e.preventDefault();
+            var data = { documents_id: editing.documents_id }, then = e.originalEvent && e.originalEvent.submitter ? e.originalEvent.submitter.value : "";
+            $.each(form.serializeArray(), function (i, field) { data[field.name] = field.value; });
+            if (editing.type === "quote" && !editing.revisionsFixed) data.revisions = $("#importedRevisions input:checked").map(function () { return this.value; }).get().join(",");
+            if (lines) data.lines = lines;
+            if (lines === "project") $.extend(data, { hash: editing.lines.hash, subProjects: $("#importedSubProjects").prop("checked") ? 1 : "" });
+            ajaxcall("projects/documents/saveImported.php", data, function () {
+                if (then !== "lock") return location.reload();
+                $("#importedModal").one("hidden.bs.modal", function () { lock(editing.documents_id, editing.type, editing.printed); }).modal("hide");
+            }, false);
+        });
+    });
+</script>

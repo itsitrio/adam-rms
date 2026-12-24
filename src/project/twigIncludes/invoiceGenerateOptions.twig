@@ -34,8 +34,8 @@
                 <label for="pdfInvoiceNumber">Number</label>
                 <select class="form-control form-control-sm" name="numbering" id="pdfInvoiceNumber">
                     <option value="">Next invoice</option>
-                    {% for invoice in force %}{% if invoice.documents_status == 'draft' %}<option value="revise:{{ invoice.documents_number }}">Revise {{ invoice.printed }}</option>{% endif %}{% endfor %}
-                    {% for invoice in force %}<option value="same:{{ invoice.documents_number }}">Print {{ invoice.printed }} again</option>{% endfor %}
+                    {% for invoice in force %}{% if invoice.documents_status == 'draft' and invoice.documents_imported is null %}<option value="revise:{{ invoice.documents_number }}">Revise {{ invoice.printed }}</option>{% endif %}{% endfor %}
+                    {% for invoice in force|filter(invoice => invoice.documents_imported is null) %}<option value="same:{{ invoice.documents_number }}">Print {{ invoice.printed }} again</option>{% endfor %}
                 </select>
             </div>
         </div>
@@ -45,10 +45,11 @@
                 <tbody></tbody>
             </table>
         </div>
-        {% if projectInvoices.untracked and not force %}
+        {% set uncounted = projectInvoices.untracked|merge(projectInvoices.unlocked) %}
+        {% if uncounted and not force %}
         <div class="form-check mb-2">
             <input class="form-check-input" type="checkbox" name="legacyOk" value="1" id="pdfInvoiceLegacy">
-            <label class="form-check-label" for="pdfInvoiceLegacy">{{ projectInvoices.untracked|map(invoice => invoice.printed)|join(", ") }} {{ projectInvoices.untracked|length == 1 ? "is" : "are" }} from before invoices kept what they bill. Leave {{ projectInvoices.untracked|length == 1 ? "it" : "them" }} out, and take everything as not yet invoiced</label>
+            <label class="form-check-label" for="pdfInvoiceLegacy">{{ uncounted|map(invoice => invoice.printed)|join(", ") }} {{ uncounted|length == 1 ? "is" : "are" }} from before invoices kept what they bill{% if projectInvoices.unlocked %}, or imported and not locked yet{% endif %}. Leave {{ uncounted|length == 1 ? "it" : "them" }} out, and take everything as not yet invoiced</label>
         </div>
         {% endif %}
         <div class="form-inline mb-2" id="pdfInvoiceCreditRow">
