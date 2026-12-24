@@ -3,7 +3,22 @@
     <div class="row">
         <div class="col-lg-12">
             <div class="card card-primary">
-                {% embed 'assets/widgets/calendar.twig' with {"projects": calendarProjects, "calendarKey": "businessCalendar" } %} {# Overwite the list of projects from the head funciton, to enable us to sort by location if needed #}
+                {% if TYPES|length > 1 or TYPE %}
+                <div class="card-body d-flex flex-wrap align-items-center pb-0">
+                    <form method="GET" class="mr-3 mb-2">
+                        {% if LOCATION %}<input type="hidden" name="location" value="{{ LOCATION.locations_id }}">{% endif %}
+                        <select name="type" class="form-control form-control-sm" id="calendarType" aria-label="Filter by project type" onchange="this.form.submit()">
+                            <option value="">All types</option>
+                            {% for type in TYPES %}<option value="{{ type.projectsTypes_id }}" {{ TYPE.projectsTypes_id == type.projectsTypes_id ? "selected" }}>{{ type.projectsTypes_name }}</option>{% endfor %}
+                        </select>
+                    </form>
+                    {# What the stripe on a project means; its fill is its status #}
+                    {% for type in TYPES|filter(type => type.projectsTypes_color and (not TYPE or TYPE.projectsTypes_id == type.projectsTypes_id)) %}
+                    <span class="small mr-3 mb-2"><i class="fas fa-square mr-1" style="color: {{ type.projectsTypes_color }};" aria-hidden="true"></i>{{ type.projectsTypes_name }}</span>
+                    {% endfor %}
+                </div>
+                {% endif %}
+                {% embed 'assets/widgets/calendar.twig' with {"projects": calendarProjects, "calendarKey": "businessCalendar", "typeColors": true } %} {# Overwite the list of projects from the head funciton, to enable us to sort by location if needed #}
                 {% endembed %}
             </div>
         </div>

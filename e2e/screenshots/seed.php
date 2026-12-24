@@ -203,9 +203,10 @@ insert("signupCodes", ["signupCodes_name" => "wrenfold-crew-2026", "instances_id
 
 // Project types (new.php makes one, "Full Project"), statuses and asset statuses as new.php makes them
 $projectTypes = [
-    "full" => insert("projectsTypes", ["instances_id" => $instance, "projectsTypes_name" => "Full Production"]),
-    "dry" => insert("projectsTypes", ["instances_id" => $instance, "projectsTypes_name" => "Dry Rental", "projectsTypes_config_crew" => 0]),
-    "internal" => insert("projectsTypes", ["instances_id" => $instance, "projectsTypes_name" => "Internal", "projectsTypes_config_finance" => 0, "projectsTypes_config_client" => 0, "projectsTypes_config_venue" => 0]),
+    "full" => insert("projectsTypes", ["instances_id" => $instance, "projectsTypes_name" => "Full Production", "projectsTypes_description" => "Everything a production can need", "projectsTypes_color" => "#2563eb", "projectsTypes_default" => 1]),
+    "dry" => insert("projectsTypes", ["instances_id" => $instance, "projectsTypes_name" => "Dry Rental", "projectsTypes_description" => "Equipment only, with no crew", "projectsTypes_color" => "#0d9488",
+        "projectsTypes_config_crew" => 0, "projectsTypes_config_vacancies" => 0, "projectsTypes_config_subprojects" => 0]),
+    "internal" => insert("projectsTypes", ["instances_id" => $instance, "projectsTypes_name" => "Internal", "projectsTypes_description" => "Our own use, with no client and nothing to bill", "projectsTypes_color" => "#64748b", "projectsTypes_config_finance" => 0, "projectsTypes_config_client" => 0, "projectsTypes_config_venue" => 0]),
 ];
 $statuses = [];
 foreach ([
@@ -759,7 +760,7 @@ foreach ($projectList as $key => $p) {
 $db->prepare("UPDATE projects SET carrierClients_id = ?, projects_trackingReference = ? WHERE projects_id = ?")->execute([$clients['dalesway'], "HFL-204187", $projects['tour']]);
 
 echo json_encode([
-    "instanceId" => $instance,
+    "instanceId" => $instance, "projectTypes" => $projectTypes,
     "users" => $users,
     "password" => "password!",
     "projects" => $projects,

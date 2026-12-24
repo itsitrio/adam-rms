@@ -1,7 +1,7 @@
 ---
 sidebar_position: 38
 title: Business settings
-help_for: [instances/settings.php, instances/configuration/logo.php, instances/projectTypes.php, instances/projectStatuses.php, instances/configuration/asset-status.php, instances/calendarSettings.php, instances/configuration/finance.php, instances/configuration/rate-card.php, instances/customCategories.php, instances/configuration/barcodes.php, instances/reprocessImages.php]
+help_for: [instances/settings.php, instances/configuration/logo.php, instances/projectTypes.php, instances/projectTypeEdit.php, instances/projectStatuses.php, instances/configuration/asset-status.php, instances/calendarSettings.php, instances/configuration/finance.php, instances/configuration/rate-card.php, instances/customCategories.php, instances/configuration/barcodes.php, instances/reprocessImages.php]
 ---
 
 # Business settings
@@ -56,21 +56,50 @@ Branding needs file storage, so it's only in the menu when the server and your b
 
 ## Project types {#project-types}
 
-A project type decides which parts of a project are used. Every business starts with a "Full Project" type that has everything turned on. You need permission to view project types; adding, editing and deleting each need their own permission.
+A project type decides which parts of a project are used, and what new projects start with. Every business starts with a "Full Project" type that has everything turned on. You need permission to view project types; adding, editing and deleting each need their own permission.
 
-![The Project types settings page, with a tick box for each part of a project on each type](/img/screenshots/business-project-types.png)
+![The Project types settings page, listing each type with its color, what it includes, how many projects use it and whether it's active](/img/screenshots/business-project-types.png)
 
-Each type has a tick box for each part:
+The list shows what each type includes and leaves out, and how many projects use it. Click the number to see those projects.
 
-- **Finance**: prices, quotes, invoices and payments. Projects without it don't count in money totals or reports.
-- **Files**: files attached to the project
-- **Assets**: equipment assigned to the project
-- **Client Assignment**: a client for the project, rather than an internal event
-- **Venue**: a venue for the project
-- **Notes**: notes on the project
-- **Crew**: crew assignments and recruitment
+- **New type** makes one from scratch.
+- **Add starter types** adds whichever of these you don't have a type of the same name as: **Full Project** (everything), **Dry Rental** (no crew or sub-projects), **Talent Only** (crew and money, with no equipment), **Asset Sale** (sales and delivery, with no rentals or crew) and **Internal** (your own use, with no client or money). Change them to suit you. The button goes once you have them all.
+- **Edit** opens a type's settings.
+- The bin deletes a type. It's only there for types no project uses: retire the others instead.
 
-Changes to the tick boxes are saved straight away. Click **+** to add a type, and the edit button to rename one. A type no project uses can be deleted. To choose a project's type, see [Projects](../projects/projects.md).
+### A type's settings {#project-type-settings}
+
+![A project type's settings, with switches for each part of a project, and the tabs and documents its projects get](/img/screenshots/business-project-type-edit.png)
+
+- **Name** and **Description**: the description is shown when someone chooses the type for a new project.
+- **Color**: marks the type's projects in the project list, and with a stripe on the [business calendar](./business-utilities#calendar). A project on the calendar is still filled with its status's color.
+- **New projects start as**: the [project status](#project-statuses) new projects of this type are given. "The usual first status" is the one at the top of your list of statuses.
+- **Preselect this type for new projects**: only one type can be preselected, so this turns it off for the others.
+- **Retired**: projects that have the type keep it, but it isn't offered for new ones.
+
+Below those is a switch for each part of a project:
+
+| | Part | What it covers |
+| --- | --- | --- |
+| Who and where | Client | The client on the project, bill-to on documents, client reports |
+| | Venue | The venue on the project, documents and call sheets |
+| | Delivery and shipping | Ship-to, carrier, delivery dates and delivery notes |
+| Equipment | Rental assets | Assigning your own inventory, availability checks and the dispatch board |
+| | Subrentals | Gear hired in from a vendor and charged on. Needs Finance |
+| | Sales | Items sold outright. Needs Finance |
+| People | Crew | Crew roles, rates, hours and call sheets |
+| | Crew vacancies | Advertising open roles. Needs Crew |
+| Money | Finance | Prices, quotes, invoices and payments. Projects without it don't count in money totals or reports |
+| | Purchasing | Purchase orders, vendor bills and budget against actual. Needs Finance |
+| Records | Files | Files attached to the project |
+| | Notes | Notes on the project |
+| | Sub-projects | Splitting the job into parts with their own dates |
+
+A part that needs another is off while that one is. As you change the switches, the page shows which tabs the type's projects have and which documents they can make. Documents follow the type: a part that's off never prints.
+
+If projects already use a part you're turning off, a warning says how many. Client, venue, delivery, vacancies, files, notes and sub-projects are only hidden: nothing is deleted, and it comes back if you turn the part on again. Assets, subrentals, sales, crew, purchasing and payments affect money or bookings, so you have to remove them from those projects, or change the projects to another type, first.
+
+To choose a project's type, see [Projects](../projects/projects.md).
 
 ## Project statuses {#project-statuses}
 

@@ -16,6 +16,8 @@ Each project is shown across the dates its equipment is in use, in its status's 
 
 The calendar shows every project in your business that isn't archived or deleted, whatever its status. Projects without both "in use" dates aren't shown. Depending on your business's calendar settings (**Settings** > **Calendar**, see [Business settings](./business/business-settings)), sub-projects are shown too, marked with **↳**.
 
+If your business has more than one [project type](./business/business-settings#project-types), choose one from the list at the top to see only its projects. A type can have a color, shown as a stripe at the start of each of its projects.
+
 ## Moving around
 
 - **‹** and **›** move back and forward, and **Today** comes back to today.

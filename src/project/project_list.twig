@@ -2,7 +2,7 @@
 {% block content %}
     <div class="card">
         <div class="card-header">
-            <h3 class="card-title">{{ CLIENT['clients_name'] ?: '' }}{{ CLIENT['clients_name'] and LOCATION['locations_name'] ? ' & ' : '' }}{{ LOCATION['locations_name'] ?: '' }} Projects {{ search ? " matching " ~ search : "" }} {{ STATUS ? ' with status ' ~ STATUS.projectsStatuses_name : ''}}</h3>
+            <h3 class="card-title">{{ CLIENT['clients_name'] ?: '' }}{{ CLIENT['clients_name'] and LOCATION['locations_name'] ? ' & ' : '' }}{{ LOCATION['locations_name'] ?: '' }} Projects {{ search ? " matching " ~ search : "" }} {{ STATUS ? ' with status ' ~ STATUS.projectsStatuses_name : ''}}{{ TYPE ? ' of type ' ~ TYPE.projectsTypes_name : ''}}</h3>
             {% if CLIENT['clients_archived'] %}
             <span class="badge badge-warning ml-2">Client Archived</span>
             {% endif %}
@@ -14,6 +14,12 @@
                     {% if CLIENT %}<input type="hidden" name="client" value="{{ CLIENT.clients_id }}">{% endif %}
                     {% if LOCATION %}<input type="hidden" name="location" value="{{ LOCATION.locations_id }}">{% endif %}
                     {% if STATUS %}<input type="hidden" name="status" value="{{ STATUS.projectsStatuses_id }}">{% endif %}
+                    {% if TYPES|length > 1 or TYPE %}
+                    <select name="type" class="form-control mr-1" aria-label="Filter by project type" onchange="this.form.submit()">
+                        <option value="">All types</option>
+                        {% for type in TYPES %}<option value="{{ type.projectsTypes_id }}" {{ TYPE.projectsTypes_id == type.projectsTypes_id ? "selected" }}>{{ type.projectsTypes_name }}</option>{% endfor %}
+                    </select>
+                    {% endif %}
                     <input type="search" name="q" class="form-control" placeholder="Search projects" aria-label="Search projects by name" value="{{ search }}" enterkeyhint="search" />
                     <div class="input-group-append">
                         <button type="submit" class="btn btn-default"><i class="fa fa-search" title="Search"></i></button>
@@ -21,16 +27,18 @@
                     </div>
                 </form>
             </div>
-            {# The client, location or status the list is narrowed to, as a chip that goes back to every project #}
+            {# The client, location, status or type the list is narrowed to, as a chip that goes back to every project #}
             {% set params = {} %}
             {% if search %}{% set params = params|merge({q: search}) %}{% endif %}
             {% if CLIENT %}{% set params = params|merge({client: CLIENT.clients_id}) %}{% endif %}
             {% if LOCATION %}{% set params = params|merge({location: LOCATION.locations_id}) %}{% endif %}
             {% if STATUS %}{% set params = params|merge({status: STATUS.projectsStatuses_id}) %}{% endif %}
+            {% if TYPE %}{% set params = params|merge({type: TYPE.projectsTypes_id}) %}{% endif %}
             {% set chips = [] %}
             {% if CLIENT %}{% set chips = chips|merge([{label: "Client: " ~ CLIENT.clients_name, name: "client"}]) %}{% endif %}
             {% if LOCATION %}{% set chips = chips|merge([{label: "Venue: " ~ LOCATION.locations_name, name: "location"}]) %}{% endif %}
             {% if STATUS %}{% set chips = chips|merge([{label: "Status: " ~ STATUS.projectsStatuses_name, name: "status"}]) %}{% endif %}
+            {% if TYPE %}{% set chips = chips|merge([{label: "Type: " ~ TYPE.projectsTypes_name, name: "type"}]) %}{% endif %}
             {% if chips|length > 0 %}
                 <div class="filterChips" style="clear: both;" aria-label="Filters in use">
                     {% for chip in chips %}
@@ -94,7 +102,7 @@
                             </small>
                         </td>
                         <td class="stack-hide">
-                            {{ project.projectsTypes_name }}
+                            {% if project.projectsTypes_color %}<i class="fas fa-square mr-1" style="color: {{ project.projectsTypes_color }};" aria-hidden="true"></i>{% endif %}{{ project.projectsTypes_name }}
                         </td>
                         <td class="stack-meta">
                             {% if project.projectsTypes_config_client == 1 %}
@@ -146,7 +154,7 @@
                                     </small>
                                 </td>
                                 <td class="stack-hide">
-                                    {{ subProject.projectsTypes_name }}
+                                    {% if subProject.projectsTypes_color %}<i class="fas fa-square mr-1" style="color: {{ subProject.projectsTypes_color }};" aria-hidden="true"></i>{% endif %}{{ subProject.projectsTypes_name }}
                                     <br>
                                     (Subproject)
                                 </td>
