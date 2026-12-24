@@ -9099,6 +9099,30 @@ paths:
                 properties:
                   result: { description: 'Whether the request was successful', type: boolean }
                 type: object
+  /projects/documents/deleteImported.php:
+    post:
+      tags:
+        - projects
+      summary: 'Delete Imported Document'
+      description: "Delete a quote, invoice or delivery note that was imported from an old PDF, whether or not it is locked. It counts nowhere after that, and what an invoice billed can be invoiced again. Its PDF stays on the project. It can't be undone, and is refused while payments are recorded for it, or a change order was accepted on top of it\nRequires Instance Permission PROJECTS:VIEW and PROJECTS:PROJECT_PAYMENTS:DELETE, and for a quote or invoice PROJECTS:PROJECT_PAYMENTS:VIEW\n"
+      operationId: deleteImportedDocument
+      parameters:
+        -
+          name: documents_id
+          in: query
+          description: 'Document ID'
+          required: 'true'
+          schema:
+            type: number
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
+                type: object
   /projects/documents/imported.php:
     post:
       tags:
