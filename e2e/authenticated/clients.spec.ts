@@ -114,3 +114,31 @@ test("the search page's next and previous arrows go through the results a page a
   const back = await follow(forward[forward.length - 1].url, "&laquo;");
   expect(back.map((page) => page.offset), "previous").toEqual(forward.map((page) => page.offset).reverse());
 });
+
+test("the search page's pager keeps a term containing & on later pages", async ({ asA }) => {
+  const term = "Vexquil & Grumbolt";
+  for (let i = 1; i <= 3; i++) await newClient(asA, `${term} ${i}`);
+  const found = (body: string) => [...body.matchAll(/class="stretched-link">([^<]*)</g)].map((match) => match[1]).filter((name) => name.includes("Grumbolt"));
+
+  const first = await asA.page(`/search.php?term=${encodeURIComponent(term)}&limit=2&offset=0`);
+  const links = [...first.body.matchAll(/<a class="page-link" href="([^"]*)">/g)].map((match) => match[1].replace(/&amp;/g, "&"));
+  expect(links.length).toBeGreaterThanOrEqual(2);
+  for (const link of links) expect(new URL(link, "http://localhost").searchParams.get("term"), link).toBe(term);
+
+  // The second page is a search for the same term, and carries on where the first stopped
+  const next = first.body.match(/<a class="page-link" href="([^"]*)">&raquo;<\/a>/)![1].replace(/&amp;/g, "&");
+  const second = await asA.page(next);
+  expect(mentions(second, `name="term" type="search" placeholder="Type your keywords here" value="${term.replace("&", "&amp;")}"`)).toBe(true);
+  expect(found(first.body)).toHaveLength(2);
+  expect(found(second.body)).toHaveLength(1);
+  expect(found(first.body)).not.toContain(found(second.body)[0]);
+});
+
+test("the search page has no pager when every result fits on one page", async ({ asA }) => {
+  const word = "Plumbiferous";
+  await newClient(asA, word);
+  const { body } = await asA.page(`/search.php?term=${word}&limit=1000&offset=0`);
+  expect(Number(body.match(/of (\d+) results? found/)?.[1])).toBeGreaterThan(0);
+  expect(body).toContain(word);
+  expect(body.includes('class="pagination'), "a pager is drawn").toBe(false);
+});
