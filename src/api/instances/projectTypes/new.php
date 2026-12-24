@@ -1,19 +1,24 @@
 <?php
 require_once __DIR__ . '/../../apiHeadSecure.php';
+require_once __DIR__ . '/../../../common/libs/bCMS/projectTypeSettings.php';
 
 if (!$AUTH->instancePermissionCheck("PROJECTS:PROJECT_TYPES:CREATE")) die("404");
 
 $array = [];
-foreach ($_POST['formData'] as $item) {
+foreach ($_POST['formData'] ?? [] as $item) {
     $array[$item['name']] = $item['value'];
 }
-if (strlen($array['projectsTypes_name']) <1) finish(false, ["code" => "PARAM-ERROR", "message"=> "No data for action"]);
-$array['instances_id'] = $AUTH->data['instance']['instances_id'];
-$insert = $DBLIB->insert("projectsTypes", $array);
-if (!$insert) finish(false);
+if (!isset($array['projectsTypes_name'])) finish(false, ["code" => "PARAM-ERROR", "message"=> "No data for action"]);
+$fields = projectTypeFieldsToSave($array, $AUTH->data['instance']['instances_id']);
+if (is_string($fields)) finish(false, ["code" => "PARAM-ERROR", "message" => $fields]);
 
-$bCMS->auditLog("INSERT", "projectsTypes", json_encode($array), $AUTH->data['users_userid']);
-finish(true);
+$fields['instances_id'] = $AUTH->data['instance']['instances_id'];
+$insert = $DBLIB->insert("projectsTypes", $fields);
+if (!$insert) finish(false);
+if (($fields['projectsTypes_default'] ?? 0) == 1) projectTypeOnlyDefault($AUTH->data['instance']['instances_id'], $insert);
+
+$bCMS->auditLog("INSERT", "projectsTypes", json_encode($fields), $AUTH->data['users_userid']);
+finish(true, null, ["projectsTypes_id" => $insert]);
 
 /** @OA\Post(
  *     path="/instances/projectTypes/new.php", 
@@ -66,7 +71,7 @@ Requires Instance Permission PROJECTS:PROJECT_TYPES:CREATE
  *         @OA\Schema(
  *             type="object", 
  *             @OA\Property(
- *                 property="projectTypes_name", 
+ *                 property="projectsTypes_name", 
  *                 type="string", 
  *                 description="The project type name",
  *             ),
@@ -104,6 +109,61 @@ Requires Instance Permission PROJECTS:PROJECT_TYPES:CREATE
  *                 property="projectsTypes_config_crew", 
  *                 type="boolean", 
  *                 description="Use crew in project type",
+ *             ),
+ *             @OA\Property(
+ *                 property="projectsTypes_description", 
+ *                 type="string", 
+ *                 description="Shown when choosing a type for a new project",
+ *             ),
+ *             @OA\Property(
+ *                 property="projectsTypes_color", 
+ *                 type="string", 
+ *                 description="A #rrggbb color, or empty for none",
+ *             ),
+ *             @OA\Property(
+ *                 property="projectsTypes_startStatus", 
+ *                 type="integer", 
+ *                 description="The project status id new projects start with, or empty for the business's usual first status",
+ *             ),
+ *             @OA\Property(
+ *                 property="projectsTypes_default", 
+ *                 type="boolean", 
+ *                 description="Preselect this type for new projects",
+ *             ),
+ *             @OA\Property(
+ *                 property="projectsTypes_retired", 
+ *                 type="boolean", 
+ *                 description="Don't offer this type for new projects",
+ *             ),
+ *             @OA\Property(
+ *                 property="projectsTypes_config_delivery", 
+ *                 type="boolean", 
+ *                 description="Use delivery and shipping in project type",
+ *             ),
+ *             @OA\Property(
+ *                 property="projectsTypes_config_subrentals", 
+ *                 type="boolean", 
+ *                 description="Use subrentals (needs finance) in project type",
+ *             ),
+ *             @OA\Property(
+ *                 property="projectsTypes_config_sales", 
+ *                 type="boolean", 
+ *                 description="Use sales (needs finance) in project type",
+ *             ),
+ *             @OA\Property(
+ *                 property="projectsTypes_config_vacancies", 
+ *                 type="boolean", 
+ *                 description="Use crew vacancies (needs crew) in project type",
+ *             ),
+ *             @OA\Property(
+ *                 property="projectsTypes_config_purchasing", 
+ *                 type="boolean", 
+ *                 description="Use purchasing (needs finance) in project type",
+ *             ),
+ *             @OA\Property(
+ *                 property="projectsTypes_config_subprojects", 
+ *                 type="boolean", 
+ *                 description="Use sub-projects in project type",
  *             ),
  *         ),
  *     ), 

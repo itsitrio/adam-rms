@@ -28,6 +28,8 @@ The list shows each project's type, client, manager, how much is still outstandi
 
 You can also list one client's projects from the [client's page](../business/clients), or the projects at one venue from [Locations](../business/locations). The client or venue is then shown as a chip under the search box, and a search looks only at its projects; click the chip's **×** to see every project again.
 
+To see only one [type](../business/business-settings#project-types) of project, choose it from the list beside the search box. A project is also shown if one of its sub-projects is of that type. If your business has given a type a color, it's beside the type's name.
+
 ## Creating a project
 
 You need the **Projects: Create** permission.
@@ -37,14 +39,14 @@ You need the **Projects: Create** permission.
    - **Project Name** (required).
    - **Project Description**, if you want one.
    - **Project Manager** (required): someone in your business. They're the contact on quotes and invoices, and they're told about crew applications.
-   - **Project Type** (required): decides which parts of the project page are used, such as assets, finance and crew. Your business sets these up as [project types](../business/business-settings).
+   - **Project Type** (required): decides which parts of the project page are used, such as assets, finance and crew. Your business sets these up as [project types](../business/business-settings#project-types), and can have one chosen for you to start with. Its description, if it has one, is under the box.
    - **Project Dates**: when the project happens. You can set these later.
    - **Parent Project**: choose one to make this a sub-project of it. See [Sub-Projects](./sub-projects).
 3. Click **Save**. The new project opens.
 
 ![The Add new Project form, with Project Name, Project Description, Project Manager, Project Type, Project Dates and Parent Project](/img/screenshots/project-new.png)
 
-A new project starts with the first status in your business's list. Before you can add equipment, set the dates the assets are in use on the project page: see [The Project Page](./overview).
+A new project starts with the status its type starts projects with, or else the first status in your business's list. Before you can add equipment, set the dates the assets are in use on the project page: see [The Project Page](./overview).
 
 If your business has as many projects as its plan allows, the form is replaced by a message saying so.
 

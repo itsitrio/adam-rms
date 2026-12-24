@@ -41,7 +41,8 @@ if (!$userPosition) finish(false, ["code" => "ADD-USER-TO-INSTANCE-FAIL", "messa
 
 $projectType = $DBLIB->insert("projectsTypes", [
     "instances_id" => $instance,
-    "projectsTypes_name" => "Full Project"
+    "projectsTypes_name" => "Full Project",
+    "projectsTypes_default" => 1
 ]);
 if (!$projectType) finish(false, ["code" => "ADD-PROJECT-TYPE-FAIL", "message" => "Could not create new project type"]);
 

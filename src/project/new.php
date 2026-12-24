@@ -8,6 +8,7 @@ $PAGEDATA['NOCAPACITY'] = $bCMS->instanceHasProjectCapacity($AUTH->data['instanc
 
 //Potential project types
 $DBLIB->where("projectsTypes_deleted", 0);
+$DBLIB->where("projectsTypes_retired", 0);
 $DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
 $DBLIB->orderBy("projectsTypes_name", "ASC");
 $PAGEDATA['potentialProjectTypes'] = $DBLIB->get("projectsTypes");

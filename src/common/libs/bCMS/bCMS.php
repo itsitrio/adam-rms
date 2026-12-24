@@ -734,7 +734,7 @@ function settingsMenu()
       ["Joining", "fas fa-user-plus", $can("BUSINESS:USER_SIGNUP_CODES:VIEW") ? "instances/signupCodes.php" : "instances/trustedDomains.php", $can("BUSINESS:USER_SIGNUP_CODES:VIEW") or $can("BUSINESS:SETTINGS:EDIT:TRUSTED_DOMAINS"), ["instances/signupCodes.php", "instances/trustedDomains.php"]],
     ],
     "Projects" => [
-      ["Project types", "fas fa-tags", "instances/projectTypes.php", $can("PROJECTS:PROJECT_TYPES:VIEW")],
+      ["Project types", "fas fa-tags", "instances/projectTypes.php", $can("PROJECTS:PROJECT_TYPES:VIEW"), ["instances/projectTypes.php", "instances/projectTypeEdit.php"]],
       ["Project statuses", "fas fa-stream", "instances/projectStatuses.php", $can("PROJECTS:PROJECT_STATUSES:VIEW")],
       ["Asset statuses", "fas fa-dolly", "instances/configuration/asset-status.php", $settings],
       ["Calendar", "far fa-calendar-alt", "instances/calendarSettings.php", $settings],

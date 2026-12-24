@@ -1,142 +1,104 @@
 {% extends "assets/settingsTemplate.twig" %}
 {% block settings %}
-<div class="row">
-    <div class="col-lg-12">
-        <div class="card ">
-            <div class="card-header">
-                <h3 class="card-title">
-                    Project Types
-                </h3>
-                <div class="card-tools pull-right">
-                    <form class="input-group input-group-sm" method="GET">
-                        <input type="text" name="q" class="form-control" placeholder="Search" value="{{ search }}" />
-                        <div class="input-group-append">
-                            <button type="submit" class="btn btn-default"><i class="fa fa-search"></i></button>
-                            {% if "PROJECTS:PROJECT_TYPES:CREATE"|instancePermissions %}
-                                <button type="button" class="btn btn-default" id="addType"><i class="fa fa-plus"></i></button>
-                            {% endif %}
-                        </div>
-                    </form>
+{% set canCreate = "PROJECTS:PROJECT_TYPES:CREATE"|instancePermissions %}
+{% set canEdit = "PROJECTS:PROJECT_TYPES:EDIT"|instancePermissions %}
+{% set canDelete = "PROJECTS:PROJECT_TYPES:DELETE"|instancePermissions %}
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">Project Types</h3>
+        <div class="card-tools searchHeaderTools">
+            <form class="input-group input-group-sm searchBox" method="GET">
+                <input type="search" name="q" class="form-control" placeholder="Search" aria-label="Search project types" value="{{ search }}" />
+                <div class="input-group-append">
+                    <button type="submit" class="btn btn-default" title="Search"><i class="fa fa-search"></i></button>
                 </div>
-            </div>
-            <div class="card-body table-responsive p-0">
-                <table class="table table-bordered">
-                    <tr>
-                        <th style="width:15rem;">
-                            Name
-                        </th>
-                        {% for id,name in options %}
-                        <th>
-                            {{ name }}
-                        </th>
-                        {% endfor %}
-                        <th style="width:70px;">
-
-                        </th>
-                    </tr>
-                    {% for type in types %}
-                          <tr>
-                              <td>
-                                  {{type.projectsTypes_name}}
-                              </td>
-                              {% for id,name in options %}
-                                  <td>
-                                      <input type="checkbox" data-typeid="{{ type.projectsTypes_id }}" {{ (type[id] == 1 ? 'checked' : '') }} {% if "PROJECTS:PROJECT_TYPES:EDIT"|instancePermissions %}{% else %}disabled{% endif %} data-option="{{ id }}">
-
-                                  </td>
-                              {% endfor %}
-                              <td>
-                                 <div class="btn-group">
-                                     {% if "PROJECTS:PROJECT_TYPES:EDIT"|instancePermissions %}
-                                        <button type="button" class="btn btn-default btn-sm editButton" data-typeid="{{ type.projectsTypes_id }}" data-value="{{type.projectsTypes_name}}"><i class="fas fa-edit"></i></button>
-                                     {% endif %}
-                                     {% if "PROJECTS:PROJECT_TYPES:DELETE"|instancePermissions and type.count < 1 %}
-                                         <button type="button" class="btn btn-danger btn-sm deleteButton" data-typeid="{{ type.projectsTypes_id }}"><i class="fas fa-trash"></i></button>
-                                     {% endif %}
-                                 </div>
-                              </td>
-                          </tr>
-                    {% endfor %}
-                </table>
-            </div>
-            <div class="overlay" id="loading">
-                <i class="fas fa-sync fa-spin fa-3x"></i>
-            </div>
+            </form>
         </div>
     </div>
-    <script>
-        $(document).ready(function () {
-            $("#loading").hide();
-            {% if "PROJECTS:PROJECT_TYPES:CREATE"|instancePermissions %}
-            $("#addType").click(function () {
-                bootbox.prompt({
-                    title: "Add Project Type",
-                    callback: function (result) {
-                        if (result) {
-                            var formData = [{"name": "projectsTypes_name", "value":result }];
-                            ajaxcall("instances/projectTypes/new.php", {formData}, function (data) {
-                                location.reload();
-                            });
-                        }
-                    }
-                });
-            });
-            {% endif %}
-            {% if "PROJECTS:PROJECT_TYPES:EDIT"|instancePermissions %}
-            $(':checkbox').change(function() {
-                $("#loading").show();
-                var id = $(this).data("typeid");
-                var formData = [{"name": "projectsTypes_id", "value":id },{"name": $(this).data("option"), "value":($(this).is(":checked") ? '1' : '0') }];
-                ajaxcall("instances/projectTypes/edit.php", {formData}, function (data) {
-                    $("#loading").hide();
-                });
-            });
-            $(".editButton").click(function () {
-                var id = $(this).data("typeid");
-                bootbox.prompt({
-                    title: "Rename Project Type",
-                    value: $(this).data("value"),
-                    callback: function (result) {
-                        if (result) {
-                            var formData = [{"name": "projectsTypes_id", "value":id },{"name": "projectsTypes_name", "value":result }];
-                            ajaxcall("instances/projectTypes/edit.php", {formData}, function (data) {
-                                location.reload();
-                            });
-                        }
-                    }
-                });
-            });
-            {% endif %}
-            {% if "PROJECTS:PROJECT_TYPES:DELETE"|instancePermissions %}
-            $(".deleteButton").click(function () {
-                var id = $(this).data("typeid");
-                bootbox.confirm({
-                    title:"Are you sure?",
-                    message: "Deleting the type cannot be undone",
-                    buttons: {
-                        confirm: {
-                            label: 'Yes',
-                            className: 'btn-danger'
-                        },
-                        cancel: {
-                            label: 'No',
-                            className: 'btn-success'
-                        }
-                    },
-                    callback: function (result) {
-                        if (result) {
-                            var formData = [{"name": "projectsTypes_id", "value":id },{"name": "projectsTypes_deleted", "value":"1" }];
-                            ajaxcall("instances/projectTypes/edit.php", {formData}, function (data) {
-                                location.reload();
-                            });
-                        }
-                    }
-                });
-            });
-            {% endif %}
-
-        });
-    </script>
+    <div class="card-body d-flex flex-wrap align-items-center">
+        <p class="mb-2 mr-3">A type decides which parts of a project are used, and what new projects start with.</p>
+        {% if canCreate %}
+        <div class="mb-2 ml-md-auto">
+            {% if startersMissing|length > 0 %}<button type="button" class="btn btn-default btn-sm" id="addStarters">Add starter types</button>{% endif %}
+            <a class="btn btn-primary btn-sm" href="{{ CONFIG.ROOTURL }}/instances/projectTypeEdit.php" id="addType"><i class="fa fa-plus mr-1"></i>New type</a>
+        </div>
+        {% endif %}
+    </div>
+    <div class="card-body table-responsive p-0">
+        <table class="table table-stack mb-0" id="projectTypes">
+            <thead>
+                <tr>
+                    <th style="min-width: 13rem;">Type</th>
+                    <th>Includes</th>
+                    <th>Projects</th>
+                    <th>Status</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for type in types %}
+                <tr data-typeid="{{ type.projectsTypes_id }}">
+                    <td class="stack-title">
+                        {% if type.projectsTypes_color %}<i class="fas fa-square mr-1" style="color: {{ type.projectsTypes_color }};" aria-hidden="true"></i>{% endif %}
+                        <strong>{{ type.projectsTypes_name }}</strong>
+                        {% if type.projectsTypes_default == 1 %}<span class="badge badge-primary ml-1">Default</span>{% endif %}
+                        {% if type.projectsTypes_description %}<br class="stack-hide"><small>{{ type.projectsTypes_description }}</small>{% endif %}
+                    </td>
+                    <td class="stack-meta">
+                        {% if type.off|length == 0 %}
+                            <span class="badge badge-secondary">Everything ({{ type.on|length }} of {{ type.on|length }})</span>
+                        {% else %}
+                            {% for name in type.on %}<span class="badge badge-secondary mr-1">{{ name }}</span>{% else %}Only the basics{% endfor %}
+                            <br><small class="text-muted">Off: {{ type.off|join(", ") }}</small>
+                        {% endif %}
+                    </td>
+                    <td class="stack-meta" data-label="Projects:">{% if type.count > 0 and "PROJECTS:VIEW"|instancePermissions %}<a href="{{ CONFIG.ROOTURL }}/project/list.php?type={{ type.projectsTypes_id }}">{{ type.count }}</a>{% else %}{{ type.count }}{% endif %}</td>
+                    <td class="stack-meta">{% if type.projectsTypes_retired == 1 %}<span class="badge badge-warning">Retired</span>{% else %}<span class="badge badge-success">Active</span>{% endif %}</td>
+                    <td class="stack-end text-right text-nowrap">
+                        {%- if canEdit %}<a class="btn btn-default btn-sm" href="{{ CONFIG.ROOTURL }}/instances/projectTypeEdit.php?id={{ type.projectsTypes_id }}" aria-label="Edit {{ type.projectsTypes_name }}">Edit</a>{% endif %}
+                        {%- if canDelete and type.count < 1 %} <button type="button" class="btn btn-danger btn-sm deleteButton" title="Delete" aria-label="Delete {{ type.projectsTypes_name }}"><i class="fas fa-trash"></i></button>{% endif -%}
+                    </td>
+                </tr>
+            {% else %}
+                <tr><td colspan="5">{{ search ? "No project types match." : "There are no project types yet." }}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="card-footer small text-muted">A type that projects use can be retired, so it isn't offered for new ones, but not deleted.</div>
 </div>
-
+<script>
+    $(document).ready(function () {
+        {% if canCreate and startersMissing|length > 0 %}
+        $("#addStarters").click(function () {
+            bootbox.confirm({
+                title: "Add starter types",
+                message: "This adds {{ startersMissing|join(", ") }}. You can change or delete them afterwards.",
+                buttons: {confirm: {label: "Add"}},
+                callback: function (result) {
+                    if (result) ajaxcall("instances/projectTypes/starters.php", {}, function () { location.reload(); });
+                }
+            });
+        });
+        {% endif %}
+        {% if canDelete %}
+        $(".deleteButton").click(function () {
+            var id = $(this).closest("tr").data("typeid");
+            bootbox.confirm({
+                title: "Are you sure?",
+                message: "Deleting the type cannot be undone",
+                buttons: {
+                    confirm: {label: "Yes", className: "btn-danger"},
+                    cancel: {label: "No", className: "btn-success"}
+                },
+                callback: function (result) {
+                    if (!result) return;
+                    var formData = [{"name": "projectsTypes_id", "value": id}, {"name": "projectsTypes_deleted", "value": "1"}];
+                    ajaxcall("instances/projectTypes/edit.php", {formData}, function () { location.reload(); });
+                }
+            });
+        });
+        {% endif %}
+    });
+</script>
 {% endblock %}
