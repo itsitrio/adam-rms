@@ -8964,7 +8964,7 @@ paths:
       tags:
         - projects
       summary: Delete
-      description: "Delete a project  \nRequires Instance Permission PROJECTS:DELETE\n"
+      description: "Delete a project and its sub-projects  \nRequires Instance Permission PROJECTS:DELETE\n"
       operationId: delete
       parameters:
         -
