@@ -101,6 +101,8 @@ ignoreURLs: ['searchUser.php'] // Ignore user searches
 			 */
 			var REGION = {{ regionForJs()|json_encode|raw }};
 			moment.updateLocale("en", {week: {dow: REGION.weekStart, doy: REGION.weekStart === 0 ? 6 : 4}});
+			// The date pickers' hour list is on the viewer's clock too
+			$.fn.daterangepicker.defaultOptions = {timePicker24Hour: !REGION.hour12};
 			// A date picker's locale settings: the region's date and time (or only date) format, and week start
 			function regionPickerLocale(dateOnly, extra) {
 				return $.extend({format: dateOnly ? REGION.date : REGION.datetime, firstDay: REGION.weekStart}, extra || {});

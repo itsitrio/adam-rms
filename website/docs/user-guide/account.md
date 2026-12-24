@@ -127,6 +127,8 @@ Each color has a light and a dark version. **Match my device** uses whichever yo
 
 **Region** sets how dates, times and numbers are written on your screens, and which day weeks start on, whichever business you're in. Each choice shows an example date. It starts on "Use the business's", which follows each business's own region. Quotes, invoices, emails and other documents always use the business's region, whatever you choose here.
 
+**Clock** chooses a 12-hour ("3:30 PM") or 24-hour ("15:30") clock for the times on your screens, including the hours in date pickers and calendars. It starts on "Use the business's", which follows each business's choice; once you've chosen your own region it reads "The region's usual clock" instead. Documents keep the business's clock.
+
 ## Calendar sync {#calendar-export}
 
 Add the projects you're crew on to your own calendar app, so it stays up to date.

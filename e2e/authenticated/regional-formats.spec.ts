@@ -19,10 +19,17 @@ function setRegion(session: Session, t: Tenant, region: string) {
 function setOwnRegion(session: Session, region: string) {
   return session.api("/api/account/region.php", { region });
 }
+/** "12", "24", or "" for the region's usual clock */
+function setClock(session: Session, t: Tenant, clock: string) {
+  return session.api("/api/instances/editInstance.php", { instances_id: t.instanceId, formData: formData({ instances_config_clock: clock }) });
+}
+function setOwnClock(session: Session, clock: string) {
+  return session.api("/api/account/region.php", { clock });
+}
 /** Other specs expect a business, and its people, in GB */
 function reset(t: Tenant) {
-  dbQuery("UPDATE instances SET instances_config_region = 'GB', instances_config_documents = NULL WHERE instances_id = ?", [t.instanceId]);
-  dbQuery("UPDATE users SET users_region = NULL WHERE users_userid IN (?, ?)", [t.users.full.id, t.users.limited.id]);
+  dbQuery("UPDATE instances SET instances_config_region = 'GB', instances_config_clock = NULL, instances_config_documents = NULL WHERE instances_id = ?", [t.instanceId]);
+  dbQuery("UPDATE users SET users_region = NULL, users_clock = NULL WHERE users_userid IN (?, ?)", [t.users.full.id, t.users.limited.id]);
 }
 
 /** The PDF is built in the browser from a script, where Twig's JS escaping writes spaces and the like as \u0020 */
@@ -41,6 +48,8 @@ test("the business's region writes a project's dates, a person's own region chan
     let shown = await project(asLimitedA);
     expect(shown).toContain("05 Jan 2030 03:30pm - 07 Jan 2030 10:00am");
     expect(shown).toContain('"weekStart":1');
+    // The finance figures' icon is not one currency's symbol (issue #149)
+    expect((await project(asA))).not.toContain("fa-pound-sign");
 
     expect(succeeded(await setRegion(asA, a, "US"))).toBe(true);
     shown = await project(asLimitedA);
@@ -75,6 +84,67 @@ test("the business's region writes a project's dates, a person's own region chan
   }
 });
 
+test("a business can choose a 12-hour or 24-hour clock whatever its region, and a person their own", async ({ asA, asLimitedA, tenants: { a } }) => {
+  reset(a);
+  try {
+    const id = await newProject(asA, a, a.users.full.id, { start: START, end: END });
+    expect(succeeded(await asA.api("/api/projects/changeProjectDates.php", { instances_id: a.instanceId, projects_id: id, projects_dates_use_start: START, projects_dates_use_end: END }))).toBe(true);
+    const project = async (session: Session) => (await session.page(`/project/?id=${id}`)).body;
+    const quote = async () => (await asA.page(`/project/projectInvoice.php?id=${id}&type=quote`)).body;
+
+    // United States dates with 24-hour times, on screens, in the date pickers and calendars, and on documents
+    expect(succeeded(await setRegion(asA, a, "US"))).toBe(true);
+    expect(succeeded(await setClock(asA, a, "24"))).toBe(true);
+    let shown = await project(asLimitedA);
+    expect(shown).toContain("Jan 5, 2030 15:30 - Jan 7, 2030 10:00");
+    expect(shown).toContain('"datetime":"MMM D, YYYY HH:mm"');
+    expect(shown).toContain('"hour12":false');
+    expect(await quote()).toContain(jsEscaped("Jan 5, 2030 15:30"));
+    // A time format picked for documents is kept over the clock
+    expect(succeeded(await asA.api("/api/instances/editInstanceDocuments.php", { dateFormat: "", timeFormat: "h:ia" }))).toBe(true);
+    expect(await quote()).toContain(jsEscaped("Jan 5, 2030 03:30pm"));
+    expect(succeeded(await asA.api("/api/instances/editInstanceDocuments.php", { dateFormat: "", timeFormat: "" }))).toBe(true);
+
+    // A person's own clock changes their screens only
+    expect(succeeded(await setOwnClock(asLimitedA, "12"))).toBe(true);
+    shown = await project(asLimitedA);
+    expect(shown).toContain("Jan 5, 2030 3:30 PM - Jan 7, 2030 10:00 AM");
+    expect(shown).toContain('"hour12":true');
+    expect(await project(asA)).toContain('"hour12":false');
+    expect(await quote()).toContain(jsEscaped("Jan 5, 2030 15:30"));
+
+    // Their own region brings its usual clock, not the business's choice, until they choose one for it
+    expect(succeeded(await setClock(asA, a, "12"))).toBe(true);
+    expect(succeeded(await setOwnClock(asLimitedA, ""))).toBe(true);
+    expect(succeeded(await setOwnRegion(asLimitedA, "DE"))).toBe(true);
+    expect(await project(asLimitedA)).toContain("05.01.2030 15:30 - 07.01.2030 10:00");
+    expect(succeeded(await setOwnClock(asLimitedA, "12"))).toBe(true);
+    expect(await project(asLimitedA)).toContain("05.01.2030 3:30 PM - 07.01.2030 10:00 AM");
+
+    // A region that already uses the clock chosen keeps its own way of writing it, and "" goes back to the region's
+    expect(succeeded(await setOwnRegion(asLimitedA, ""))).toBe(true);
+    expect(succeeded(await setOwnClock(asLimitedA, ""))).toBe(true);
+    expect(succeeded(await setRegion(asA, a, "GB"))).toBe(true);
+    expect(await project(asLimitedA)).toContain("05 Jan 2030 03:30pm - 07 Jan 2030 10:00am");
+    expect(succeeded(await setClock(asA, a, "24"))).toBe(true);
+    expect(await project(asLimitedA)).toContain("05 Jan 2030 15:30 - 07 Jan 2030 10:00");
+    expect(succeeded(await setClock(asA, a, ""))).toBe(true);
+    expect(await project(asLimitedA)).toContain("05 Jan 2030 03:30pm - 07 Jan 2030 10:00am");
+
+    // Nonsense refused, and nothing saved
+    expect(succeeded(await setClock(asA, a, "13"))).toBe(false);
+    expect(succeeded(await setOwnClock(asLimitedA, "13"))).toBe(false);
+    expect(dbQuery<{ clock: string | null }>("SELECT instances_config_clock clock FROM instances WHERE instances_id = ?", [a.instanceId])[0].clock).toBeNull();
+    expect(dbQuery<{ clock: string | null }>("SELECT users_clock clock FROM users WHERE users_userid = ?", [a.users.limited.id])[0].clock).toBeNull();
+
+    // Both settings pages offer the choice
+    expect((await asA.page("/instances/settings.php")).body).toContain('name="instances_config_clock"');
+    expect((await asLimitedA.page("/user.php")).body).toContain('id="userClock"');
+  } finally {
+    reset(a);
+  }
+});
+
 test("a business's documents follow its region, unless it picked other formats", async ({ asA, tenants: { a } }) => {
   reset(a);
   try {
@@ -96,19 +166,24 @@ test("the date pickers read and send dates in the region's format", async ({ pag
     await cacheCdn(page.context());
     await login(page, a.users.full.email, password);
     // France writes the day first with slashes, which PHP's own date reading would take as month first
-    for (const [region, typed] of [
-      ["US", "Jan 5, 2030 3:30 PM - Jan 7, 2030 10:00 AM"],
-      ["GB", "05 Jan 2030 03:30pm - 07 Jan 2030 10:00am"],
-      ["FR", "05/01/2030 15:30 - 07/01/2030 10:00"],
+    // The last is the United States on a 24-hour clock
+    for (const [region, typed, clock] of [
+      ["US", "Jan 5, 2030 3:30 PM - Jan 7, 2030 10:00 AM", ""],
+      ["GB", "05 Jan 2030 03:30pm - 07 Jan 2030 10:00am", ""],
+      ["FR", "05/01/2030 15:30 - 07/01/2030 10:00", ""],
+      ["US", "Jan 5, 2030 15:30 - Jan 7, 2030 10:00", "24"],
     ]) {
       expect(succeeded(await setRegion(asA, a, region))).toBe(true);
+      expect(succeeded(await setClock(asA, a, clock))).toBe(true);
       await page.goto("/project/new.php", { waitUntil: "domcontentloaded" });
-      const name = `Regional dates ${region} ${Date.now()}`;
+      const name = `Regional dates ${region}${clock} ${Date.now()}`;
       await page.locator("#projects_name").fill(name);
       const dates = page.locator("#datePickerInput");
       await dates.click();
       await dates.fill(typed);
       await dates.press("End"); // The picker reads what's typed as keys go up
+      // The picker's hours have AM and PM only on a 12-hour clock
+      await expect(page.locator(".daterangepicker:visible .ampmselect"), `${region} ${clock}`).toHaveCount(typed.includes("M -") || typed.includes("pm") ? 2 : 0);
       await page.locator(".daterangepicker .applyBtn:visible").click();
       await expect(dates, region).toHaveValue(typed);
       await page.locator("#saveButton").click();

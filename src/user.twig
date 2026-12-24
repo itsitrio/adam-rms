@@ -718,10 +718,26 @@
                                     {% endfor %}
                                 </select>
                             </div>
+                            <div class="form-group" style="max-width: 30rem;">
+                                <label for="userClock">Clock</label>
+                                <select class="form-control" id="userClock" aria-describedby="userClockHelp">
+                                    <option value="" {{ USERDATA.users_clock is empty ? 'selected' }}>{{ USERDATA.users_region is empty ? "Use the business's" : "The region's usual clock" }}</option>
+                                    {% for key, clock in clockChoices(USERDATA.users_region) %}
+                                        <option value="{{ key }}" {{ USERDATA.users_clock == key ? 'selected' }}>{{ clock.name }} ({{ clock.example }})</option>
+                                    {% endfor %}
+                                </select>
+                                <small id="userClockHelp" class="form-text text-muted">Whether times on your screens are on a 12-hour or a 24-hour clock.</small>
+                            </div>
                             <script>
                                 $(document).ready(function () {
                                     $("#userRegion").on("change", function () {
                                         ajaxcall("account/region.php", {"region": $(this).val()}, function () {
+                                            window.location.hash = "region";
+                                            location.reload();
+                                        });
+                                    });
+                                    $("#userClock").on("change", function () {
+                                        ajaxcall("account/region.php", {"clock": $(this).val()}, function () {
                                             window.location.hash = "region";
                                             location.reload();
                                         });
