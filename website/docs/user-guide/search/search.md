@@ -21,7 +21,7 @@ Above the results it says how many were found. They're shown 25 to a page; use t
 
 ## Find a document by its number
 
-Type the number of a quote, invoice, delivery note, change order or purchase order, such as `INV-12`, `inv12` or just `12`. The document is at the top of the results, with an **Open** button that goes straight to it.
+Type the number of a quote, invoice, delivery note, change order or purchase order, such as `INV-12`, `inv12` or just `12`, or the number on a vendor's bill. The document is at the top of the results, with an **Open** button that goes straight to it.
 
 Other documents that match what you typed, by their project, client, vendor or lines, are in the same **Documents** card above the rest of the results. It shows the first five; **See all** opens them on the [Documents page](../business/documents), where you can filter them.
 

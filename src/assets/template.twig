@@ -662,7 +662,7 @@ ignoreURLs: ['searchUser.php'] // Ignore user searches
 											</a>
 										</li>
 									{% endif %}
-									{% if "PROJECTS:VIEW"|instancePermissions or "PURCHASE_ORDERS:VIEW"|instancePermissions %}
+									{% if "PROJECTS:VIEW"|instancePermissions or "PURCHASE_ORDERS:VIEW"|instancePermissions or "VENDOR_BILLS:VIEW"|instancePermissions %}
 										<li class="nav-item">
 											<a href="{{ CONFIG.ROOTURL }}/documents.php" class="nav-link">
 												<i class="nav-icon fas fa-folder-open"></i>

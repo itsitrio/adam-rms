@@ -1,8 +1,9 @@
 import { cacheCdn } from "../cdn";
 import { generate, storeFiles } from "../documents";
 import { login } from "../fixtures";
+import { BASE_URL } from "../env";
 import { newProject } from "../projects";
-import { dbQuery, expect, type Session, test, type Tenant } from "../tenants";
+import { dbQuery, expect, newSession, type Session, test, type Tenant } from "../tenants";
 
 /**
  * Finding documents (documents.php and the search box in the top bar, src/common/libs/Documents/documentSearch.php): by
@@ -200,6 +201,63 @@ test("another business's documents and vendors are never found, even with the sa
   const vendors = (await search(`${b.marker} vendor`)).results.filter((result: any) => result.type === "vendor").map((result: any) => result.data.vendors_id);
   expect(vendors).not.toContain(b.vendorId);
   expect(a.vendorId).not.toBe(b.vendorId);
+});
+
+test("vendor bills are found by the vendor's number, only with permission and only the business's own", async ({ playwright, asA, asLimitedA, tenants: { a, b, password } }) => {
+  const request = await playwright.request.newContext({ baseURL: BASE_URL });
+  const asB = await newSession(request, b.users.full.email, password);
+  const NUMBER = "HX/7100-B", YEAR = "from=2036-01-01&to=2036-12-31";
+  const enter = async (session: Session, t: Tenant, values: Record<string, string>) => {
+    const made = await session.api("/api/vendorBills/save.php", { vendors_id: t.vendorId, number: NUMBER, date: "2036-02-01", dueDate: "2036-03-02", amount: "125", lines: JSON.stringify([{ description: "Hoist repair", project: t === a ? project : t.projectId }]), submit: "1", ...values });
+    expect(made.json, made.body.slice(0, 300)).toMatchObject({ result: true });
+    return made.json.response.vendorBills_id as number;
+  };
+  const found = async (session: Session, term: string) => (await session.api("/api/search/search.php", { term }, "GET")).json.response.documents;
+  const bills = [await enter(asA, a, {}), await enter(asA, a, { number: `${NUMBER}2`, date: "2036-02-02", amount: "80", submit: "" }), await enter(asB, b, { amount: "999" })];
+  const [id] = bills;
+  // The second is for the project's purchase order, and the first has a PDF
+  dbQuery("UPDATE vendorBillLines SET projects_id = NULL, purchaseOrders_id = ? WHERE vendorBills_id = ?", [purchaseOrder, bills[1]]);
+  dbQuery("INSERT INTO s3files (s3files_path, s3files_name, s3files_filename, s3files_extension, s3files_meta_type, s3files_meta_subType, s3files_meta_size, s3files_meta_physicallyStored, instances_id) VALUES ('e2e', 'e2e', 'findingBill', 'pdf', 26, ?, 1, 1, ?)", [id, a.instanceId]);
+  const [pdf] = dbQuery<{ id: number }>("SELECT MAX(s3files_id) id FROM s3files WHERE s3files_filename = 'findingBill'");
+  try {
+    const { body } = await asA.page(`/documents.php?${YEAR}`);
+    const row = body.split("<tr ").find((text) => text.includes(`>${NUMBER}</a>`))!;
+    for (const shown of [`/vendorBill.php?id=${id}"`, ">Vendor Bill<", ">Awaiting approval<", "badge-warning", `/project/?id=${project}"`, `/vendor.php?id=${a.vendorId}"`, "£125.00", `f=${pdf.id}`]) expect(row, shown).toContain(shown);
+    const both = [`${NUMBER}2`, NUMBER];
+    const cases: [string, string[]][] = [
+      ["", both], ["type[]=vendorBill", both], ["type[]=invoice", []], ["status=awaiting", [NUMBER]], ["status=draft", [`${NUMBER}2`]], ["status=none", []], [`project=${project}`, both], [`project=${a.projectId}`, []],
+      [`vendor=${a.vendorId}`, both], [`client=${a.clientId}`, []], ["min=100", [NUMBER]], ["revised=1", []], ["sort=total&order=desc", [NUMBER, `${NUMBER}2`]],
+      // The one with the whole number comes first, whatever the order. Part of it, or who it's from, finds both
+      [`q=${encodeURIComponent(NUMBER.toLowerCase())}`, [NUMBER, `${NUMBER}2`]], ["q=x/7100", both], [`q=${encodeURIComponent(`${a.marker} vendor`)}`, both], ["q=x%257100", []],
+    ];
+    for (const [query, expected] of cases) expect(await listed(asA, `${YEAR}&${query}`), query).toEqual(expected);
+    const csv = (await asA.page(`/documents.php?${YEAR}&type[]=vendorBill&sort=total&order=desc&format=csv`)).body.trim().split("\n");
+    expect(csv).toHaveLength(3);
+    expect(csv[1]).toMatch(new RegExp(`^${NUMBER},"Vendor Bill",,"Awaiting approval","Finding project","${a.marker} vendor",2036-02-01,2036-03-02,125.00,`));
+
+    // Business B has a bill with the same number: each finds its own
+    expect(await found(asA, NUMBER)).toMatchObject({ total: 2, exact: 1, results: [{ id, total: 12500 }, {}] });
+    expect(await found(asB, NUMBER)).toMatchObject({ total: 1, exact: 1, results: [{ id: bills[2], total: 99900 }] });
+    expect(await listed(asB, YEAR)).toEqual([NUMBER]);
+    expect((await asA.page(`/search.php?term=${encodeURIComponent(NUMBER)}`)).body).toContain('id="searchJump"');
+
+    allow(a, "VENDOR_BILLS:VIEW");
+    expect(await listed(asLimitedA, YEAR)).toEqual(both);
+    expect((await asLimitedA.page("/documents.php")).body).toMatch(/href="[^"]*\/documents\.php" class="nav-link/);
+    allow(a, "PROJECTS:VIEW,PROJECTS:PROJECT_PAYMENTS:VIEW,PURCHASE_ORDERS:VIEW");
+    expect(await listed(asLimitedA, YEAR)).toEqual([]);
+    expect(await listed(asLimitedA, `q=${encodeURIComponent(NUMBER)}`)).toEqual([]);
+    expect((await asLimitedA.page("/documents.php")).body).not.toContain('value="vendorBill"');
+    expect((await found(asLimitedA, NUMBER)).total).toBe(0);
+
+    dbQuery("UPDATE vendorBills SET vendorBills_deleted = 1 WHERE vendorBills_id = ?", [id]);
+    expect(await listed(asA, YEAR)).toEqual([`${NUMBER}2`]);
+  } finally {
+    allow(a, actions);
+    await request.dispose();
+    dbQuery("DELETE FROM s3files WHERE s3files_id = ?", [pdf.id]);
+    for (const bill of bills) dbQuery("UPDATE vendorBills SET vendorBills_deleted = 1 WHERE vendorBills_id = ?", [bill]);
+  }
 });
 
 test("the top bar finds vendors, but not archived ones or without permission", async ({ asA, asLimitedA, tenants: { a } }) => {
