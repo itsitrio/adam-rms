@@ -558,6 +558,73 @@ function assetStatusLocationFromPost($effect)
     return $id;
 }
 
+/**
+ * The name for an asset status, from POST statusName, trimmed - the request finishes with an error if it's blank or
+ * too long.
+ */
+function assetStatusNameFromPost()
+{
+    $name = is_string($_POST['statusName'] ?? null) ? trim($_POST['statusName']) : "";
+    if ($name === "") finish(false, ["code" => "PARAM-ERROR", "message" => "A status needs a name"]);
+    if (mb_strlen($name) > 200) finish(false, ["code" => "PARAM-ERROR", "message" => "A status's name can be up to 200 characters long"]);
+    return $name;
+}
+
+/** A business's asset statuses that aren't deleted, in order */
+function assetStatuses($instanceId)
+{
+    global $DBLIB;
+    $DBLIB->where("instances_id", $instanceId);
+    $DBLIB->where("assetsAssignmentsStatus_deleted", 0);
+    $DBLIB->orderBy("assetsAssignmentsStatus_order", "ASC");
+    $DBLIB->orderBy("assetsAssignmentsStatus_id", "ASC");
+    return $DBLIB->get("assetsAssignmentsStatus") ?: [];
+}
+
+/**
+ * How many of a business's assets are on projects with each status, keyed by status id: those on current projects under
+ * "current", and on archived ones under "archived". In each, assets that haven't been given a status yet, which the
+ * dispatch board shows in the first, are under "unset".
+ */
+function assetStatusCounts($instanceId)
+{
+    global $DBLIB;
+    //The same assignments as the dispatch board has cards for
+    $DBLIB->where("assets.instances_id", $instanceId);
+    $DBLIB->where("assets.assets_deleted", 0);
+    $DBLIB->where("assetsAssignments.assetsAssignments_deleted", 0);
+    $DBLIB->where("projects.projects_deleted", 0);
+    $DBLIB->join("assets", "assetsAssignments.assets_id=assets.assets_id", "INNER");
+    $DBLIB->join("projects", "assetsAssignments.projects_id=projects.projects_id", "INNER");
+    $DBLIB->groupBy("assetsAssignments.assetsAssignmentsStatus_id");
+    $DBLIB->groupBy("projects.projects_archived");
+    $counts = ["current" => ["unset" => 0], "archived" => ["unset" => 0]];
+    foreach ($DBLIB->get("assetsAssignments", null, ["assetsAssignments.assetsAssignmentsStatus_id", "projects.projects_archived", "COUNT(*) AS assigned"]) ?: [] as $row) {
+        $counts[$row['projects_archived'] == 1 ? "archived" : "current"][$row['assetsAssignmentsStatus_id'] ?? "unset"] = intval($row['assigned']);
+    }
+    return $counts;
+}
+
+/**
+ * Number a business's asset statuses from 0 with no gaps: the given ones first, in the order given, then any others in
+ * the order they have.
+ *
+ * @param int[] $first Ids of the business's statuses
+ * @return bool
+ */
+function assetStatusesNumber($instanceId, $first = [])
+{
+    global $DBLIB;
+    $orders = array_column(assetStatuses($instanceId), "assetsAssignmentsStatus_order", "assetsAssignmentsStatus_id");
+    foreach (array_values(array_unique(array_merge($first, array_keys($orders)))) as $order => $id) {
+        if ($orders[$id] !== null and intval($orders[$id]) === $order) continue;
+        $DBLIB->where("assetsAssignmentsStatus_id", $id);
+        $DBLIB->where("instances_id", $instanceId);
+        if (!$DBLIB->update("assetsAssignmentsStatus", ["assetsAssignmentsStatus_order" => $order], 1)) return false;
+    }
+    return true;
+}
+
 /** A location of the business's that gear can be moved to, as ["to" => "LOCATION", "locations_id"], or null if there isn't one */
 function assetMovementLocation($locationId, $instanceId)
 {
@@ -722,8 +789,8 @@ function assetLatestScan($assetid)
  * Asset assignment statuses are soft-deleted, so a status that's been deleted can still be referenced
  * by assets that were assigned to it before deletion (matched here by ID, so a later reorder of the
  * active statuses can never collide with a deleted one). An asset with no status at all (NULL) is
- * always shown in whichever status currently has order 0 - if that status has been deleted, it's
- * included here too, so those assets aren't lost from the board.
+ * always shown in whichever status is currently first - if they have all been deleted, the one that was
+ * first is included here too, so those assets aren't lost from the board.
  * Columns are keyed by assetsAssignmentsStatus_id.
  * @param int $instancesId The instance that owns the statuses
  * @param array $assetsList The assigned assets to place onto the board, grouped by assetType (as built in projects/data.php)
@@ -733,18 +800,9 @@ function buildAssetsAssignmentsBoard($instancesId, $assetsList)
 {
     global $DBLIB;
 
-    $DBLIB->where("instances_id", $instancesId);
-    $DBLIB->where("assetsAssignmentsStatus_deleted", 0);
-    $DBLIB->orderBy("assetsAssignmentsStatus_order", "ASC");
-    $statuses = $DBLIB->get("assetsAssignmentsStatus");
+    $statuses = assetStatuses($instancesId);
     $statusIds = array_column($statuses, 'assetsAssignmentsStatus_id');
-    $defaultStatusId = null; //the single column NULL-status assets are placed into
-    foreach ($statuses as $status) {
-        if ((int)$status['assetsAssignmentsStatus_order'] === 0) {
-            $defaultStatusId = $status['assetsAssignmentsStatus_id'];
-            break;
-        }
-    }
+    $defaultStatusId = $statuses[0]['assetsAssignmentsStatus_id'] ?? null; //the single column NULL-status assets are placed into
 
     $missingIds = [];
     $needsDefaultColumn = false;

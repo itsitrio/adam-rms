@@ -3928,7 +3928,7 @@ paths:
       tags:
         - assetAssignmentStatus
       summary: 'Delete Asset Assignment Status'
-      description: "Delete an asset assignment status  \nRequires Instance Permission BUSINESS:BUSINESS_SETTINGS:EDIT\n"
+      description: "Delete an asset assignment status. Without moveTo, refused with the code IN-USE while any asset on a project, archived or not, has it (an asset that hasn't been given a status has the first one)  \nRequires Instance Permission BUSINESS:BUSINESS_SETTINGS:EDIT\n"
       operationId: deleteAssetAssignmentStatus
       parameters:
         -
@@ -3936,6 +3936,13 @@ paths:
           in: query
           description: 'The status id'
           required: 'true'
+          schema:
+            type: integer
+        -
+          name: moveTo
+          in: query
+          description: "The id of another of the business's statuses, to give the assets that have this one, on every project. Only their status changes: no movement of the equipment is recorded"
+          required: 'false'
           schema:
             type: integer
       responses:
@@ -3946,7 +3953,7 @@ paths:
               schema:
                 properties:
                   result: { description: 'Whether the request was successful', type: boolean }
-                  response: { description: 'A null Array', type: array }
+                  response: { description: 'With moveTo: moved, how many asset assignments were given that status, and how many assets now have it: assets on current projects, and archived on archived ones', type: object }
                 type: object
         default:
           description: Error
@@ -3974,7 +3981,7 @@ paths:
         -
           name: statusName
           in: query
-          description: 'The status name'
+          description: 'The status name, up to 200 characters'
           required: 'true'
           schema:
             type: string
@@ -4021,14 +4028,14 @@ paths:
         -
           name: statusName
           in: query
-          description: 'The status name'
+          description: 'The status name, up to 200 characters'
           required: 'true'
           schema:
             type: string
         -
           name: statusOrder
           in: query
-          description: 'The status order'
+          description: "The position to add the status at, counting from 0. The business's statuses are then renumbered with no gaps"
           required: 'true'
           schema:
             type: integer
@@ -4054,7 +4061,7 @@ paths:
               schema:
                 properties:
                   result: { description: 'Whether the request was successful', type: boolean }
-                  response: { description: 'A null Array', type: array }
+                  response: { description: "The new status's id, as assetsAssignmentsStatus_id", type: object }
                 type: object
         default:
           description: Error
@@ -4075,7 +4082,7 @@ paths:
         -
           name: order
           in: query
-          description: 'The order of the statuses'
+          description: "The ids of the business's statuses, in order. Any left out go after them"
           required: 'true'
           schema:
             type: array

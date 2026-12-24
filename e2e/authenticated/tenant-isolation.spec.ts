@@ -288,8 +288,8 @@ const writeCases: WriteCase[] = [
   { endpoint: "/api/file/removeShare.php", params: (t) => ({ s3files_id: t.fileId }), control: false },
   // Business settings
   { endpoint: "/api/instances/assetAssignmentStatus/edit.php", params: (t) => ({ statusId: t.assignmentStatusId, statusName: "Renamed by e2e" }) },
-  { endpoint: "/api/instances/assetAssignmentStatus/delete.php", params: (t) => ({ statusId: t.assignmentStatusId }) },
-  { endpoint: "/api/instances/assetAssignmentStatus/reorder.php", params: (t) => ({ order: ["", t.assignmentStatusId] }) },
+  { endpoint: "/api/instances/assetAssignmentStatus/delete.php", params: (t) => ({ statusId: t.unusedAssignmentStatusId }) },
+  { endpoint: "/api/instances/assetAssignmentStatus/reorder.php", params: (t) => ({ order: ["", t.unusedAssignmentStatusId, t.assignmentStatusId] }) },
   { endpoint: "/api/instances/projectStatus/edit.php", params: (t) => ({ formData: formData({ projectsStatuses_id: t.projectStatusIds.first, projectsStatuses_name: "Renamed by e2e" }) }) },
   { endpoint: "/api/instances/projectStatus/editPageRank.php", params: (t) => ({ order: ["", "", t.projectStatusIds.first] }) },
   { endpoint: "/api/instances/projectTypes/edit.php", params: (t) => ({ formData: formData({ projectsTypes_id: t.projectTypeId, projectsTypes_name: "Renamed by e2e" }) }) },
