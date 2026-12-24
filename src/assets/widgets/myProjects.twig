@@ -9,7 +9,7 @@
                 {% for project in THISWIDGET %}
                     <li class="list-group-item">
                         <a href="{{ CONFIG.ROOTURL }}/project/?id={{ project.projects_id }}" class="font-weight-bold">{{ project.projects_name }}</a>
-                        {% if project.projectsStatuses_name %}<span class="badge badge-secondary ml-1">{{ project.projectsStatuses_name }}</span>{% endif %}
+                        {% if project.projectsStatuses_fullName %}<span class="badge badge-secondary ml-1">{{ project.projectsStatuses_fullName }}</span>{% endif %}
                         {% if project.projects_manager == USERDATA.users_userid %}<span class="badge badge-info ml-1">Manager</span>{% endif %}
                         <br/>
                         <small class="text-muted">

@@ -37,7 +37,7 @@ $DBLIB->where("projects.projects_deleted", 0);
 $DBLIB->join("projectsStatuses", "projects.projectsStatuses_id=projectsStatuses.projectsStatuses_id", "LEFT");
 $DBLIB->orderBy("projects.projects_dates_deliver_start", "ASC");
 $DBLIB->orderBy("projects.projects_id", "ASC");
-$projects = $DBLIB->get("projects", null, ["projects.projects_id", "projects.projects_name", "projects.projects_archived", "projects.clientsBrands_id", "projects.projects_dates_deliver_start", "projects.projects_dates_deliver_end", "projectsStatuses.projectsStatuses_name"]);
+$projects = $DBLIB->get("projects", null, ["projects.projects_id", "projects.projects_name", "projects.projects_archived", "projects.clientsBrands_id", "projects.projects_dates_deliver_start", "projects.projects_dates_deliver_end", "projectsStatuses.projectsStatuses_name", PROJECT_STATUS_FULL_NAME]);
 
 //Units of kit booked on each project, counted as projects/data.php counts them
 $assetUnits = [];

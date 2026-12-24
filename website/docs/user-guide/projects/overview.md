@@ -40,7 +40,7 @@ Banners above it warn you when:
 ### Buttons
 
 - **New Comment**: write a comment for the project's log, such as a change agreed with the client. Comments show on the overview and on the Comments & History tab. Anyone who can see the project can comment.
-- **Change Status**: choose the project's status from your business's list. If the new status releases the project's equipment you're asked to confirm. If you move it back to a status that holds equipment and some of that equipment has since been booked on another project, you're shown the clashes and asked whether to take those assets off this project. Needs the **Projects: Edit - Status** permission.
+- **Change Status**: choose the project's status from your business's list, where [sub-statuses](../business/business-settings#project-sub-statuses) are under their heading. If the new status releases the project's equipment you're asked to confirm. If you move it back to a status that holds equipment and some of that equipment has since been booked on another project, you're shown the clashes and asked whether to take those assets off this project. Needs the **Projects: Edit - Status** permission.
 - **Edit Name** and **Edit Description**: need the **Projects: Edit - Name** and **Projects: Edit - Description and Sub Projects** permissions.
 - **More**:
   - **Assign Parent Project**, **New Sub-Project**, **Follow Parent Status** / **Stop Following Parent Status**: see [Sub-Projects](./sub-projects).

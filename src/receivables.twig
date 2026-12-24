@@ -48,7 +48,7 @@
                         <tr>
                             <td class="stack-title"><a href="{{ CONFIG.ROOTURL }}/project/?id={{ project.projects_id }}" class="stack-link">{{ project.projects_name }}</a></td>
                             <td class="stack-meta">{% if project.clients_id %}<a href="{{ CONFIG.ROOTURL }}/clients.php?q={{ project.clients_name|url_encode }}">{{ project.clients_name }}</a>{% endif %}</td>
-                            <td class="stack-hide"><span class="badge" data-user-colour style="background-color: {{ project.projectsStatuses_backgroundColour }}; color: {{ project.projectsStatuses_foregroundColour }};">{{ project.projectsStatuses_name }}</span></td>
+                            <td class="stack-hide"><span class="badge" data-user-colour style="background-color: {{ project.projectsStatuses_backgroundColour }}; color: {{ project.projectsStatuses_foregroundColour }};">{{ project.projectsStatuses_fullName }}</span></td>
                             <td class="stack-hide">{{ project.projects_dates_deliver_end ? project.projects_dates_deliver_end|localDate("date") : "" }}</td>
                             <td class="stack-meta"{% if project.dueDate %} data-label="Due"{% endif %}>
                                 {{ project.dueDate ? project.dueDate|localDate("date") : "" }}

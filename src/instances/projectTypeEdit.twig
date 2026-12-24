@@ -42,9 +42,9 @@
                 <div class="form-group">
                     <label for="typeStatus">New projects start as</label>
                     <select class="form-control" id="typeStatus" name="projectsTypes_startStatus">
-                        <option value="">The usual first status{{ statuses|length > 0 ? " (" ~ (statuses|first).projectsStatuses_name ~ ")" }}</option>
+                        <option value="">The usual status{{ defaultStatus ? " (" ~ defaultStatus ~ ")" }}</option>
                         {% for status in statuses %}
-                        <option value="{{ status.projectsStatuses_id }}" {{ type.projectsTypes_startStatus == status.projectsStatuses_id ? "selected" }}>{{ status.projectsStatuses_name }}</option>
+                        <option value="{{ status.projectsStatuses_id }}" {{ type.projectsTypes_startStatus == status.projectsStatuses_id ? "selected" }}>{{ status.projectsStatuses_fullName }}{{ status.projectsStatuses_retired == 1 ? " (retired, so the usual status is used)" }}</option>
                         {% endfor %}
                     </select>
                 </div>

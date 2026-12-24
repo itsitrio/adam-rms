@@ -2,7 +2,7 @@
 {% block content %}
     <div class="card">
         <div class="card-header">
-            <h3 class="card-title">{{ CLIENT['clients_name'] ?: '' }}{{ CLIENT['clients_name'] and LOCATION['locations_name'] ? ' & ' : '' }}{{ LOCATION['locations_name'] ?: '' }} Projects {{ search ? " matching " ~ search : "" }} {{ STATUS ? ' with status ' ~ STATUS.projectsStatuses_name : ''}}{{ TYPE ? ' of type ' ~ TYPE.projectsTypes_name : ''}}</h3>
+            <h3 class="card-title">{{ CLIENT['clients_name'] ?: '' }}{{ CLIENT['clients_name'] and LOCATION['locations_name'] ? ' & ' : '' }}{{ LOCATION['locations_name'] ?: '' }} Projects {{ search ? " matching " ~ search : "" }} {{ STATUS ? ' with status ' ~ STATUS.projectsStatuses_fullName : ''}}{{ TYPE ? ' of type ' ~ TYPE.projectsTypes_name : ''}}</h3>
             {% if CLIENT['clients_archived'] %}
             <span class="badge badge-warning ml-2">Client Archived</span>
             {% endif %}
@@ -37,7 +37,7 @@
             {% set chips = [] %}
             {% if CLIENT %}{% set chips = chips|merge([{label: "Client: " ~ CLIENT.clients_name, name: "client"}]) %}{% endif %}
             {% if LOCATION %}{% set chips = chips|merge([{label: "Venue: " ~ LOCATION.locations_name, name: "location"}]) %}{% endif %}
-            {% if STATUS %}{% set chips = chips|merge([{label: "Status: " ~ STATUS.projectsStatuses_name, name: "status"}]) %}{% endif %}
+            {% if STATUS %}{% set chips = chips|merge([{label: "Status: " ~ STATUS.projectsStatuses_fullName, name: "status"}]) %}{% endif %}
             {% if TYPE %}{% set chips = chips|merge([{label: "Type: " ~ TYPE.projectsTypes_name, name: "type"}]) %}{% endif %}
             {% if chips|length > 0 %}
                 <div class="filterChips" style="clear: both;" aria-label="Filters in use">
@@ -131,7 +131,7 @@
                             {% endif %}
                         </td>
                         <td class="project_progress stack-meta">
-                            {{ project.projectsStatuses_name }}<br class="stack-hide"/>
+                            {{ project.projectsStatuses_fullName }}<br class="stack-hide"/>
                             <small class="stack-hide">
                                 {{ project.projectsStatuses_description }}
                             </small>
@@ -185,7 +185,7 @@
                                     {% endif %}
                                 </td>
                                 <td class="project_progress stack-meta">
-                                    {{ subProject.projectsStatuses_name }}<br class="stack-hide"/>
+                                    {{ subProject.projectsStatuses_fullName }}<br class="stack-hide"/>
                                     <small class="stack-hide">
                                         {{ subProject.projectsStatuses_description }}
                                     </small>

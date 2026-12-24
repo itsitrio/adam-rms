@@ -203,8 +203,9 @@ function reportReadParams(ReportContext $ctx, $definition, $input)
     if (in_array("status", $definition['params'])) {
         $DBLIB->where("instances_id", $ctx->instanceId);
         $DBLIB->where("projectsStatuses_deleted", 0);
+        $DBLIB->where("NOT " . PROJECT_STATUS_IS_HEADING);
         $DBLIB->orderBy("projectsStatuses_rank", "ASC");
-        $form['statuses'] = ["all" => "Any status"] + array_column($DBLIB->get("projectsStatuses", null, ["projectsStatuses_id", "projectsStatuses_name"]), "projectsStatuses_name", "projectsStatuses_id");
+        $form['statuses'] = ["all" => "Any status"] + array_column($DBLIB->get("projectsStatuses", null, ["projectsStatuses_id", PROJECT_STATUS_FULL_NAME]), "projectsStatuses_fullName", "projectsStatuses_id");
         $ctx->params['status'] = $form['status'] = isset($form['statuses'][$chosen("status")]) ? $chosen("status") : null;
         $ctx->params['statusName'] = $form['statuses'][$chosen("status")] ?? null;
     }

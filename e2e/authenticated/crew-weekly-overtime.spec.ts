@@ -106,8 +106,13 @@ test("hours past the weekly threshold are overtime, across projects, and any cha
   await edit(asA, a, wednesday, { crewAssignments_quantity: "10" });
   expect(weekly(friday)).toEqual([4]);
   const [{ status }] = dbQuery<{ status: number }>("SELECT projectsStatuses_id status FROM projects WHERE projects_id = ?", [two]);
-  await ok(asA, a, "/api/projects/changeStatus.php", { projects_id: two, projectsStatuses_id: pipelineStatus(a, "CANCELLED") });
+  const cancelled = pipelineStatus(a, "CANCELLED");
+  await ok(asA, a, "/api/projects/changeStatus.php", { projects_id: two, projectsStatuses_id: cancelled });
   expect(weekly(friday)).toEqual([0]);
+  for (const [stage, overtime] of [["WON", 4], ["LOST", 0]] as const) { // Nor when it's the status that moves to another stage
+    await ok(asA, a, "/api/instances/projectStatus/edit.php", { formData: formData({ projectsStatuses_id: cancelled, projectsStatuses_pipelineStage: stage }) });
+    expect(weekly(friday)).toEqual([overtime]);
+  }
   await money(asA, a, one, 34 * 3000, 34 * 2000);
   await ok(asA, a, "/api/projects/changeStatus.php", { projects_id: two, projectsStatuses_id: status });
   expect(weekly(friday)).toEqual([4]);

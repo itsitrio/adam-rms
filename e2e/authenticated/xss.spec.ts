@@ -60,6 +60,7 @@ const FIELDS: Field[] = [
   f("assetsAssignmentsStatus", "assetsAssignmentsStatus_id", "assetsAssignmentsStatus_name", (a) => a.assignmentStatusId),
   f("projectsStatuses", "projectsStatuses_id", "projectsStatuses_name", (a) => a.projectStatusIds.first),
   f("projectsStatuses", "projectsStatuses_id", "projectsStatuses_name", (a) => a.projectStatusIds.second),
+  f("projectsStatuses", "projectsStatuses_id", "projectsStatuses_description", (a) => a.projectStatusIds.first),
   f("projectsTypes", "projectsTypes_id", "projectsTypes_name", (a) => a.projectTypeId),
   f("projectsTypes", "projectsTypes_id", "projectsTypes_description", (a) => a.projectTypeId),
   f("projectsNotes", "projectsNotes_id", "projectsNotes_title", (a) => a.noteId),

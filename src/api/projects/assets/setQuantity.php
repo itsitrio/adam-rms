@@ -38,6 +38,7 @@ if ($quantity == $oldQuantity) finish(true); //Nothing to do, and nothing to adj
 
 //Taking more units means there have to be that many spare, counting everything else this assignment's project already holds
 if ($quantity > $oldQuantity) {
+    if (!assetBookingsLock()) finish(false, ["message" => "Someone else is booking assets. Please try again"]);
     $availability = assetAvailableQuantity($assignment, $assignment['projects_dates_deliver_start'], $assignment['projects_dates_deliver_end'], $assignment['projects_id'], $assignment['assetsAssignments_id']);
     if ($availability['available'] < $quantity) finish(false, ["message" => "Only " . $availability['available'] . " of the " . $availability['quantity'] . " units held are available"]);
 }

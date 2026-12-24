@@ -226,10 +226,10 @@ function tenant(string $letter): array {
     $t['projectTypeId'] = upsert("projectsTypes", "projectsTypes_id", ["instances_id" => $instance, "projectsTypes_name" => "$marker project type"], $projectTypeDefaults, $remembered['projectTypeId'] ?? null);
     // Those projectTypes/starters.php adds, so it adds them again
     $db->prepare("DELETE t FROM projectsTypes t LEFT JOIN projects p ON p.projectsTypes_id = t.projectsTypes_id WHERE t.instances_id = ? AND t.projectsTypes_name IN ('Full Project', 'Dry Rental', 'Talent Only', 'Asset Sale', 'Internal') AND p.projects_id IS NULL")->execute([$instance]);
-    foreach (["first" => 0, "second" => 1] as $name => $rank) {
+    foreach (["first" => 0, "second" => 1, "spare" => 2] as $name => $rank) {
         $t['projectStatusIds'][$name] = upsert("projectsStatuses", "projectsStatuses_id", ["instances_id" => $instance, "projectsStatuses_name" => "$marker status $name"], [
             "projectsStatuses_description" => "$marker", "projectsStatuses_foregroundColour" => "#000000", "projectsStatuses_backgroundColour" => "#ffffff",
-            "projectsStatuses_rank" => $rank, "projectsStatuses_assetsReleased" => 0, "projectsStatuses_deleted" => 0,
+            "projectsStatuses_rank" => $rank, "projectsStatuses_assetsReleased" => 0, "projectsStatuses_default" => $name == "first" ? 1 : 0, "projectsStatuses_retired" => 0, "projectsStatuses_parent" => null, "projectsStatuses_deleted" => 0,
         ], $remembered['projectStatusIds'][$name] ?? null);
     }
     $t['assignmentStatusId'] = upsert("assetsAssignmentsStatus", "assetsAssignmentsStatus_id", ["instances_id" => $instance, "assetsAssignmentsStatus_name" => "$marker picked"], [

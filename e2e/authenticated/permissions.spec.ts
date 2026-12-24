@@ -238,6 +238,8 @@ const refusedPages: { file: string; url: string | ((a: Tenant) => string); permi
     ["instances/customCategories.php", "ASSETS:ASSET_CATEGORIES:VIEW"], ["instances/projectStatuses.php", "PROJECTS:PROJECT_STATUSES:VIEW"],
     ["instances/projectTypes.php", "PROJECTS:PROJECT_TYPES:VIEW"], ["instances/signupCodes.php", "BUSINESS:USER_SIGNUP_CODES:VIEW"],
   ].map(([file, permission]) => ({ file, url: `/${file}`, permission })),
+  { file: "instances/projectStatusEdit.php", url: "/instances/projectStatusEdit.php", permission: "PROJECTS:PROJECT_STATUSES:CREATE" },
+  { file: "instances/projectStatusEdit.php?id=", url: (a) => `/instances/projectStatusEdit.php?id=${a.projectStatusIds.first}`, permission: "PROJECTS:PROJECT_STATUSES:EDIT" },
   { file: "instances/projectTypeEdit.php", url: "/instances/projectTypeEdit.php", permission: "PROJECTS:PROJECT_TYPES:CREATE" },
   { file: "instances/projectTypeEdit.php?id=", url: (a) => `/instances/projectTypeEdit.php?id=${a.projectTypeId}`, permission: "PROJECTS:PROJECT_TYPES:EDIT" },
   { file: "vendors.php", url: "/vendors.php", permission: "VENDORS:VIEW" },

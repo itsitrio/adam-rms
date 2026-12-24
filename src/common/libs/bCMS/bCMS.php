@@ -735,7 +735,7 @@ function settingsMenu()
     ],
     "Projects" => [
       ["Project types", "fas fa-tags", "instances/projectTypes.php", $can("PROJECTS:PROJECT_TYPES:VIEW"), ["instances/projectTypes.php", "instances/projectTypeEdit.php"]],
-      ["Project statuses", "fas fa-stream", "instances/projectStatuses.php", $can("PROJECTS:PROJECT_STATUSES:VIEW")],
+      ["Project statuses", "fas fa-stream", "instances/projectStatuses.php", $can("PROJECTS:PROJECT_STATUSES:VIEW"), ["instances/projectStatuses.php", "instances/projectStatusEdit.php"]],
       ["Asset statuses", "fas fa-dolly", "instances/configuration/asset-status.php", $settings],
       ["Calendar", "far fa-calendar-alt", "instances/calendarSettings.php", $settings],
     ],

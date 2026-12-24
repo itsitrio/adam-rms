@@ -152,7 +152,7 @@ function reportPipeline(ReportContext $ctx)
         if ($project['money'] === null) continue;
         $months[$month][$project['stage']] = $months[$month][$project['stage']]->add($project['money']['billed']);
         $months[$month]['count']++;
-        if ($project['stage'] != "WON") $chase[] = ["project" => reportProjectLink($project), "stage" => PROJECT_PIPELINE_STAGES[$project['stage']], "status" => $project['projectsStatuses_name'], "client" => reportClientName($project), "manager" => $project['managerName'], "start" => $start, "value" => $project['money']['billed']];
+        if ($project['stage'] != "WON") $chase[] = ["project" => reportProjectLink($project), "stage" => PROJECT_PIPELINE_STAGES[$project['stage']], "status" => $project['projectsStatuses_fullName'], "client" => reportClientName($project), "manager" => $project['managerName'], "start" => $start, "value" => $project['money']['billed']];
     }
     $rows = [];
     foreach ($months as $row) {

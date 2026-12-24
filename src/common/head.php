@@ -624,6 +624,15 @@ function assetMovementForScan($assetId, $scanLocation, $scanId, $scanned = true)
 const PROJECT_PIPELINE_STAGES = ["LEAD" => "Lead", "OPPORTUNITY" => "Opportunity", "WON" => "Won", "LOST" => "Lost", "CANCELLED" => "Cancelled"];
 
 /**
+ * Columns to add to a query that has projectsStatuses in it. A sub-status (projectsStatuses_parent) is shown as
+ * "Parent / Name" wherever a project's status is shown or chosen: use projectsStatuses_fullName, not projectsStatuses_name.
+ */
+const PROJECT_STATUS_PARENT_NAME = "(SELECT parentStatuses.projectsStatuses_name FROM projectsStatuses AS parentStatuses WHERE parentStatuses.projectsStatuses_id=projectsStatuses.projectsStatuses_parent) AS projectsStatuses_parentName";
+const PROJECT_STATUS_FULL_NAME = "CONCAT(COALESCE((SELECT CONCAT(parentStatuses.projectsStatuses_name, ' / ') FROM projectsStatuses AS parentStatuses WHERE parentStatuses.projectsStatuses_id=projectsStatuses.projectsStatuses_parent), ''), projectsStatuses.projectsStatuses_name) AS projectsStatuses_fullName";
+/** The condition for a status being a heading: one with sub-statuses, which projects sit on instead of on it */
+const PROJECT_STATUS_IS_HEADING = "EXISTS (SELECT 1 FROM projectsStatuses AS subStatuses WHERE subStatuses.projectsStatuses_parent=projectsStatuses.projectsStatuses_id AND subStatuses.projectsStatuses_deleted=0)";
+
+/**
  * Work out how many units of an asset are free to assign between two dates.
  *
  * A serialized asset is one row holding one unit, so this returns 1 when it's free and 0 when
@@ -676,6 +685,16 @@ function assetAvailableQuantity($asset, $deliverStart, $deliverEnd, $projectsId 
         "available" => max(0, $quantity - $assigned - $outOfOrder),
         "assignments" => $assignments,
     ];
+}
+
+/**
+ * Waits for any other request that is booking assets to finish, and holds off others until this one ends. Take it before
+ * checking what's available, so nobody books the same units between the check and saving. Returns whether it got the lock
+ */
+function assetBookingsLock(): bool
+{
+    global $DBLIB;
+    return $DBLIB->rawQueryOne("SELECT GET_LOCK(CONCAT('assetBookings:', MD5(DATABASE())), 20) AS locked")['locked'] == 1;
 }
 
 /**

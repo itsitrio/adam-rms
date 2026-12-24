@@ -16,6 +16,7 @@ export type Seed = {
   instanceId: number;
   users: Record<string, number>;
   projectTypes: Record<string, number>;
+  statuses: Record<string, number>;
   projects: Record<string, number>;
   clients: Record<string, number>;
   assetTypes: Record<string, number>;
@@ -170,6 +171,7 @@ export const shots: Shot[] = [
   { name: "business-users", url: () => "/instances/users.php" },
   { name: "business-roles", url: () => "/instances/permissions.php" },
   { name: "business-project-statuses", url: () => "/instances/projectStatuses.php" },
+  { name: "business-project-status-edit", url: (s) => `/instances/projectStatusEdit.php?id=${s.statuses["Quote Sent"]}`, fullPage: true },
   { name: "business-project-types", url: () => "/instances/projectTypes.php" },
   { name: "business-project-type-edit", url: (s) => `/instances/projectTypeEdit.php?id=${s.projectTypes.dry}`, fullPage: true },
   { name: "business-asset-statuses", url: () => "/instances/configuration/asset-status.php" },

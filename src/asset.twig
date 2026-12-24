@@ -376,7 +376,7 @@
                                             {% for thisasset in assets %}
                                             {% for assignment in thisasset.assignments %}
                                             {
-                                                title          : '{% if assignment.assetsAssignments_quantity > 1 %}{{ assignment.assetsAssignments_quantity }}x {% endif %}{{ thisasset.assets_tag|aTag }}{% if USERDATA['instance']['calendarSettings'].showProjectStatus %} [{{ assignment.projectsStatuses_name|escape("js") }}]{% endif %} {{ assignment.projects_name }}',
+                                                title          : '{% if assignment.assetsAssignments_quantity > 1 %}{{ assignment.assetsAssignments_quantity }}x {% endif %}{{ thisasset.assets_tag|aTag }}{% if USERDATA['instance']['calendarSettings'].showProjectStatus %} [{{ assignment.projectsStatuses_fullName|escape("js") }}]{% endif %} {{ assignment.projects_name }}',
                                                 start          : '{{ assignment.projects_dates_deliver_start|date("Y-m-d\\TH:i:s") }}',
                                                 end            : '{{ assignment.projects_dates_deliver_end|date("Y-m-d\\TH:i:s") }}',
                                                 url            : '{{CONFIG.ROOTURL}}/project/?id={{ assignment.projects_id }}',
@@ -429,7 +429,7 @@
                                         {% for assignment in sectionAssignments %}
                                             <tr{% if assignment.projectsStatuses_pipelineStage != "WON" %} class="text-muted"{% endif %}>
                                                 <td><a href="{{ CONFIG.ROOTURL }}/project/?id={{ assignment.projects_id }}">{{ assignment.projects_name }}</a></td>
-                                                <td><span class="badge" data-user-colour style="background-color: {{ assignment.projectsStatuses_backgroundColour }}; color: {{ assignment.projectsStatuses_foregroundColour }};">{{ assignment.projectsStatuses_name }}</span> <small>{{ assignment.pipelineStageName }}</small></td>
+                                                <td><span class="badge" data-user-colour style="background-color: {{ assignment.projectsStatuses_backgroundColour }}; color: {{ assignment.projectsStatuses_foregroundColour }};">{{ assignment.projectsStatuses_fullName }}</span> <small>{{ assignment.pipelineStageName }}</small></td>
                                                 <td>{{ assignment.projects_dates_deliver_start|localDate("date") }} - {{ assignment.projects_dates_deliver_end|localDate("date") }}</td>
                                                 <td>{{ assignment.assetsAssignments_quantity > 1 ? assignment.assetsAssignments_quantity : 1 }}</td>
                                                 {% if showRevenue %}
@@ -1324,7 +1324,7 @@
                                             {% for thisasset in assets %}
                                                 {% for assignment in thisasset.assignments %}
                                                 {
-                                                    title          : '{% if USERDATA['instance']['calendarSettings'].showProjectStatus %}[{{ assignment.projectsStatuses_name }}] {% endif %}{{ assignment.projects_name }}',
+                                                    title          : '{% if USERDATA['instance']['calendarSettings'].showProjectStatus %}[{{ assignment.projectsStatuses_fullName }}] {% endif %}{{ assignment.projects_name }}',
                                                     start          : '{{ assignment.projects_dates_deliver_start|date("Y-m-d\\TH:i:s") }}',
                                                     end            : '{{ assignment.projects_dates_deliver_end|date("Y-m-d\\TH:i:s") }}',
                                                     url            : '{{CONFIG.ROOTURL}}/project/?id={{ assignment.projects_id }}',

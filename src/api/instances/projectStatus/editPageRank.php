@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../../apiHeadSecure.php';
+require_once __DIR__ . '/../../../common/libs/bCMS/projectStatuses.php';
 
 if (!$AUTH->instancePermissionCheck("PROJECTS:PROJECT_STATUSES:EDIT")) die("404");
 
@@ -9,6 +10,7 @@ foreach ($_POST['order'] as $count=>$item) {
     $DBLIB->where("instances_id",$AUTH->data['instance']['instances_id']);
     if (!$DBLIB->update("projectsStatuses", ["projectsStatuses_rank" => $count], 1)) finish(false);
 }
+projectStatusRenumber($AUTH->data['instance']['instances_id']); //Sub-statuses stay with the one they're under
 $bCMS->auditLog("RANK-PROJECTSTATUSES", "projectsStatuses", "Set the order of project statuses", $AUTH->data['users_userid']);
 finish(true);
 

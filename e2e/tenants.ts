@@ -39,7 +39,8 @@ export type Tenant = {
   barcodeId: number;
   fileId: number;
   projectTypeId: number;
-  projectStatusIds: { first: number; second: number };
+  /** No project has "spare" */
+  projectStatusIds: { first: number; second: number; spare: number };
   assignmentStatusId: number;
   projectId: number;
   subProjectId: number;

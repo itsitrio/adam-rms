@@ -198,8 +198,10 @@ foreach ($PAGEDATA['FINANCIALS']['assetsAssignedSUB'] as $instance) { //Go throu
 if ($AUTH->instancePermissionCheck("PROJECTS:EDIT:STATUS")) {
     $DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
     $DBLIB->where("projectsStatuses_deleted", 0);
+    $DBLIB->where("(projectsStatuses_retired = 0 OR projectsStatuses_id = ?)", [$PAGEDATA['project']['projectsStatuses_id']]);
+    $DBLIB->where("NOT " . PROJECT_STATUS_IS_HEADING);
     $DBLIB->orderBy("projectsStatuses_rank", "ASC");
-    $PAGEDATA['POSSIBLEPROJECTSTATUSES'] = $DBLIB->get("projectsStatuses", null, ["projectsStatuses_id", "projectsStatuses_name", "projectsStatuses_description", "projectsStatuses_assetsReleased"]);
+    $PAGEDATA['POSSIBLEPROJECTSTATUSES'] = $DBLIB->get("projectsStatuses", null, ["projectsStatuses_id", "projectsStatuses_name", PROJECT_STATUS_FULL_NAME, PROJECT_STATUS_PARENT_NAME, "projectsStatuses_description", "projectsStatuses_assetsReleased"]);
 }
 
 //Edit options - Potential project types for changing project type, without the retired ones unless it is one
