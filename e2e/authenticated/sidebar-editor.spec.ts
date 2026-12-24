@@ -71,6 +71,20 @@ test("someone with no sidebar of their own gets the built-in one, and what its e
   expect(bottomBar(await asLimitedA.page("/"))).toEqual(["Dashboard", "Assets", "Projects", "More"]);
 });
 
+test("the sidebars to start from each name every link once, shown or hidden, and are layouts as they stand", async ({ asA }) => {
+  const presets = (await asA.api("/api/account/sidebarLayout.php")).json.response.presets;
+  expect(Object.keys(presets)).toEqual(["builtIn", "warehouse", "crew", "projectManager", "office"]);
+  expect(Object.values(presets).map((preset) => (preset as { name: string }).name)).toEqual(["Everything", "Warehouse", "Crew", "Project manager", "Office and finance"]);
+  for (const [key, preset] of Object.entries(presets) as [string, { layout: { sections: Section[]; hidden: string[]; bottomBar: string[] } }][]) {
+    const placed = preset.layout.sections.flatMap((section) => section.items.map((item) => (item as { link: string }).link));
+    expect([...placed, ...preset.layout.hidden].sort(), key).toEqual([...ALL].sort());
+    expect(preset.layout.sections.every((section) => section.items.length > 0), key).toBe(true);
+    expect(preset.layout.bottomBar, key).toHaveLength(4);
+    // Saved as it is, it comes back the same: nothing in it is dropped or moved by the checks
+    expect((await asA.api("/api/account/sidebarLayout.php", { layout: JSON.stringify(preset.layout) })).json.response.layout, key).toEqual(preset.layout);
+  }
+});
+
 test("sections, their names and order, hidden links and links of one's own are saved, for that person in that business only", async ({ asA, asLimitedA, tenants: { a, b } }) => {
   const before = await names(asLimitedA);
   const saved = await save(
@@ -414,6 +428,26 @@ test.describe("in the browser", () => {
     expect(saved.hidden).toEqual(["clients"]);
     expect(saved.sections.find((item: Section) => item.id === "business").items[0]).toEqual({ link: "barcode" });
     expect(saved.projects.limit).toBe(5);
+  });
+
+  test("a sidebar to start from fills the editor, keeps links of one's own, and is saved only by Save", async ({ page, asA, tenants: { a, password } }) => {
+    await save(asA, [{ id: "main", name: null, items: [...links("dashboard"), { custom: { name: "Rigging wiki", url: "https://example.com/wiki" } }] }], hideRest("dashboard"));
+    await open(page, a.users.full.email, password);
+    await page.getByRole("button", { name: "Edit sidebar" }).click();
+    await page.locator("#sidebarEditorPreset").selectOption({ label: "Warehouse" });
+    await expect(page.locator(".sidebarEditorSectionName")).toHaveCount(4);
+    expect(await page.locator(".sidebarEditorSectionName").evaluateAll((inputs) => inputs.map((input) => (input as HTMLInputElement).value))).toEqual(["", "KIT", "PROJECTS", "HELP"]);
+    await expect(page.locator('#sidebarEditorSections .sidebarEditorItem[data-custom="1"]')).toContainText("Rigging wiki");
+    await expect(page.locator('#sidebarEditorHidden [data-link="clients"]')).toBeVisible();
+    await expect(page.locator("#sidebarEditorProjectsLimit")).toHaveValue("10");
+    await expect(page.locator("#sidebarEditorPreset")).toHaveValue("");
+    expect((await asA.api("/api/account/sidebarLayout.php")).json.response.layout.sections, "not saved yet").toHaveLength(1);
+
+    await saveAndWaitForReload(page);
+    expect((await shown(page)).slice(0, 6)).toEqual(["Dashboard", "Calendar", "Rigging wiki", "KIT", "Barcode Scanner", "Assets"]);
+    const saved = (await asA.api("/api/account/sidebarLayout.php")).json.response.layout;
+    expect(saved.bottomBar).toEqual(["dashboard", "barcode", "assets", "maintenance"]);
+    expect(saved.hidden).toContain("clients");
   });
 
   test("the limited user edits only what they may see, and keeps the places of what they may not", async ({ page, asLimitedA, tenants: { a, password } }) => {

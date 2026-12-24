@@ -145,6 +145,22 @@ Hiding a link only tidies it away. It doesn't change what you can open: the page
 
 When a new version of AnthroRMS adds a page, its link appears at the end of the section it belongs to, even in a menu you've arranged.
 
+### Start from a ready-made menu
+
+Instead of arranging everything by hand, choose one under **Start from** in the editor, then change whatever doesn't suit you:
+
+| Menu | What it shows |
+| --- | --- |
+| **Everything** | Every link, as a new business has it. |
+| **Warehouse** | The barcode scanner, assets, maintenance, locations and groups first, then projects. |
+| **Crew** | The projects you manage or crew, crew vacancies and training. |
+| **Project manager** | Projects first, then clients, crew vacancies and documents, then assets. Payments, receivables and reports are in a section that starts collapsed. |
+| **Office and finance** | Money coming in, money going out and reporting. Assets and projects are in sections that start collapsed. |
+
+Each also sets the list of projects and the bottom bar on phones to suit. Everything else goes to **Hidden**, where its eye brings it back. Links of your own are kept, at the end of the first section.
+
+Choosing one only fills the editor: nothing changes until you choose **Save**, and **Cancel** puts your menu back as it was. As always, you only see the links your role lets you open.
+
 ### Add a link of your own
 
 ![The "Add a link" box: a name, an address, a grid of icons to choose from, and "Open in a new tab".](/img/screenshots/sidebar-link.png)
