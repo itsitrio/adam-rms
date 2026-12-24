@@ -671,6 +671,17 @@ test("api/cms/editPageConfig.php saves only the fields its form has", async ({ a
   seedTenants();
 });
 
+test("api/cms/editPageConfig.php keeps a page's roles and navigation setting when it is archived and unarchived", async ({ asA, tenants: { a } }) => {
+  dbQuery("UPDATE cmsPages SET cmsPages_visibleToGroups = ?, cmsPages_showNav = 1 WHERE cmsPages_id = ?", [String(a.positions.full), a.cmsPageId]);
+  // What the archive and unarchive buttons on the pages list send
+  for (const archived of [1, 0]) {
+    const response = await asA.api("/api/cms/editPageConfig.php", { formData: formData({ cmsPages_id: a.cmsPageId, cmsPages_archived: archived }) });
+    expect(succeeded(response), response.body.slice(0, 500)).toBe(true);
+    expect(dbQuery("SELECT cmsPages_archived archived, cmsPages_visibleToGroups roles, cmsPages_showNav showNav FROM cmsPages WHERE cmsPages_id = ?", [a.cmsPageId])).toEqual([{ archived, roles: String(a.positions.full), showNav: 1 }]);
+  }
+  seedTenants();
+});
+
 test.describe("files", () => {
   test("api/file/index.php won't give out a link to another business's file", async ({ asA, tenants: { a, b } }) => {
     // No S3 is configured, so there's no link to check for A's own file: s3URL returns false before it gets that far for B's
