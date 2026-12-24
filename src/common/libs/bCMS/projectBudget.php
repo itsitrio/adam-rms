@@ -265,6 +265,44 @@ function budgetPurchases(array &$budgets, array $lines): void
 }
 
 /**
+ * What the business bought in a period that isn't for any project, such as office supplies: purchase orders that have been
+ * issued, by order date, and expenses on vendors' bills, by the bill's date. The figures mean what they do for projects,
+ * though nothing is planned, and only what has come or been billed is in "actual".
+ *
+ * @return array of ["date", "kind" (the type of purchase order, or "Expense"), "payee", "description", "reference", "committed",
+ *               "received", "billed", "paid", "actual", "assets" (how much of what came is the purchase cost of the business's assets)]
+ */
+function overheadPurchases(string $start, string $end): array
+{
+    global $DBLIB, $AUTH;
+    $items = [];
+    $issued = implode("','", array_keys(array_filter(PURCHASE_ORDER_STATUSES, fn($status) => $status['issued'])));
+    $purchaseOrders = purchaseOrderRows("purchaseOrders.projects_id IS NULL AND purchaseOrders.purchaseOrders_status IN ('$issued') AND purchaseOrders.purchaseOrders_orderDate BETWEEN ? AND ?", [$start, $end]);
+    $assets = [];
+    if ($purchaseOrders) foreach ($DBLIB->rawQuery("SELECT purchaseOrderReceipts.purchaseOrders_id, SUM(COALESCE(batches.cost, IF(assets_purchaseDate IS NULL, 0, assets_purchaseCost), 0)) AS cost FROM assets
+        JOIN purchaseOrderReceiptLines USING (purchaseOrderReceiptLines_id) JOIN purchaseOrderReceipts USING (purchaseOrderReceipts_id)
+        LEFT JOIN (SELECT assets_id, SUM(assetsPurchaseBatches_quantity * assetsPurchaseBatches_unitCost) AS cost FROM assetsPurchaseBatches WHERE assetsPurchaseBatches_deleted = 0 GROUP BY assets_id) batches ON assets.assets_id = batches.assets_id AND assets_unserialized = 1
+        WHERE assets.instances_id = ? AND assets_deleted = 0 AND purchaseOrderReceipts_deleted = 0 AND purchaseOrderReceipts.purchaseOrders_id IN (" . implode(",", array_column($purchaseOrders, "purchaseOrders_id")) . ") GROUP BY purchaseOrderReceipts.purchaseOrders_id", [$AUTH->data['instance']['instances_id']]) ?: [] as $row) $assets[$row['purchaseOrders_id']] = intval($row['cost']);
+    $figures = vendorBillsOfOrders($purchaseOrders);
+    foreach ($purchaseOrders as $purchaseOrder) {
+        $id = $purchaseOrder['purchaseOrders_id'];
+        $came = max($figures[$id]['received']['total'], $figures[$id]['billed']);
+        $items[] = ["date" => $purchaseOrder['purchaseOrders_orderDate'], "kind" => $purchaseOrder['type']['name'], "payee" => $purchaseOrder['purchaseOrders_payeeName'], "description" => null, "reference" => $purchaseOrder['number'],
+            "committed" => $figures[$id]['ordered']['total'], "received" => $figures[$id]['received']['total'], "billed" => $figures[$id]['billed'], "paid" => $figures[$id]['paid'],
+            "actual" => $came - $figures[$id]['credited'], "assets" => min($came, $assets[$id] ?? 0)];
+    }
+    $bills = array_column(vendorBillRows("vendorBills_status NOT IN ('draft', 'void') AND vendorBills_date BETWEEN ? AND ? AND EXISTS (SELECT 1 FROM vendorBillLines WHERE vendorBillLines.vendorBills_id = vendorBills.vendorBills_id AND vendorBillLines_deleted = 0 AND purchaseOrders_id IS NULL AND projects_id IS NULL)", [$start, $end]), null, "vendorBills_id");
+    foreach (vendorBillLinesOf(array_keys($bills)) as $id => $billLines) foreach (vendorBillSplit($billLines, $bills[$id]['credited']) as $i => $credited) {
+        $line = $billLines[$i];
+        if ($line['purchaseOrders_id'] or $line['projects_id']) continue;
+        $total = intval($line['vendorBillLines_total']);
+        $items[] = ["date" => $bills[$id]['vendorBills_date'], "kind" => "Expense", "payee" => $bills[$id]['vendorBills_payeeName'], "description" => $line['vendorBillLines_description'], "reference" => $bills[$id]['vendorBills_number'],
+            "committed" => 0, "received" => 0, "billed" => $total, "paid" => vendorBillLinePaid($bills[$id], $line), "actual" => ($bills[$id]['vendorBills_approved'] === null ? 0 : $total) - $credited, "assets" => 0];
+    }
+    return $items;
+}
+
+/**
  * How far an actual cost is from the plan: "variance" (more than planned is positive), "variancePercent" as a fraction of the
  * plan (null if nothing was planned), and "over", whether it is more than the plan by over the business's budgetAlertPercent
  */

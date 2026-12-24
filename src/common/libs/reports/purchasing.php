@@ -9,6 +9,7 @@ require_once __DIR__ . '/vendorReport.php';
 /**
  * Projects' plans next to what was ordered, received, billed and paid. How each figure is worked out is in bCMS/projectBudget.php.
  * Projects are those whose delivery ends in the period, or just the one chosen.
+ * What was bought in the period without a project is added as overheads, unless only some of the projects were asked for.
  */
 function reportBudgetVsActual(ReportContext $ctx)
 {
@@ -62,6 +63,18 @@ function reportBudgetVsActual(ReportContext $ctx)
         return $totals;
     };
     $costTotals = $total($costColumns, $rows);
+    $all = (!$only and !$ctx->params['client'] and !$ctx->params['manager'] and in_array($ctx->params['status'], [null, "all"], true));
+    $overheads = $all ? overheadPurchases($ctx->start, $ctx->end) : [];
+    $bought = [];
+    foreach (array_diff(BUDGET_FIGURES, ["planned"]) as $figure) $bought[$figure] = $ctx->money(array_sum(array_column($overheads, $figure)));
+    //A table with overheads after the projects' costs. They have no plan, so the total with them has none to compare with either
+    $withOverheads = function ($key, $rows, $totals) use ($overheads, $bought) {
+        if (!$overheads) return ["rows" => $rows, "totals" => $totals];
+        $everything = array_map(fn($figure) => $totals[$figure]->add($bought[$figure]), array_combine(array_keys($bought), array_keys($bought)));
+        if ($rows) $rows[] = [$key => "Project costs", "_style" => "subtotal"] + $totals;
+        $rows[] = [$key => "Overheads (no project)"] + $bought;
+        return ["rows" => $rows, "totals" => [$key => "Total"] + $everything];
+    };
     $marginTotals = $total($marginColumns, $margins);
     $marginTotals['plannedPercent'] = ReportContext::ratio($marginTotals['planned'], $marginTotals['contract']);
     $marginTotals['actualPercent'] = ReportContext::ratio($marginTotals['actual'], $marginTotals['now']);
@@ -74,10 +87,11 @@ function reportBudgetVsActual(ReportContext $ctx)
             ["label" => "Planned margin", "value" => $marginTotals['planned'], "type" => "money", "note" => reportPercentText($marginTotals['plannedPercent'])],
             ["label" => "Actual margin", "value" => $marginTotals['actual'], "type" => "money", "note" => reportPercentText($marginTotals['actualPercent'])],
             ["label" => "Projects over plan", "value" => $over, "type" => "number"],
+            ...($overheads ? [["label" => "Overheads", "value" => $bought['actual'], "type" => "money", "note" => "Not for any project"]] : []),
         ],
         "sections" => [
-            ["id" => "areas", "title" => "Costs by area", "columns" => $areaColumns, "rows" => count($rows) > 0 ? $areas : [], "totals" => count($rows) > 0 ? $total($areaColumns, $areas) : null, "empty" => $empty],
-            ["id" => "projects", "title" => "Costs by project", "columns" => $costColumns, "rows" => $rows, "totals" => $costTotals, "empty" => $empty],
+            ["id" => "areas", "title" => "Costs by area", "columns" => $areaColumns, "empty" => $empty] + $withOverheads("area", count($rows) > 0 ? $areas : [], $total($areaColumns, $areas)),
+            ["id" => "projects", "title" => "Costs by project", "columns" => $costColumns, "empty" => $empty] + $withOverheads("project", $rows, $costTotals),
             ["id" => "margins", "title" => "Revenue and margin", "columns" => $marginColumns, "rows" => $margins, "totals" => $marginTotals, "empty" => $empty],
         ],
         "warnings" => $uncosted > 0 ? [$uncosted . " line" . ($uncosted == 1 ? " has" : "s have") . " no cost recorded, so " . ($uncosted == 1 ? "it counts" : "they count") . " as costing nothing."] : [],
@@ -86,6 +100,7 @@ function reportBudgetVsActual(ReportContext $ctx)
             $withoutPlan > 0 ? "For " . $withoutPlan . " of these projects no accepted quote has that, so their planned costs are what their lines are expected to cost now." : null,
             "Committed: issued purchase orders, with sales tax and shipping. Received: what has come of them, with crew at the time they worked. Billed: vendors' bills that aren't drafts or void, for purchase orders and as expenses. Paid: what has been paid of those, with discounts taken.",
             "Actual: what the project's lines cost now, with crew at the time they worked, or what vendors have delivered or billed where that is more, and expenses on approved bills, less vendors' credits used on its bills. It isn't the sum of the columns before it.",
+            $overheads ? "Overheads: purchase orders that aren't for a project, by order date, and expenses on vendor bills that aren't for one, by the bill's date. They aren't planned, shared out to projects or in any margin, and only what has been received or billed is in Actual. Goods that became your assets are included." : null,
             "Contract: what the client accepted, or what the project comes to if there is no accepted quote. Invoiced: by invoices that aren't void, without deposits. Planned margin is the contract less planned costs, and actual margin is what the project comes to now less actual costs.",
             "An area or project is flagged when its actual cost is over plan by more than " . floatval($threshold) . "%, which can be changed in the document settings.",
         ])),

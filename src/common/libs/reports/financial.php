@@ -54,7 +54,7 @@ function reportPnlFigures(ReportContext $ctx, $start, $end)
         $f['disposals'] = $f['disposals']->add($depreciation['disposal']);
     }
     $f['expenseCount'] = 0;
-    foreach (reportExpenses($ctx, $start, $end) as $expense) {
+    foreach (reportOverheads($ctx, $start, $end) as $expense) {
         $category = $expense['expenses_category'];
         $f['overheads'][$category] = ($f['overheads'][$category] ?? $z)->add($expense['amount']);
         $f['overheadsTotal'] = $f['overheadsTotal']->add($expense['amount']);
@@ -179,6 +179,7 @@ function reportProfitAndLoss(ReportContext $ctx)
         "warnings" => $warnings,
         "notes" => [
             "Revenue is what won projects in project types with finances bill, counted in the period their delivery ends. Crew and staff includes what those projects' crew cost even if the client isn't charged for them. Equipment hire has no direct cost - the cost of owning it is its depreciation and repairs.",
+            REPORT_OVERHEAD_NOTE,
             "Interest and fees are the charges added to loans and finance, and the interest part of repayments. Repaying what was borrowed isn't a cost, as buying the assets it paid for wasn't one either.",
             "Depreciation is straight line over each asset's life (" . intval($ctx->instance['instances_config_depreciationMonths'] ?? 60) . " months unless the asset has its own), from its purchase date. Repairs count in the period their job was opened.",
         ],
@@ -288,7 +289,7 @@ function reportRevenueTrend(ReportContext $ctx)
 function reportExpensesReport(ReportContext $ctx)
 {
     global $CONFIG;
-    $expenses = reportExpenses($ctx, $ctx->start, $ctx->end);
+    $expenses = reportOverheads($ctx, $ctx->start, $ctx->end);
     $total = $ctx->zero();
     $byCategory = [];
     $months = [];
@@ -322,7 +323,7 @@ function reportExpensesReport(ReportContext $ctx)
             ["id" => "months", "title" => "By month", "columns" => $monthColumns, "rows" => array_values($months), "totals" => reportSumColumns($ctx, $monthColumns, array_values($months))],
             ["id" => "detail", "title" => "Every expense", "columns" => $detailColumns, "rows" => $detail, "totals" => reportSumColumns($ctx, $detailColumns, $detail)],
         ],
-        "notes" => ["Overheads are recorded on the Overheads page (" . $CONFIG['ROOTURL'] . "/reports/expenses.php)."],
+        "notes" => ["Overheads are recorded on the Overheads page (" . $CONFIG['ROOTURL'] . "/reports/expenses.php).", REPORT_OVERHEAD_NOTE],
     ];
 }
 

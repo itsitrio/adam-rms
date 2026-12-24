@@ -45,6 +45,7 @@ An expense with a project is added to what that project costs you, with its shar
 - If the project already has a line for it, untick **Add it to what the project costs**, or it would count twice.
 - Purchase order lines on a bill never add to a project's costs, as the project's own lines have them.
 - Voiding the bill takes the cost off again.
+- An expense without a project counts as an [overhead](./reports#overheads-no-project) in the reports.
 
 ### The same bill twice {#duplicates}
 

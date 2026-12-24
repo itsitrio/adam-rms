@@ -63,12 +63,21 @@ The page lists only the reports your role allows:
 
 - **Revenue** is what won projects bill: projects whose status is at the Won stage of the sales pipeline (see [Project statuses](./business-settings#project-statuses)), in project types with Finance turned on. It counts on the day the project's delivery ends.
 - A project's figures come from its Finance tab and are worked out when the project is opened. If a report covers projects that have never been opened, it lists them; click **Work them out now** to include them.
-- **Direct costs** are what the business pays for the sales, subrental and staff lines it bills. Record a line's cost in the **Our cost** box when you add it, or with **change** under the line on the project's Finance tab. Clients never see it. [Crew](../projects/crew#pricing) with a cost who the client isn't charged for count too, though they have no line. Lines without a cost count as costing nothing, and the profit & loss warns you about them. Expenses on approved [vendor bills](./vendor-bills#project-costs) that are for a project count on the same day as the project's other costs; those without a project aren't in the reports. [Credits from vendors](./vendor-bills#credits) are taken off once they're used on a project's bills, on their own line of the profit & loss, for the same period as the project's other costs.
+- **Direct costs** are what the business pays for the sales, subrental and staff lines it bills. Record a line's cost in the **Our cost** box when you add it, or with **change** under the line on the project's Finance tab. Clients never see it. [Crew](../projects/crew#pricing) with a cost who the client isn't charged for count too, though they have no line. Lines without a cost count as costing nothing, and the profit & loss warns you about them. Expenses on approved [vendor bills](./vendor-bills#project-costs) that are for a project count on the same day as the project's other costs; those without a project are [overheads](#overheads-no-project). [Credits from vendors](./vendor-bills#credits) are taken off once they're used on a project's bills, on their own line of the profit & loss, for the same period as the project's other costs.
 - **Depreciation** spreads an asset's purchase cost evenly over its life from its purchase date. Set the purchase cost and date on the asset's **Purchase** tab (under Edit). Assets are depreciated over the period in the [finance settings](./business-settings#finance) unless they have their own. Archiving an asset writes off what's left of its value.
 - **Repairs** are the costs recorded on maintenance jobs, counted when the job was opened. Recording a repair's cost needs permission to edit a maintenance job's cost.
 - **Overheads** and the interest and fees on **loans & finance** are recorded on the pages below. Repaying what was borrowed isn't a cost.
+- **Purchases with no project**, such as office supplies, are [overheads too](#overheads-no-project).
 
 The financial year, how long assets are depreciated over, and the payment terms are set in **Settings > Finance**.
+
+### Purchases with no project {#overheads-no-project}
+
+What you buy without a project, such as office supplies, is an overhead. It has its own line under **Overheads** in the profit & loss, and is in the Overheads report. It's made up of purchase orders that aren't for a project, by order date, and expenses on approved vendor bills that aren't for one, by the bill's date.
+
+- A purchase order counts once something has been received or billed on it, for whichever is more, less any credits.
+- What went into your assets' purchase costs isn't in it, as it's depreciated.
+- If you've also recorded the same thing as an overhead by hand, delete one of them, or it counts twice.
 
 ## Budget vs actual {#budget-vs-actual}
 
@@ -89,6 +98,8 @@ Costs are split into **Crew & labor**, **Subrentals**, **Sales & consumables** (
 Each cost counts once. **Committed**, **Received**, **Billed** and **Paid** are stages of the same purchase, so they aren't added together. Goods bought on a purchase order that wasn't made from the project's lines are taken to be for the lines of the same kind that aren't on one, so only what's over those lines' cost adds to **Actual**.
 
 **Contract** is what the client accepted, or what the project comes to if there's no accepted quote. **Project now** is what it comes to today, **Invoiced** is what its invoices bill, without deposits and void ones, and **Received** is what the client has paid. **Planned margin** is the contract less planned costs, and **Actual margin** is what the project comes to now less actual costs.
+
+When you haven't chosen a client, project manager or single status, **Overheads (no project)** shows what the business bought in the period that isn't for any project, by order date or the bill's date. It comes after **Project costs**, and **Total** has both. Overheads have no plan and aren't shared out to the projects, so they don't change any margin. Unlike in the profit & loss, goods that you added to your assets are included, and overheads you recorded by hand aren't.
 
 **Over plan** marks what costs more than planned by over 10%. Your business can choose another percentage in its [document settings](./document-settings#purchasing-reports).
 

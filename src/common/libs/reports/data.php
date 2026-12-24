@@ -469,6 +469,27 @@ function reportExpenses(ReportContext $ctx, $start, $end)
     return $rows;
 }
 
+/**
+ * What the business spent in the period that isn't for a project: the overheads it recorded, and what it bought that isn't for one,
+ * without what its assets cost, as they're depreciated instead. As reportExpenses() gives them, by date
+ */
+function reportOverheads(ReportContext $ctx, $start, $end)
+{
+    global $AUTH;
+    $rows = reportExpenses($ctx, $start, $end);
+    $details = ($AUTH->instancePermissionCheck("PURCHASE_ORDERS:VIEW") and $AUTH->instancePermissionCheck("VENDOR_BILLS:VIEW"));
+    foreach (overheadPurchases($start, $end) as $item) {
+        $amount = $item['actual'] - $item['assets'];
+        if ($amount == 0) continue;
+        $rows[] = ["expenses_date" => $item['date'], "expenses_category" => REPORT_OVERHEAD_PURCHASES, "expenses_supplier" => $details ? $item['payee'] : null,
+            "expenses_description" => $details ? $item['description'] ?? $item['kind'] : null, "expenses_reference" => $details ? $item['reference'] : null, "amount" => $ctx->money($amount)];
+    }
+    usort($rows, fn($a, $b) => strcmp($a['expenses_date'], $b['expenses_date']));
+    return $rows;
+}
+const REPORT_OVERHEAD_PURCHASES = "Purchases with no project"; //The category of what was bought without one
+const REPORT_OVERHEAD_NOTE = "Purchases with no project are purchase orders that aren't for a project, by order date, at what has been received or billed on them, and expenses on approved vendor bills that aren't for one, by the bill's date. What is in your assets' purchase costs is left out, as it is depreciated. If something was also recorded as an overhead by hand, it counts twice, so delete one of them.";
+
 /** The business's maintenance jobs, with the assets on each and its status */
 function reportMaintenanceJobs(ReportContext $ctx)
 {
