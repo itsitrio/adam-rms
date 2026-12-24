@@ -93,7 +93,7 @@ test.describe("tap targets", () => {
 
       // A menu's items, and the choices in a Select2 list
       await page.goto(`/project/?id=${a.projectId}`, { waitUntil: "load" });
-      await page.locator(".content-wrapper .dropdown-toggle", { hasText: "More" }).first().click();
+      await page.locator(".content-wrapper .dropdown-toggle:visible", { hasText: "More" }).first().click();
       const items = page.locator(".dropdown-menu.show .dropdown-item");
       await expect(items.first()).toBeVisible();
       for (const box of await items.evaluateAll((es) => es.map((e) => e.getBoundingClientRect().height))) {

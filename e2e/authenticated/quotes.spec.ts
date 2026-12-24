@@ -232,11 +232,9 @@ test("a parent project's Sub-Projects tab lists each sub-project with its totals
   expect((await api(page, "newLine.php", { projects_id: festival.projects.parent, projectsQuoteLines_text: "Transport", projectsQuoteLines_price: "300" })).result).toBe(true);
   await page.reload({ waitUntil: "domcontentloaded" });
 
-  // First under More, with how many there are
-  await page.locator("#nav-bar .tab-bar-more > .dropdown-toggle").click();
-  const tab = page.locator("#nav-bar .tab-bar-more .dropdown-item").first();
-  await expect(tab).toHaveText("Sub-Projects (2)");
-  await tab.click();
+  // With how many there are
+  await expect(page.locator('#nav-bar a[href="#calendar-view"]')).toHaveText("Sub-Projects (2)");
+  await openTab(page, "#calendar-view");
 
   const rows = page.locator("#subProjectsCard tr.subProjectRow");
   await expect(rows).toHaveCount(3);
