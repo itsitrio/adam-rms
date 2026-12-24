@@ -889,7 +889,7 @@ $configStructureArray = [
       },
       "name" => "File storage driver",
       "group" => "File Storage",
-      "description" => "Where uploaded files are kept: in an S3-compatible bucket (AWS S3, Backblaze B2, Cloudflare R2, MinIO etc.), or in a folder on this server (Local), which needs no other service. Changing this only affects new uploads - existing files stay where they are, and can be moved on the File storage page of the server admin.",
+      "description" => "Where uploaded files are kept: in an S3-compatible bucket (AWS S3, Backblaze B2, Cloudflare R2, MinIO etc.), or in a folder on this server (Local), which needs no other service. Changing this only affects new uploads - existing files stay where they are, and can be moved on the File storage page of the server admin, which can also send files of a business, a kind or a size to the other driver.",
       "required" => false,
       "maxlength" => 5,
       "minlength" => 2,
@@ -926,6 +926,76 @@ $configStructureArray = [
     "specialRequest" => true,
     "default" => dirname(__DIR__, 4) . "/storage",
     "envFallback" => "CONFIG_FILES_LOCAL_PATH",
+  ],
+  // The rules that send some new files to the other driver, which have their own page, server/fileStorage.php: see FileStorage::rules()
+  "FILES_STORAGE_KINDS" => [
+    "form" => [
+      "type" => "text",
+      "default" => function () {
+        return "";
+      },
+      "name" => "Storage driver for each kind of file",
+      "group" => "File Storage Rules",
+      "description" => "The kinds of file kept somewhere other than the file storage driver, as JSON: the file type's number, then S3 or Local.",
+      "required" => false,
+      "maxlength" => 2000,
+      "minlength" => 0,
+      "options" => [],
+      "verifyMatch" => function ($value, $options) {
+        $kinds = json_decode($value, true);
+        if (!is_array($kinds)) return ["valid" => false, "value" => null, "error" => "Not a list of kinds of file"];
+        foreach ($kinds as $kind => $driver) {
+          if (!isset(FileStorage::KINDS[$kind]) or !in_array($driver, FileStorage::DRIVERS, true)) return ["valid" => false, "value" => null, "error" => "Unknown kind of file or storage driver"];
+        }
+        return ["valid" => true, "value" => json_encode((object) $kinds), "error" => ''];
+      }
+    ],
+    "specialRequest" => false,
+    "default" => "",
+    "envFallback" => "CONFIG_FILES_STORAGE_KINDS",
+  ],
+  "FILES_STORAGE_LARGE_MB" => [
+    "form" => [
+      "type" => "number",
+      "default" => function () {
+        return "0";
+      },
+      "name" => "Size of a large file, in megabytes",
+      "group" => "File Storage Rules",
+      "description" => "Files of at least this size are kept by the driver for large files. 0 for no such rule.",
+      "required" => false,
+      "maxlength" => 24,
+      "minlength" => 1,
+      "options" => [],
+      "verifyMatch" => function ($value, $options) {
+        if (!is_numeric($value) or $value < 0 or $value > 1000000) return ["valid" => false, "value" => null, "error" => "The size must be a number of megabytes, or 0"];
+        return ["valid" => true, "value" => (string) (float) $value, "error" => ''];
+      }
+    ],
+    "specialRequest" => false,
+    "default" => "0",
+    "envFallback" => "CONFIG_FILES_STORAGE_LARGE_MB",
+  ],
+  "FILES_STORAGE_LARGE_DRIVER" => [
+    "form" => [
+      "type" => "select",
+      "default" => function () {
+        return "S3";
+      },
+      "name" => "Storage driver for large files",
+      "group" => "File Storage Rules",
+      "description" => "Where files of at least the size of a large file are kept.",
+      "required" => false,
+      "maxlength" => 5,
+      "minlength" => 2,
+      "options" => ["S3", "Local"],
+      "verifyMatch" => function ($value, $options) {
+        return ["valid" => in_array($value, $options), "value" => $value, "error" => in_array($value, $options) ? '' : "Invalid option selected"];
+      }
+    ],
+    "specialRequest" => false,
+    "default" => "S3",
+    "envFallback" => "CONFIG_FILES_STORAGE_LARGE_DRIVER",
   ],
   "FILES_TRANSFER_MODE" => [
     "form" => [

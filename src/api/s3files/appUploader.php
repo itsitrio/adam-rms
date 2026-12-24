@@ -1,5 +1,5 @@
 <?php
-//Uploads a file through the server, to whichever storage driver is configured. Used by the app, and by the browser uploader (assets/templates/uppy.twig) with the Local driver. Very similar code in uploader for PDF invoices from projects
+//Uploads a file through the server, to whichever storage driver should hold it (FileStorage::forUpload). Used by the app, and by the browser uploader (assets/templates/uppy.twig) with the Local driver. Very similar code in uploader for PDF invoices from projects
 require_once __DIR__ . '/../apiHeadSecure.php';
 if ($CONFIG['FILES_ENABLED'] !== "Enabled") {
     finish(false, ["code" => null, "message" => "File uploads are disabled"]);
@@ -26,7 +26,7 @@ if ($typeName === "") $typeName = "FILES";
 $path = "uploads/" . $typeName;
 $filename = time() . "-" . random_int(1000000000, 9999999999);
 
-$storage = FileStorage::configured();
+$storage = FileStorage::forUpload($_POST['typeid'], $AUTH->data['instance']['instances_id'], $_FILES['file']['size']);
 if (!$storage->put($path . "/" . $filename . "." . $extension, $_FILES['file']['tmp_name'], LocalFileStorage::mimeType($extension))) finish(false, ["code" => null, "message" => "Could not store the file"]);
 
 $fileData = [
@@ -50,7 +50,7 @@ else finish(true, null, ["id" => $id, "resize" => false, "url" => $CONFIG['ROOTU
 /** @OA\Post(
  *     path="/s3files/appUploader.php", 
  *     summary="App Uploader", 
- *     description="Upload a file through the server, which stores it with the configured storage driver (S3 or Local). Browsers use this for uploads when the Local driver is in use.
+ *     description="Upload a file through the server, which stores it with the storage driver that should hold it (S3 or Local). Browsers use this for uploads unless files go straight to an S3 bucket.
 ", 
  *     operationId="appUploader", 
  *     tags={"s3files"}, 

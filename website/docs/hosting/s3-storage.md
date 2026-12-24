@@ -13,6 +13,8 @@ Whichever you choose, set **File storage enabled** to `Enabled`, or nobody can u
 
 AnthroRMS remembers which driver holds each file, so changing the driver only affects files uploaded from then on: existing files keep working from where they are. To move them, see [Moving files between drivers](#moving-files-between-drivers).
 
+Both can be in use at once. Once both are set up, you can keep some files in the bucket and some on the server: see [Keeping some files in each place](#keeping-some-files-in-each-place).
+
 A server administrator can also limit how much each business stores, or turn files off for one business, on the [Businesses](./server-businesses) page.
 
 ## Local storage
@@ -191,6 +193,26 @@ where `<ORIGINAL_URL>` is the signed link to the bucket or CloudFront. Where Ant
 
 so a small image's link starts `https://cdn.yourdomain.com/cdn-cgi/image/onerror=redirect,width=100,fit=scale-down/`. If Cloudflare can't transform an image, `onerror=redirect` sends the browser to the original. Other files are downloaded directly.
 
+## Keeping some files in each place
+
+With both the bucket and the local folder set up, rules can send some new files to one and the rest to the other: for example, pictures on the server where they load quickly, and large files in the bucket where space is cheap.
+
+Click **Server admin** at the bottom of the menu on the left, then **File storage**, and set the rules under **Where new files go**. You need the **Change the server configuration** server permission (`CONFIG:SET`). There are three kinds of rule, and the first that applies to a file decides where it is kept:
+
+1. **By business**: every new file of a business goes to the place chosen for it, whatever its kind or size.
+2. **By kind of file**: such as asset type pictures, project files, invoices or vendor paperwork.
+3. **By size**: files of at least a number of megabytes go to one place. Enter `0` for no rule by size.
+
+A file that none of the rules covers goes to the **File storage driver** chosen on the configuration page. Click **Save rules** to store them.
+
+Rules apply to files uploaded from then on. Files already stored stay where they are, and the page says how many are somewhere other than the rules would now put them: **Move files to match the rules**, under **Move files**, moves just those.
+
+A few things to know:
+
+- A rule can only send files to a place that is set up, so both need their settings filled in first.
+- A file that is kept on the server is uploaded through AnthroRMS, so it can be no larger than PHP's upload limit (64MB in the Docker image). Sending large files to the bucket, with **File transfer mode** set to `Direct`, avoids that limit.
+- With **File transfer mode** set to `Server`, files for the bucket also pass through AnthroRMS, which limits them to 25MB when all files of their kind go to the bucket, and to PHP's upload limit otherwise.
+
 ## Moving files between drivers
 
 Files can be moved from the bucket to the local folder, or from the local folder to the bucket, whenever you like: for example to stop paying for a bucket, or to move to one as your files outgrow the server's disk. Both need to be set up first: the bucket's details filled in, and a local folder the web server can write to.
@@ -199,11 +221,13 @@ Files can be moved from the bucket to the local folder, or from the local folder
 
 Click **Server admin** at the bottom of the menu on the left, then **File storage**. You need the **Change the server configuration** server permission (`CONFIG:SET`). The page shows how many files each place holds and which one new uploads go to.
 
-Under **Move files**, click the button for the direction you want. Each file is copied to its new home and read from there from then on. People can keep using AnthroRMS while files move. Keep the page open until it finishes: **Stop** pauses the move, and clicking the button again later carries on with the files that are left.
+Under **Move files**, click the button for the direction you want. To move only some files, first choose a **Business**, a **Kind of file**, or a **Size** (at least, or smaller than, a number of megabytes) above the buttons, which then say how many files that leaves. **Move files to match the rules** instead moves every file that isn't where the [rules](#keeping-some-files-in-each-place) would put it, in whichever direction each needs.
+
+Each file is copied to its new home and read from there from then on. People can keep using AnthroRMS while files move. Keep the page open until it finishes: **Stop** pauses the move, and clicking the button again later carries on with the files that are left.
 
 The originals are left where they were, so you can check everything works before removing them. To remove each one as soon as it has been copied, tick **Delete each file from where it was once it has been copied** before you start, and make sure you have a backup.
 
-Any file that couldn't be moved is listed when the move finishes, and is still read from where it was. Moving files doesn't change where new uploads go: afterwards, change **File storage driver** on the [configuration page](./configuration-reference#file-storage) so they go to the same place.
+Any file that couldn't be moved is listed when the move finishes, and is still read from where it was. Moving files doesn't change where new uploads go: after moving everything, change **File storage driver** on the [configuration page](./configuration-reference#file-storage) so they go to the same place.
 
 ### From the command line
 
@@ -221,7 +245,7 @@ docker exec -it adamrms php bin/file-storage.php migrate --to=Local
 docker exec -it adamrms php bin/file-storage.php verify
 ```
 
-`migrate` leaves the original files where they were, so you can check everything works before removing them, or add `--delete-source` to delete each one once it has been copied. It can be stopped and run again at any time, and `--limit=100` moves files in batches. `verify --driver=S3` (or `--driver=Local`) checks only one driver's files. After moving files, change **File storage driver** so that new uploads go to the same place.
+`migrate` moves every file the other driver holds, whatever the rules say: to move only some, use the File storage page. It leaves the original files where they were, so you can check everything works before removing them, or add `--delete-source` to delete each one once it has been copied. It can be stopped and run again at any time, and `--limit=100` moves files in batches. `verify --driver=S3` (or `--driver=Local`) checks only one driver's files. After moving files, change **File storage driver** so that new uploads go to the same place.
 
 When both S3 and local storage are set up, files can be moved either way (`--to=S3` moves local files into the bucket).
 

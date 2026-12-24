@@ -12,9 +12,9 @@ if (isset($_POST['changingConfigUsingConfigFormTwig']) and $_POST['changingConfi
 	}
 }
 
-// Branding has its own page, server/branding.php
+// Branding has its own page, server/branding.php, and the file storage rules are on server/fileStorage.php
 $PAGEDATA["form"] = array_filter($CONFIGCLASS->formArrayBuild(), function ($field) {
-	return $field['form']['group'] !== "Branding";
+	return !in_array($field['form']['group'], ["Branding", "File Storage Rules"]);
 });
 $PAGEDATA["errors"] = is_array($update) ? $update : [];
 

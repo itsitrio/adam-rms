@@ -14,7 +14,7 @@ function storeGeneratedPdf($upload, $path, $kind, $type, $subType, $name)
 {
     global $DBLIB, $AUTH;
     $filename = $kind . "-" . time() . "-" . (floor(rand())) . ".pdf";
-    $storage = FileStorage::configured();
+    $storage = FileStorage::forUpload($type, $AUTH->data['instance']['instances_id'], $upload['size']);
     if (!$storage->put($path . "/" . $filename, $upload['tmp_name'], "application/pdf")) return "Could not store the file";
     $id = $DBLIB->insert("s3files", [
         "s3files_extension" => "pdf",

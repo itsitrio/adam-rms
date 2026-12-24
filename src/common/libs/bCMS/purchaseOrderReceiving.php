@@ -884,7 +884,7 @@ function purchaseOrderStoreFile(array $upload, int $type, int $id, string $name)
     $extension = strtolower(pathinfo($upload['name'], PATHINFO_EXTENSION));
     $path = "uploads/PURCHASE_ORDERS";
     $filename = time() . "-" . random_int(1000000000, 9999999999);
-    $storage = FileStorage::configured();
+    $storage = FileStorage::forUpload($type, $AUTH->data['instance']['instances_id'], $upload['size']);
     if (!$storage->put($path . "/" . $filename . "." . $extension, $upload['tmp_name'], $bCMS->s3ContentType($extension)['type'])) return false;
     return (bool) $DBLIB->insert("s3files", [
         "s3files_extension" => $extension, "s3files_path" => $path, "s3files_storage" => $storage->name(), "s3files_meta_size" => $upload['size'],

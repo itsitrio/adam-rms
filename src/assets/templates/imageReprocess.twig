@@ -10,6 +10,8 @@
 <script>
     window.imageReprocess = window.imageReprocess || (function () {
         var folders = {2: 'ASSET-THUMBNAIL', 3: 'ASSET-TYPE-FILE', 4: 'ASSET-FILE'}; // As the uploaders on the asset page name them
+        {% set uploadRoutes = {2: fileUploadRoute(2), 3: fileUploadRoute(3), 4: fileUploadRoute(4)} %}
+        var routes = {{ uploadRoutes|json_encode|raw }}; // How each is uploaded: see uppy.twig
         // Posts to an API endpoint, resolving to its response or failing with its message
         function post(endpoint, data) {
             var body = data;
@@ -30,26 +32,36 @@
         function upload(blob, file) {
             var extension = imageTools.extensions[blob.type];
             var originalName = file.name + '.' + extension;
-            {% if CONFIG.FILES_TRANSFER_MODE == 'Server' %}
-            // Files go through the server (api/s3files/upload.php), which names and stores them
-            var form = new FormData();
-            form.append('file', new File([blob], originalName, {type: blob.type}));
-            form.append('typeid', file.type);
-            form.append('subtype', file.subtype);
-            form.append('public', 0);
-            form.append('type', folders[file.type]);
-            return post('s3files/upload.php', form).then(function (response) { return response.id; });
-            {% else %}
+            var route = routes[file.type];
+            if (route === 'server' || route === 'app') {
+                // Files go through the server, which names and stores them (api/s3files/upload.php, or appUploader.php where some are kept on the server)
+                var form = new FormData();
+                form.append('file', new File([blob], originalName, {type: blob.type}));
+                form.append('typeid', file.type);
+                form.append('subtype', file.subtype);
+                form.append('public', 0);
+                form.append(route === 'server' ? 'type' : 'typename', folders[file.type]);
+                if (route === 'app') form.append('filename', originalName);
+                return post(route === 'server' ? 's3files/upload.php' : 's3files/appUploader.php', form).then(function (response) { return response.id; });
+            }
+            {% if 'direct' in uploadRoutes %}
             return fetch('{{ CONFIG.ROOTURL }}/api/s3files/generateSignatureUppy.php', {
                 method: 'POST',
                 headers: {accept: 'application/json', 'content-type': 'application/json'},
                 credentials: 'same-origin',
-                body: JSON.stringify({filename: 'uploads/' + folders[file.type] + '/' + Date.now() + '.' + extension, contentType: blob.type})
+                body: JSON.stringify({filename: 'uploads/' + folders[file.type] + '/' + Date.now() + '.' + extension, contentType: blob.type, typeid: file.type, size: blob.size})
             }).then(function (response) {
                 return response.json();
             }).then(function (data) {
                 if (data.result === false) throw new Error(data.error.message);
-                return fetch(data.url, {method: data.method, headers: data.headers, body: blob}).then(function (response) {
+                var request = {method: data.method, headers: data.headers, body: blob};
+                if (data.method === 'POST') {
+                    // Kept on the server: a form to api/s3files/localUpload.php
+                    request = {method: 'POST', credentials: 'same-origin', body: new FormData()};
+                    Object.keys(data.fields).forEach(function (name) { request.body.append(name, data.fields[name]); });
+                    request.body.append('file', new File([blob], originalName, {type: blob.type}));
+                }
+                return fetch(data.url, request).then(function (response) {
                     if (!response.ok) throw new Error("The new picture couldn't be stored");
                     return post('s3files/uploadSuccess.php', {name: data.key, public: 0, size: blob.size, typeid: file.type, subtype: file.subtype, originalName: originalName});
                 });

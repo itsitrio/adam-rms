@@ -8,6 +8,10 @@
  * setting only affects new uploads: older files are still read from where they were put. The File storage page of the
  * server admin (server/fileStorage.php) and bin/file-storage.php move existing files from one driver to the other.
  *
+ * Both drivers can be in use at once. Rules (set on the File storage page) send some new files to the other driver:
+ * those of a business, those of a kind (an s3files_meta_type), and those of at least a given size. The first of those
+ * that applies to a file decides, in that order, and FILES_STORAGE_DRIVER holds the rest: see FileStorage::forUpload.
+ *
  * A file's key is "{s3files_path}/{s3files_filename}.{s3files_extension}" with either driver, so a bucket and a
  * local folder are laid out the same way, and a bucket's contents can be copied into the folder as they are.
  *
@@ -16,6 +20,142 @@
 abstract class FileStorage
 {
   const DRIVERS = ["S3", "Local"];
+
+  /** The kinds of file a rule can send to a driver: s3files_meta_type => what the File storage page calls it */
+  const KINDS = [
+    2 => "Asset type pictures", 3 => "Asset type files", 4 => "Asset files", 7 => "Project files", 8 => "Maintenance job files",
+    9 => "User pictures", 5 => "Business logos", 10 => "Business email header images", 11 => "Location files",
+    12 => "Training module pictures", 13 => "Training module step images", 14 => "Payment files",
+    15 => "Public site files", 16 => "Public site homepage images", 17 => "Public site header images",
+    18 => "Crew vacancy application files", 19 => "CMS page images",
+    20 => "Invoices", 21 => "Quotes", 22 => "Delivery notes", 28 => "Change orders", 29 => "Call sheets",
+    23 => "Purchase orders", 24 => "Vendor paperwork", 25 => "Purchase order receipts", 26 => "Vendor bills",
+  ];
+
+  /**
+   * The rules that send new files somewhere other than the configured driver:
+   * ["kinds" => [s3files_meta_type => driver], "largeBytes" => the size from which largeDriver holds a file (0 for no such rule), "largeDriver" => driver]
+   */
+  public static function rules(): array
+  {
+    global $CONFIGCLASS;
+    $kinds = [];
+    $saved = json_decode((string) $CONFIGCLASS->get('FILES_STORAGE_KINDS'), true);
+    foreach (is_array($saved) ? $saved : [] as $kind => $driver) {
+      if (isset(self::KINDS[$kind]) and in_array($driver, self::DRIVERS, true)) $kinds[(int) $kind] = $driver;
+    }
+    $megabytes = $CONFIGCLASS->get('FILES_STORAGE_LARGE_MB');
+    return [
+      "kinds" => $kinds,
+      "largeBytes" => (is_numeric($megabytes) and $megabytes > 0) ? (int) round($megabytes * 1048576) : 0,
+      "largeDriver" => self::driver($CONFIGCLASS->get('FILES_STORAGE_LARGE_DRIVER'))->name(),
+    ];
+  }
+
+  /** The driver a business's new files go to (instances_storageDriver), or null if the server's rules decide */
+  public static function businessDriver($instanceId): ?string
+  {
+    global $DBLIB;
+    static $drivers = [];
+    if (!is_numeric($instanceId)) return null;
+    $instanceId = (int) $instanceId;
+    if (!array_key_exists($instanceId, $drivers)) {
+      $DBLIB->where("instances_id", $instanceId);
+      $driver = $DBLIB->getValue("instances", "instances_storageDriver");
+      $drivers[$instanceId] = in_array($driver, self::DRIVERS, true) ? $driver : null;
+    }
+    return $drivers[$instanceId];
+  }
+
+  /**
+   * The name of the driver that should hold a file: its business's driver if it has one, or else its kind's, or
+   * else the driver for large files if it is large enough, or else the configured driver.
+   *
+   * @param mixed $kind The file's s3files_meta_type
+   * @param mixed $instanceId The business it belongs to
+   * @param mixed $size Its size in bytes, or null if that isn't known yet (the rule for large files is then passed over)
+   */
+  public static function nameFor($kind, $instanceId, $size = null): string
+  {
+    $business = self::businessDriver($instanceId);
+    if ($business !== null) return $business;
+    $rules = self::rules();
+    if (is_numeric($kind) and isset($rules['kinds'][(int) $kind])) return $rules['kinds'][(int) $kind];
+    if ($rules['largeBytes'] > 0 and is_numeric($size) and $size >= $rules['largeBytes']) return $rules['largeDriver'];
+    return self::configured()->name();
+  }
+
+  /**
+   * SQL for the name of the driver that should hold each s3files row (as nameFor works out for a new file), for a
+   * query on s3files joined to instances. Everything in it comes from validated settings, never from a request.
+   */
+  public static function belongsSql(): string
+  {
+    $rules = self::rules();
+    $choices = ["IF(instances.instances_storageDriver IN ('S3', 'Local'), instances.instances_storageDriver, NULL)"];
+    if (count($rules['kinds']) > 0) {
+      $cases = "";
+      foreach ($rules['kinds'] as $kind => $driver) $cases .= " WHEN " . (int) $kind . " THEN '" . ($driver === "Local" ? "Local" : "S3") . "'";
+      $choices[] = "CASE s3files.s3files_meta_type" . $cases . " ELSE NULL END";
+    }
+    if ($rules['largeBytes'] > 0) $choices[] = "IF(s3files.s3files_meta_size >= " . (int) $rules['largeBytes'] . ", '" . ($rules['largeDriver'] === "Local" ? "Local" : "S3") . "', NULL)";
+    $choices[] = "'" . (self::configured()->name() === "Local" ? "Local" : "S3") . "'";
+    return "COALESCE(" . implode(", ", $choices) . ")";
+  }
+
+  /**
+   * Limits the next $DBLIB query on s3files to the stored files a move would take, and joins instances to it:
+   *  $to "rules" - every file held by a driver other than the one the rules give it
+   *  $to a driver - every file the other driver holds, or with $filter only those of a business
+   *                 (["business" => instances_id]), of a kind (["kind" => s3files_meta_type]), or of at least or
+   *                 under a size (["minBytes" => n], ["maxBytes" => n])
+   */
+  public static function whereToMove(string $to, array $filter = []): void
+  {
+    global $DBLIB;
+    $DBLIB->join("instances", "instances.instances_id=s3files.instances_id", "LEFT");
+    $DBLIB->where("s3files.s3files_meta_physicallyStored", 1);
+    if ($to === "rules") {
+      $DBLIB->where("COALESCE(s3files.s3files_storage, 'S3') <> " . self::belongsSql());
+      return;
+    }
+    if ($to === "Local") $DBLIB->where("(s3files.s3files_storage = 'S3' OR s3files.s3files_storage IS NULL)");
+    else $DBLIB->where("s3files.s3files_storage", "Local");
+    if (isset($filter['business'])) $DBLIB->where("s3files.instances_id", (int) $filter['business']);
+    if (isset($filter['kind'])) $DBLIB->where("s3files.s3files_meta_type", (int) $filter['kind']);
+    if (isset($filter['minBytes'])) $DBLIB->where("s3files.s3files_meta_size", (int) $filter['minBytes'], ">=");
+    if (isset($filter['maxBytes'])) $DBLIB->where("s3files.s3files_meta_size", (int) $filter['maxBytes'], "<");
+  }
+
+  /** The driver to store a new file with: see nameFor */
+  public static function forUpload($kind, $instanceId, $size = null): FileStorage
+  {
+    return self::driver(self::nameFor($kind, $instanceId, $size));
+  }
+
+  /** The names of the drivers a new file of this kind and business could go to, depending on its size */
+  public static function possibleFor($kind, $instanceId): array
+  {
+    $rules = self::rules();
+    $names = [self::nameFor($kind, $instanceId, 0)];
+    if ($rules['largeBytes'] > 0) $names[] = self::nameFor($kind, $instanceId, $rules['largeBytes']);
+    return array_values(array_unique($names));
+  }
+
+  /**
+   * How a browser uploads a file of this kind to this business:
+   *  "direct" - it asks api/s3files/generateSignatureUppy.php where to send each file, as some or all go straight to the bucket
+   *  "server" - to api/s3files/upload.php, as all go to the bucket through this server (FILES_TRANSFER_MODE = Server)
+   *  "app"    - to api/s3files/appUploader.php, which stores each with the driver it should have
+   */
+  public static function uploadRoute($kind, $instanceId): string
+  {
+    global $CONFIGCLASS;
+    $possible = self::possibleFor($kind, $instanceId);
+    if (!in_array("S3", $possible)) return "app";
+    if ($CONFIGCLASS->get('FILES_TRANSFER_MODE') !== "Server") return "direct";
+    return count($possible) === 1 ? "server" : "app";
+  }
 
   /** The driver new uploads go to */
   public static function configured(): FileStorage
@@ -98,6 +238,9 @@ abstract class FileStorage
   abstract public function download(string $key, string $destinationFile): bool;
 
   abstract public function exists(string $key): bool;
+
+  /** The file's size in bytes, or false if it isn't there */
+  abstract public function size(string $key): int|false;
 
   abstract public function delete(string $key): bool;
 
@@ -192,6 +335,15 @@ class S3FileStorage extends FileStorage
   {
     try {
       return $this->client(false)->doesObjectExist($this->bucket(), $key);
+    } catch (Aws\Exception\AwsException $e) {
+      return false;
+    }
+  }
+
+  public function size(string $key): int|false
+  {
+    try {
+      return (int) $this->client(false)->headObject(['Bucket' => $this->bucket(), 'Key' => $key])['ContentLength'];
     } catch (Aws\Exception\AwsException $e) {
       return false;
     }
@@ -353,6 +505,13 @@ class LocalFileStorage extends FileStorage
   {
     $path = $this->path($key);
     return $path and is_file($path);
+  }
+
+  public function size(string $key): int|false
+  {
+    $path = $this->path($key);
+    if (!$path or !is_file($path)) return false;
+    return @filesize($path);
   }
 
   public function delete(string $key): bool

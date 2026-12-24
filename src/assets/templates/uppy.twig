@@ -1,4 +1,4 @@
-{# With the Local storage driver files are uploaded through api/s3files/appUploader.php and none of this applies.
+{# Files that are kept on the server are uploaded through api/s3files/appUploader.php (or localUpload.php) and none of this applies.
 
 WITH S3, TO GET THIS TO WORK YOU NEED TO MAKE SURE THE FOLLOWING IS ALLOWED IN THE CORS CONFIG ON S3
 
@@ -20,10 +20,13 @@ x-amz-meta-size
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/uppy/1.24.0/uppy.min.css" integrity="sha512-AlgodRCmxN1sI0uUiPYxh6NeOiw5/V4hvGLuZQjZrWF0I+ek5CXi9JiyJy74YjIaXGQjKvRIRc9uXOWqCkUF5w==" crossorigin="anonymous" />
     <script src="https://cdnjs.cloudflare.com/ajax/libs/uppy/1.24.0/uppy.min.js" integrity="sha512-zq6u0SjqBwEZJP4C6JwFW9ecWKNLFY1kv+fHk4E26eHTlDh2oQlXjusT5iCGKq4jPC7zVFmA5B7s+K+QNcnxBg==" crossorigin="anonymous"></script>
     {% set thisElementID = ('uppy' ~ random()) %}
-    {# With FILES_TRANSFER_MODE = Server, files are sent to api/s3files/upload.php, which names and stores them, rather than straight to the bucket #}
-    {# With the Local storage driver files are uploaded to api/s3files/appUploader.php instead, whatever the transfer mode #}
-    {% set localStorage = (CONFIG.FILES_STORAGE_DRIVER == "Local") %}
-    {% set serverTransfer = (not localStorage and CONFIG.FILES_TRANSFER_MODE == 'Server') %}
+    {# How files of this kind are uploaded (FileStorage::uploadRoute), which follows where they are kept:
+       "server": with FILES_TRANSFER_MODE = Server, to api/s3files/upload.php, which names them and stores them in the bucket
+       "app": to api/s3files/appUploader.php, which stores each on the server or in the bucket as the storage rules say
+       "direct": each file is sent where api/s3files/generateSignatureUppy.php says: straight to the bucket, or to api/s3files/localUpload.php if it is kept on the server #}
+    {% set uploadRoute = fileUploadRoute(typeId) %}
+    {% set localStorage = (uploadRoute == "app") %}
+    {% set serverTransfer = (uploadRoute == "server") %}
     {% include 'assets/templates/imageOptions.twig' with {'idPrefix': thisElementID} only %}
     <div id="{{ thisElementID }}"></div>
     {% include 'assets/templates/imageTools.twig' %}
@@ -108,7 +111,7 @@ x-amz-meta-size
             ]
         {% if localStorage %}
         }).use(Uppy.XHRUpload, {
-            // With the Local storage driver files are uploaded to AnthroRMS itself, which stores and records them
+            // Files are uploaded to AnthroRMS itself, which stores and records them
             endpoint: '{{ CONFIG.ROOTURL }}/api/s3files/appUploader.php',
             fieldName: 'file',
             formData: true,
@@ -134,7 +137,9 @@ x-amz-meta-size
                     },
                     body: JSON.stringify({
                         filename: file.name,
-                        contentType: file.type
+                        contentType: file.type,
+                        typeid: file.meta.typeid,
+                        size: file.size
                     })
                 }).then((response) => {
                     // Parse the JSON response.
