@@ -220,7 +220,8 @@ function projectFinancials($project) {
     $DBLIB->where("payments_id", NULL, "IS NOT");
     $crewPayments = array_column($DBLIB->get("crewAssignments") ?: [], null, "payments_id");
     $seeCosts = $AUTH->instancePermissionCheck("FINANCE:PAYMENTS_LEDGER:VIEW");
-    $return['payments'] = ["received" => ["ledger" => [], "total" => new Money(null, new Currency($AUTH->data['instance']['instances_config_currency']))], "sales" => ["ledger" => [], "total" => new Money(null, new Currency($AUTH->data['instance']['instances_config_currency']))], "subHire" => ["ledger" => [], "total" => new Money(null, new Currency($AUTH->data['instance']['instances_config_currency']))], "staff" => ["ledger" => [], "total" => new Money(null, new Currency($AUTH->data['instance']['instances_config_currency']))]];
+    //What the discounts on each kind's lines come to (discounts) has already been taken off its total
+    $return['payments'] = array_map(fn() => ["ledger" => [], "total" => new Money(null, new Currency($AUTH->data['instance']['instances_config_currency'])), "discounts" => new Money(null, new Currency($AUTH->data['instance']['instances_config_currency']))], array_flip(["received", "sales", "subHire", "staff"]));
     foreach ($payments as $payment) {
         $payment['files'] = $bCMS->s3List(14, $payment['payments_id']);
         $payment['crewAssignments_id'] = $crewPayments[$payment['payments_id']]['crewAssignments_id'] ?? null;
@@ -246,6 +247,8 @@ function projectFinancials($project) {
                 break;
         }
         if ($key) {
+            //Its full price, and what is charged after any discount, which is what counts towards the totals
+            $payment['payments_discountPrice'] = projectFinance::paymentPrice($payment, new Currency($AUTH->data['instance']['instances_config_currency']));
             $payment['payments_amount'] = new Money($payment['payments_amount'], new Currency($AUTH->data['instance']['instances_config_currency']));
             $payment['payments_amountTotal'] = $payment['payments_amount']->multiply($payment['payments_quantity']);
             if ($payment['payments_muted'] == 1) {
@@ -253,7 +256,8 @@ function projectFinancials($project) {
                 $return['payments'][$key]['muted'][] = $payment;
                 continue;
             }
-            $return['payments'][$key]['total'] = $payment['payments_amountTotal']->add($return['payments'][$key]['total']);
+            $return['payments'][$key]['total'] = $payment['payments_discountPrice']->add($return['payments'][$key]['total']);
+            $return['payments'][$key]['discounts'] = $payment['payments_amountTotal']->subtract($payment['payments_discountPrice'])->add($return['payments'][$key]['discounts']);
             $return['payments'][$key]['ledger'][] = $payment;
         } else throw new Exception("Unknown payment type found");
     }

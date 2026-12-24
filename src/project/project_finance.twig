@@ -22,7 +22,7 @@
 							Sales
 						</td>
 						<td style="width: 15%;text-align: right;">
-							{{ FINANCIALS.payments.sales.total|money }}
+							{{ FINANCIALS.payments.sales.total|money }}{% if FINANCIALS.payments.sales.discounts|moneyPositive %}<br/><small class="text-muted text-nowrap">less {{ FINANCIALS.payments.sales.discounts|money }}</small>{% endif %}
 						</td>
 					</tr>
 					<tr>
@@ -52,7 +52,7 @@
 							{{ subrentalLabel('Subrentals') }}
 						</td>
 						<td style="width: 15%;text-align: right;">
-							{{ FINANCIALS.payments.subHire.total|money }}
+							{{ FINANCIALS.payments.subHire.total|money }}{% if FINANCIALS.payments.subHire.discounts|moneyPositive %}<br/><small class="text-muted text-nowrap">less {{ FINANCIALS.payments.subHire.discounts|money }}</small>{% endif %}
 						</td>
 					</tr>
 					<tr style="background-color: rgba(0,0,0,.03);">
@@ -263,14 +263,14 @@
 										{% include 'project/twigIncludes/purchaseLineTags.twig' with {'key': lineKey} %}
 									</td>
 									<td style="width:100px;">{{ payment.payments_amount|money }}</td>
-									<td style="width:100px;text-align: right;">{{ payment.payments_amountTotal|money }}</td>
+									<td style="width:100px;text-align: right;">{% if payment.payments_discount > 0 %}{{ payment.payments_discountPrice|money }}<br/><small class="text-muted text-nowrap paymentDiscount">{{ payment.payments_discount|quantity }}% off {{ payment.payments_amountTotal|money }}</small>{% else %}{{ payment.payments_amountTotal|money }}{% endif %}</td>
 									<td>
 										{% if  CONFIG.FILES_ENABLED == "Enabled" and "PROJECTS:PROJECT_PAYMENTS:VIEW:FILE_ATTACHMENTS"|instancePermissions %}
 											<button data-toggle="modal" data-target="#filesModal{{ payment.payments_id }}" type="button" class="btn btn-outline-secondary btn-sm">{{ (payment.files|length > 0 ? payment.files|length ~ '&nbsp;' : '')|raw }}<i class="fas fa-paperclip" style="display:inline;"></i>
 											</button>
 										{% endif %}
 										{% if "PROJECTS:PROJECT_PAYMENTS:CREATE"|instancePermissions %}
-											<button title="Edit" class="btn btn-sm btn-default editPaymentButton" data-payment="{{ {"payments_id": payment.payments_id, "payments_type": payment.payments_type, "payments_quantity": payment.payments_quantity, "payments_supplier": payment.payments_supplier, "payments_comment": payment.payments_comment, "payments_amount": payment.payments_amount|moneyDecimal, "payments_cost": ("FINANCE:PAYMENTS_LEDGER:VIEW"|instancePermissions and payment.payments_cost is not null) ? payment.payments_cost|moneyDecimal : "", "payments_date": payment.payments_date, "payments_reference": payment.payments_reference, "payments_method": payment.payments_method}|json_encode }}">
+											<button title="Edit" class="btn btn-sm btn-default editPaymentButton" data-payment="{{ {"payments_id": payment.payments_id, "payments_type": payment.payments_type, "payments_quantity": payment.payments_quantity, "payments_supplier": payment.payments_supplier, "payments_comment": payment.payments_comment, "payments_amount": payment.payments_amount|moneyDecimal, "payments_discount": payment.payments_discount, "payments_cost": ("FINANCE:PAYMENTS_LEDGER:VIEW"|instancePermissions and payment.payments_cost is not null) ? payment.payments_cost|moneyDecimal : "", "payments_date": payment.payments_date, "payments_reference": payment.payments_reference, "payments_method": payment.payments_method}|json_encode }}">
 												<i class="fa fa-pen"></i>
 											</button>
 										{% endif %}
@@ -327,14 +327,14 @@
 										{% include 'project/twigIncludes/purchaseLineTags.twig' with {'key': lineKey} %}
 									</td>
 									<td style="width:100px;">{{ payment.payments_amount|money }}</td>
-									<td style="width:100px;text-align: right;">{{ payment.payments_amountTotal|money }}</td>
+									<td style="width:100px;text-align: right;">{% if payment.payments_discount > 0 %}{{ payment.payments_discountPrice|money }}<br/><small class="text-muted text-nowrap paymentDiscount">{{ payment.payments_discount|quantity }}% off {{ payment.payments_amountTotal|money }}</small>{% else %}{{ payment.payments_amountTotal|money }}{% endif %}</td>
 									<td>
 										{% if CONFIG.FILES_ENABLED == "Enabled" and "PROJECTS:PROJECT_PAYMENTS:VIEW:FILE_ATTACHMENTS"|instancePermissions %}
 											<button data-toggle="modal" data-target="#filesModal{{ payment.payments_id }}" type="button" class="btn btn-outline-secondary btn-sm">{{ (payment.files|length > 0 ? payment.files|length ~ '&nbsp;' : '')|raw }}<i class="fas fa-paperclip" style="display:inline;"></i>
 											</button>
 										{% endif %}
 										{% if "PROJECTS:PROJECT_PAYMENTS:CREATE"|instancePermissions %}
-											<button title="Edit" class="btn btn-sm btn-default editPaymentButton" data-payment="{{ {"payments_id": payment.payments_id, "payments_type": payment.payments_type, "payments_quantity": payment.payments_quantity, "payments_supplier": payment.payments_supplier, "payments_comment": payment.payments_comment, "payments_amount": payment.payments_amount|moneyDecimal, "payments_cost": ("FINANCE:PAYMENTS_LEDGER:VIEW"|instancePermissions and payment.payments_cost is not null) ? payment.payments_cost|moneyDecimal : "", "payments_date": payment.payments_date, "payments_reference": payment.payments_reference, "payments_method": payment.payments_method}|json_encode }}">
+											<button title="Edit" class="btn btn-sm btn-default editPaymentButton" data-payment="{{ {"payments_id": payment.payments_id, "payments_type": payment.payments_type, "payments_quantity": payment.payments_quantity, "payments_supplier": payment.payments_supplier, "payments_comment": payment.payments_comment, "payments_amount": payment.payments_amount|moneyDecimal, "payments_discount": payment.payments_discount, "payments_cost": ("FINANCE:PAYMENTS_LEDGER:VIEW"|instancePermissions and payment.payments_cost is not null) ? payment.payments_cost|moneyDecimal : "", "payments_date": payment.payments_date, "payments_reference": payment.payments_reference, "payments_method": payment.payments_method}|json_encode }}">
 												<i class="fa fa-pen"></i>
 											</button>
 										{% endif %}

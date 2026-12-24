@@ -45,7 +45,7 @@ foreach ($assignmentsSetDiscount["assignments"] as $assignment) {
         //Remove the old price
         $projectFinanceCacher->adjust('projectsFinanceCache_equipmentSubTotal', $oldPrice,true);
 
-        if ($_POST['assetsAssignments_customPrice'] != null) {
+        if ($_POST['assetsAssignments_customPrice'] > 0) {
             $price = new Money($_POST['assetsAssignments_customPrice'], new Currency($AUTH->data['instance']['instances_config_currency']));
         } else {
             //Price is now manually calculated

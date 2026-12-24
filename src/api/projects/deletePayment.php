@@ -4,7 +4,6 @@ require_once __DIR__ . '/../../common/libs/bCMS/projectFinance.php';
 require_once __DIR__ . '/../../common/libs/bCMS/crewPricing.php';
 require_once __DIR__ . '/../../common/libs/bCMS/purchaseOrderSources.php';
 use Money\Currency;
-use Money\Money;
 
 if (!$AUTH->instancePermissionCheck("PROJECTS:PROJECT_PAYMENTS:DELETE") or !isset($_POST['payments_id'])) die("404");
 
@@ -13,7 +12,7 @@ $DBLIB->where("projects.projects_deleted", 0);
 $DBLIB->join("projects", "payments.projects_id=projects.projects_id", "LEFT");
 $DBLIB->where("payments.payments_id", $_POST['payments_id']);
 $DBLIB->where("payments.payments_deleted", 0);
-$project = $DBLIB->getone("payments", ["payments.payments_id", "payments.projects_id","payments_type","payments_amount","payments_quantity","payments_muted"]);
+$project = $DBLIB->getone("payments", ["payments.payments_id", "payments.projects_id","payments_type","payments_amount","payments_discount","payments_quantity","payments_muted"]);
 if (!$project) finish(false);
 crewRefuseOwnedPayment($project['payments_id']);
 $projectFinanceCacher = new projectFinanceCacher($project['projects_id']);
@@ -25,8 +24,7 @@ $update = $DBLIB->update("payments", ["payments_deleted" => 1]);
 if (!$update or $DBLIB->count < 1) finish(false); //Deleted by another request in the meantime, which has already taken it off the running totals
 
 
-$paymentAmount = new Money($project['payments_amount'], new Currency($AUTH->data['instance']['instances_config_currency']));
-$paymentAmount= $paymentAmount->multiply($project['payments_quantity']);
+$paymentAmount = projectFinance::paymentPrice($project, new Currency($AUTH->data['instance']['instances_config_currency']));
 if (!$project['payments_muted']) $projectFinanceCacher->adjustPayment($project['payments_type'],$paymentAmount,true);
 $bCMS->auditLog("DELETE", "payments", $_POST['payments_id'], $AUTH->data['users_userid'],null, $project['projects_id']);
 

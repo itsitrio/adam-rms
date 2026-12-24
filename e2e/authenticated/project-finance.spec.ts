@@ -193,6 +193,85 @@ test("deleting an asset with a custom price and a discount takes both off the pr
   await expectFinances(asA, a, project, { ...none, subTotal: 0, discounts: 0, total: 0, grandTotal: 0, value: 0, mass: 0 });
 });
 
+test("a discount on a subrental and a sale comes off them everywhere, and the running totals keep up", async ({ asA, asLimitedA, playwright, tenants: { a, b, password } }) => {
+  const api = (endpoint: string, params: Parameters<Session["api"]>[1]) => asA.api(endpoint, { instances_id: a.instanceId, ...params });
+  const project = await newProject(asA, a, a.users.full.id, { start: "2036-09-01 09:00:00", end: "2036-09-02 18:00:00" });
+  const none: Finances = { subTotal: 0, discounts: 0, total: 0, received: 0, sales: 0, subHire: 0, staff: 0, grandTotal: 0, value: 0, mass: 0 };
+  const check = (sales: number, subHire: number, staff = 0) => expectFinances(asA, a, project, { ...none, sales, subHire, staff, grandTotal: sales + subHire + staff });
+  await check(0, 0);
+  const add = (type: number, amount: string, quantity: number, more: Record<string, string> = {}) => api("/api/projects/newPayment.php", { formData: formData({
+    projects_id: project, payments_type: type, payments_amount: amount, payments_quantity: quantity, payments_date: "2036-09-01", payments_comment: "Line", ...more,
+  }) });
+  const last = () => dbQuery<{ id: number }>("SELECT MAX(payments_id) id FROM payments WHERE projects_id = ?", [project])[0].id;
+  const edit = (session: Session, id: number, more: Record<string, string>) => session.api("/api/projects/editPayment.php", { formData: formData({ payments_id: id, payments_amount: "100.00", payments_quantity: 3, payments_comment: "Line", ...more }) });
+  const stored = (id: number) => dbQuery<{ discount: string | null }>("SELECT payments_discount discount FROM payments WHERE payments_id = ?", [id])[0].discount;
+
+  await ok(add(3, "100.00", 3, { payments_discount: "12.5" }), "a discounted subrental");
+  const rental = last();
+  await check(0, 26250);
+  // Of £9.99 it is 333.33 pence: rounded once, on the line's total
+  await ok(add(2, "3.33", 3, { payments_discount: "33.37" }), "a discounted sale");
+  const sale = last();
+  await check(666, 26250);
+
+  // The full price is still there, with what comes off it
+  const { payments } = (await api("/api/projects/data.php", { id: project })).json.response.FINANCIALS;
+  expect(payments.subHire).toMatchObject({ total: { amount: "26250" }, discounts: { amount: "3750" }, ledger: [{ payments_amount: { amount: "10000" }, payments_amountTotal: { amount: "30000" }, payments_discountPrice: { amount: "26250" } }] });
+
+  // Left alone by an app that doesn't know of it, then changed, muted, unmuted and cleared
+  await ok(edit(asA, rental, {}), "editing without a discount");
+  await check(666, 26250);
+  await ok(edit(asA, rental, { payments_discount: "50" }), "changing it");
+  await check(666, 15000);
+  const mute = (muted: number) => ok(api("/api/projects/setMuted.php", { projects_id: project, sources: JSON.stringify([`payment:${rental}`]), muted }), "muting it");
+  await mute(1);
+  await check(666, 0);
+  await ok(edit(asA, rental, { payments_discount: "20" }), "changing it while it's muted");
+  await check(666, 0);
+  await mute(0);
+  await check(666, 24000);
+  await ok(edit(asA, rental, { payments_discount: "100" }), "all of it");
+  await check(666, 0);
+  for (const cleared of ["", "0"]) {
+    await ok(edit(asA, rental, { payments_discount: "10" }), "setting it");
+    await ok(edit(asA, rental, { payments_discount: cleared }), "clearing it");
+    expect(stored(rental)).toBeNull();
+    await check(666, 30000);
+  }
+  await ok(edit(asA, rental, { payments_discount: "25" }), "setting it again");
+
+  // Not outside 0 to 100, not for staff or a payment, and not by those who can't edit the line
+  for (const discount of ["-1", "100.01", "101", "1e1", "12.345", "ten"]) {
+    expect((await edit(asA, rental, { payments_discount: discount })).json, discount).toMatchObject({ result: false });
+    expect((await add(3, "1.00", 1, { payments_discount: discount })).json, discount).toMatchObject({ result: false });
+  }
+  for (const type of [1, 4]) expect((await add(type, "1.00", 1, { payments_discount: "10" })).json).toMatchObject({ result: false });
+  expect((await edit(asLimitedA, rental, { payments_discount: "50" })).json?.result).not.toBe(true);
+  const request = await playwright.request.newContext({ baseURL: BASE_URL });
+  const asB = await newSession(request, b.users.full.email, password);
+  expect((await asB.api("/api/projects/editPayment.php", { instances_id: b.instanceId, formData: formData({ payments_id: rental, payments_amount: "100.00", payments_discount: "50" }) })).json).toMatchObject({ result: false });
+  await request.dispose();
+  await check(666, 22500);
+  await ok(add(4, "5.00", 1, { payments_discount: "" }), "a staff line without one");
+  const staff = last();
+  expect((await api("/api/projects/editPayment.php", { formData: formData({ payments_id: staff, payments_amount: "5.00", payments_discount: "10" }) })).json).toMatchObject({ result: false });
+  await check(666, 22500, 500);
+
+  for (const id of [rental, sale]) await ok(api("/api/projects/deletePayment.php", { payments_id: id }), "deleting it");
+  await check(0, 0, 500);
+});
+
+test("setting a custom price of 0 puts an asset back to its rates in the running totals too", async ({ asA, tenants: { a } }) => {
+  const project = await newProject(asA, a, a.users.full.id, { start: "2036-10-01 09:00:00", end: "2036-10-02 18:00:00" });
+  expect(await assign(asA, a, project, await newAsset(asA, a))).toMatchObject({ json: { result: true } });
+  const [{ id }] = dbQuery<{ id: number }>("SELECT assetsAssignments_id id FROM assetsAssignments WHERE projects_id = ?", [project]);
+  const priced = (total: number) => expectFinances(asA, a, project, { subTotal: total, discounts: 0, total, received: 0, sales: 0, subHire: 0, staff: 0, grandTotal: total, value: 10000, mass: 1 });
+  for (const [price, total] of [["5.00", 500], ["0", 2000]] as const) {
+    await ok(asA.api("/api/projects/assets/setPrice.php", { assetsAssignments: [id], assetsAssignments_customPrice: price }), "setting a price");
+    await priced(total);
+  }
+});
+
 test("crew with a price are charged as Staff lines that follow them, and the running totals keep up", async ({ asA, tenants: { a } }) => {
   const api = (endpoint: string, params: Parameters<Session["api"]>[1]) => asA.api(endpoint, { instances_id: a.instanceId, ...params });
   const project = await newProject(asA, a, a.users.full.id, { start: "2036-06-01 09:00:00", end: "2036-06-02 18:00:00" });

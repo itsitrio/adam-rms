@@ -326,11 +326,21 @@
         { text: "{{ FINANCIALS.quote.typeCount }} {% if DOCUMENTS.labels.totalItems == 'Total Items' %}Total Item{{ FINANCIALS.quote.typeCount != 1 ? 's' }}{% else %}{{ DOCUMENTS.labels.totalItems|escape("js") }}{% endif %}", style: { fontSize: 16, bold: true, alignment: 'right' } },
     {% endif %}
     {% if FINANCIALS.payments.subHire.unplaced|length > 0 and project.projectsTypes_config_finance == 1 and GET['subHires']  %}
+        {# With a column for the price after discounts, and a row saying what each column is, if any of these lines has one #}
+        {% set withDiscounts = GET['prices'] and discountColumn and FINANCIALS.payments.subHire.unplaced|filter(payment => payment.payments_discount > 0)|length > 0 %}
         { text: {{ DOCUMENTS.labels.additionalHires|jsString }}, style: { fontSize: 20, bold: true }, pageBreak: 'before' },
         { 
             table: {
-                widths: ['auto', '*'{% if GET['prices'] %},'auto','auto'{% endif %}],
+                widths: ['auto', '*'{% if GET['prices'] %},'auto','auto'{% endif %}{% if withDiscounts %},'auto'{% endif %}],
                 body: [
+                    {% if withDiscounts %}
+                    [
+                        "", "",
+                        { text: {{ DOCUMENTS.labels.price|jsString }}, style: { bold: true, alignment: 'right' } },
+                        { text: {{ DOCUMENTS.labels.priceExtended|jsString }}, style: { bold: true, alignment: 'right' } },
+                        { text: {{ DOCUMENTS.labels.discount|jsString }}, style: { bold: true, alignment: 'right' } },
+                    ],
+                    {% endif %}
                     {% set currentSupplier = "" %}
                     {% for payment in FINANCIALS.payments.subHire.unplaced %}
                     {% if currentSupplier != payment.payments_supplier %}
@@ -339,10 +349,10 @@
                             text: "{{ payment.payments_supplier|escape("js") }}", 
                             style: { bold: true },
                             fillColor: '#F5F5F5',
-                            colSpan: {{ GET['prices'] ? 4 : 2 }},
+                            colSpan: {{ withDiscounts ? 5 : (GET['prices'] ? 4 : 2) }},
                             margin: 3
                         },
-                        {% for i in range(2, (GET['prices'] ? 4 : 2)) %}{},{% endfor %}
+                        {% for i in range(2, (withDiscounts ? 5 : (GET['prices'] ? 4 : 2))) %}{},{% endfor %}
                         ],
                     {% endif %}
                     [
@@ -357,6 +367,10 @@
                                 text: "{{ payment.payments_amountTotal|money|escape("js") }}",
                                 style: {alignment: 'right'}
                             },
+                            {% if withDiscounts %}{
+                                text: "{{ payment.payments_discountPrice|money|escape("js") }}",
+                                style: {alignment: 'right'}
+                            },{% endif %}
                         {% endif %}
                     ],
                     {% endfor %}
@@ -376,7 +390,7 @@
                 },
                 {
                     width: 'auto',
-                    text: "{{ FINANCIALS.payments.subHire.unplacedTotal|money|escape("js") }}",
+                    text: "{{ FINANCIALS.payments.subHire[withDiscounts ? 'unplacedDiscountTotal' : 'unplacedTotal']|money|escape("js") }}",
                 },
                 
             ]
@@ -384,11 +398,21 @@
         {% endif %}
     {% endif %}
     {% if FINANCIALS.payments.sales.unplaced|length > 0 and project.projectsTypes_config_finance == 1 and GET['sales'] %}
+        {# With a column for the price after discounts, and a row saying what each column is, if any of these lines has one #}
+        {% set withDiscounts = GET['prices'] and discountColumn and FINANCIALS.payments.sales.unplaced|filter(payment => payment.payments_discount > 0)|length > 0 %}
         { text: {{ DOCUMENTS.labels.sales|jsString }}, style: { fontSize: 20, bold: true } },
         { 
             table: {
-                widths: ['auto', '*'{% if GET['prices'] %},'auto','auto'{% endif %}],
+                widths: ['auto', '*'{% if GET['prices'] %},'auto','auto'{% endif %}{% if withDiscounts %},'auto'{% endif %}],
                 body: [
+                    {% if withDiscounts %}
+                    [
+                        "", "",
+                        { text: {{ DOCUMENTS.labels.price|jsString }}, style: { bold: true, alignment: 'right' } },
+                        { text: {{ DOCUMENTS.labels.priceExtended|jsString }}, style: { bold: true, alignment: 'right' } },
+                        { text: {{ DOCUMENTS.labels.discount|jsString }}, style: { bold: true, alignment: 'right' } },
+                    ],
+                    {% endif %}
                     {% set currentSupplier = "" %}
                     {% for payment in FINANCIALS.payments.sales.unplaced %}
                     {% if currentSupplier != payment.payments_supplier %}
@@ -397,10 +421,10 @@
                             text: "{{ payment.payments_supplier|escape("js") }}", 
                             style: { bold: true },
                             fillColor: '#F5F5F5',
-                            colSpan: {{ GET['prices'] ? 4 : 2 }},
+                            colSpan: {{ withDiscounts ? 5 : (GET['prices'] ? 4 : 2) }},
                             margin: 3
                         },
-                        {% for i in range(2, (GET['prices'] ? 4 : 2)) %}{},{% endfor %}
+                        {% for i in range(2, (withDiscounts ? 5 : (GET['prices'] ? 4 : 2))) %}{},{% endfor %}
                         ],
                     {% endif %}
                     [
@@ -415,6 +439,10 @@
                                 text: "{{ payment.payments_amountTotal|money|escape("js") }}",
                                 style: {alignment: 'right'}
                             },
+                            {% if withDiscounts %}{
+                                text: "{{ payment.payments_discountPrice|money|escape("js") }}",
+                                style: {alignment: 'right'}
+                            },{% endif %}
                         {% endif %}
                     ],
                     {% endfor %}
@@ -434,7 +462,7 @@
                 },
                 {
                     width: 'auto',
-                    text: "{{ FINANCIALS.payments.sales.unplacedTotal|money|escape("js") }}",
+                    text: "{{ FINANCIALS.payments.sales[withDiscounts ? 'unplacedDiscountTotal' : 'unplacedTotal']|money|escape("js") }}",
                 },
                 
             ]
@@ -517,7 +545,7 @@
                 [
                     { text: "Equipment SubTotal" },
                     { text: "{{ FINANCIALS.prices.subTotal|money|escape("js") }}", style: { alignment: 'right' } },
-                    { text: "Sales" },
+                    { text: {{ ("Sales" ~ (FINANCIALS.payments.sales.discounts|moneyPositive ? ' (less ' ~ FINANCIALS.payments.sales.discounts|money ~ ')'))|jsString }} },
                     { text: "{{ FINANCIALS.payments.sales.total|money|escape("js") }}", style: { alignment: 'right' } },
                 ],
                 [
@@ -529,7 +557,7 @@
                 [
                     { text: "Equipment Total", style: { bold: true } },
                     { text: "{{ FINANCIALS.prices.total|money|escape("js") }}", style: { alignment: 'right' } },
-                    { text: {{ subrentalLabel('Subrentals', DOCUMENTS)|jsString }} },
+                    { text: {{ (subrentalLabel('Subrentals', DOCUMENTS) ~ (FINANCIALS.payments.subHire.discounts|moneyPositive ? ' (less ' ~ FINANCIALS.payments.subHire.discounts|money ~ ')'))|jsString }} },
                     { text: "{{ FINANCIALS.payments.subHire.total|money|escape("js") }}", style: { alignment: 'right' } },
                 ],
                 {% if showPayments %}

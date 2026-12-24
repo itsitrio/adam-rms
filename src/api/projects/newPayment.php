@@ -26,6 +26,9 @@ if (isset($array['payments_cost']) and $array['payments_type'] != 1) {
 $isLine = isset(PURCHASE_SOURCE_PAYMENT_TYPES[$array['payments_type'] ?? ""]);
 $array['vendors_id'] = $isLine ? purchaseSourceVendor($array['vendors_id'] ?? "", null) : null;
 $array['payments_muted'] = $isLine ? purchaseSourceStartsMuted($array['payments_muted'] ?? null) : 0;
+//A percentage off what the client is charged, for sales and subrental lines
+$array['payments_discount'] = projectFinance::paymentDiscount($array['payments_discount'] ?? null, $array['payments_type'] ?? null);
+if ($array['payments_discount'] === false) finish(false, ["code" => "PARAM-ERROR", "message" => PAYMENT_DISCOUNT_ERROR]);
 
 
 
@@ -92,6 +95,11 @@ Requires Instance Permission PROJECTS:PROJECT_PAYMENTS:CREATE
  *                 property="payments_amount", 
  *                 type="string", 
  *                 description="Payment Amount",
+ *             ),
+ *             @OA\Property(
+ *                 property="payments_discount", 
+ *                 type="string", 
+ *                 description="For a sales item or subrental, a percentage from 0 to 100 off what the client is charged",
  *             ),
  *             @OA\Property(
  *                 property="payments_type", 

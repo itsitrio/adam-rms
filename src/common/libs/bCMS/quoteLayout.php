@@ -3,6 +3,7 @@ require_once __DIR__ . '/crewDocuments.php';
 
 use Money\Currencies\ISOCurrencies;
 use Money\Currency;
+use Money\Formatter\DecimalMoneyFormatter;
 use Money\Formatter\IntlMoneyFormatter;
 use Money\Money;
 
@@ -70,7 +71,7 @@ function quotePlacedFinancials(array $project, array $financials): array
  * Puts a project's lines where a document prints them. Adds:
  *  - quote.sections[].rows: what is under each heading, in order: [kind, position, and type, line or payment], with the
  *    lines placed there counted in the heading's totals
- *  - payments.(kind).unplaced and .unplacedTotal: the lines that aren't under a heading
+ *  - payments.(kind).unplaced, .unplacedTotal and .unplacedDiscountTotal: the lines that aren't under a heading, and what they come to before and after discounts
  * $kinds are the kinds of line the document prints (keys of QUOTE_LINE_OPTIONS). The lines of any other are left out.
  */
 function quoteLayoutArrange(array $financials, array $kinds): array
@@ -85,7 +86,9 @@ function quoteLayoutArrange(array $financials, array $kinds): array
             elseif (in_array($kind, $kinds, true)) $payments[$line['quoteSection']][] = ["kind" => $kind, "position" => $line['quotePosition'], "payment" => $line];
         }
         $financials['payments'][$kind]['unplaced'] = $unplaced;
-        $financials['payments'][$kind]['unplacedTotal'] = array_reduce($unplaced, function ($total, $line) { return $total->add($line['payments_amountTotal']); }, new Money(0, new Currency($AUTH->data['instance']['instances_config_currency'])));
+        foreach (["unplacedTotal" => "payments_amountTotal", "unplacedDiscountTotal" => "payments_discountPrice"] as $total => $price) {
+            $financials['payments'][$kind][$total] = array_reduce($unplaced, function ($sum, $line) use ($price) { return $sum->add($line[$price]); }, new Money(0, new Currency($AUTH->data['instance']['instances_config_currency'])));
+        }
     }
     foreach ($financials['quote']['sections'] as $index => $section) {
         $id = $section['projectsQuoteSections_id'];
@@ -99,7 +102,7 @@ function quoteLayoutArrange(array $financials, array $kinds): array
         }
         foreach ($payments[$id] ?? [] as $row) {
             $rows[] = $row;
-            foreach (["price", "discountPrice"] as $total) $section['totals'][$total] = $section['totals'][$total]->add($row['payment']['payments_amountTotal']);
+            foreach (["price" => "payments_amountTotal", "discountPrice" => "payments_discountPrice"] as $total => $price) $section['totals'][$total] = $section['totals'][$total]->add($row['payment'][$price]);
         }
         foreach ($section['lines'] as $line) $rows[] = ["kind" => "note", "position" => $line['projectsQuoteLines_position'], "line" => $line];
         usort($rows, function ($a, $b) { return [$a['position'] === null, $a['position']] <=> [$b['position'] === null, $b['position']]; });
@@ -124,7 +127,10 @@ function quoteDocumentFinancials(array $project, array $financials, string $type
  *   sections     [{id, name, rows, units, total}] The project's headings. The total is what is printed for it, less the lines the user can't see the price of (partTotal)
  *   unplaced     [{name, rows}] The lines under no heading, in the groups and order they are printed in
  *   rows         [{kind (equipment, subHire, sales, staff or note), tag, items (keys, with commas), units, quantity, name, detail, price (Money, or null if it has none
- *                or the user can't see it), hidden (why it isn't printed, or null), line (a note line's row)}]. A row with more than one unit can be split
+ *                or the user can't see it), hidden (why it isn't printed, or null), notes (what else to say of it: its discount and the like),
+ *                edit (what the user can change of it, as the row's controls need it, or null)}]. A row with more than one unit can be split
+ *   edits        Whether the user can change anything on the board
+ *   published    Whether every asset is shown by its published name, or null if the project doesn't list any assets
  *   hiddenStaff  How many crew lines there are that the user can't see, as they give away their prices
  */
 function quoteBoard(array $project, array $financials): array
@@ -136,6 +142,12 @@ function quoteBoard(array $project, array $financials): array
     $hasFinance = $project['projectsTypes_config_finance'] == 1;
     $seePrice = crewMoneyAccess($hasFinance)['seePrice']; //As the Finance tab. Equipment and note lines have theirs wherever the project has finances, as on the Assets List
     $options = array_replace(["publishedNames" => true, "mergePublishedNames" => false, "groupCrew" => true], $settings['defaults']['quote'], documentUserDefaults()['quote']);
+    //What the user can change, by the permissions of the endpoints that change it
+    $canLayout = $AUTH->instancePermissionCheck("PROJECTS:PROJECT_ASSETS:EDIT:QUOTE_SECTIONS_AND_LINES");
+    $canDiscount = ($hasFinance and $AUTH->instancePermissionCheck("PROJECTS:PROJECT_ASSETS:EDIT:DISCOUNT"));
+    $canPrice = ($hasFinance and $AUTH->instancePermissionCheck("PROJECTS:PROJECT_ASSETS:EDIT:CUSTOM_PRICE"));
+    $seeCrew = ($project['projectsTypes_config_crew'] == 1 and $AUTH->instancePermissionCheck("PROJECTS:PROJECT_CREW:VIEW"));
+    $canPayment = crewMoneyAccess($hasFinance)['setPrice'];
     $names = [
         "equipment" => "Equipment", "subHire" => subrentalLabel("Subrental"), "sales" => "Sale", "staff" => "Labor", "note" => "Note",
     ];
@@ -153,7 +165,11 @@ function quoteBoard(array $project, array $financials): array
     $financials['quote'] = $layout(false);
 
     //The crew's lines say what they are charged at
-    $board = ["sections" => [], "unplaced" => [], "hiddenStaff" => 0];
+    $hasAssets = $project['projectsTypes_config_assets'] == 1;
+    $board = [
+        "sections" => [], "unplaced" => [], "hiddenStaff" => 0, "edits" => ($canLayout or $canPayment or ($hasAssets and ($canDiscount or $canPrice))),
+        "published" => $hasAssets ? ($project['projects_publishedNames'] ?? 0) == 1 : null,
+    ];
     if (!$hasFinance) foreach (array_keys(QUOTE_LINE_OPTIONS) as $kind) $financials['payments'][$kind] = ["ledger" => []] + $financials['payments'][$kind];
     if (!$seePrice) foreach (["ledger", "muted"] as $list) {
         $lines = $financials['payments']['staff'][$list] ?? [];
@@ -163,21 +179,63 @@ function quoteBoard(array $project, array $financials): array
     $type = $AUTH->instancePermissionCheck("PROJECTS:QUOTES:VIEW") ? "quote" : "invoice"; //Only as a quote's crew lines are left out for those who can't see quotes
     $financials = quoteLayoutArrange(crewDocumentFinancials($project, quotePlacedFinancials($project, $financials), $type, ["groupCrew" => $options['groupCrew']], $settings), array_keys(QUOTE_LINE_OPTIONS));
 
-    $equipmentRow = function ($type, $section, $isHidden) use ($names, $hasFinance) {
+    $assignments = array_column($assets, null, "assetsAssignments_id"); //As they really are, not as this row prints them
+    //The one value they all have, or false if they differ
+    $shared = fn($values) => count(array_unique($values)) == 1 ? reset($values) : false;
+    $percent = fn($discount) => str_replace(".", REGIONS[regionForBusiness()]['decimal'], (string) round((float) $discount, 2)) . "% off";
+    $equipmentRow = function ($type, $section, $isHidden) use ($names, $hasFinance, $assignments, $shared, $percent, $formatter, $currency, $canLayout, $canDiscount, $canPrice) {
         $asset = $type['assets'][0];
+        $rows = array_values(array_intersect_key($assignments, array_flip(array_column($type['assets'], "assetsAssignments_id"))));
+        $identity = fn($row) => ($row['manufacturers_id'] != 1 ? $row['manufacturers_name'] . " - " : "") . $row['assetTypes_name'];
+        $discount = $shared(array_map(fn($row) => (float) $row['assetsAssignments_discount'], $rows));
+        $price = $shared(array_map(fn($row) => (int) $row['assetsAssignments_customPrice'], $rows)); //0 is none
+        $uncharged = $shared(array_map(fn($row) => (int) $row['assetsAssignments_excludedFromTotals'], $rows));
+        $publishedNames = array_values(array_unique(array_filter(array_map(fn($row) => trim((string) $row['assets_publishedName']), $rows), fn($name) => $name !== "")));
+        $notes = [];
+        if ($asset['publishedNameShown']) $notes[] = "Published name of " . implode(", ", array_unique(array_map($identity, $rows)));
+        if ($hasFinance) {
+            if ($uncharged !== 0) $notes[] = $uncharged ? "Not charged for" : "Some not charged for";
+            if ($price !== 0) $notes[] = $price ? "Set price: " . $formatter->format(new Money($price, $currency)) . " each" : "Some have a set price";
+            if ($discount !== 0.0) $notes[] = $discount ? $percent($discount) : "Some discounted";
+        }
+        $edit = [];
+        if ($canDiscount) $edit['discount'] = $discount;
+        if ($canPrice) $edit += ["price" => $price === false ? false : ($price ? (new DecimalMoneyFormatter(new ISOCurrencies()))->format(new Money($price, $currency)) : ""), "uncharged" => $uncharged];
+        if ($canLayout) $edit += [
+            "hidden" => $isHidden ? 1 : 0,
+            "published" => $publishedNames ? implode(", ", $publishedNames) : null, "identity" => implode(", ", array_unique(array_map($identity, $rows))),
+            "publishedUsed" => $shared(array_map(fn($row) => (int) $row['assetsAssignments_publishedName'], array_filter($rows, fn($row) => trim((string) $row['assets_publishedName']) !== ""))),
+        ];
+        //A control changes the whole of an assignment, wherever its units are printed
+        if ($edit) $edit += ["assignments" => array_column($rows, "assetsAssignments_id"), "elsewhere" => array_sum(array_map(fn($row) => max(1, (int) $row['assetsAssignments_quantity']), $rows)) > $type['totals']['quantity']];
         return [
             "kind" => "equipment", "tag" => $names['equipment'], "items" => implode(",", array_map(fn($item) => "asset:" . $item['assetsAssignments_id'] . ":" . $section, $type['assets'])),
-            "units" => $type['totals']['quantity'], "quantity" => $type['totals']['quantity'], "name" => ($asset['manufacturers_id'] != 1 ? $asset['manufacturers_name'] . " - " : "") . $asset['assetTypes_name'], "detail" => "",
-            "price" => $hasFinance ? $type['totals']['discountPrice'] : null, "hidden" => $isHidden ? "Left off quotes and invoices - still shown on delivery notes" : null, "line" => null,
+            "units" => $type['totals']['quantity'], "quantity" => $type['totals']['quantity'], "name" => $identity($asset), "detail" => "",
+            "price" => $hasFinance ? $type['totals']['discountPrice'] : null, "hidden" => $isHidden ? "Left off quotes and invoices - still shown on delivery notes" : null, "notes" => $notes, "edit" => $edit ?: null,
         ];
     };
-    $paymentRow = fn($kind, $payment, $isHidden) => [
-        "kind" => $kind, "tag" => $names[$kind], "items" => implode(",", $payment['quoteItems']), "units" => count($payment['quoteItems']), "quantity" => (int) $payment['payments_quantity'], "name" => (string) $payment['payments_comment'],
-        "detail" => implode(", ", $payment['printNames'] ?? []), "price" => $seePrice ? $payment['payments_amountTotal'] : null, "hidden" => $isHidden ? "Muted - not on documents or in what the client is charged" : null, "line" => null,
-    ];
+    $paymentRow = function ($kind, $payment, $isHidden) use ($names, $seePrice, $percent, $canPayment, $seeCrew) {
+        $edit = null;
+        //Who is on the crew has their line worked out from the Crew tab, and other staff lines are typed in on the Finance tab
+        if ($kind == "staff") {
+            if ($payment['crewAssignments_id'] === null) $edit = $seePrice ? ["tab" => "#payments-view", "tabName" => "Finance"] : null;
+            elseif ($seeCrew) $edit = ["tab" => "#crew-view", "tabName" => "Crew"];
+        }
+        elseif ($canPayment) $edit = [
+            "payment" => (int) $payment['payments_id'], "name" => (string) $payment['payments_comment'], "discount" => (float) $payment['payments_discount'],
+            "unitPrice" => (new DecimalMoneyFormatter(new ISOCurrencies()))->format($payment['payments_amount']), "quantity" => (int) $payment['payments_quantity'],
+        ];
+        return [
+            "kind" => $kind, "tag" => $names[$kind], "items" => implode(",", $payment['quoteItems']), "units" => count($payment['quoteItems']), "quantity" => (int) $payment['payments_quantity'], "name" => (string) $payment['payments_comment'],
+            "detail" => implode(", ", $payment['printNames'] ?? []), "price" => $seePrice ? $payment['payments_discountPrice'] : null, "hidden" => $isHidden ? "Muted - not on documents or in what the client is charged" : null,
+            "notes" => ($seePrice and $payment['payments_discount'] > 0) ? [$percent($payment['payments_discount'])] : [], "edit" => $edit,
+        ];
+    };
     $noteRow = fn($line) => [
         "kind" => "note", "tag" => $names['note'], "items" => "note:" . $line['projectsQuoteLines_id'], "units" => 1, "quantity" => $line['projectsQuoteLines_quantity'], "name" => $line['projectsQuoteLines_text'], "detail" => "",
-        "price" => ($hasFinance and $line['price']->isPositive()) ? $line['price'] : null, "hidden" => null, "line" => $line,
+        "price" => ($hasFinance and $line['price']->isPositive()) ? $line['price'] : null, "hidden" => null, "notes" => [],
+        "edit" => $canLayout ? ["note" => (int) $line['projectsQuoteLines_id'], "name" => $line['projectsQuoteLines_text'], "quantity" => (int) $line['projectsQuoteLines_quantity']]
+            + ($hasFinance ? ["unitPrice" => $line['unitPrice']->isPositive() ? (new DecimalMoneyFormatter(new ISOCurrencies()))->format($line['unitPrice']) : ""] : []) : null,
     ];
 
     foreach ($financials['quote']['sections'] as $index => $section) {
@@ -193,7 +251,7 @@ function quoteBoard(array $project, array $financials): array
                 $rows[] = [$row['position'], $paymentRow($row['kind'], $row['payment'], false)];
                 if ($row['kind'] != "staff") $units += $row['payment']['payments_quantity'];
                 if (!$seePrice) {
-                    $total = $total->subtract($row['payment']['payments_amountTotal']);
+                    $total = $total->subtract($row['payment']['payments_discountPrice']);
                     $part = true;
                 }
             }

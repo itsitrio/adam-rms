@@ -10,7 +10,7 @@ import { startFakeS3 } from "../s3";
  * Characterisation tests: a case that currently lets the limited user through is marked test.fixme.
  */
 
-type ApiCase = { endpoint: string; permission: string; params: (a: Tenant) => Params; fixme?: string };
+type ApiCase = { endpoint: string; /** Tells apart cases for the same endpoint */ label?: string; permission: string; params: (a: Tenant) => Params; fixme?: string };
 
 const writeCases: ApiCase[] = [
   // Projects
@@ -31,6 +31,7 @@ const writeCases: ApiCase[] = [
   { endpoint: "/api/projects/delete.php", permission: "PROJECTS:DELETE", params: (a) => ({ projects_id: a.projectId }) },
   { endpoint: "/api/projects/newNote.php", permission: "PROJECTS:PROJECT_NOTES:CREATE:NOTES", params: (a) => ({ projects_id: a.projectId, projectsNotes_title: "Note by e2e" }) },
   { endpoint: "/api/projects/newPayment.php", permission: "PROJECTS:PROJECT_PAYMENTS:CREATE", params: (a) => ({ formData: formData({ projects_id: a.projectId, payments_amount: "1.00", payments_type: 1, payments_date: "2024-02-01" }) }) },
+  { endpoint: "/api/projects/newPayment.php", label: "discount", permission: "PROJECTS:PROJECT_PAYMENTS:CREATE", params: (a) => ({ formData: formData({ projects_id: a.projectId, payments_amount: "1.00", payments_type: 3, payments_date: "2024-02-01", payments_discount: "10" }) }) },
   { endpoint: "/api/projects/deletePayment.php", permission: "PROJECTS:PROJECT_PAYMENTS:DELETE", params: (a) => ({ payments_id: a.paymentId }) },
   { endpoint: "/api/projects/editPayment.php", permission: "PROJECTS:PROJECT_PAYMENTS:CREATE", params: (a) => ({ formData: formData({ payments_id: a.paymentId, payments_amount: "99.00" }) }) },
   { endpoint: "/api/projects/assets/setComment.php", permission: "PROJECTS:PROJECT_ASSETS:EDIT:ASSIGNMNET_COMMENT", params: (a) => ({ assetsAssignments: [a.assignmentId], assetsAssignments_comment: "Changed by e2e" }) },
@@ -257,7 +258,7 @@ const maybeFixme = (fixme: string | undefined) => (fixme ? test.fixme : test);
 
 test.describe("a user without the permission", () => {
   for (const c of writeCases) {
-    maybeFixme(c.fixme)(`is refused ${c.endpoint} (${c.permission})`, async ({ asA, asLimitedA, tenants: { a } }) => {
+    maybeFixme(c.fixme)(`is refused ${c.endpoint}${c.label ? ` ${c.label}` : ""} (${c.permission})`, async ({ asA, asLimitedA, tenants: { a } }) => {
       const before = snapshot(a.instanceId);
       const response = await asLimitedA.api(c.endpoint, c.params(a));
       expect(succeeded(response), response.body.slice(0, 500)).toBe(false);

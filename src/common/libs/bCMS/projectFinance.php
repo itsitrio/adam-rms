@@ -3,6 +3,8 @@
 use Money\Money;
 use Money\Currency;
 
+const PAYMENT_DISCOUNT_ERROR = "The discount must be a percentage from 0 to 100, on a sales or subrental line";
+
 /**
  * Adds a line to a project's finances, and to its running totals unless it's muted. The caller has checked the project and
  * what is being added, and saves $cacher
@@ -15,7 +17,7 @@ function projectPaymentInsert(array $payment, projectFinanceCacher $cacher)
   global $DBLIB, $AUTH, $bCMS;
   $insert = $DBLIB->insert("payments", $payment);
   if (!$insert) return false;
-  $amount = (new Money($payment['payments_amount'], new Currency($AUTH->data['instance']['instances_config_currency'])))->multiply($payment['payments_quantity']);
+  $amount = projectFinance::paymentPrice($payment + ['payments_discount' => null], new Currency($AUTH->data['instance']['instances_config_currency']));
   if (!$payment['payments_muted']) $cacher->adjustPayment($payment['payments_type'], $amount, false);
   $bCMS->auditLog("INSERT", "payments", $insert, $AUTH->data['users_userid'], null, $payment['projects_id']);
   return $insert;
@@ -23,6 +25,29 @@ function projectPaymentInsert(array $payment, projectFinanceCacher $cacher)
 
 class projectFinance
 {
+  /** The types of payments row that can have a discount: sales and subrentals */
+  const DISCOUNT_PAYMENT_TYPES = [2, 3];
+  /**
+   * What the client is charged for a finance line, from its row: its price times its quantity, less its discount. Everything that
+   * works out a line's price has to round it here, so that the running totals, documents and reports agree
+   */
+  public static function paymentPrice($row, $currency)
+  {
+    $price = (new Money($row['payments_amount'], $currency))->multiply($row['payments_quantity']);
+    return $row['payments_discount'] > 0 ? $price->multiply(1 - ($row['payments_discount'] / 100)) : $price;
+  }
+  /**
+   * The discount to store for a finance line from what was entered: a percentage with up to two decimals, null for none (empty or 0), or
+   * false if it isn't one or this type of line can't have it
+   */
+  public static function paymentDiscount($value, $type)
+  {
+    $value = is_scalar($value) ? trim((string) $value) : ($value === null ? "" : "invalid");
+    if ($value === "") return null;
+    if (!preg_match('/^\d{1,3}(\.\d{1,2})?$/D', $value) or floatval($value) > 100) return false;
+    if (floatval($value) == 0) return null;
+    return in_array($type, self::DISCOUNT_PAYMENT_TYPES) ? $value : false;
+  }
   /**
    * The day or week rate an asset assignment is charged at ($rate is "dayRate" or "weekRate"): the rate saved on
    * the assignment when the asset was added to the project, or if none was saved, the asset's own rate or its type's.

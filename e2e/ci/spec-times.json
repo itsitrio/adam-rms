@@ -74,7 +74,7 @@
   "authenticated/purchase-order-emails.spec.ts": 10,
   "authenticated/purchase-orders.spec.ts": 11,
   "authenticated/purchasing-reports.spec.ts": 16,
-  "authenticated/quote-layout.spec.ts": 10,
+  "authenticated/quote-layout.spec.ts": 17,
   "authenticated/quote-revisions.spec.ts": 25,
   "authenticated/quotes.spec.ts": 16,
   "authenticated/rate-breakdown.spec.ts": 1,

@@ -9607,7 +9607,7 @@ paths:
         -
           name: formData
           in: query
-          description: 'Form data: payments_id, payments_amount, payments_comment, and payments_quantity, payments_supplier and payments_cost for sales, subrental and staff lines, or payments_date, payments_reference, payments_method and documents_id (the invoice it is for, or empty for the project as a whole) for payments received'
+          description: "Form data: payments_id, payments_amount, payments_comment, and payments_quantity, payments_supplier and payments_cost for sales, subrental and staff lines, payments_discount (a percentage from 0 to 100 off what the client is charged, left as it is if it isn't sent) for sales and subrental lines, or payments_date, payments_reference, payments_method and documents_id (the invoice it is for, or empty for the project as a whole) for payments received"
           required: 'true'
           schema:
             type: object
@@ -9814,6 +9814,9 @@ paths:
                 type: number
               payments_amount:
                 description: 'Payment Amount'
+                type: string
+              payments_discount:
+                description: 'For a sales item or subrental, a percentage from 0 to 100 off what the client is charged'
                 type: string
               payments_type:
                 description: 'Payment Type'
