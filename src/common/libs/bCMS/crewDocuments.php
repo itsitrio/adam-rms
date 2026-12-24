@@ -40,7 +40,8 @@ function crewDocumentFieldsFromInput($input, $access)
  * $settings are the business's document settings (documentSettings()).
  *
  * Crew lines are grouped if everything printed for them is the same: the description (which has the role, the time, its
- * unit and the rate), the total, how overtime and the like make it up, and whether they're marked as an estimate. Dates
+ * unit and the rate), the total, how overtime and the like make it up, whether they're marked as an estimate, and which of
+ * the project's headings they're under (quotePlacedFinancials() in quoteLayout.php, if it's been called first). Dates
  * aren't printed, so they can differ. Those printed with a name are grouped apart from those without, and have their names
  * listed under the line. The totals are added up, never multiplied out again. Lines typed in by hand are left as they are.
  */
@@ -90,7 +91,7 @@ function crewDocumentFinancials($project, $financials, $type, $options, $setting
             if ($staff['estimateNote'] === DOCUMENT_LABELS['estimateNote']) $staff['estimateNote'] = str_replace("marked " . DOCUMENT_LABELS['estimate'], "marked " . $settings['labels']['estimate'], $staff['estimateNote']);
         }
         $line['printNames'] = $name === "" ? [] : [$name];
-        $key = empty($options['groupCrew']) ? "line" . $line['payments_id'] : "crew" . json_encode([$line['payments_comment'], $line['payments_amountTotal']->getAmount(), $line['crewBreakdown'], $estimate, $name !== ""]);
+        $key = empty($options['groupCrew']) ? "line" . $line['payments_id'] : "crew" . json_encode([$line['payments_comment'], $line['payments_amountTotal']->getAmount(), $line['crewBreakdown'], $estimate, $name !== "", $line['quoteSection'] ?? null]);
         if (!isset($printed[$key])) {
             $printed[$key] = $line;
             continue;
@@ -100,6 +101,8 @@ function crewDocumentFinancials($project, $financials, $type, $options, $setting
         $group['payments_amountTotal'] = $group['payments_amountTotal']->add($line['payments_amountTotal']);
         foreach ($line['crewBreakdown'] as $index => $part) $group['crewBreakdown'][$index]['total'] += $part['total'];
         $group['printNames'] = [...$group['printNames'], ...$line['printNames']];
+        $group['quoteItems'] = [...($group['quoteItems'] ?? []), ...($line['quoteItems'] ?? [])];
+        if (isset($line['quotePosition'])) $group['quotePosition'] = min($group['quotePosition'] ?? PHP_INT_MAX, $line['quotePosition']);
         unset($group);
     }
     //Someone in a group more than once, such as for two shifts, is named once with how many

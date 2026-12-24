@@ -1,0 +1,29 @@
+{# A subrental, sale or staff line under one of the project's headings, with the columns the equipment has (see pdfProject.twig) #}
+{% set withPrices = project.projectsTypes_config_finance == 1 and GET['prices'] %}
+{% set withDiscounts = project.projectsTypes_config_finance == 1 and discountColumn %}
+[
+    {% if GET['checkboxes'] %}'[  ]',{% endif %}
+    {
+        text: {{ ((payment.payments_quantity > 1 ? payment.payments_quantity ~ "x ") ~ payment.payments_comment ~ (withPrices and payment.payments_quantity > 1 ? " (" ~ payment.payments_amount|money ~ " each)"))|jsString }},
+        colSpan: {{ GET['comments'] ? 3 : 2 }}
+    },
+    {% for i in range(2, GET['comments'] ? 3 : 2) %}{},{% endfor %}
+    {% if GET['masses'] %}'',{% endif %}
+    {% if withPrices %}{{ payment.payments_amountTotal|money|jsString }},{% endif %}
+    {% if withDiscounts %}{{ payment.payments_amountTotal|money|jsString }},{% endif %}
+],
+{# Who it is, then how a crew line with overtime, a minimum call or meal penalties is made up. The line above has the total #}
+{% set details = payment.printNames|default([]) ? [{text: payment.printNames|join(", "), total: null}] : [] %}
+{% for line in payment.crewBreakdown|default([]) %}
+    {% set details = details|merge([{text: line.label ~ ": " ~ (payment.payments_quantity > 1 ? payment.payments_quantity ~ " x ") ~ (line.quantity + 0) ~ (line.unit == "hour" ? (line.quantity + 0 == 1 ? " hour" : " hours")) ~ (withPrices ? " @ " ~ line.rate|money), total: line.total}]) %}
+{% endfor %}
+{% for detail in details %}
+[
+    {% if GET['checkboxes'] %}'',{% endif %}
+    { text: {{ detail.text|jsString }}, fontSize: 9, margin: [ 10, 0, 0, 0 ], colSpan: {{ GET['comments'] ? 3 : 2 }} },
+    {% for i in range(2, GET['comments'] ? 3 : 2) %}{},{% endfor %}
+    {% if GET['masses'] %}'',{% endif %}
+    {% if withPrices %}{{ detail.total is null ? "''" : ("{ text: " ~ detail.total|money|jsString ~ ", fontSize: 9 }")|raw }},{% endif %}
+    {% if withDiscounts %}'',{% endif %}
+],
+{% endfor %}

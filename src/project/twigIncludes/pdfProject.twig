@@ -188,7 +188,7 @@
         ],{% endset %}
 
         {# The project's own headings, in the order it gives them #}
-        {% for section in FINANCIALS.quote.sections %}{% if section.types|length > 0 or section.lines|length > 0 %}
+        {% for section in FINANCIALS.quote.sections %}{% if section.rows|length > 0 %}
             {
                 table: {
                     headerRows: 2,
@@ -205,11 +205,15 @@
                         {% for i in range(2, columnCount) %}{},{% endfor %}
                         ],
                         {{ tableHeader }}
-                        {% for type in section.types %}
-                            {% embed 'project/twigIncludes/assetList/tableItemPDF.twig' with {"type": type} %}{% endembed %}
-                        {% endfor %}
-                        {% for line in section.lines %}
-                            {% include 'project/twigIncludes/assetList/lineItemPDF.twig' %}
+                        {# In the order of the Quote Layout tab. Subrentals, sales and staff placed under a heading are here instead of with their kind below #}
+                        {% for row in section.rows %}
+                            {% if row.type is defined %}
+                                {% embed 'project/twigIncludes/assetList/tableItemPDF.twig' with {"type": row.type} %}{% endembed %}
+                            {% elseif row.payment is defined %}
+                                {% include 'project/twigIncludes/assetList/paymentItemPDF.twig' with {"payment": row.payment} %}
+                            {% else %}
+                                {% include 'project/twigIncludes/assetList/lineItemPDF.twig' with {"line": row.line} %}
+                            {% endif %}
                         {% endfor %}
                         {% if priceColumnCount > 0 %}
                             [
@@ -321,14 +325,14 @@
         { text: "[L] indicates asset linked to another" },
         { text: "{{ FINANCIALS.quote.typeCount }} {% if DOCUMENTS.labels.totalItems == 'Total Items' %}Total Item{{ FINANCIALS.quote.typeCount != 1 ? 's' }}{% else %}{{ DOCUMENTS.labels.totalItems|escape("js") }}{% endif %}", style: { fontSize: 16, bold: true, alignment: 'right' } },
     {% endif %}
-    {% if FINANCIALS.payments.subHire.ledger|length > 0 and project.projectsTypes_config_finance == 1 and GET['subHires']  %}
+    {% if FINANCIALS.payments.subHire.unplaced|length > 0 and project.projectsTypes_config_finance == 1 and GET['subHires']  %}
         { text: {{ DOCUMENTS.labels.additionalHires|jsString }}, style: { fontSize: 20, bold: true }, pageBreak: 'before' },
         { 
             table: {
                 widths: ['auto', '*'{% if GET['prices'] %},'auto','auto'{% endif %}],
                 body: [
                     {% set currentSupplier = "" %}
-                    {% for payment in FINANCIALS.payments.subHire.ledger %}
+                    {% for payment in FINANCIALS.payments.subHire.unplaced %}
                     {% if currentSupplier != payment.payments_supplier %}
                         {% set currentSupplier = payment.payments_supplier %}
                         [{ 
@@ -372,21 +376,21 @@
                 },
                 {
                     width: 'auto',
-                    text: "{{ FINANCIALS.payments.subHire.total|money|escape("js") }}",
+                    text: "{{ FINANCIALS.payments.subHire.unplacedTotal|money|escape("js") }}",
                 },
                 
             ]
         },
         {% endif %}
     {% endif %}
-    {% if FINANCIALS.payments.sales.ledger|length > 0 and project.projectsTypes_config_finance == 1 and GET['sales'] %}
+    {% if FINANCIALS.payments.sales.unplaced|length > 0 and project.projectsTypes_config_finance == 1 and GET['sales'] %}
         { text: {{ DOCUMENTS.labels.sales|jsString }}, style: { fontSize: 20, bold: true } },
         { 
             table: {
                 widths: ['auto', '*'{% if GET['prices'] %},'auto','auto'{% endif %}],
                 body: [
                     {% set currentSupplier = "" %}
-                    {% for payment in FINANCIALS.payments.sales.ledger %}
+                    {% for payment in FINANCIALS.payments.sales.unplaced %}
                     {% if currentSupplier != payment.payments_supplier %}
                         {% set currentSupplier = payment.payments_supplier %}
                         [{ 
@@ -430,21 +434,21 @@
                 },
                 {
                     width: 'auto',
-                    text: "{{ FINANCIALS.payments.sales.total|money|escape("js") }}",
+                    text: "{{ FINANCIALS.payments.sales.unplacedTotal|money|escape("js") }}",
                 },
                 
             ]
         },
         {% endif %}
     {% endif %}
-    {% if project.projectsTypes_config_finance == 1 and FINANCIALS.payments.staff.ledger|length > 0 and GET['staff'] %}
+    {% if project.projectsTypes_config_finance == 1 and FINANCIALS.payments.staff.unplaced|length > 0 and GET['staff'] %}
         { text: {{ DOCUMENTS.labels.staff|jsString }}, style: { fontSize: 20, bold: true } },
         { 
             table: {
                 widths: ['auto', '*'{% if GET['prices'] %},'auto','auto'{% endif %}],
                 body: [
                     {# One list in date order, without who supplies them: a subcontractor's name isn't for the client (see crewDocuments.php) #}
-                    {% for payment in FINANCIALS.payments.staff.printed %}
+                    {% for payment in FINANCIALS.payments.staff.unplaced %}
                     [
                         "{{ payment.payments_quantity > 1 ? payment.payments_quantity ~ "x" : "" }}",
                         "{{ payment.payments_comment|escape("js") }}",
@@ -494,14 +498,14 @@
                 },
                 {
                     width: 'auto',
-                    text: "{{ FINANCIALS.payments.staff.total|money|escape("js") }}",
+                    text: "{{ FINANCIALS.payments.staff.unplacedTotal|money|escape("js") }}",
                 },
                 
             ]
         },
         {% endif %}
-        {% if FINANCIALS.payments.staff.estimateNote %}{ text: {{ FINANCIALS.payments.staff.estimateNote|jsString }}, fontSize: 9, margin: [ 0, 5, 0, 0 ] },{% endif %}
     {% endif %}
+    {% if project.projectsTypes_config_finance == 1 and GET['staff'] and FINANCIALS.payments.staff.estimateNote %}{ text: {{ FINANCIALS.payments.staff.estimateNote|jsString }}, fontSize: 9, margin: [ 0, 5, 0, 0 ] },{% endif %}
     {% if GET['finance'] and (documentType == "quote" ? "PROJECTS:QUOTES:VIEW" : "PROJECTS:PROJECT_PAYMENTS:VIEW")|instancePermissions and project.projectsTypes_config_finance == 1 %}
     {# An invoice always takes off the payments received; a quote only when asked to, otherwise its grand total is what its lines add up to #}
     {% set showPayments = documentType == "invoice" or (documentType == "quote" and GET['paymentsReceived'] and "PROJECTS:PROJECT_PAYMENTS:VIEW"|instancePermissions) %}

@@ -32,6 +32,7 @@ if (isset($_POST['projectsQuoteSections_id'])) {
         if (!$section) finish(false, ["message" => "Cannot find section"]);
         $update['projectsQuoteSections_id'] = $section['projectsQuoteSections_id'];
     } else $update['projectsQuoteSections_id'] = null;
+    if ($update['projectsQuoteSections_id'] != $line['projectsQuoteSections_id']) $update['projectsQuoteLines_position'] = null; //It goes to the end of its new section
 }
 if (isset($_POST['projectsQuoteLines_quantity'])) {
     if (intval($_POST['projectsQuoteLines_quantity']) < 1) finish(false, ["message" => "Quantity must be at least one"]);

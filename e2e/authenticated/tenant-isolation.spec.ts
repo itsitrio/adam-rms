@@ -243,6 +243,8 @@ const writeCases: WriteCase[] = [
   { endpoint: "/api/projects/quote/editLine.php", params: (t) => ({ projectsQuoteLines_id: t.quoteLineId, projectsQuoteLines_text: "Changed by e2e", projectsQuoteLines_price: "9.00" }) },
   { endpoint: "/api/projects/quote/deleteLine.php", params: (t) => ({ projectsQuoteLines_id: t.quoteLineId }) },
   { endpoint: "/api/projects/quote/allocate.php", params: (t) => ({ assetsAssignments: [t.assignmentId], projectsQuoteSections_id: t.quoteSectionId }) },
+  { endpoint: "/api/projects/quote/place.php", params: (t) => ({ projects_id: t.projectId, projectsQuoteSections_id: t.quoteSectionId, items: `asset:${t.assignmentId},crew:${t.crewAssignmentId}`, order: `note:${t.quoteLineId}|asset:${t.assignmentId}` }) },
+  { endpoint: "/api/projects/quote/orderSections.php", params: (t) => ({ projects_id: t.projectId, order: String(t.quoteSectionId) }) },
   // Assets
   { endpoint: "/api/assets/editAsset.php", params: (t) => ({ assets_id: t.assetId, assets_notes: "Changed by e2e", assets_value: "9999.00" }) },
   { endpoint: "/api/assets/archive.php", params: (t) => ({ assets_id: t.assetId, reason: "e2e", date: "2024-02-01" }) },
@@ -418,6 +420,8 @@ moveCases.push({
 
 const count = ([sql, params]: [string, unknown[]]) => Number(dbQuery<{ n: number }>(sql, params)[0].n);
 const linkCases: LinkCase[] = [
+  { endpoint: "/api/projects/quote/place.php", label: "heading", params: (t, a) => ({ projects_id: a.projectId, projectsQuoteSections_id: t.quoteSectionId, items: `asset:${a.assignmentId}` }), linked: (b, a) => ["SELECT COUNT(*) n FROM projectsQuoteAllocations WHERE assetsAssignments_id = ? AND projectsQuoteSections_id = ?", [a.assignmentId, b.quoteSectionId]] },
+  { endpoint: "/api/projects/quote/place.php", label: "line", params: (t, a) => ({ projects_id: a.projectId, projectsQuoteSections_id: a.quoteSectionId, items: `crew:${t.crewAssignmentId}` }), linked: (b, a) => ["SELECT COUNT(*) n FROM projectsQuotePlacements WHERE crewAssignments_id = ? AND projectsQuoteSections_id = ?", [b.crewAssignmentId, a.quoteSectionId]] },
   { endpoint: "/api/projects/quote/allocate.php", params: (t, a) => ({ assetsAssignments: [a.assignmentId], projectsQuoteSections_id: t.quoteSectionId }), linked: (b, a) => ["SELECT COUNT(*) n FROM projectsQuoteAllocations WHERE assetsAssignments_id = ? AND projectsQuoteSections_id = ?", [a.assignmentId, b.quoteSectionId]] },
   { endpoint: "/api/projects/quote/newLine.php", params: (t, a) => ({ projects_id: a.projectId, projectsQuoteLines_text: "Line by e2e", projectsQuoteSections_id: t.quoteSectionId }), linked: (b, a) => ["SELECT COUNT(*) n FROM projectsQuoteLines WHERE projects_id = ? AND projectsQuoteSections_id = ? AND projectsQuoteLines_deleted = 0", [a.projectId, b.quoteSectionId]] },
   { endpoint: "/api/projects/quote/editLine.php", params: (t, a) => ({ projectsQuoteLines_id: a.quoteLineId, projectsQuoteSections_id: t.quoteSectionId }), linked: (b, a) => ["SELECT COUNT(*) n FROM projectsQuoteLines WHERE projectsQuoteLines_id = ? AND projectsQuoteSections_id = ?", [a.quoteLineId, b.quoteSectionId]] },

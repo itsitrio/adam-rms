@@ -42,6 +42,7 @@ $children = [ // table => SQL picking the rows that belong to the business throu
     "projectsQuoteSections" => "projects_id IN (SELECT projects_id FROM projects WHERE instances_id = ?)",
     "projectsQuoteLines" => "projects_id IN (SELECT projects_id FROM projects WHERE instances_id = ?)",
     "projectsQuoteAllocations" => "projectsQuoteSections_id IN (SELECT projectsQuoteSections_id FROM projectsQuoteSections JOIN projects USING (projects_id) WHERE instances_id = ?)",
+    "projectsQuotePlacements" => "projects_id IN (SELECT projects_id FROM projects WHERE instances_id = ?)",
     "projectsFinanceCache" => "projects_id IN (SELECT projects_id FROM projects WHERE instances_id = ?)",
     "crewAssignments" => "projects_id IN (SELECT projects_id FROM projects WHERE instances_id = ?)",
     "projectsVacantRoles" => "projects_id IN (SELECT projects_id FROM projects WHERE instances_id = ?)",

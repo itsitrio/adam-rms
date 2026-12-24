@@ -1,18 +1,60 @@
-{% macro quoteLine(line, project, canEditQuote) %}
-    <tr class="quoteLine" data-lineid="{{ line.projectsQuoteLines_id }}">
-        <td class="pl-4"><i class="far fa-sticky-note mr-1"></i>{% if line.projectsQuoteLines_quantity > 1 %}{{ line.projectsQuoteLines_quantity }}x {% endif %}{{ line.projectsQuoteLines_text }}</td>
-        <td></td>
-        {% if project.projectsTypes_config_finance == 1 %}<td>{{ line.price|moneyPositive ? line.price|money : '' }}</td>{% endif %}
-        <td class="text-right">
-            {% if canEditQuote %}
-                <button type="button" class="btn btn-xs btn-default editQuoteLine" title="Edit note line" data-lineid="{{ line.projectsQuoteLines_id }}" data-text="{{ line.projectsQuoteLines_text }}" data-section="{{ line.projectsQuoteSections_id }}" data-quantity="{{ line.projectsQuoteLines_quantity }}" data-price="{{ line.unitPrice|moneyDecimal }}"><i class="fas fa-pencil-alt"></i></button>
-                <button type="button" class="btn btn-xs btn-default deleteQuoteLine" title="Delete note line" data-lineid="{{ line.projectsQuoteLines_id }}"><i class="fas fa-trash"></i></button>
-            {% endif %}
+{# One line as it is printed. .quoteRowPrice and .quoteRowActions are where a control that changes its price or how it is shown goes #}
+{% macro quoteRow(row, section, hasFinance, canEditQuote) %}
+    <tr class="quoteRow{{ row.kind == 'note' ? ' quoteLine' }}{{ row.hidden ? ' text-muted quoteRowHidden' }}" data-kind="{{ row.kind }}" data-items="{{ row.items }}" data-section="{{ section }}" data-units="{{ row.units }}" data-name="{{ row.name }}">
+        {% if canEditQuote %}<td class="quoteRowSelect">
+            <span class="quoteRowGrip" title="Drag to move"><i class="fas fa-grip-vertical" aria-hidden="true"></i></span>
+            <input type="checkbox" class="quoteRowCheck" aria-label="Select {{ row.name }}">
+        </td>{% endif %}
+        <td class="quoteRowName">
+            <span class="badge badge-secondary quoteRowKind">{{ row.tag }}</span>
+            {% if row.hidden %}<span class="badge badge-warning" title="{{ row.hidden }}">Hidden</span>{% endif %}
+            {% if row.quantity > 1 %}{{ row.quantity }}x {% endif %}{{ row.name }}
+            {% if row.detail %}<small class="text-muted d-block">{{ row.detail }}</small>{% endif %}
         </td>
+        {% if hasFinance %}<td class="quoteRowPrice text-right">{{ row.price is not null ? row.price|money }}</td>{% endif %}
+        {% if canEditQuote %}<td class="quoteRowActions text-right">
+            {% if row.line %}
+                <button type="button" class="btn btn-sm btn-default editQuoteLine" title="Edit note line" data-lineid="{{ row.line.projectsQuoteLines_id }}" data-text="{{ row.line.projectsQuoteLines_text }}" data-section="{{ row.line.projectsQuoteSections_id }}" data-quantity="{{ row.line.projectsQuoteLines_quantity }}" data-price="{{ row.line.unitPrice|moneyDecimal }}"><i class="fas fa-pencil-alt"></i></button>
+                <button type="button" class="btn btn-sm btn-default deleteQuoteLine" title="Delete note line" data-lineid="{{ row.line.projectsQuoteLines_id }}"><i class="fas fa-trash"></i></button>
+            {% endif %}
+            <div class="btn-group quoteMove">
+                <button type="button" class="btn btn-sm btn-default dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" aria-label="Move {{ row.name }} to…"><i class="fas fa-exchange-alt d-md-none" aria-hidden="true"></i><span class="d-none d-md-inline">Move to…</span></button>
+                <div class="dropdown-menu dropdown-menu-right"></div>
+            </div>
+        </td>{% endif %}
     </tr>
 {% endmacro %}
 {% set canEditQuote = "PROJECTS:PROJECT_ASSETS:EDIT:QUOTE_SECTIONS_AND_LINES"|instancePermissions %}
 {% if canEditQuote or FINANCIALS.quote.sections|length > 0 or FINANCIALS.quote.lines|length > 0 %}
+{% set hasFinance = project.projectsTypes_config_finance == 1 %}
+{% set columns = 1 + (canEditQuote ? 2 : 0) + (hasFinance ? 1 : 0) %}
+<style>
+    #quoteBoard { table-layout: fixed; }
+    #quoteBoard td { vertical-align: middle; }
+    #quoteBoard .quoteColumnSelect { width: 5em; }
+    #quoteBoard .quoteColumnPrice { width: 9em; }
+    #quoteBoard .quoteColumnActions { width: 15em; }
+    #quoteBoard .quoteRowName { overflow-wrap: anywhere; }
+    #quoteBoard .quoteRowSelect { white-space: nowrap; }
+    #quoteBoard .quoteRowGrip, #quoteBoard .quoteSectionGrip { cursor: grab; touch-action: none; padding: .25rem .5rem; }
+    #quoteBoard .sortable-ghost { opacity: .4; }
+    #quoteBoard .quoteGroupToggle { white-space: normal; text-align: left; }
+    #quoteBoard .quoteGroupClosed .quoteRow { display: none; }
+    #quoteLayoutCard.quoteFiltering .quoteGroupClosed .quoteRow { display: table-row; }
+    #quoteLayoutCard .quoteFilteredOut, #quoteLayoutCard.quoteFiltering .quoteFilteredOut.quoteRow { display: none; }
+    #quoteLayoutCard.quoteBusy #quoteBoard { opacity: .6; pointer-events: none; }
+    #quoteLayoutCard .dropdown-menu { max-height: 60vh; overflow-y: auto; }
+    #quoteSelected { position: sticky; top: calc(3.5rem + 1px); z-index: 5; } /* Under the top bar */
+    @media (max-width: 767px) {
+        #quoteBoard .quoteColumnSelect { width: 3.5em; }
+        #quoteBoard .quoteColumnPrice { width: 5.75em; }
+        #quoteBoard .quoteColumnActions { width: 5.75em; }
+        #quoteBoard .quoteRowGrip, #quoteBoard .quoteSectionGrip { padding: .25rem; }
+        #quoteBoard td, #quoteBoard th { padding-left: .15rem; padding-right: .15rem; }
+        #quoteBoard .quoteRowKind { display: block; width: max-content; margin-bottom: .15rem; }
+        #quoteBoard .quoteRowActions .btn, #quoteBoard .quoteSection .btn { margin: 1px 0; }
+    }
+</style>
 <div class="card card-primary card-outline" id="quoteLayoutCard">
     <div class="card-header">
         <h3 class="card-title">Quote Layout</h3>
@@ -24,56 +66,106 @@
         </div>
     </div>
     <div class="card-body p-0">
-        <p class="px-3 pt-3 text-muted">Headings group this project's equipment on quotes, instead of asset categories. To place assets under a heading, select them above and click <i class="fas fa-layer-group"></i>. If you select one asset that has several units, you can split them between headings. Anything not placed under a heading is shown under its category. Note lines can carry a price, which is added to the equipment total.</p>
-        <table class="table table-sm">
+        <p class="px-3 pt-3 mb-2 text-muted">These are the lines of this project's quotes and invoices, where they are printed.{% if canEditQuote %} Drag a line under a heading, or use its Move to… menu. Anything unplaced is printed after the headings, with others of its kind.{% endif %} Moving a line never changes what is charged.</p>
+        {% if project.projectsTypes_config_assets != 1 and quoteBoard.sections|length > 0 %}<p class="px-3 mb-2 text-muted">This type of project doesn't list equipment, so its documents have no headings: every line is printed with others of its kind.</p>{% endif %}
+        {% if quoteBoard.hiddenStaff > 0 %}<p class="px-3 mb-2 text-muted">{{ quoteBoard.hiddenStaff }} crew {{ quoteBoard.hiddenStaff == 1 ? "line isn't" : "lines aren't" }} shown, as you can't see what crew are charged at.</p>{% endif %}
+        <div class="px-3 pb-2"><input type="search" class="form-control" id="quoteFilter" placeholder="Filter lines by name" aria-label="Filter lines by name"></div>
+        {% if canEditQuote %}
+            <div class="px-3 py-2 bg-primary d-none" id="quoteSelected">
+                <span id="quoteSelectedCount" class="mr-2"></span>
+                <div class="btn-group quoteMove">
+                    <button type="button" class="btn btn-sm btn-default dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">Move to…</button>
+                    <div class="dropdown-menu"></div>
+                </div>
+                <button type="button" class="btn btn-sm btn-default" id="quoteSelectedClear">Clear</button>
+            </div>
+        {% endif %}
+        <table class="table table-sm mb-0" id="quoteBoard">
             <thead>
             <tr>
-                <th>Heading</th>
-                <th style="width:6em;">Units</th>
-                {% if project.projectsTypes_config_finance == 1 %}<th style="width:9em;">Total</th>{% endif %}
-                <th style="width:10em;"></th>
+                {% if canEditQuote %}<th class="quoteColumnSelect"><span class="sr-only">Select</span></th>{% endif %}
+                <th>Line</th>
+                {% if hasFinance %}<th class="quoteColumnPrice text-right">Price</th>{% endif %}
+                {% if canEditQuote %}<th class="quoteColumnActions"><span class="sr-only">Actions</span></th>{% endif %}
             </tr>
             </thead>
-            <tbody>
-            {% for section in FINANCIALS.quote.sections %}
-                <tr class="quoteSection" data-sectionid="{{ section.projectsQuoteSections_id }}">
-                    <td><b>{{ section.projectsQuoteSections_name }}</b></td>
-                    <td>{{ section.totals.quantity }}</td>
-                    {% if project.projectsTypes_config_finance == 1 %}<td>{{ section.totals.discountPrice|money }}</td>{% endif %}
-                    <td class="text-right">
-                        {% if canEditQuote %}
-                            <button type="button" class="btn btn-xs btn-default moveQuoteSection" title="Move up" data-sectionid="{{ section.projectsQuoteSections_id }}" data-move="up" {{ loop.first ? 'disabled' }}><i class="fas fa-arrow-up"></i></button>
-                            <button type="button" class="btn btn-xs btn-default moveQuoteSection" title="Move down" data-sectionid="{{ section.projectsQuoteSections_id }}" data-move="down" {{ loop.last ? 'disabled' }}><i class="fas fa-arrow-down"></i></button>
-                            <button type="button" class="btn btn-xs btn-default renameQuoteSection" title="Rename heading" data-sectionid="{{ section.projectsQuoteSections_id }}" data-name="{{ section.projectsQuoteSections_name }}"><i class="fas fa-pencil-alt"></i></button>
-                            <button type="button" class="btn btn-xs btn-default deleteQuoteSection" title="Delete heading" data-sectionid="{{ section.projectsQuoteSections_id }}"><i class="fas fa-trash"></i></button>
-                        {% endif %}
-                    </td>
+            {% for section in quoteBoard.sections %}
+                <tbody class="quoteBucket quoteHeading" data-section="{{ section.id }}">
+                <tr class="quoteSection table-active" data-sectionid="{{ section.id }}" data-name="{{ section.name }}">
+                    {% if canEditQuote %}<td><span class="quoteSectionGrip" title="Drag to move this heading"><i class="fas fa-grip-vertical" aria-hidden="true"></i></span></td>{% endif %}
+                    <td class="quoteRowName"><b>{{ section.name }}</b> <small class="text-nowrap">{{ section.units }} unit{{ section.units != 1 ? 's' }}</small></td>
+                    {% if hasFinance %}<td class="text-right"{% if section.partTotal %} title="Doesn't include the lines you can't see the price of"{% endif %}><b>{{ section.total|money }}</b></td>{% endif %}
+                    {% if canEditQuote %}<td class="text-right">
+                        <button type="button" class="btn btn-sm btn-default moveQuoteSection" title="Move up" data-sectionid="{{ section.id }}" data-move="up" {{ loop.first ? 'disabled' }}><i class="fas fa-arrow-up"></i></button>
+                        <button type="button" class="btn btn-sm btn-default moveQuoteSection" title="Move down" data-sectionid="{{ section.id }}" data-move="down" {{ loop.last ? 'disabled' }}><i class="fas fa-arrow-down"></i></button>
+                        <button type="button" class="btn btn-sm btn-default renameQuoteSection" title="Rename heading" data-sectionid="{{ section.id }}" data-name="{{ section.name }}"><i class="fas fa-pencil-alt"></i></button>
+                        <button type="button" class="btn btn-sm btn-default deleteQuoteSection" title="Delete heading" data-sectionid="{{ section.id }}"><i class="fas fa-trash"></i></button>
+                    </td>{% endif %}
                 </tr>
-                {% for line in section.lines %}{{ _self.quoteLine(line, project, canEditQuote) }}{% endfor %}
+                {% for row in section.rows %}{{ _self.quoteRow(row, section.id, hasFinance, canEditQuote) }}{% else %}
+                    <tr class="quoteEmpty"><td colspan="{{ columns }}" class="text-muted pl-4">Nothing here yet, so this heading isn't printed</td></tr>
+                {% endfor %}
+                </tbody>
             {% else %}
-                <tr><td colspan="4" class="text-muted">No headings yet - equipment is shown under its asset categories</td></tr>
+                <tbody><tr><td colspan="{{ columns }}" class="text-muted">No headings yet - equipment is shown under its asset categories</td></tr></tbody>
             {% endfor %}
-            {% if FINANCIALS.quote.lines|length > 0 %}
-                <tr><td colspan="4"><i>End of quote</i></td></tr>
-                {% for line in FINANCIALS.quote.lines %}{{ _self.quoteLine(line, project, canEditQuote) }}{% endfor %}
-            {% endif %}
+            <tbody class="quoteUnplaced">
+            <tr class="table-active"><td colspan="{{ columns }}"><b>Unplaced</b> <small>Printed after the headings, in these groups</small></td></tr>
+            {% if quoteBoard.unplaced|length < 1 %}<tr><td colspan="{{ columns }}" class="text-muted">Every line is under a heading</td></tr>{% endif %}
             </tbody>
+            {% for group in quoteBoard.unplaced %}
+                <tbody class="quoteBucket quoteGroup" data-section="0" data-group="{{ group.name }}">
+                <tr class="quoteGroupHeader"><td colspan="{{ columns }}">
+                    <button type="button" class="btn btn-sm btn-link quoteGroupToggle" aria-expanded="true"><i class="fas fa-chevron-down" aria-hidden="true"></i> {{ group.name }} ({{ group.rows|length }})</button>
+                </td></tr>
+                {% for row in group.rows %}{{ _self.quoteRow(row, 0, hasFinance, canEditQuote) }}{% endfor %}
+                </tbody>
+            {% endfor %}
         </table>
     </div>
 </div>
+<script>
+    //The board is replaced after each move, so everything on it is handled from the document
+    $(document).ready(function () {
+        var closedGroups = {};
+        window.quoteBoardFilter = function () {
+            var wanted = $("#quoteFilter").val().trim().toLowerCase();
+            $("#quoteLayoutCard").toggleClass("quoteFiltering", wanted !== "");
+            $("#quoteBoard .quoteRow").each(function () {
+                $(this).toggleClass("quoteFilteredOut", wanted !== "" && $(this).attr("data-name").toLowerCase().indexOf(wanted) < 0);
+            });
+            $("#quoteBoard .quoteGroup").each(function () {
+                $(this).toggleClass("quoteFilteredOut", wanted !== "" && $(this).find(".quoteRow:not(.quoteFilteredOut)").length < 1);
+            });
+        };
+        window.quoteBoardGroups = function () {
+            $("#quoteBoard .quoteGroup").each(function () {
+                var closed = closedGroups[$(this).attr("data-group")] === true;
+                $(this).toggleClass("quoteGroupClosed", closed);
+                $(this).find(".quoteGroupToggle").attr("aria-expanded", closed ? "false" : "true").find("i").toggleClass("fa-chevron-down", !closed).toggleClass("fa-chevron-right", closed);
+            });
+        };
+        $(document).on("input", "#quoteFilter", window.quoteBoardFilter);
+        $(document).on("click", ".quoteGroupToggle", function () {
+            var group = $(this).closest(".quoteGroup").attr("data-group");
+            closedGroups[group] = closedGroups[group] !== true;
+            window.quoteBoardGroups();
+        });
+    });
+</script>
 {% endif %}
 {% if canEditQuote %}
 <script>
     $(document).ready(function () {
-        var quoteSections = [
-            {% for section in FINANCIALS.quote.sections %}
-            { value: '{{ section.projectsQuoteSections_id }}', text: '{{ section.projectsQuoteSections_name|escape('js') }}' },
-            {% endfor %}
-        ];
+        function quoteSections() {
+            return $("#quoteBoard .quoteSection").map(function () {
+                return { value: $(this).attr("data-sectionid"), text: $(this).attr("data-name") };
+            }).get();
+        }
         function escapeHTML(text) {
             return $("<div>").text(text).html();
         }
-        $("#newQuoteSection").click(function () {
+        $(document).on("click", "#newQuoteSection", function () {
             bootbox.prompt({
                 title: "New Quote Heading",
                 message: "E.g. Video, Audio or Lighting",
@@ -89,7 +181,7 @@
                 }
             });
         });
-        $(".renameQuoteSection").click(function () {
+        $(document).on("click", ".renameQuoteSection", function () {
             var section = $(this).data("sectionid");
             bootbox.prompt({
                 title: "Rename Quote Heading",
@@ -106,7 +198,7 @@
                 }
             });
         });
-        $(".moveQuoteSection").click(function () {
+        $(document).on("click", ".moveQuoteSection", function () {
             ajaxcall("projects/quote/editSection.php", {
                 "projectsQuoteSections_id": $(this).data("sectionid"),
                 "move": $(this).data("move")
@@ -114,9 +206,9 @@
                 location.reload();
             });
         });
-        $(".deleteQuoteSection").click(function () {
+        $(document).on("click", ".deleteQuoteSection", function () {
             var section = $(this).data("sectionid");
-            bootbox.confirm("Delete this heading? Its assets will be shown under their asset categories, and its note lines at the end of the quote.", function (result) {
+            bootbox.confirm("Delete this heading? Its lines will be unplaced, not deleted: assets are shown under their asset categories, and everything else with others of its kind.", function (result) {
                 if (result) {
                     ajaxcall("projects/quote/deleteSection.php", { "projectsQuoteSections_id": section }, function () {
                         location.reload();
@@ -126,7 +218,7 @@
         });
         function quoteLineDialog(line) {
             var options = '<option value="-1">End of quote</option>';
-            quoteSections.forEach(function (section) {
+            quoteSections().forEach(function (section) {
                 options += '<option value="' + section.value + '"' + (line && line.section == section.value ? ' selected' : '') + '>' + escapeHTML(section.text) + '</option>';
             });
             bootbox.dialog({
@@ -164,10 +256,10 @@
                 }
             });
         }
-        $("#newQuoteLine").click(function () {
+        $(document).on("click", "#newQuoteLine", function () {
             quoteLineDialog(null);
         });
-        $(".editQuoteLine").click(function () {
+        $(document).on("click", ".editQuoteLine", function () {
             quoteLineDialog({
                 id: $(this).data("lineid"),
                 text: $(this).attr("data-text"),
@@ -176,7 +268,7 @@
                 price: $(this).attr("data-price")
             });
         });
-        $(".deleteQuoteLine").click(function () {
+        $(document).on("click", ".deleteQuoteLine", function () {
             var line = $(this).data("lineid");
             bootbox.confirm("Delete this note line?", function (result) {
                 if (result) {
@@ -185,6 +277,143 @@
                     });
                 }
             });
+        });
+
+        /* Moving lines. The server has the last word on where everything is, so the board is drawn again after each move */
+        var moved = false; //The other tabs still show things as they were
+        function rowItems(rows) {
+            return rows.map(function () { return $(this).attr("data-items"); }).get();
+        }
+        function rowsUnder(section) {
+            return $('#quoteBoard .quoteBucket[data-section="' + section + '"] .quoteRow');
+        }
+        function drawBoard() {
+            $.get(location.href.split("#")[0], null, null, "html").done(function (html) {
+                var card = $("<div>").append($.parseHTML(html, document, false)).find("#quoteLayoutCard");
+                if (card.length !== 1) return location.reload();
+                card.find("#quoteFilter").val($("#quoteFilter").val());
+                $("#quoteLayoutCard").replaceWith(card);
+                window.quoteBoardGroups();
+                window.quoteBoardFilter();
+                makeSortable();
+            }).fail(function () {
+                location.reload();
+            });
+        }
+        function save(endpoint, data) {
+            $("#quoteLayoutCard").addClass("quoteBusy");
+            moved = true;
+            data.projects_id = {{ project.projects_id }};
+            ajaxcall("projects/quote/" + endpoint, data, drawBoard);
+        }
+        /** Puts lines in a section ("0" for none), with the rows there in this order, if it matters */
+        function place(items, section, order, quantity) {
+            var data = { "projectsQuoteSections_id": section == "0" ? -1 : section };
+            if (items.length) data.items = items.join(",");
+            if (section != "0" && order) data.order = order.join("|");
+            if (quantity) data.quantity = quantity;
+            save("place.php", data);
+        }
+        /** Puts whole rows at the end of a section */
+        function moveRows(rows, section, quantity) {
+            var items = rowItems(rows);
+            place(items, section, rowItems(quantity ? rowsUnder(section) : rowsUnder(section).not(rows)).concat(items), quantity);
+        }
+        function splitDialog(row) {
+            var units = parseInt(row.attr("data-units"));
+            var from = row.attr("data-section");
+            var options = quoteSections().filter(function (section) { return section.value != from; }).map(function (section) {
+                return '<option value="' + section.value + '">' + escapeHTML(section.text) + '</option>';
+            }).join("") + (from != "0" ? '<option value="0">Unplaced</option>' : '');
+            bootbox.dialog({
+                title: "Split " + escapeHTML(row.attr("data-name")),
+                message: '<div class="form-group"><label for="quoteSplitQuantity">Units to move (of ' + units + ')</label><input type="number" class="form-control" id="quoteSplitQuantity" min="1" max="' + units + '" step="1" value="' + Math.floor(units / 2) + '"></div>' +
+                    '<div class="form-group"><label for="quoteSplitSection">To</label><select class="form-control" id="quoteSplitSection">' + options + '</select></div>',
+                buttons: {
+                    cancel: { label: 'Cancel', className: 'btn-default' },
+                    confirm: {
+                        label: 'Split', className: 'btn-primary', callback: function () {
+                            var quantity = parseInt($("#quoteSplitQuantity").val());
+                            if (!(quantity >= 1 && quantity <= units)) {
+                                $("#quoteSplitQuantity").addClass("is-invalid").focus();
+                                return false;
+                            }
+                            moveRows(row, $("#quoteSplitSection").val(), quantity);
+                        }
+                    }
+                }
+            });
+        }
+        //The menus are filled as they open, as there is one on every row
+        $(document).on("show.bs.dropdown", "#quoteLayoutCard .quoteMove", function () {
+            var menu = $(this).children(".dropdown-menu").empty();
+            var row = $(this).closest(".quoteRow");
+            var single = row.length > 0;
+            var rows = single ? row : $("#quoteBoard .quoteRow:has(.quoteRowCheck:checked)");
+            var from = single ? row.attr("data-section") : null;
+            function choice(text, action, icon) {
+                $('<button type="button" class="dropdown-item"></button>').text(text).prepend($("<i class='fas fa-fw mr-2' aria-hidden='true'></i>").addClass(icon)).click(action).appendTo(menu);
+            }
+            quoteSections().forEach(function (section) {
+                if (section.value != from) choice(section.text, function () { moveRows(rows, section.value); }, "fa-layer-group");
+            });
+            if (from != "0") choice("Unplaced", function () { moveRows(rows, "0"); }, "fa-inbox");
+            choice("New heading…", function () { $("#newQuoteSection").click(); }, "fa-plus");
+            if (!single) return;
+            var siblings = rowsUnder(from);
+            var index = siblings.index(row);
+            var step = function (to) {
+                var order = rowItems(siblings);
+                order.splice(to, 0, order.splice(index, 1)[0]);
+                place([], from, order);
+            };
+            if (from != "0" && siblings.length > 1) {
+                menu.append('<div class="dropdown-divider"></div>');
+                if (index > 0) choice("To the top", function () { step(0); }, "fa-angle-double-up");
+                if (index > 0) choice("Up", function () { step(index - 1); }, "fa-arrow-up");
+                if (index < siblings.length - 1) choice("Down", function () { step(index + 1); }, "fa-arrow-down");
+            }
+            if (row.attr("data-kind") == "equipment" && row.attr("data-units") > 1 && (from != "0" || quoteSections().length > 0)) {
+                menu.append('<div class="dropdown-divider"></div>');
+                choice("Split…", function () { splitDialog(row); }, "fa-cut");
+            }
+        });
+        function showSelected() {
+            var count = $("#quoteBoard .quoteRowCheck:checked").length;
+            $("#quoteSelected").toggleClass("d-none", count < 1);
+            $("#quoteSelectedCount").text(count + (count == 1 ? " line" : " lines") + " selected");
+        }
+        $(document).on("change", ".quoteRowCheck", showSelected);
+        $(document).on("click", "#quoteSelectedClear", function () {
+            $("#quoteBoard .quoteRowCheck").prop("checked", false);
+            showSelected();
+        });
+        function makeSortable() {
+            if (!window.Sortable) return; //Without it nothing drags, but the menus and arrows still move things
+            $("#quoteBoard .quoteBucket").each(function () {
+                Sortable.create(this, {
+                    group: "quoteRows", handle: ".quoteRowGrip", draggable: ".quoteRow", animation: 150,
+                    onEnd: function (event) {
+                        var section = $(event.to).attr("data-section");
+                        var from = $(event.from).attr("data-section");
+                        if (event.from === event.to && event.oldDraggableIndex === event.newDraggableIndex) return;
+                        if (section == "0" && from == "0") return drawBoard(); //Unplaced lines are in the order of their groups
+                        place(section == from ? [] : [$(event.item).attr("data-items")], section, rowItems($(event.to).children(".quoteRow")));
+                    }
+                });
+            });
+            Sortable.create($("#quoteBoard")[0], {
+                group: "quoteHeadings", handle: ".quoteSectionGrip", draggable: ".quoteHeading", animation: 150,
+                onEnd: function (event) {
+                    if (event.oldDraggableIndex === event.newDraggableIndex) return;
+                    save("orderSections.php", { "order": quoteSections().map(function (section) { return section.value; }).join(",") });
+                }
+            });
+        }
+        makeSortable();
+        //The Assets List has its own copy of where the equipment is
+        $(document).on("shown.bs.tab", function (event) {
+            if (moved && $(event.target).attr("href") != "#quote-layout") setTimeout(function () { location.reload(); }, 0);
         });
     });
 </script>

@@ -62,6 +62,10 @@ foreach ($assignments as $assignment) {
         ]);
         if (!$allocated) finish(false, ["message" => "Could not place asset in section"]);
     }
+    //If its units are put back under a heading later they go to the end, like any other line
+    $DBLIB->where("assetsAssignments_id", $assignment['assetsAssignments_id']);
+    $DBLIB->where("projectsQuoteAllocations_quantity", 0);
+    $DBLIB->update("projectsQuoteAllocations", ["projectsQuoteAllocations_position" => null]);
     $bCMS->auditLog("UPDATE-QUOTE-SECTION", "assetsAssignments", json_encode($wanted), $AUTH->data['users_userid'], null, $assignment['projects_id']);
 }
 finish(true);
