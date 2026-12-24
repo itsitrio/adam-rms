@@ -39,6 +39,15 @@ test("every migration has its own version and class name", () => {
   expect(migrationClashes()).toEqual({ versions: [], classNames: [] });
 });
 
+test("no badge uses Bootstrap's light style, which can't be read in some themes", () => {
+  // Written as a class (badge-light) or as a status's "badge" => "light". The theme audit only sees badges its records show
+  const root = path.join(__dirname, "..", "..");
+  const files = fs.readdirSync(path.join(root, "src"), { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile() && /\.(php|twig)$/.test(entry.name)).map((entry) => path.join(entry.parentPath, entry.name));
+  const light = files.filter((file) => /badge-light|["']?badge["']?\s*(=>|:)\s*["']light["']/.test(fs.readFileSync(file, "utf8")));
+  expect(light.map((file) => path.relative(root, file))).toEqual([]);
+});
+
 test("nothing in the app, its migrations or its image sends telemetry to Bithell Studios' server", () => {
   const root = path.join(__dirname, "..", "..");
   const files = ["Dockerfile", "migrate.sh", "phinx.php"].map((file) => path.join(root, file));
