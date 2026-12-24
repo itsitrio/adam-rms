@@ -1,0 +1,31 @@
+{# The parts of a project that the views of the projects list have in common. options is {rootUrl, files, canArchive} #}
+
+{% macro type(project) %}<i class="fas fa-square projectType" {% if project.projectsTypes_color %}style="color: {{ project.projectsTypes_color }};" {% endif %}role="img" aria-label="{{ project.projectsTypes_name }}" title="{{ project.projectsTypes_name }}"></i>{% endmacro %}
+
+{% macro name(project, options) %}<a href="{{ options.rootUrl }}/project/?id={{ project.projects_id }}" class="projectName stack-link">{{ project.projects_name }}</a>{% endmacro %}
+
+{% macro status(project) %}<span class="badge projectStatusPill" data-user-colour style="background-color: {{ project.projectsStatuses_backgroundColour }}; color: {{ project.projectsStatuses_foregroundColour }};">{{ project.projectsStatuses_fullName }}</span>{% endmacro %}
+
+{% macro relative(project) %}{% if project.relative.text %}<span class="{{ project.relative.soon ? "projectSoon" : "text-muted" }}">{{ project.relative.text }}</span>{% endif %}{% endmacro %}
+
+{% macro manager(project, options) %}<a href="{{ options.rootUrl }}/user.php?id={{ project.projects_manager }}" title="{{ project.managerName ~ " (" ~ project.users_email ~ ")" }}"><img loading="lazy" alt="{{ project.managerName }}" class="table-avatar" src="{{ options.files and project.users_thumbnail ? project.users_thumbnail|s3URL("small") : options.rootUrl ~ "/api/file/avatarGen.php?users_userid=" ~ project.projects_manager }}"></a>{% endmacro %}
+
+{# The button that shows and hides a project's sub-projects, whose rows are #subProject{id} #}
+{% macro subToggle(project, label) %}<button type="button" class="btn btn-default btn-xs projectSubToggle" aria-expanded="{{ project.expanded ? "true" : "false" }}" aria-controls="{{ project.subProjects|map(sub => "subProject" ~ sub.projects_id)|join(" ") }}"{% if label starts with "+" %} aria-label="{{ project.subProjects|length }} sub-project{{ project.subProjects|length == 1 ? "" : "s" }} of {{ project.projects_name }}"{% endif %}>{{ label }}<i class="fas fa-angle-right ml-1" aria-hidden="true"></i></button>{% endmacro %}
+
+{% macro archive(project, options) %}{% if project.canArchive and options.canArchive %}<button type="button" class="btn btn-link btn-sm p-0 projectArchive" data-id="{{ project.projects_id }}" data-name="{{ project.projects_name }}" aria-label="Archive {{ project.projects_name }}">Archive</button>{% endif %}{% endmacro %}
+
+{# "$959.00 of $960.00", what's due and a bar of how much is paid #}
+{% macro payments(project, options) %}
+{% if project.money %}
+    {% if project.money.total.isZero() and project.money.paid.isZero() %}
+        <span class="projectPayments"><span class="text-muted">No charges yet</span>{{ _self.archive(project, options) }}</span>
+    {% elseif not project.money.balance.isPositive() %}
+        <span class="projectPayments"><span><b>{{ project.money.paid|money }}</b> paid in full</span>{{ _self.archive(project, options) }}</span>
+    {% else %}
+        <span class="projectPayments"><span><b>{{ project.money.paid|money }}</b> of {{ project.money.total|money }}</span><span class="projectDue">{{ project.money.balance|money }} due</span></span>
+        <div class="progress projectPaid" role="progressbar" aria-label="Paid" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ project.money.percent }}"><div class="progress-bar" style="width: {{ project.money.percent }}%"></div></div>
+    {% endif %}
+    {% if project.money.includesSubProjects %}<small class="text-muted projectIncludes">Includes sub-projects</small>{% endif %}
+{% else %}{{ _self.archive(project, options) }}{% endif %}
+{% endmacro %}

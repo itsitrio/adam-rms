@@ -1,0 +1,57 @@
+{# One line for each project, sorted by any column, with totals of every project that matches the filters #}
+{% macro row(project, options, parent) %}
+{% import "project/twigIncludes/projectList/cells.twig" as cells %}
+<tr{% if parent %} id="subProject{{ project.projects_id }}" class="projectSubRow"{% if not parent.expanded %} hidden{% endif %}{% endif %}>
+    <td class="text-muted">{{ project.projects_id }}</td>
+    <td>
+        {{ cells.type(project) }}
+        {{ cells.name(project, options) }}
+        {%- if project.projects_archived %} <span class="text-muted">· archived</span>{% endif %}
+        {% if project.subProjects %}{{ cells.subToggle(project, "+" ~ project.subProjects|length) }}{% endif %}
+    </td>
+    <td class="projectClient">{% if project.projectsTypes_config_client == 1 %}{% if project.clients_id %}<a href="?{{ options.params|merge({client: project.clients_id})|url_encode }}">{{ project.clients_name }}</a>{% elseif not parent %}<span class="text-muted">None</span>{% endif %}{% endif %}</td>
+    <td>{{ project.projects_dates_use_start|localDate("date") }}</td>
+    <td>{{ project.projects_dates_use_end|localDate("date") }}</td>
+    <td>{{ cells.status(project) }}</td>
+    {% if project.money and not (project.money.total.isZero() and project.money.paid.isZero()) %}
+        <td class="text-right"{% if project.money.includesSubProjects %} title="Includes sub-projects"{% endif %}>{{ project.money.total|money }}</td>
+        <td class="text-right">{{ project.money.paid|money }}</td>
+        <td class="text-right {{ project.money.balance.isPositive() ? "projectDue" : "text-muted" }}">{{ project.money.balance|money }}</td>
+    {% else %}
+        <td class="text-right text-muted">–</td><td class="text-right text-muted">–</td><td class="text-right text-muted">–</td>
+    {% endif %}
+</tr>
+{% endmacro %}
+<div class="card">
+    <div class="card-body p-0 table-responsive">
+        <table class="table table-hover table-sm projects projectsTable mb-0">
+            <thead>
+                <tr>
+                    {% for key, column in sorts %}
+                        {% set way = key == sort ? (dir == "asc" ? "desc" : "asc") : column.first %}
+                        <th scope="col"{% if column.money %} class="text-right"{% endif %}{% if key == sort %} aria-sort="{{ dir == "asc" ? "ascending" : "descending" }}"{% endif %}><a href="?{{ params|merge({sort: key, dir: way})|url_encode }}">{{ column.label }}{% if key == sort %}<i class="fas fa-caret-{{ dir == "asc" ? "up" : "down" }} ml-1" aria-hidden="true"></i>{% endif %}</a></th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for project in PROJECTSLIST %}
+                    {{ _self.row(project, options) }}
+                    {% for subProject in project.subProjects %}{{ _self.row(subProject, options, project) }}{% endfor %}
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td></td>
+                    <td colspan="5">{{ totals.count }} project{{ totals.count == 1 ? "" : "s" }}</td>
+                    <td class="text-right">{{ totals.total|money }}</td>
+                    <td class="text-right">{{ totals.paid|money }}</td>
+                    <td class="text-right">{{ totals.balance|money }}</td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+    <div class="card-footer text-muted small d-flex flex-wrap">
+        <span>Click a column heading to sort. Totals are for every project that matches, and include sub-projects.</span>
+        {% if PROJECTSLIST %}<span class="ml-auto">{{ pagination.first }}–{{ pagination.first + PROJECTSLIST|length - 1 }} of {{ totals.count }}</span>{% endif %}
+    </div>
+</div>

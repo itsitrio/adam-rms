@@ -82,12 +82,19 @@ test.describe("on a phone", () => {
     await expect(page.getByRole("link", { name: `${a.marker} client` }).first()).toBeVisible();
 
     await page.goto(`/project/list.php?client=${a.clientId}`);
-    const search = page.getByRole("searchbox", { name: "Search projects by name" });
-    // The whole row bar its two 44px buttons (tap-targets.spec.ts)
+    const search = page.getByRole("searchbox", { name: "Search projects by name, client or number" });
+    // The whole row bar its 44px button (tap-targets.spec.ts)
     expect((await search.boundingBox())!.width).toBeGreaterThan(220);
     await page.getByRole("link", { name: `Remove filter: Client: ${a.marker} client` }).tap();
     await page.waitForURL((url) => !url.searchParams.has("client"));
-    await expect(page.locator(".filterChip")).toHaveCount(0);
+    await expect(page.getByRole("link", { name: /^Remove filter/ })).toHaveCount(0);
+    // The other filters are in the sheet, and choosing one there waits for "Show results"
+    await page.locator(".filterChip-toggle").tap();
+    const sheet = page.locator("#projectsFilterSheet");
+    await sheet.getByRole("combobox", { name: "Manager" }).selectOption(String(a.users.full.id));
+    await sheet.getByRole("button", { name: "Show results" }).tap();
+    await page.waitForURL((url) => url.searchParams.get("manager") === String(a.users.full.id));
+    await expect(page.getByRole("link", { name: /^Remove filter: Manager/ })).toBeVisible();
   });
 });
 

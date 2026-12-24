@@ -1,225 +1,141 @@
 {% extends "assets/template.twig" %}
+{% block htmlIncludes %}
+    {% if view == "board" and "PROJECTS:EDIT:STATUS"|instancePermissions %}
+    {# SortableJS (MIT): drag a card to another status, with touch support. The card's menu does the same #}
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.6/Sortable.min.js" integrity="sha512-csIng5zcB+XpulRUa+ev1zKo7zRNGpEaVfNB9On1no9KYTEY/rLGAEEpvgdw6nim1WdTuihZY1eqZ31K7/fZjw==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    {% endif %}
+{% endblock %}
 {% block content %}
+    {% set options = {rootUrl: CONFIG.ROOTURL, files: CONFIG.FILES_ENABLED == "Enabled", canArchive: "PROJECTS:ARCHIVE"|instancePermissions, params: params} %}
     <div class="card">
-        <div class="card-header">
-            <h3 class="card-title">{{ CLIENT['clients_name'] ?: '' }}{{ CLIENT['clients_name'] and LOCATION['locations_name'] ? ' & ' : '' }}{{ LOCATION['locations_name'] ?: '' }} Projects {{ search ? " matching " ~ search : "" }} {{ STATUS ? ' with status ' ~ STATUS.projectsStatuses_fullName : ''}}{{ TYPE ? ' of type ' ~ TYPE.projectsTypes_name : ''}}</h3>
-            {% if CLIENT['clients_archived'] %}
-            <span class="badge badge-warning ml-2">Client Archived</span>
-            {% endif %}
-            {% if LOCATION['locations_archived'] %}
-            <span class="badge badge-warning ml-2">Location Archived</span>
-            {% endif %}
-            <div class="card-tools searchHeaderTools">
-                <form class="input-group input-group-sm searchBox" method="GET">
-                    {% if CLIENT %}<input type="hidden" name="client" value="{{ CLIENT.clients_id }}">{% endif %}
-                    {% if LOCATION %}<input type="hidden" name="location" value="{{ LOCATION.locations_id }}">{% endif %}
-                    {% if STATUS %}<input type="hidden" name="status" value="{{ STATUS.projectsStatuses_id }}">{% endif %}
-                    {% if TYPES|length > 1 or TYPE %}
-                    <select name="type" class="form-control mr-1" aria-label="Filter by project type" onchange="this.form.submit()">
-                        <option value="">All types</option>
-                        {% for type in TYPES %}<option value="{{ type.projectsTypes_id }}" {{ TYPE.projectsTypes_id == type.projectsTypes_id ? "selected" }}>{{ type.projectsTypes_name }}</option>{% endfor %}
-                    </select>
-                    {% endif %}
-                    <input type="search" name="q" class="form-control" placeholder="Search projects" aria-label="Search projects by name" value="{{ search }}" enterkeyhint="search" />
-                    <div class="input-group-append">
-                        <button type="submit" class="btn btn-default"><i class="fa fa-search" title="Search"></i></button>
-                        {% if "PROJECTS:CREATE"|instancePermissions %}<a type="button" class="btn btn-default" href="{{ CONFIG.ROOTURL }}/project/new.php" title="Add new project"><i class="fa fa-plus"></i></a>{% endif %}
+        <div class="card-body projectsToolbar">
+            <form method="GET" id="projectsFilterForm">
+                {# What the form's own fields don't set #}
+                {% for name, value in params|filter((value, name) => name not in ["q", "type", "client", "manager"]) %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+                <div class="projectsToolbar-top">
+                    <h1>{{ CLIENT.clients_name }}{{ CLIENT and LOCATION ? " & " }}{{ LOCATION.locations_name }} Projects
+                        {% if CLIENT.clients_archived %}<span class="badge badge-warning">Client Archived</span>{% endif %}
+                        {% if LOCATION.locations_archived %}<span class="badge badge-warning">Location Archived</span>{% endif %}
+                    </h1>
+                    <nav class="btn-group" aria-label="View">
+                        {% for key, name in views %}<a class="btn btn-{{ key == view ? "primary" : "default" }}" href="?{{ viewParams[key]|url_encode }}"{% if key == view %} aria-current="page"{% endif %}>{{ name }}</a>{% endfor %}
+                    </nav>
+                    <div class="searchBox input-group">
+                        <input type="search" name="q" class="form-control" placeholder="Search name, client or #" aria-label="Search projects by name, client or number" value="{{ search }}" enterkeyhint="search" />
+                        <div class="input-group-append">
+                            <button type="submit" class="btn btn-default" title="Search" aria-label="Search"><i class="fa fa-search"></i></button>
+                        </div>
                     </div>
-                </form>
-            </div>
-            {# The client, location, status or type the list is narrowed to, as a chip that goes back to every project #}
-            {% set params = {} %}
-            {% if search %}{% set params = params|merge({q: search}) %}{% endif %}
-            {% if CLIENT %}{% set params = params|merge({client: CLIENT.clients_id}) %}{% endif %}
-            {% if LOCATION %}{% set params = params|merge({location: LOCATION.locations_id}) %}{% endif %}
-            {% if STATUS %}{% set params = params|merge({status: STATUS.projectsStatuses_id}) %}{% endif %}
-            {% if TYPE %}{% set params = params|merge({type: TYPE.projectsTypes_id}) %}{% endif %}
-            {% set chips = [] %}
-            {% if CLIENT %}{% set chips = chips|merge([{label: "Client: " ~ CLIENT.clients_name, name: "client"}]) %}{% endif %}
-            {% if LOCATION %}{% set chips = chips|merge([{label: "Venue: " ~ LOCATION.locations_name, name: "location"}]) %}{% endif %}
-            {% if STATUS %}{% set chips = chips|merge([{label: "Status: " ~ STATUS.projectsStatuses_fullName, name: "status"}]) %}{% endif %}
-            {% if TYPE %}{% set chips = chips|merge([{label: "Type: " ~ TYPE.projectsTypes_name, name: "type"}]) %}{% endif %}
-            {% if chips|length > 0 %}
-                <div class="filterChips" style="clear: both;" aria-label="Filters in use">
+                    {% if "PROJECTS:CREATE"|instancePermissions %}<a class="btn btn-primary" href="{{ CONFIG.ROOTURL }}/project/new.php"><i class="fa fa-plus mr-1" aria-hidden="true"></i>New project</a>{% endif %}
+                </div>
+                <div class="projectsToolbar-filters">
+                    <div class="card filterSheet filterSheet-inline" id="projectsFilterSheet" aria-labelledby="projectsFilterSheetTitle">
+                        <div class="filterSheet-handle" aria-hidden="true"></div>
+                        <div class="card-header">
+                            <h3 class="card-title" id="projectsFilterSheetTitle">Filters</h3>
+                            <div class="card-tools">
+                                <button type="button" class="btn btn-tool filterSheet-close" aria-label="Close filters"><i class="fas fa-times"></i></button>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            {% if TYPES|length > 1 or TYPE %}
+                            <div class="form-group">
+                                <select name="type" class="form-control form-control-sm" aria-label="Type" data-filter-submit>
+                                    <option value="">All types</option>
+                                    {% for type in TYPES %}<option value="{{ type.projectsTypes_id }}" {{ TYPE.projectsTypes_id == type.projectsTypes_id ? "selected" }}>{{ type.projectsTypes_name }}</option>{% endfor %}
+                                </select>
+                            </div>
+                            {% endif %}
+                            <div class="form-group">
+                                <select name="client" class="form-control form-control-sm" aria-label="Client" data-filter-submit>
+                                    <option value="">All clients</option>
+                                    {% for client in CLIENTS %}<option value="{{ client.clients_id }}" {{ CLIENT.clients_id == client.clients_id ? "selected" }}>{{ client.clients_name }}</option>{% endfor %}
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <select name="manager" class="form-control form-control-sm" aria-label="Manager" data-filter-submit>
+                                    <option value="">All managers</option>
+                                    {% for manager in MANAGERS %}<option value="{{ manager.users_userid }}" {{ MANAGER.users_userid == manager.users_userid ? "selected" }}>{{ manager.users_name1 }} {{ manager.users_name2 }}</option>{% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="card-footer">
+                            <button type="submit" class="btn btn-primary btn-block">Show results</button>
+                        </div>
+                    </div>
+                    {% if view != "board" %}
+                    <nav class="btn-group btn-group-sm" aria-label="Active or archived">
+                        {% for key, name in {"0": "Active", "1": "Archived"} %}<a class="btn btn-{{ archived == key ~ "" ? "primary" : "default" }}" href="?{{ (key == 1 ? params|merge({archived: 1}) : params|filter((value, name) => name != "archived"))|url_encode }}"{% if archived == key ~ "" %} aria-current="true"{% endif %}>{{ name }} {{ archivedCounts[key] }}</a>{% endfor %}
+                    </nav>
+                    {% endif %}
+                </div>
+                <div class="filterChips{{ chips|length < 1 ? " filterChips-none" }}" id="projectsFilterChips" aria-label="Filters in use">
+                    <button type="button" class="btn btn-primary btn-sm filterChip filterChip-toggle" data-filter-sheet-open="projectsFilterSheet" aria-controls="projectsFilterSheet" aria-expanded="false" aria-haspopup="dialog"><i class="fas fa-sliders-h mr-1" aria-hidden="true"></i>Filters</button>
                     {% for chip in chips %}
-                        <a class="btn btn-default btn-sm filterChip" href="?{{ params|filter((v, k) => k != chip.name)|url_encode }}" aria-label="Remove filter: {{ chip.label }}">{{ chip.label }}<i class="fas fa-times ml-2" aria-hidden="true"></i></a>
+                        <a class="btn btn-default btn-sm filterChip" href="?{{ params|filter((value, name) => name != chip.name)|url_encode }}" aria-label="Remove filter: {{ chip.label }}">{{ chip.label }}<i class="fas fa-times ml-2" aria-hidden="true"></i></a>
                     {% endfor %}
                 </div>
-            {% endif %}
-        </div>
-        <div class="card-body p-0 table-responsive">
-            <table class="table table-striped projects table-stack">
-                <thead>
-                <tr>
-                    <th style="width: 1%">
-                        #
-                    </th>
-                    <th>
-                        Title
-                    </th>
-                    <th style="width: 10%">
-                        Type
-                    </th>
-                    <th style="width: 24%">
-                        Client
-                    </th>
-                    <th style="width: 6rem;">
-                        Manager
-                    </th>
-                    <th style="width: 8rem;">
-                        Outstanding
-                    </th>
-                    <th style="width: 11rem;">
-                        Payments Received
-                    </th>
-                    <th style="width: 15%">
-                        Status
-                    </th>
-                </tr>
-                </thead>
-                <tr>
-                {% set archive = false %}
-                {% for project in PROJECTSLIST %}
-                    {% if archive == false and project.projects_archived == 1 %}
-                        {% set archive = true %}
-                        <tr style="background-color: var(--theme-surface, #ffffff);">
-                            <td colspan="8">
-                                <b>Archived Projects</b>
-                            </td>
-                        </tr>
-                    {% endif %}
-                    <tr>
-                        <td class="stack-title">
-                            <a href="{{ CONFIG.ROOTURL }}/project/?id={{ project.projects_id }}" class="stack-link">#{{ project.projects_id }}</a>
-                        </td>
-                        <td class="stack-title">
-                            <a>
-                                {{ project.projects_name }}
-                            </a>
-                            <br/>
-                            <small>
-                                {{project.projects_dates_use_start|localDate("datetime")}} - {{project.projects_dates_use_end|localDate("datetime")}}
-                            </small>
-                        </td>
-                        <td class="stack-hide">
-                            {% if project.projectsTypes_color %}<i class="fas fa-square mr-1" style="color: {{ project.projectsTypes_color }};" aria-hidden="true"></i>{% endif %}{{ project.projectsTypes_name }}
-                        </td>
-                        <td class="stack-meta">
-                            {% if project.projectsTypes_config_client == 1 %}
-                            <a href="?client={{ project.clients_id }}">
-                                {{ project.clients_name }}
-                            </a>
-                            {% endif %}
-                        </td>
-                        <td class="stack-hide">
-                            <ul class="list-inline">
-                                <li class="list-inline-item">
-                                    <a href="{{ CONFIG.ROOTURL }}/user.php?id={{ project.projects_manager }}" title="{{project.users_name1 ~ " " ~ project.users_name2 ~ " (" ~ project.users_email ~ ")" }}">
-                                        <img loading="lazy" alt="{{ project.users_name1 ~ " " ~ project.users_name2 }}" class="table-avatar" src="{{ CONFIG.FILES_ENABLED == "Enabled" and project.users_thumbnail ? project.users_thumbnail|s3URL("small") : CONFIG.ROOTURL ~ '/api/file/avatarGen.php?users_userid=' ~ project.projects_manager }}">
-                                    </a>
-                                </li>
-                            </ul>
-                        </td>
-                        <td class="stack-hide">
-                            {% if project.projectsTypes_config_finance == 1 %}
-                            {{ (project.finance.projectsFinanceCache_grandTotal|moneyPositive ? project.finance.projectsFinanceCache_grandTotal|money(USERDATA.instance['instances_config_currency']) : '') }}
-                            {% endif %}
-                        </td>
-                        <td class="stack-hide">
-                            {% if project.projectsTypes_config_finance == 1 %}
-                            {{ project.finance.projectsFinanceCache_paymentsReceived|money(USERDATA.instance['instances_config_currency']) }}
-                            {% endif %}
-                        </td>
-                        <td class="project_progress stack-meta">
-                            {{ project.projectsStatuses_fullName }}<br class="stack-hide"/>
-                            <small class="stack-hide">
-                                {{ project.projectsStatuses_description }}
-                            </small>
-                        </td>
-                    </tr>
-                    {% if project.subProjects %}
-                        <tr>
-                        {% for subProject in project.subProjects  %}
-                            <tr>
-                                <td class="stack-title">
-                                    ↳<a href="{{ CONFIG.ROOTURL }}/project/?id={{ subProject.projects_id }}" class="stack-link">#{{ subProject.projects_id }}</a>
-                                </td>
-                                <td class="stack-title">
-                                    <a>
-                                        {{ subProject.projects_name }}
-                                    </a>
-                                    <br/>
-                                    <small>
-                                        {{subProject.projects_dates_use_start|localDate("datetime")}} - {{subProject.projects_dates_use_end|localDate("datetime")}}
-                                    </small>
-                                </td>
-                                <td class="stack-hide">
-                                    {% if subProject.projectsTypes_color %}<i class="fas fa-square mr-1" style="color: {{ subProject.projectsTypes_color }};" aria-hidden="true"></i>{% endif %}{{ subProject.projectsTypes_name }}
-                                    <br>
-                                    (Subproject)
-                                </td>
-                                <td class="stack-meta">
-                                    {% if subProject.projectsTypes_config_client == 1 %}
-                                        <a href="?client={{ subProject.clients_id }}">
-                                            {{ subProject.clients_name }}
-                                        </a>
-                                    {% endif %}
-                                </td>
-                                <td class="stack-hide">
-                                    <ul class="list-inline">
-                                        <li class="list-inline-item">
-                                            <a href="{{ CONFIG.ROOTURL }}/user.php?id={{ subProject.projects_manager }}" title="{{subProject.users_name1 ~ " " ~ subProject.users_name2 ~ " (" ~ subProject.users_email ~ ")" }}">
-                                                <img loading="lazy" alt="{{ subProject.users_name1 ~ " " ~ subProject.users_name2 }}" class="table-avatar" src="{{ CONFIG.FILES_ENABLED == "Enabled" and subProject.users_thumbnail ? subProject.users_thumbnail|s3URL("small") : CONFIG.ROOTURL ~ '/api/file/avatarGen.php?users_userid=' ~ subProject.projects_manager }}">
-                                            </a>
-                                        </li>
-                                    </ul>
-                                </td>
-                                <td class="stack-hide">
-                                    {% if subProject.projectsTypes_config_finance == 1 %}
-                                        {{ (subProject.finance.projectsFinanceCache_grandTotal|moneyPositive ? subProject.finance.projectsFinanceCache_grandTotal|money(USERDATA.instance['instances_config_currency']) : '') }}
-                                    {% endif %}
-                                </td>
-                                <td class="stack-hide">
-                                    {% if subProject.projectsTypes_config_finance == 1 %}
-                                        {{ subProject.finance.projectsFinanceCache_paymentsReceived|money(USERDATA.instance['instances_config_currency']) }}
-                                    {% endif %}
-                                </td>
-                                <td class="project_progress stack-meta">
-                                    {{ subProject.projectsStatuses_fullName }}<br class="stack-hide"/>
-                                    <small class="stack-hide">
-                                        {{ subProject.projectsStatuses_description }}
-                                    </small>
-                                </td>
-                            </tr>
-                        {% endfor %}
-                        </tr>
-                    {% endif %}
+            </form>
+            {% if view != "board" and statusChips|length > 0 %}
+            <nav class="filterChips projectsStatusChips" aria-label="Status">
+                {% set anyStatus = params|filter((value, name) => name != "status") %}
+                <a class="btn btn-sm filterChip btn-{{ params.status is defined ? "default" : "primary" }}" href="?{{ anyStatus|url_encode }}"{% if params.status is not defined %} aria-current="true"{% endif %}>All {{ statusTotal }}</a>
+                {% for status in statusChips %}
+                    {% set chosen = STATUS and STATUS.projectsStatuses_id == status.projectsStatuses_id %}
+                    <a class="btn btn-sm filterChip btn-{{ chosen ? "primary" : "default" }}" href="?{{ anyStatus|merge({status: status.projectsStatuses_id})|url_encode }}"{% if chosen %} aria-current="true"{% endif %}>{{ status.projectsStatuses_name }} {{ status.count }}</a>
                 {% endfor %}
-                </tbody>
-            </table>
-        </div>
-        <div class="card-footer clearfix">
-            {% if pagination.total > 1 %}
-                <ul class="pagination pagination-sm m-0 float-right">
-                    {% if pagination.page > 1 %}
-                        <li class="page-item"><a class="page-link" href="?{{ {page: (pagination.page -1)}|modifyGet }}">&laquo;</a></li>
-                    {% endif %}
-
-                    {% for i in range((pagination.page > 3 ? pagination.page-2 : 1), (pagination.total > 5 and pagination.page+2 < pagination.total ? pagination.page+2 : pagination.total)) %}
-                        <li class="page-item"><a class="page-link" href="?{{ {page: i}|modifyGet }}">
-                                {% if pagination.page == i %}
-                                    <b>{{ i }}</b>
-                                {% else %}
-                                    {{ i }}
-                                {% endif %}
-                            </a></li>
-                    {% endfor %}
-
-                    {% if pagination.page < pagination.total %}
-                        <li class="page-item"><a class="page-link" href="?{{ {page: (pagination.page +1)}|modifyGet }}">&raquo;</a></li>
-                    {% endif %}
-                </ul>
+            </nav>
             {% endif %}
         </div>
+        {% if view == "table" %}
+        <div class="card-footer p-0">
+            <nav class="projectsPresets" aria-label="Quick views">
+                {% for preset in presets %}<a href="?{{ preset.params|url_encode }}"{% if preset.active %} aria-current="true"{% endif %}>{{ preset.name }}</a>{% endfor %}
+            </nav>
+        </div>
+        {% endif %}
     </div>
+
+    {% if PROJECTSLIST|length < 1 and view != "board" %}
+        <div class="card">
+            <div class="card-body text-center">
+                <p class="mb-1">No {{ archived == "1" ? "archived " : (archived == "0" ? "active ") }}projects{{ chips|length > 0 or search ? " match" }}</p>
+                {% if archived == "0" and archivedCounts[1] > 0 %}<p class="mb-1"><a href="?{{ params|merge({archived: 1})|url_encode }}">Show {{ archivedCounts[1] }} archived</a></p>{% endif %}
+                {% if chips|length > 0 or search %}<a href="?{{ {view: view}|url_encode }}">Remove every filter</a>{% endif %}
+            </div>
+        </div>
+    {% else %}
+        {% include "project/twigIncludes/projectList/" ~ view ~ ".twig" %}
+    {% endif %}
+
+    {% if pagination.total > 1 %}
+        <ul class="pagination pagination-sm justify-content-end">
+            {% if pagination.page > 1 %}
+                <li class="page-item"><a class="page-link" href="?{{ params|merge({page: pagination.page - 1})|url_encode }}" aria-label="Previous page">&laquo;</a></li>
+            {% endif %}
+            {% for i in range(max(1, min(pagination.page, pagination.total) - 2), min(pagination.total, pagination.page + 2)) %}
+                <li class="page-item{{ pagination.page == i ? " active" }}"><a class="page-link" href="?{{ params|merge({page: i})|url_encode }}"{% if pagination.page == i %} aria-current="page"{% endif %}>{{ i }}</a></li>
+            {% endfor %}
+            {% if pagination.page < pagination.total %}
+                <li class="page-item"><a class="page-link" href="?{{ params|merge({page: pagination.page + 1})|url_encode }}" aria-label="Next page">&raquo;</a></li>
+            {% endif %}
+        </ul>
+    {% endif %}
+
+    <script src="{{ CONFIG.ROOTURL }}/static-assets/js/searchFilters.js"></script>
+    <script>
+        $(document).ready(function () {
+            $(".projectSubToggle").click(function () {
+                const open = $(this).attr("aria-expanded") !== "true";
+                $(this).attr("aria-expanded", open);
+                $(this).attr("aria-controls").split(" ").forEach(function (id) { document.getElementById(id).hidden = !open; });
+            });
+            $(".projectArchive").click(function () {
+                const id = $(this).data("id");
+                bootbox.confirm($("<div>").text("Archive " + $(this).attr("data-name") + ", and any sub-projects it has?").html(), function (result) {
+                    if (result) ajaxcall("projects/archive.php", {"projects_id": id}, function () { location.reload(); });
+                });
+            });
+        });
+    </script>
 {% endblock %}

@@ -1,0 +1,118 @@
+{# A column for each status. A card's status is changed by dragging it to another column, or from its "Move to" menu #}
+{% import "project/twigIncludes/projectList/cells.twig" as cells %}
+{% set canMove = "PROJECTS:EDIT:STATUS"|instancePermissions %}
+{% if canMove %}<p class="text-muted small">Drag a card to change its status, or use its <b>Move to</b> menu. Each column is sorted by start date.</p>{% endif %}
+<div class="projectsBoard projects">
+    {% for column in columns %}
+        <section class="projectsBoardColumn" aria-labelledby="projectsColumn{{ column.projectsStatuses_id }}">
+            <h2 class="projectsBoardTitle" id="projectsColumn{{ column.projectsStatuses_id }}"><span class="projectsBoardDot" data-user-colour style="background-color: {{ column.projectsStatuses_backgroundColour }};" aria-hidden="true"></span>{{ column.projectsStatuses_name }} <small class="text-muted">{{ column.projects|length }}</small></h2>
+            <div class="projectsBoardCards" data-status="{{ column.projectsStatuses_id }}" data-name="{{ column.projectsStatuses_name }}" data-targets="{{ column.targets|json_encode }}">
+                {%- for project in column.projects -%}
+                    <article class="projectsBoardCard{{ project.relative.soon ? " projectsBoardCard-soon" }}" data-id="{{ project.projects_id }}">
+                        <div>{{ cells.type(project) }} {{ cells.name(project, options) }}</div>
+                        {% if project.projectsTypes_config_client == 1 %}<div class="text-muted small">{{ project.clients_id ? project.clients_name : "No client yet" }}</div>{% endif %}
+                        {% if column.isHeading == 1 %}<div>{{ cells.status(project) }}</div>{% endif %}
+                        <div>
+                            {%- if project.projects_dates_use_start or project.projects_dates_use_end -%}
+                                {{ project.projects_dates_use_start|localDate("dayMonth") }} – {{ project.projects_dates_use_end|localDate("date") }} <span class="small text-nowrap">{{ cells.relative(project) }}</span>
+                            {%- else %}<span class="text-muted">No dates yet</span>{% endif -%}
+                        </div>
+                        {% if project.subProjects %}<div>{% for subProject in project.subProjects %}<a class="badge badge-secondary projectsBoardSub" href="{{ options.rootUrl }}/project/?id={{ subProject.projects_id }}" title="Sub-project">{{ subProject.projects_name }}</a> {% endfor %}</div>{% endif %}
+                        <div class="small">{{ cells.payments(project, options) }}</div>
+                        <div class="projectsBoardFoot">
+                            {% if canMove %}
+                                <div class="dropdown">
+                                    <button type="button" class="btn btn-default btn-xs dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" aria-label="Move {{ project.projects_name }} to another status">Move to…</button>
+                                    <div class="dropdown-menu">
+                                        {% for target in columns %}{% for status in target.targets %}{% if status.id != project.projectsStatuses_id %}
+                                            <button type="button" class="dropdown-item projectMove" data-status="{{ status.id }}">{{ status.fullName }}</button>
+                                        {% endif %}{% endfor %}{% endfor %}
+                                    </div>
+                                </div>
+                            {% endif %}
+                            <span class="ml-auto">{{ cells.manager(project, options) }}</span>
+                        </div>
+                    </article>
+                {%- endfor -%}
+            </div>
+        </section>
+    {% endfor %}
+</div>
+{% if canMove %}
+<script>
+    $(document).ready(function () {
+        const lists = $(".projectsBoardCards");
+        const statuses = {};
+        lists.each(function () { $(this).data("targets").forEach(function (status) { statuses[status.id] = status; }); });
+        const escape = function (text) { return $("<div>").text(text === null || text === undefined ? "" : text).html(); };
+
+        //Changes a project's status and shows the board as it then is, or puts the card back and says why it can't be
+        function changeStatus(card, statusId, putBack) {
+            const save = function () {
+                card.addClass("projectsBoardCard-saving");
+                const failed = function (message, reload) {
+                    card.removeClass("projectsBoardCard-saving");
+                    putBack();
+                    bootbox.alert(message, function () { if (reload) location.reload(); });
+                };
+                $.ajax({
+                    url: {{ (CONFIG.ROOTURL ~ "/api/projects/changeStatus.php")|json_encode(constant("JSON_HEX_TAG"))|raw }},
+                    type: "POST",
+                    data: {"projects_id": card.data("id"), "projectsStatuses_id": statusId},
+                }).done(function (result) {
+                    if (result.result && result.response.changed) return location.reload();
+                    if (!result.result) return failed("The status of this project couldn't be changed.<br/><br/>" + escape(result.error && result.error.message));
+                    //Its assets are on other projects at the same time. A sub-project's can be too, once its parent has changed, so show where that leaves them
+                    failed("The status of this project can't be changed because assets assigned to it have been assigned to other projects that clash. Open the project to remove them from it.<br/><br/><table class='table table-bordered'><tr><th>Tag</th><th>Name</th><th>Project Clashing</th></tr>" + (result.response.assets || []).map(function (asset) {
+                        return "<tr><td>" + escape(asset.assets_tag) + "</td><td>" + escape(asset.assetTypes_name) + "</td><td>" + escape(asset.projects_name) + "</td></tr>";
+                    }).join("") + "</table>", true);
+                }).fail(function () {
+                    failed("Sorry we couldn't connect to the internet - please check your connection");
+                });
+            };
+            if (!statuses[statusId].releases) return save();
+            bootbox.confirm({
+                message: "This will allow assets assigned to this project to be assigned to other clashing projects - are you sure you wish to continue?",
+                buttons: {confirm: {label: "Yes", className: "btn-danger"}, cancel: {label: "No", className: "btn-success"}},
+                callback: function (result) {
+                    if (result) save();
+                    else putBack();
+                }
+            });
+        }
+
+        $(".projectMove").click(function () {
+            changeStatus($(this).closest(".projectsBoardCard"), $(this).data("status"), function () {});
+        });
+
+        if (!window.Sortable) return; //Without it nothing drags, but the menus still move cards
+        let next = null;
+        lists.each(function () {
+            Sortable.create(this, {
+                //A column whose statuses are all retired takes no more projects
+                group: {name: "projects", put: $(this).data("targets").length > 0},
+                sort: false, draggable: ".projectsBoardCard", filter: ".dropdown, .projectArchive", preventOnFilter: false, animation: 150,
+                delay: 200, delayOnTouchOnly: true, //So a finger can still scroll the page
+                onStart: function (event) { next = event.item.nextElementSibling; },
+                onEnd: function (event) {
+                    if (event.from === event.to) return;
+                    const before = next;
+                    const putBack = function () { event.from.insertBefore(event.item, before); };
+                    const targets = $(event.to).data("targets");
+                    if (targets.length === 1) return changeStatus($(event.item), targets[0].id, putBack);
+                    bootbox.prompt({
+                        title: "Which " + escape($(event.to).data("name")) + " status?",
+                        inputType: "select",
+                        inputOptions: targets.map(function (status) { return {text: status.name, value: status.id}; }),
+                        value: targets[0].id,
+                        callback: function (result) {
+                            if (result) changeStatus($(event.item), result, putBack);
+                            else putBack();
+                        }
+                    });
+                }
+            });
+        });
+    });
+</script>
+{% endif %}

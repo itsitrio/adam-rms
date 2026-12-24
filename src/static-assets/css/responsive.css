@@ -504,6 +504,286 @@
 }
 
 
+/* ---- Projects list: its toolbar and its List, Table and Board views ---- */
+.projectsToolbar-top,
+.projectsToolbar-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem .75rem;
+}
+.projectsToolbar h1 {
+    flex: 1 1 140px;
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+.projectsToolbar .searchBox {
+    flex: 1 1 200px;
+    max-width: 300px;
+}
+.projectsToolbar-filters {
+    justify-content: space-between;
+    margin-top: .5rem;
+}
+.projectsToolbar .filterSheet-inline select {
+    max-width: 100%;
+}
+@media (min-width: 768px) {
+    .card .projectsToolbar .card.filterSheet-inline {
+        margin: 0;
+    }
+    .projectsToolbar .filterSheet-inline > .card-body {
+        gap: .5rem;
+    }
+    .projectsToolbar .filterSheet-inline select {
+        max-width: 14rem;
+    }
+    .projectsToolbar .filterChips {
+        flex-wrap: wrap;
+    }
+}
+@media (max-width: 767.98px) {
+    .projectsToolbar h1 {
+        flex-basis: 100%;
+    }
+    .projectsToolbar .searchBox {
+        flex: 1 1 100%;
+        max-width: none;
+        order: 1; /* The views and "New project" share the line above it */
+    }
+}
+/* The table's quick views: a row of links, the one in use underlined */
+.projectsPresets {
+    display: flex;
+    gap: 1.25rem;
+    padding: 0 1.25rem;
+    overflow-x: auto;
+    white-space: nowrap;
+}
+.projectsPresets a {
+    padding: .625rem 0;
+    border-bottom: 2px solid transparent;
+}
+.projectsPresets a[aria-current] {
+    border-color: var(--theme-link);
+    color: var(--theme-text);
+    font-weight: 600;
+}
+
+/* What the views show of a project */
+.projectName {
+    font-weight: 600;
+    color: var(--theme-text);
+    overflow-wrap: anywhere;
+}
+.projectType {
+    font-size: .7rem;
+    color: var(--theme-border);
+}
+.projectStatusPill {
+    font-size: .8125rem;
+    border: 1px solid rgba(0, 0, 0, .15);
+    border-radius: 999px;
+    padding: .3em .7em;
+    white-space: normal;
+}
+/* The orange that is readable as text in every theme */
+.projectSoon,
+.projectDue {
+    color: var(--theme-code);
+    font-weight: 600;
+}
+.projectPayments {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    column-gap: .5rem;
+}
+.projectPaid {
+    height: 4px;
+    margin-top: .25rem;
+    border-radius: 2px;
+    background-color: var(--theme-border);
+}
+.projectPaid .progress-bar {
+    background-color: var(--theme-success);
+}
+.projectSubToggle {
+    white-space: nowrap;
+}
+.projectSubToggle i {
+    transition: transform .15s;
+}
+.projectSubToggle[aria-expanded="true"] i {
+    transform: rotate(90deg);
+}
+.projectSubRow > td {
+    background-color: var(--theme-surface-raised);
+}
+
+/* List: a card for each group, whose tables' columns line up */
+.projectsGroupTitle {
+    margin: 0 0 .5rem;
+    font-size: 1rem;
+    font-weight: 700;
+}
+.projectsGroupTitle small {
+    color: var(--theme-text-muted);
+}
+.projectTitle {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+}
+.projectTitle > div {
+    min-width: 0;
+}
+.projectTitle .projectSubToggle {
+    margin-left: auto;
+}
+.projectSubRow .projectTitle {
+    padding-left: 1.75rem;
+}
+@media (min-width: 600px) {
+    .projectsList {
+        table-layout: fixed;
+        min-width: 860px;
+    }
+}
+@media (max-width: 599.98px) {
+    .projectTitle {
+        flex-wrap: wrap;
+        gap: .25rem .5rem;
+    }
+    .projectTitle > div {
+        flex: 1 1 0;
+    }
+    .projectTitle .projectSubToggle {
+        margin-left: 1.2rem;
+    }
+    .projectsList > tbody > tr > td.stack-meta > div {
+        display: inline;
+    }
+    .projectsList > tbody > tr > td.projectPaymentsCell > .projectPaid,
+    .projectsList > tbody > tr > td.projectPaymentsCell > .projectIncludes {
+        display: none;
+    }
+    .projectsList > tbody > tr.projectSubRow {
+        background-color: var(--theme-surface-raised);
+    }
+}
+
+/* Table: a line for each project */
+.projectsTable {
+    font-size: .9375rem;
+    white-space: nowrap;
+}
+.projectsTable .projectClient {
+    min-width: 11rem;
+    white-space: normal;
+}
+.projectsTable .projectStatusPill {
+    white-space: nowrap;
+}
+.projectsTable .projectName {
+    overflow-wrap: normal;
+}
+.projectsTable th a {
+    color: inherit;
+}
+.projectsTable tfoot td {
+    font-weight: 700;
+    background-color: var(--theme-surface-raised);
+}
+.projectsTable .projectSubRow > td:nth-child(2) {
+    padding-left: 1.75rem;
+}
+
+/* Board: columns that wrap, one under another on a phone */
+.projectsBoard {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+    gap: .75rem;
+    margin-bottom: 1rem;
+}
+.projectsBoardColumn {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: .625rem;
+    background-color: var(--theme-surface-raised);
+    border: 1px solid var(--theme-border);
+    border-radius: .5rem;
+}
+.projectsBoardTitle {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    margin: 0 0 .625rem;
+    font-size: .9375rem;
+    font-weight: 700;
+    color: var(--theme-text);
+}
+.projectsBoardDot {
+    width: .75rem;
+    height: .75rem;
+    border: 1px solid var(--theme-border);
+    border-radius: 50%;
+}
+.projectsBoardCards {
+    flex: 1 1 auto; /* A card can be dropped anywhere in the column */
+    display: flex;
+    flex-direction: column;
+    gap: .625rem;
+    min-height: 4rem;
+}
+.projectsBoardCards:empty::before {
+    content: "No projects";
+    padding: 1.25rem .75rem;
+    border: 1px dashed var(--theme-border);
+    border-radius: .375rem;
+    color: var(--theme-text-muted);
+    font-size: .8125rem;
+    text-align: center;
+}
+.projectsBoardCard {
+    display: flex;
+    flex-direction: column;
+    gap: .375rem;
+    padding: .75rem;
+    background-color: var(--theme-surface);
+    border: 1px solid var(--theme-border);
+    border-radius: .375rem;
+}
+.projectsBoardCard-soon {
+    border-color: var(--theme-code);
+}
+.projectsBoardCard-saving,
+.projectsBoardCard.sortable-ghost {
+    opacity: .4;
+}
+.projectsBoardCard[draggable="true"] {
+    cursor: grab;
+}
+.projectsBoardSub {
+    white-space: normal;
+}
+.projectsBoardFoot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.projectsBoardFoot .table-avatar {
+    width: 1.75rem !important; /* AdminLTE's ".projects img.table-avatar" is 2.5rem */
+}
+.projectsBoardFoot .dropdown-menu {
+    max-height: 50vh;
+    overflow-y: auto;
+}
+
+
 /* ---- Top bar, account menu and the phone bottom bar ---- */
 /* The account button: the business's name (tablets and up) and the user's picture, which opens the account menu */
 .main-header .account-button {

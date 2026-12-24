@@ -121,7 +121,9 @@ export const businessPages: PageCase[] = [
   { url: () => "/maintenance/barcodeGenerator.php?all" },
   { url: (t) => `/maintenance/barcodePrint.php?ids=${t.assetId}` },
   { url: () => "/project/new.php" },
-  { url: () => "/project/list.php" },
+  { url: () => "/project/list.php?view=table" },
+  { url: () => "/project/list.php?view=board" },
+  { url: () => "/project/list.php?view=list" }, // Last, as the view opened is remembered
   { url: (t) => `/project/?id=${t.projectId}` },
   { url: (t) => `/project/?id=${t.projectId}&list` },
   { url: (t) => `/project/?id=${t.subProjectId}` },

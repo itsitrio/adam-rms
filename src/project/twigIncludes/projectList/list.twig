@@ -1,0 +1,61 @@
+{# Projects grouped by when they are: a card for each group on this page, in order. Each is a table with the same column widths #}
+{% import "project/twigIncludes/projectList/cells.twig" as cells %}
+{% macro row(project, options, parent) %}
+{% import "project/twigIncludes/projectList/cells.twig" as cells %}
+<tr{% if parent %} id="subProject{{ project.projects_id }}" class="projectSubRow"{% if not parent.expanded %} hidden{% endif %}{% endif %}>
+    <td class="stack-title">
+        <div class="projectTitle">
+            {{ cells.type(project) }}
+            <div>
+                {{ cells.name(project, options) }}{% if project.projects_archived and parent and not parent.projects_archived %} <span class="text-muted font-weight-normal">· archived</span>{% endif %}
+                <small class="text-muted d-block">#{{ project.projects_id }}
+                    {%- if parent %} · sub-project of {{ parent.projects_name }}
+                    {%- elseif project.projectsTypes_config_client == 1 %} · {% if project.clients_id %}<a href="?{{ options.params|merge({client: project.clients_id})|url_encode }}">{{ project.clients_name }}</a>{% else %}No client yet{% endif %}{% endif -%}
+                </small>
+            </div>
+            {% if project.subProjects %}{{ cells.subToggle(project, project.subProjects|length ~ " sub-project" ~ (project.subProjects|length == 1 ? "" : "s")) }}{% endif %}
+        </div>
+    </td>
+    <td class="stack-meta">
+        {%- if project.projects_dates_use_start or project.projects_dates_use_end -%}
+        <div><span class="text-nowrap">{{ project.projects_dates_use_start|localDate("datetime") }} –</span> <span class="text-nowrap">{{ project.projects_dates_use_end|localDate("datetime") }}</span></div>
+        {% if not parent %}<div class="small">{{ cells.relative(project) }}</div>{% endif %}
+        {%- else %}<span class="text-muted">No dates yet</span>{% endif -%}
+    </td>
+    <td class="stack-end">{{ cells.status(project) }}</td>
+    <td class="stack-hide">{{ cells.manager(project, options) }}</td>
+    <td class="stack-meta projectPaymentsCell">{{ cells.payments(project, options)|trim }}</td>
+</tr>
+{% endmacro %}
+{% set headed = false %}
+{% for index, group in groups %}
+    {% set inGroup = PROJECTSLIST|filter(project => project.listGroup == index) %}
+    {% if inGroup|length > 0 %}
+        <section aria-labelledby="projectsGroup{{ index }}">
+            <h2 class="projectsGroupTitle" id="projectsGroup{{ index }}">{{ group }} <small>· {{ groupCounts[index] }} project{{ groupCounts[index] == 1 ? "" : "s" }}</small></h2>
+            <div class="card">
+                <div class="card-body p-0 table-responsive">
+                    <table class="table projects projectsList table-stack mb-0">
+                        <colgroup><col style="width: 35%"><col style="width: 22%"><col style="width: 15%"><col style="width: 8%"><col style="width: 20%"></colgroup>
+                        <thead{% if headed %} class="sr-only"{% endif %}>{# The first table's headings are over them all #}
+                            <tr>
+                                <th scope="col">Project</th>
+                                <th scope="col">Dates</th>
+                                <th scope="col">Status</th>
+                                <th scope="col">Lead</th>
+                                <th scope="col">Payments</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for project in inGroup %}
+                                {{ _self.row(project, options) }}
+                                {% for subProject in project.subProjects %}{{ _self.row(subProject, options, project) }}{% endfor %}
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+        {% set headed = true %}
+    {% endif %}
+{% endfor %}
