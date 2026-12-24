@@ -39,6 +39,7 @@ $DBLIB->where("projects.instances_id", $AUTH->data['instance']['instances_id']);
 $DBLIB->where("projects_id", $array['projects_id']);
 $project = $DBLIB->getone("projects",["projects_id","projects_manager"]);
 if (!$project) finish(false, ["code" => "PARAM-ERROR", "message"=> "No project for action"]);
+if ($array['projectsVacantRoles_id'] == "NEW" or $array['projectsVacantRoles_open'] == 1) projectTypeRefuse($project['projects_id'], "vacancies"); //One that is there can still be closed
 
 if ($array['projectsVacantRoles_id'] == "NEW") {
     $array['projectsVacantRoles_id'] = null;

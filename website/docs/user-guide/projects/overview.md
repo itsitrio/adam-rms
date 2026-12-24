@@ -44,12 +44,12 @@ Banners above it warn you when:
 - **Edit Name** and **Edit Description**: need the **Projects: Edit - Name** and **Projects: Edit - Description and Sub Projects** permissions.
 - **More**:
   - **Assign Parent Project**, **New Sub-Project**, **Follow Parent Status** / **Stop Following Parent Status**: see [Sub-Projects](./sub-projects).
-  - **Change Project Type**: needs the **Projects: Edit - Project Type** permission.
+  - **Change Project Type**: needs the **Projects: Edit - Project Type** permission. If the project has something the new type doesn't include, such as notes or a venue, you're told what will be hidden and asked to confirm: it's kept, and shows again if you change the type back. Equipment, sales, subrentals, crew, purchase orders and payments have to be removed first. Retired types aren't offered.
   - **Archive** / **Remove from Archive** and **Delete**: see [Projects](./projects.md#archiving-and-deleting).
 
 ## Client and delivery
 
-Who the project is for and where its equipment goes. These pickers need the **Projects: Edit - Client** permission; without it you see what's been chosen. Each choice saves straight away, and the address and contact details printed on documents are shown underneath.
+Who the project is for and where its equipment goes. The card shows only the client part or only the delivery part if that's all the project's type includes, and isn't there if it has neither. These pickers need the **Projects: Edit - Client** permission; without it you see what's been chosen. Each choice saves straight away, and the address and contact details printed on documents are shown underneath.
 
 - **Client**: choose from your [clients](../business/clients), or click **Create Client** to add one (needs the **Clients: Create** permission).
 - **Event brand**: the brand the event is run under, if the client has several. The list has the client's brands and your shared ones. **(manage)** opens the client's brands, and **New shared brand** adds one that any client can use.
@@ -74,7 +74,7 @@ The **Venue** is where the project happens, chosen from your business's [locatio
 You need the **Projects: Edit - Dates** permission to change these.
 
 - **Dates**: when the project happens: the show, the event or the hire.
-- **Dates assets in use**: when the equipment is out, usually from when it leaves your warehouse to when it's back, so it includes prep, travel and get-out. **Copy from Project Dates** fills these in from the project dates. You must set these before you can add assets, and they decide which assets are free: an asset can't be on two projects whose dates assets are in use overlap. If you change them so that some equipment clashes with another project, you're shown the clashes and asked whether to take those assets off this project.
+- **Dates assets in use** (**Delivery and collection dates** on project types without assets): when the equipment is out, usually from when it leaves your warehouse to when it's back, so it includes prep, travel and get-out. **Copy from Project Dates** fills these in from the project dates. You must set these before you can add assets, and they decide which assets are free: an asset can't be on two projects whose dates assets are in use overlap. If you change them so that some equipment clashes with another project, you're shown the clashes and asked whether to take those assets off this project.
 - **Project duration for asset pricing purposes**: how many **Weeks** and **Days** to charge for. Each asset is charged its day rate for each day plus its week rate for each week. Normally this is worked out from the dates assets are in use, as a number of days. Enter your own figures and click **Save** to charge differently, for example a weekly rate for a long hire. **Sync to Project Dates** goes back to working it out from the dates.
 
 ## Comments & History

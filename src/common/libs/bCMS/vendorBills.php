@@ -798,6 +798,7 @@ function vendorBillFromPost(?array $bill = null): array
                     $DBLIB->where("projects_id", (string) $line['project']);
                     $project = $DBLIB->getOne("projects", ["projects_id"]);
                     if (!$project or (!$AUTH->instancePermissionCheck("PROJECTS:VIEW") and !in_array($project['projects_id'], array_column($kept, "projects_id")))) $invalid("Project not found" . $on);
+                    if (!in_array($project['projects_id'], array_column($kept, "projects_id"))) projectTypeRefuse($project['projects_id'], "purchasing");
                     $row['projects_id'] = $project['projects_id'];
                     $row['vendorBillLines_addsCost'] = in_array($line['addsCost'] ?? true, [false, 0, "0", "false", ""], true) ? 0 : 1;
                 }

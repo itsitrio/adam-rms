@@ -10,6 +10,7 @@ $DBLIB->where("projects.projects_deleted", 0);
 $DBLIB->where("projects.projects_id", $_GET['id']);
 $PAGEDATA['project'] = $DBLIB->getone("projects", ["projects.*"]);
 if (!$PAGEDATA['project']) die($TWIG->render('404.twig', $PAGEDATA));
+$PAGEDATA['project']['features'] = projectTypeFeaturesOf($PAGEDATA['project']['projects_id']);
 
 $DBLIB->where("projectsVacantRoles.projectsVacantRoles_deleted",0);
 $DBLIB->where("projectsVacantRoles.projects_id",$PAGEDATA['project']['projects_id']);

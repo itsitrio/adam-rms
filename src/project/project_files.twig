@@ -73,8 +73,10 @@
 	</div>
 
 	<div class="col-sm-12 col-md-12 {% if project.projectsTypes_config_files == 1 or project.projectsTypes_config_notes == 1 %}col-lg-6{% else %}col-lg-12{% endif %}">
-		{% include 'project/twigIncludes/invoicesCard.twig' %}
-		{% include 'project/twigIncludes/quoteRevisions.twig' %}
+		{% if project.features.finance or invoices or projectInvoices.list %}{% include 'project/twigIncludes/invoicesCard.twig' %}{% endif %}
+		{% if project.features.finance or quotes or (contract and contract.quotes) %}{% include 'project/twigIncludes/quoteRevisions.twig' %}{% endif %}
+        {% set canDeliver = project.features.delivery and (project.features.assets or project.features.subrentals or project.features.sales) %}
+        {% if canDeliver or deliveryNotes %}
         <div class="card">
 			<div class="card-header">
 				<h3 class="card-title">{{ documentName('deliveryNote', 'Delivery Note') }}s</h3>
@@ -111,6 +113,7 @@
 					{% endfor %}
 				</ul>
 			</div>
+			{% if canDeliver %}
 			<div class="card-footer">
 				<div class="btn-group float-right">
 					<button type="button" class="btn btn-default" data-toggle="modal" data-target="#pdfGenerateModal" data-delivery-note="true">
@@ -118,7 +121,9 @@
 					</button>
 				</div>
 			</div>
+			{% endif %}
 		</div>
+		{% endif %}
 		{% if callSheetDays is defined %}{% include 'project/twigIncludes/callSheets.twig' %}{% endif %}
 	</div>
 </div>

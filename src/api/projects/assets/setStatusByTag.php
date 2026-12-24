@@ -12,6 +12,7 @@ $DBLIB->join("projects", "assetsAssignments.projects_id=projects.projects_id", "
 $DBLIB->join("assets", "assetsAssignments.assets_id=assets.assets_id", "LEFT");
 $assignment = $DBLIB->getone("assetsAssignments",["assets.assets_id", "assetsAssignments.assetsAssignments_id", "assetsAssignments.assetsAssignmentsStatus_id", "assets.instances_id"]);
 if (!$assignment or $assignment['assets_id'] == null) finish(false, ["message" => "Asset not found","code"=>"NOTFOUND"]);
+projectTypeRefuse($_POST['projects_id'], "assets");
 
 // Validate before the no-op check below, so a deleted status is always rejected even if the assignment already happens to be on it
 $DBLIB->where("assetsAssignmentsStatus_id", $_POST['assetsAssignments_status']);

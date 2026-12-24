@@ -15,6 +15,7 @@ $DBLIB->where("projects.projects_deleted", 0);
 $DBLIB->where("projects.projects_id", $_POST['projects_id']);
 $project = $DBLIB->getone("projects", ["projects_id"]);
 if (!$project) finish(false, ["message" => "Cannot find project"]);
+projectTypeRefuse($project['projects_id'], ["finance", "assets"]);
 
 $sectionId = null;
 if (isset($_POST['projectsQuoteSections_id']) and intval($_POST['projectsQuoteSections_id']) > 0) {

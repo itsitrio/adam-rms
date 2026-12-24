@@ -18,6 +18,7 @@ if ($_POST['action'] == "unlock") {
     finish(true, null, ["locked" => false]);
 }
 
+projectTypeRefuse($project['projects_id'], "finance");
 //Locking a project that's already locked changes nothing - it has to be unlocked first, so the date a client was given can't move by accident
 $dueDate = null;
 if (isset($_POST['projects_invoiceDueDate']) and $_POST['projects_invoiceDueDate'] !== '') {

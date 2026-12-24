@@ -37,6 +37,7 @@ if (count($assignments) != count(array_unique($assignmentIds))) finish(false, ["
 $projectIds = array_unique(array_column($assignments, "projects_id"));
 if (count($projectIds) != 1) finish(false, ["message" => "Assets must all be on the same project"]);
 
+projectTypeRefuse($projectIds[0], "assets");
 //Sections have to belong to the assignments' project
 if (count($wanted) > 0) {
     $DBLIB->where("projectsQuoteSections_id", array_keys($wanted), "IN");

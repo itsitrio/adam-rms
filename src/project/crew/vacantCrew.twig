@@ -18,7 +18,7 @@
                     <div class="card-tools pull-right">
                         <form class="input-group input-group-sm" method="GET">
                             <div class="input-group-append">
-                                <button type="button" class="btn btn-default" data-toggle="modal" data-target="#editModalNEW"><i class="fa fa-plus"></i></button>
+                                {% if project.features.vacancies %}<button type="button" class="btn btn-default" data-toggle="modal" data-target="#editModalNEW"><i class="fa fa-plus"></i></button>{% endif %}
                             </div>
                         </form>
                     </div>

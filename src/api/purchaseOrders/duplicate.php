@@ -17,6 +17,7 @@ if (($_POST['projects_id'] ?? "") !== "") {
     $DBLIB->where("projects_id", is_scalar($_POST['projects_id']) ? (string) $_POST['projects_id'] : "");
     $project = $DBLIB->getOne("projects", ["projects_id"]);
     if (!$project) finish(false, ["code" => "PARAM-ERROR", "message" => "Project not found"]);
+    projectTypeRefuse($project['projects_id'], "purchasing");
 }
 
 $id = purchaseOrderDuplicate($purchaseOrder, $project ? intval($project['projects_id']) : null, $firstDate);

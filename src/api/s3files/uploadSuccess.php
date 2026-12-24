@@ -6,6 +6,7 @@ if ($CONFIG['FILES_ENABLED'] !== "Enabled") {
 // Files go through the server (api/s3files/upload.php) instead, and the browser is never told where the bucket is
 if ($bCMS->s3ServerTransfer()) finish(false, ["code" => null, "message" => "Files are uploaded through the server on this installation"]);
 if (!$bCMS->s3SubTypeIsInInstance($_POST['typeid'], $_POST['subtype'] ?? null)) finish(false, ["code" => null, "message" => "Record not found"]);
+projectTypeRefuseFile($_POST['typeid'] ?? null, $_POST['subtype'] ?? null);
 
 // Only a key generateSignatureUppy.php gave this user, for this business, can be registered, so a file can't point at another business's object
 $key = is_string($_POST['name'] ?? null) ? $_POST['name'] : '';

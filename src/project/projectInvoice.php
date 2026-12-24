@@ -48,6 +48,10 @@ switch ($_GET['type']) {
     default:
         break;
 }
+//The type of the project decides which documents it has. Previewing settings that aren't saved yet shows the document whatever the project is
+$typeProblem = projectTypeDocumentProblem($PAGEDATA['project']['features'], $PAGEDATA['documentType']);
+if ($typeProblem !== null and !(isset($_GET['preview']) and count($_POST) > 0)) die($TWIG->render('project/pdfProblem.twig', ["message" => $typeProblem]));
+if (!$PAGEDATA['project']['features']['subprojects']) unset($_GET['subProjects'], $PAGEDATA['GET']['subProjects']);
 //Change orders and call sheets print one thing about the project, however many pages it has for itself
 $isAboutProject = !in_array($PAGEDATA['documentType'], ["changeOrder", "callSheet"]);
 
@@ -174,7 +178,7 @@ elseif ($PAGEDATA['documentType'] == "invoice" and $PAGEDATA['DOCUMENTS']['mailP
 
 //The business's own text for the cover page and the start of the document, with its formatting and placeholders
 $PAGEDATA['documentPlaceholders'] = [
-    "{project}" => $PAGEDATA['project']['projects_name'], "{client}" => (string) ($PAGEDATA['project']['clients_name'] ?? ""),
+    "{project}" => $PAGEDATA['project']['projects_name'], "{client}" => $PAGEDATA['project']['features']['client'] ? (string) ($PAGEDATA['project']['clients_name'] ?? "") : "",
     "{business}" => $AUTH->data['instance']['instances_name'], "{manager}" => (string) ($PAGEDATA['project']['projects_manager_name'] ?? ""),
     "{managerEmail}" => (string) ($PAGEDATA['project']['projects_manager_email'] ?? ""), "{document}" => $PAGEDATA['GET']['fileType'],
     "{date}" => date($PAGEDATA['DOCUMENTS']['dateFormat']), "{number}" => (string) $PAGEDATA['project']['projects_id'],
@@ -205,5 +209,10 @@ if ($PAGEDATA['documentType'] == "invoice" and !empty($PAGEDATA['GET']['dueDate'
     if ($PAGEDATA['INVOICE'] and !$PAGEDATA['INVOICE']['plain']) $PAGEDATA['INVOICEDATES'] = ["issue" => $PAGEDATA['INVOICE']['issueDate'], "due" => $PAGEDATA['INVOICE']['dueDate'], "locked" => false];
     elseif ($dueDate !== null) $PAGEDATA['INVOICEDATES'] = ["issue" => !empty($invoiceProject['projects_invoiceDueDate']) ? $invoiceProject['projects_invoiceIssueDate'] : date("Y-m-d"), "due" => $dueDate, "locked" => !empty($invoiceProject['projects_invoiceDueDate'])];
 }
+
+//Only now that everything is worked out, as the dates and shipping that a project's type doesn't include aren't printed but can still count
+$PAGEDATA['project'] = projectTypeForPrinting($PAGEDATA['project']);
+foreach ($PAGEDATA['CHILDREN'] as $key => $child) $PAGEDATA['CHILDREN'][$key]['project'] = projectTypeForPrinting($child['project']);
+if ($PAGEDATA['documentType'] == "changeOrder" and !$PAGEDATA['project']['features']['delivery']) $PAGEDATA['CHANGEORDER']['dates'] = array_values(array_filter($PAGEDATA['CHANGEORDER']['dates'], fn($change) => !in_array($change['date'], ["deliver", "collect"])));
 
 echo $TWIG->render('project/pdf.twig', $PAGEDATA);

@@ -9,6 +9,7 @@ if (!isset($_POST['projects_id']) or !is_scalar($_POST['projects_id']) or !ctype
 $projectId = intval($_POST['projects_id']);
 //The purchase order says what the lines cost, so it takes seeing that. This is also what checks the project is the business's
 if (!purchaseOrderCostAccess($projectId)['seeCost']) finish(false, ["code" => "AUTH-ERROR", "message" => "You can't see what this project's lines cost"]);
+projectTypeRefuse($projectId, "purchasing");
 if (array_filter($sources, fn($source) => str_starts_with($source, "crew:")) and !$AUTH->instancePermissionCheck("PROJECTS:PROJECT_CREW:VIEW")) finish(false, ["code" => "AUTH-ERROR", "message" => "You can't see this project's crew"]);
 $type = $_POST['type'] ?? "goods";
 if (!in_array($type, ["service", "goods"], true)) finish(false, ["code" => "PARAM-ERROR", "message" => "Choose whether the lines are for a service or goods"]);

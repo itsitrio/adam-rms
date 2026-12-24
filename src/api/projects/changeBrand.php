@@ -12,6 +12,7 @@ if (!$project) die("404");
 //An empty clientsBrands_id removes the project's brand. Otherwise the brand must be a shared brand, or belong to the project's own client, in this business
 $brand = null;
 if (isset($_POST['clientsBrands_id']) and strlen($_POST['clientsBrands_id']) > 0) {
+    projectTypeRefuse($project['projects_id'], "client");
     $DBLIB->where("clientsBrands.instances_id", $AUTH->data['instance']['instances_id']);
     if ($project['clients_id'] === null) $DBLIB->where("clientsBrands.clients_id", NULL, "IS");
     else $DBLIB->where("(clientsBrands.clients_id IS NULL OR clientsBrands.clients_id = ?)", [$project['clients_id']]);

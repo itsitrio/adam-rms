@@ -11,6 +11,7 @@ if ($_POST['locations_id'] != "") {
     $location = $DBLIB->getone("locations",["locations.locations_id"]);
     if (!$location) finish(false);
     else $locationid = $location['locations_id'];
+    projectTypeRefuse($_POST['projects_id'], "venue");
 } else $locationid = null;
 
 $DBLIB->where("projects.instances_id", $AUTH->data['instance']['instances_id']);

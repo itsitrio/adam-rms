@@ -27,6 +27,8 @@ For a quote, [**Number**](#revisions) chooses whether it's a new revision. An in
 
 The options are in groups: **Header & contact details**, **Equipment list**, **Prices & totals**, **Subrentals, sales & staff** and **Footer & invoice extras**. Click a group's heading to fold it away while you work on another; folded options still apply. Groups that have nothing for the kind of document you're making aren't shown.
 
+Documents follow the project's [type](../business/business-settings#project-types): what the type doesn't include isn't offered here and is never printed. A type without sales has no sales section, one without a client has no bill-to, and one without delivery has no ship-to or carrier. A quote or invoice needs a type with finance, a delivery note needs one with delivery and something to deliver, and a call sheet needs one with crew.
+
 - **Cover Page**, **Business Logo**.
 - **Client details** and **Our details**: which of the **Address**, **Email**, **Phone** and **Website** to print for the client (and the ship-to and carrier) and for your business.
 - **Our address on this document**: shown when your business has more than one address. It starts at the project's address and only changes this document.
@@ -299,4 +301,4 @@ The **File Attachments** card keeps files with the project, such as drawings, ri
 
 ## Purchase orders
 
-The **Purchase orders** card lists the [purchase orders](../business/purchase-orders) for the project, with their statuses and totals. **New PO** starts another one for it, and **From project lines** [makes them](../business/purchase-orders#from-lines) from its crew and finance lines. You need permission to view purchase orders to see the card.
+The **Purchase orders** card lists the [purchase orders](../business/purchase-orders) for the project, with their statuses and totals. **New PO** starts another one for it, and **From project lines** [makes them](../business/purchase-orders#from-lines) from its crew and finance lines. You need permission to view purchase orders to see the card, and it's only on project types that use purchasing.

@@ -3,6 +3,8 @@ require_once __DIR__ . '/../apiHeadSecure.php';
 
 if (!$AUTH->instancePermissionCheck("PROJECTS:EDIT:DELIVERY_NOTES") or !isset($_POST['projects_id'])) die("404");
 
+if (trim((string) ($_POST['projects_deliveryNotes'] ?? "")) !== "") projectTypeRefuse($_POST['projects_id'], "delivery");
+
 $DBLIB->where("projects.instances_id", $AUTH->data['instance']['instances_id']);
 $DBLIB->where("projects.projects_deleted", 0);
 $DBLIB->where("projects.projects_id", $_POST['projects_id']);

@@ -2,11 +2,13 @@
 <div class="card card-primary card-outline" id="subProjectsCard">
     <div class="card-header">
         <h3 class="card-title">Sub-Projects</h3>
+        {% if project.features.finance %}
         <div class="card-tools">
             <button type="button" class="btn btn-tool" data-toggle="modal" data-target="#pdfGenerateModal" data-quote="true" data-subprojects="true">
                 <i class="fas fa-file-invoice"></i> Create Combined Quote
             </button>
         </div>
+        {% endif %}
     </div>
     <div class="card-body p-0">
         <table class="table table-sm table-hover mb-0">

@@ -34,6 +34,7 @@ if ($barcode and $barcode['assets_id'] != null) {
     if (!$currentAssignment) {
         finish(false, ["message" => "Asset not assigned to project", "code" => "NOTASSIGNED", "assets_id" => $barcode['assets_id']]);
     }
+    projectTypeRefuse($_POST['projects_id'], "assets");
 
     // If the assignment already has the requested status, treat this as success (no-op)
     if ((int)$currentAssignment['assetsAssignmentsStatus_id'] === (int)$_POST['assetsAssignments_status']) {

@@ -23,6 +23,7 @@ $DBLIB->where("projects.projects_deleted", 0);
 $DBLIB->join("projects", "assetsAssignments.projects_id=projects.projects_id", "LEFT");
 $assignments = $DBLIB->get("assetsAssignments", null, ["assetsAssignments.assetsAssignments_id", "assetsAssignments.projects_id"]);
 if (count($assignments) != count(array_unique($_POST['assetsAssignments']))) finish(false, ["message" => "Cannot find assignment"]);
+foreach (array_unique(array_column($assignments, "projects_id")) as $projectId) projectTypeRefuse($projectId, "assets");
 
 $update = ["assetsAssignments_publishedName" => ($_POST['assetsAssignments_publishedName'] == 1 ? 1 : 0)];
 foreach ($assignments as $assignment) {

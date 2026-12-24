@@ -18,6 +18,7 @@ $DBLIB->join("projectsTypes", "projects.projectsTypes_id=projectsTypes.projectsT
 $personaColumns = $bCMS->projectManagerPersonaJoin();
 $project = $DBLIB->getone("projects", [...$personaColumns, "projects_id","projects_name", "projectsTypes_config_finance", "projects_dates_use_start","projects_dates_use_end", "users.users_name1", "users.users_name2", "users.users_email"]);
 if (!$project) finish(false);
+projectTypeRefuse($project['projects_id'], "crew");
 
 //Their times, cost and price - the same for everyone being added. Checked before anyone is added, so a mistake adds nobody
 $pricing = crewPricingFromInput(crewWithDefaultMarkup($array), [], crewMoneyAccess($project['projectsTypes_config_finance'] == 1));

@@ -24,6 +24,7 @@ $DBLIB->where("projects.projects_deleted", 0);
 $DBLIB->where("projects.projects_id", $_POST['projects_id']);
 $project = $DBLIB->getOne("projects", ["projects_id"]);
 if (!$project) finish(false, ["code" => "NOT-FOUND", "message" => "Project not found"]);
+if (array_filter($update)) projectTypeRefuse($project['projects_id'], "finance");
 
 $DBLIB->where("projects.projects_id", $project['projects_id']);
 if (!$DBLIB->update("projects", $update)) finish(false);

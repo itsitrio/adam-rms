@@ -20,6 +20,7 @@ $DBLIB->where("projects.instances_id", $AUTH->data['instance']['instances_id']);
 $DBLIB->where("projects.projects_deleted", 0);
 $project = $DBLIB->getone("projects",["projects_id"]);
 if (!$project) finish(false,["message"=>"Cannot find project"]);
+projectTypeRefuse($project['projects_id'], "assets");
 
 $projectFinanceHelper = new projectFinance();
 $priceMaths = $projectFinanceHelper->durationMaths($project['projects_id']);

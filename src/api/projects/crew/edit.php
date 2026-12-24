@@ -15,6 +15,7 @@ $DBLIB->where("projects.projects_deleted", 0);
 $assignment = $DBLIB->getone("crewAssignments", ["crewAssignments.crewAssignments_id", "crewAssignments.users_userid", "crewAssignments.crewAssignments_role", "projects.projects_id", "projects.projects_name", "projectsTypes.projectsTypes_config_finance"]);
 if (!$assignment) finish(false, ["error" => "NO_ASSIGNMENT", "message" => "No assignment found with that ID"]);
 else {
+    projectTypeRefuse($assignment['projects_id'], "crew");
     //The assignment, its Staff line and the project's running totals are saved together or not at all. Locking the row stops two people's changes both adjusting the totals from the same starting point
     if (!crewWeeksBegin()) finish(false, ["code" => "BUSY", "message" => "Someone else is changing the crew. Please try again"]);
     $DBLIB->where("crewAssignments_id", $assignment['crewAssignments_id']);
