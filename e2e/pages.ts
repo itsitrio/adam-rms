@@ -150,6 +150,7 @@ export const serverPages: string[] = [
   "/server/branding.php",
   "/server/brandingPreview.php",
   "/server/config.php",
+  "/server/fileStorage.php",
   "/server/importDocuments.php?id=1",
   "/server/instances.php",
   "/server/permissions.php",

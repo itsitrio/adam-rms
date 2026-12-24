@@ -1,6 +1,7 @@
 ---
 sidebar_position: 22
 title: File & Image Storage
+help_for: [server/fileStorage.php]
 ---
 
 AnthroRMS can keep uploaded images and files (asset photos, project documents, invoices, user pictures and so on) in one of two places, chosen with the **File storage driver** setting on the **File Storage** tab of the [configuration page](./configuration-reference#file-storage):
@@ -103,7 +104,7 @@ The browser endpoint and CloudFront settings aren't used in Server mode.
    }
    ```
 
-   `s3:DeleteObject` is only used when you move files out of the bucket with `--delete-source`; leave it out if you prefer.
+   `s3:DeleteObject` is only used when you move files out of the bucket and choose to delete the originals; leave it out if you prefer.
 
 3. For Direct mode, give the bucket a CORS policy (under **Permissions → Cross-origin resource sharing**) that allows your site to upload. Replace the address with your Root URL:
 
@@ -191,6 +192,20 @@ where `<ORIGINAL_URL>` is the signed link to the bucket or CloudFront. Where Ant
 so a small image's link starts `https://cdn.yourdomain.com/cdn-cgi/image/onerror=redirect,width=100,fit=scale-down/`. If Cloudflare can't transform an image, `onerror=redirect` sends the browser to the original. Other files are downloaded directly.
 
 ## Moving files between drivers
+
+Files can be moved from the bucket to the local folder, or from the local folder to the bucket, whenever you like: for example to stop paying for a bucket, or to move to one as your files outgrow the server's disk. Both need to be set up first: the bucket's details filled in, and a local folder the web server can write to.
+
+### From the File storage page
+
+Click **Server admin** at the bottom of the menu on the left, then **File storage**. You need the **Change the server configuration** server permission (`CONFIG:SET`). The page shows how many files each place holds and which one new uploads go to.
+
+Under **Move files**, click the button for the direction you want. Each file is copied to its new home and read from there from then on. People can keep using AnthroRMS while files move. Keep the page open until it finishes: **Stop** pauses the move, and clicking the button again later carries on with the files that are left.
+
+The originals are left where they were, so you can check everything works before removing them. To remove each one as soon as it has been copied, tick **Delete each file from where it was once it has been copied** before you start, and make sure you have a backup.
+
+Any file that couldn't be moved is listed when the move finishes, and is still read from where it was. Moving files doesn't change where new uploads go: afterwards, change **File storage driver** on the [configuration page](./configuration-reference#file-storage) so they go to the same place.
+
+### From the command line
 
 `bin/file-storage.php` copies files from one driver to the other, and records the move so each file is then read from its new home. Run it on the AnthroRMS server, with the same environment variables as the web server. In Docker, use `docker exec` (or `docker compose exec`) with your container's name:
 

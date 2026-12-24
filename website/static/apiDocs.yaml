@@ -11896,6 +11896,45 @@ paths:
                 properties:
                   result: { description: 'Whether the request was successful', type: boolean }
                 type: object
+  /server/fileStorageMove.php:
+    post:
+      tags:
+        - server
+      summary: 'Move Stored Files'
+      description: "Move stored files from one storage driver (S3 or Local) to the other. Each call moves files for a few seconds: call again with the returned after until remaining is 0\nRequires Server Permission CONFIG:SET\n"
+      operationId: moveStoredFiles
+      parameters:
+        -
+          name: to
+          in: query
+          description: 'The driver to move files to: S3 or Local'
+          required: 'true'
+          schema:
+            type: string
+        -
+          name: deleteSource
+          in: query
+          description: '1 to delete each file from the driver it came from once it has been copied'
+          required: 'false'
+          schema:
+            type: number
+        -
+          name: after
+          in: query
+          description: 'Only move files with an ID above this: the after from the previous call'
+          required: 'false'
+          schema:
+            type: number
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
+                  response: { description: "moved: how many files this call moved. failed: the files that couldn't be moved. notDeleted: the files moved whose originals couldn't be deleted. remaining: how many files are left to try. after: the last file tried", type: object }
+                type: object
   /server/importDocuments.php:
     post:
       tags:

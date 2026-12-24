@@ -1,13 +1,14 @@
 import { execFileSync } from "child_process";
 import { createHash, createHmac } from "crypto";
 import fs from "fs";
+import http from "http";
 import os from "os";
 import path from "path";
 import type { APIRequestContext } from "@playwright/test";
-import { test, expect, dbQuery, seedTenants, succeeded, Session } from "../tenants";
+import { test, expect, dbQuery, newSession, seedTenants, succeeded, Session } from "../tenants";
 import { cacheCdn } from "../cdn";
 import { login } from "../fixtures";
-import { APP_ENV, BASE_URL, PHP_BINARY } from "../env";
+import { APP_ENV, BASE_URL, PHP_BINARY, TEST_USER } from "../env";
 
 /**
  * The Local file storage driver (src/common/libs/FileStorage/FileStorage.php): files are uploaded through the
@@ -340,6 +341,115 @@ test.describe("Local file storage", () => {
 
     expect(cli("migrate").status).toBe(2);
     expect(cli("migrate", "--to=FTP").status).toBe(2);
+  });
+});
+
+/**
+ * Moving files between the drivers from the server admin (server/fileStorage.php, api/server/fileStorageMove.php).
+ * The bucket is a stand-in that keeps what it's sent in memory, as the tests have no S3.
+ */
+test.describe("Moving files between S3 and local storage", () => {
+  const S3_KEYS = ["AWS_S3_BUCKET", "AWS_S3_KEY", "AWS_S3_SECRET", "AWS_S3_SERVER_ENDPOINT", "AWS_S3_BROWSER_ENDPOINT", "AWS_S3_ENDPOINT_PATHSTYLE", "AWS_S3_REGION"];
+  const bucket = new Map<string, Buffer>();
+  let server: http.Server;
+  let admin: Session;
+
+  test.beforeAll(async ({ playwright }) => {
+    server = http.createServer((request, response) => {
+      const key = decodeURIComponent(new URL(request.url!, "http://s3").pathname).replace(/^\/e2e-bucket\//, "");
+      const chunks: Buffer[] = [];
+      request.on("data", (chunk) => chunks.push(chunk));
+      request.on("end", () => {
+        const stored = bucket.get(key);
+        if (request.method === "PUT") bucket.set(key, Buffer.concat(chunks));
+        else if (request.method === "DELETE") bucket.delete(key);
+        else if (!stored) return response.writeHead(404, { "Content-Type": "application/xml" }).end("<Error><Code>NoSuchKey</Code></Error>");
+        response.writeHead(request.method === "DELETE" ? 204 : 200, request.method === "PUT" ? {} : { "Content-Length": stored?.length ?? 0 });
+        response.end(request.method === "GET" ? stored : undefined);
+      });
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const endpoint = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+    const values = [["AWS_S3_BUCKET", "e2e-bucket"], ["AWS_S3_KEY", "e2e"], ["AWS_S3_SECRET", "e2e"], ["AWS_S3_SERVER_ENDPOINT", endpoint], ["AWS_S3_BROWSER_ENDPOINT", endpoint], ["AWS_S3_ENDPOINT_PATHSTYLE", "Enabled"], ["AWS_S3_REGION", "us-east-1"]];
+    for (const [key, value] of values) dbQuery("REPLACE INTO config (config_key, config_value) VALUES (?, ?)", [key, value]);
+    admin = await newSession(await playwright.request.newContext({ baseURL: BASE_URL }), TEST_USER.email, TEST_USER.password);
+    await admin.page("/"); // The first page after logging in may pick a business for the super admin and send them elsewhere
+  });
+
+  test.afterAll(async () => {
+    dbQuery(`DELETE FROM config WHERE config_key IN (${S3_KEYS.map(() => "?").join(",")})`, S3_KEYS);
+    await new Promise((resolve) => server.close(resolve));
+  });
+
+  const keyOf = (file: FileRow) => `${file.s3files_path}/${file.s3files_filename}.${file.s3files_extension}`;
+  /** Calls the endpoint until nothing remains, as the page does */
+  async function moveAll(to: string, deleteSource = 0) {
+    const total = { moved: 0, failed: [] as { id: number; reason: string }[] };
+    for (let after = 0, remaining = 1; remaining > 0; ) {
+      const response = await admin.api("/api/server/fileStorageMove.php", { to, deleteSource, after });
+      expect(succeeded(response), response.body.slice(0, 500)).toBe(true);
+      ({ after, remaining } = response.json.response);
+      total.moved += response.json.response.moved;
+      total.failed.push(...response.json.response.failed);
+    }
+    return total;
+  }
+
+  test("only a server admin can move files, and only between drivers that are set up", async ({ asA, tenants: { a } }) => {
+    const refused = await asA.api("/api/server/fileStorageMove.php", { to: "S3" });
+    expect(refused.json?.error?.code, refused.body.slice(0, 300)).toBe("AUTH-ERROR");
+    expect((await admin.api("/api/server/fileStorageMove.php", { to: "FTP" })).json?.error?.code).toBe("PARAM-ERROR");
+
+    dbQuery("REPLACE INTO config (config_key, config_value) VALUES ('AWS_S3_BUCKET', '')");
+    try {
+      const notSetUp = await admin.api("/api/server/fileStorageMove.php", { to: "Local" });
+      expect(notSetUp.json?.error, notSetUp.body.slice(0, 300)).toEqual({ code: "STATUS-ERROR", message: "The S3 bucket's details haven't been filled in" });
+      const page = await admin.page("/server/fileStorage.php");
+      expect(page.body).toMatch(/class="[^"]*storageProblem"[^\n]*details haven(&#039;|&#39;|')t been filled in/);
+      expect(page.body).toContain('id="moveUnavailable"');
+    } finally {
+      dbQuery("REPLACE INTO config (config_key, config_value) VALUES ('AWS_S3_BUCKET', 'e2e-bucket')");
+    }
+    expect(fileRow(a.fileId).s3files_storage, "nothing was moved").toBe("S3");
+  });
+
+  test("files move to the bucket, keeping the originals, and back again from the page, deleting them", async ({ page, asA, tenants: { a } }) => {
+    const uploaded = await upload(asA, { typeid: 3, subtype: a.assetTypeId, filename: "Rider.png", typename: "ASSET-TYPE-FILE" });
+    expect(succeeded(uploaded), uploaded.body.slice(0, 500)).toBe(true);
+    const id = uploaded.json.response.id as number;
+    const file = fileRow(id);
+    const local = dbQuery<{ n: number }>("SELECT COUNT(*) n FROM s3files WHERE s3files_storage = 'Local' AND s3files_meta_physicallyStored = 1")[0].n;
+
+    // To the bucket: every local file that's still on disk goes, and the originals stay
+    const toBucket = await moveAll("S3");
+    expect(toBucket.moved).toBeGreaterThanOrEqual(1);
+    expect(toBucket.moved + toBucket.failed.length).toBe(local);
+    expect(fileRow(id).s3files_storage).toBe("S3");
+    expect(bucket.get(keyOf(file))?.equals(PNG)).toBe(true);
+    expect(fs.existsSync(onDisk(file))).toBe(true);
+    expect(dbQuery("SELECT auditLog_actionData FROM auditLog WHERE auditLog_actionType = 'MOVE-FILES' ORDER BY auditLog_id DESC LIMIT 1")[0]).toEqual({ auditLog_actionData: `${toBucket.moved} files moved from Local to S3` });
+    // It's now read from the bucket: the link is a signed one to it
+    expect(await linkFor(asA, id)).toContain(`/e2e-bucket/${keyOf(file)}?`);
+
+    // And back, from the page. The seeded files were never in the bucket, so they can't be moved and stay as they are
+    fs.rmSync(onDisk(file));
+    await cacheCdn(page.context());
+    await login(page, TEST_USER.email, TEST_USER.password);
+    await page.goto("/server/fileStorage.php", { waitUntil: "domcontentloaded" });
+    await expect(page.locator('.storageDriver[data-driver="Local"] .badge')).toHaveText("New uploads");
+    const inBucket = dbQuery<{ n: number }>("SELECT COUNT(*) n FROM s3files WHERE (s3files_storage = 'S3' OR s3files_storage IS NULL) AND s3files_meta_physicallyStored = 1")[0].n;
+    await expect(page.locator('.storageDriver[data-driver="S3"] .storageFiles')).toHaveText(String(inBucket));
+    await page.locator("label[for=moveDeleteSource]").click();
+    await page.locator('.moveFiles[data-to="Local"]').click();
+    await page.locator(".bootbox .btn-danger").click();
+    await expect(page.locator("#moveSummary")).toContainText(`${toBucket.moved} files moved to the local folder`.replace(/^1 files/, "1 file"), { timeout: 60_000 });
+    await expect(page.locator("#moveFailures li").filter({ hasText: `(file ${a.fileId}): Couldn't be read from S3` })).toHaveCount(1);
+    await expect(page.locator("#moveSwitchDriver")).toBeHidden();
+
+    expect(fileRow(id).s3files_storage).toBe("Local");
+    expect(fs.readFileSync(onDisk(file)).equals(PNG)).toBe(true);
+    expect(bucket.has(keyOf(file)), "the original was deleted from the bucket").toBe(false);
+    expect(fileRow(a.fileId).s3files_storage).toBe("S3");
   });
 });
 

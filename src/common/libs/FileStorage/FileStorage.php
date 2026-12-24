@@ -5,8 +5,8 @@
  *
  * Files are stored either in an S3-compatible bucket ("S3") or in a folder on the server ("Local"), chosen with the
  * FILES_STORAGE_DRIVER config value. Each file records the driver that holds it in s3files_storage, so changing the
- * setting only affects new uploads: older files are still read from where they were put. bin/file-storage.php moves
- * existing files from one driver to the other.
+ * setting only affects new uploads: older files are still read from where they were put. The File storage page of the
+ * server admin (server/fileStorage.php) and bin/file-storage.php move existing files from one driver to the other.
  *
  * A file's key is "{s3files_path}/{s3files_filename}.{s3files_extension}" with either driver, so a bucket and a
  * local folder are laid out the same way, and a bucket's contents can be copied into the folder as they are.
@@ -43,8 +43,50 @@ abstract class FileStorage
     return $file['s3files_path'] . "/" . $file['s3files_filename'] . '.' . $file['s3files_extension'];
   }
 
+  /**
+   * Limits the next $DBLIB query on s3files to the files this driver holds: those that are stored, deleted ones that
+   * haven't been removed yet included (they could still be restored) unless $includeDeleted is false
+   */
+  public static function whereHeldBy(string $driver, bool $includeDeleted = true): void
+  {
+    global $DBLIB;
+    $DBLIB->where("s3files_meta_physicallyStored", 1);
+    if (!$includeDeleted) $DBLIB->where("(s3files_meta_deleteOn >= '" . date("Y-m-d H:i:s") . "' OR s3files_meta_deleteOn IS NULL)");
+    //Files uploaded before there was a choice have no driver recorded, and are in the bucket
+    if ($driver === "S3") $DBLIB->where("(s3files_storage = 'S3' OR s3files_storage IS NULL)");
+    else $DBLIB->where("s3files_storage", $driver);
+  }
+
+  /**
+   * Copies a file (an s3files row) from the driver that holds it to $to, and records that $to now holds it. The
+   * original is left where it was unless $deleteSource.
+   *
+   * @return array ["moved" => bool, "error" => null, or "read" or "store" for the step that failed, "sourceDeleted" => bool]
+   */
+  public static function move(array $file, FileStorage $to, bool $deleteSource = false): array
+  {
+    global $DBLIB;
+    $from = self::forFile($file);
+    $key = self::key($file);
+    $result = ["moved" => false, "error" => null, "sourceDeleted" => false];
+    $temporary = tempnam(sys_get_temp_dir(), "adamrms-file-");
+    if (!$from->download($key, $temporary)) $result['error'] = "read";
+    elseif (!$to->put($key, $temporary, LocalFileStorage::mimeType($file['s3files_extension'])) or !$to->exists($key)) $result['error'] = "store";
+    else {
+      $DBLIB->where("s3files_id", $file['s3files_id']);
+      $DBLIB->update("s3files", ["s3files_storage" => $to->name()]);
+      $result['moved'] = true;
+      if ($deleteSource) $result['sourceDeleted'] = $from->delete($key);
+    }
+    @unlink($temporary);
+    return $result;
+  }
+
   /** The value stored in s3files_storage for files this driver holds */
   abstract public function name(): string;
+
+  /** Why files can't be stored with this driver as it is configured, or null if they can */
+  abstract public function problem(): ?string;
 
   /** Stores the file at $sourceFile (a path on the server) under $key, replacing anything already there */
   abstract public function put(string $key, string $sourceFile, ?string $contentType = null): bool;
@@ -73,6 +115,15 @@ class S3FileStorage extends FileStorage
   public function name(): string
   {
     return "S3";
+  }
+
+  public function problem(): ?string
+  {
+    global $CONFIGCLASS;
+    foreach (['AWS_S3_BUCKET', 'AWS_S3_KEY', 'AWS_S3_SECRET', 'AWS_S3_SERVER_ENDPOINT'] as $setting) {
+      if (trim((string) $CONFIGCLASS->get($setting)) === "") return "The S3 bucket's details haven't been filled in";
+    }
+    return null;
   }
 
   /**
@@ -230,6 +281,15 @@ class LocalFileStorage extends FileStorage
   public function name(): string
   {
     return "Local";
+  }
+
+  public function problem(): ?string
+  {
+    $base = self::basePath();
+    if ($base === "") return "The local storage folder isn't an absolute path";
+    if (!is_dir($base) and !@mkdir($base, 0775, true) and !is_dir($base)) return "The local storage folder doesn't exist and couldn't be created";
+    if (!is_writable($base)) return "The web server can't write to the local storage folder";
+    return null;
   }
 
   /** The storage folder, or "" if it isn't an absolute path (one from an environment variable isn't validated, and a relative one would depend on the working directory) */

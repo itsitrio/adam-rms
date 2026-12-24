@@ -1,0 +1,158 @@
+{% extends "assets/serverTemplate.twig" %}
+{% block settings %}
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">File storage</h3>
+            <div class="card-tools"><a href="{{ CONFIG.ROOTURL }}/server/config.php#file-storage" class="btn btn-sm btn-default">Storage settings</a></div>
+        </div>
+        <div class="card-body">
+            <p id="storageSummary">
+                {% if enabled %}
+                    New uploads go to the <strong>{{ drivers[configured].label }}</strong>.
+                {% else %}
+                    File storage is turned off, so nobody can upload files. Files already stored can still be moved.
+                {% endif %}
+                Each file is read from wherever it was put, so both places can hold files at once.
+            </p>
+            <div class="row">
+                {% for driver in drivers %}
+                    <div class="col-md-6">
+                        <div class="border rounded p-3 mb-3 storageDriver" data-driver="{{ driver.name }}">
+                            <h5 class="mb-1">
+                                <i class="fas {{ driver.name == 'S3' ? 'fa-cloud' : 'fa-hdd' }} mr-1"></i>{{ driver.label }}
+                                {% if enabled and driver.name == configured %}<span class="badge badge-primary ml-1">New uploads</span>{% endif %}
+                            </h5>
+                            <p class="mb-1"><span class="storageFiles">{{ driver.files|number_format }}</span> {{ driver.files == 1 ? 'file' : 'files' }}, {{ driver.size|formatsize }}</p>
+                            {% if driver.problem %}
+                                <p class="small text-danger mb-0 storageProblem"><i class="fas fa-exclamation-triangle mr-1"></i>{{ driver.problem }}</p>
+                            {% else %}
+                                <p class="small text-muted mb-0 text-break">{{ driver.where }}</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">Move files</h3>
+        </div>
+        <div class="card-body">
+            {% set problems = drivers|filter(driver => driver.problem) %}
+            {% if problems|length > 0 %}
+                <p class="mb-0" id="moveUnavailable">Files can be moved once both the S3 bucket and the local folder are set up in the <a href="{{ CONFIG.ROOTURL }}/server/config.php#file-storage">storage settings</a>.</p>
+            {% elseif drivers.S3.files == 0 and drivers.Local.files == 0 %}
+                <p class="mb-0" id="moveUnavailable">There are no stored files to move.</p>
+            {% else %}
+                <p>Copies every file from one place to the other, and from then on reads each from its new home. People can keep working while files move, and you can stop and carry on later.</p>
+                <div class="custom-control custom-checkbox mb-3">
+                    <input type="checkbox" class="custom-control-input" id="moveDeleteSource">
+                    <label class="custom-control-label" for="moveDeleteSource">Delete each file from where it was once it has been copied</label>
+                    <small class="form-text text-muted">Leave this off to keep the originals until you've checked everything works.</small>
+                </div>
+                <div id="moveButtons">
+                    {% for from, to in {"S3": "Local", "Local": "S3"} %}
+                        <button type="button" class="btn btn-primary mb-2 mr-2 moveFiles" data-to="{{ to }}" data-total="{{ drivers[from].files }}" {{ drivers[from].files == 0 ? 'disabled' }}>
+                            <i class="fas fa-arrow-right mr-1"></i>Move {{ drivers[from].files|number_format }} {{ drivers[from].files == 1 ? 'file' : 'files' }} from the {{ drivers[from].label|lower|replace({'s3': 'S3'}) }} to the {{ drivers[to].label|lower|replace({'s3': 'S3'}) }}
+                        </button>
+                    {% endfor %}
+                </div>
+                <div id="moveProgress" class="d-none">
+                    <div class="progress mb-2"><div class="progress-bar" role="progressbar" style="width: 0%" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div></div>
+                    <p class="mb-2" id="moveStatus" role="status"></p>
+                    <button type="button" class="btn btn-default btn-sm" id="moveStop">Stop</button>
+                </div>
+                <div id="moveResult" class="d-none">
+                    <p class="mb-2" id="moveSummary"></p>
+                    <p class="mb-2 d-none" id="moveSwitchDriver">New uploads still go to the <span></span>. To send them to the same place, change <strong>File storage driver</strong> in the <a href="{{ CONFIG.ROOTURL }}/server/config.php#file-storage">storage settings</a>.</p>
+                    <div class="d-none" id="moveFailures">
+                        <p class="mb-1 text-danger">These files couldn't be moved, and are still read from where they were:</p>
+                        <ul class="small"></ul>
+                    </div>
+                    <div class="d-none" id="moveNotDeleted">
+                        <p class="mb-1 text-danger">These files were moved, but the originals couldn't be deleted:</p>
+                        <ul class="small"></ul>
+                    </div>
+                    <button type="button" class="btn btn-default btn-sm" onclick="location.reload()">Done</button>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+    <script>
+        $(document).ready(function () {
+            var labels = { {% for driver in drivers %}"{{ driver.name }}": "{{ driver.label|lower|replace({'s3': 'S3'}) }}"{{ not loop.last ? ',' }}{% endfor %} };
+            var configured = {{ (enabled ? configured : '')|json_encode|raw }};
+            var stopped = false;
+            $("#moveStop").on("click", function () {
+                stopped = true;
+                $(this).prop("disabled", true);
+            });
+            $(".moveFiles").on("click", function () {
+                var to = $(this).data("to"), total = Number($(this).data("total"));
+                var deleteSource = $("#moveDeleteSource").is(":checked") ? 1 : 0;
+                var moved = 0, failed = [], notDeleted = [];
+                function start() {
+                    stopped = false;
+                    $("#moveButtons").addClass("d-none");
+                    $("#moveDeleteSource").prop("disabled", true);
+                    $("#moveProgress").removeClass("d-none");
+                    batch(0);
+                }
+                function list(element, files, withReason) {
+                    if (files.length === 0) return;
+                    files.forEach(function (file) {
+                        $("<li>").text(file.name + " (file " + file.id + ")" + (withReason ? ": " + file.reason : "")).appendTo(element.find("ul"));
+                    });
+                    element.removeClass("d-none");
+                }
+                function finished(error) {
+                    $("#moveProgress").addClass("d-none");
+                    $("#moveSummary").text((error ? error + " " : (stopped ? "Stopped. " : "")) + moved.toLocaleString() + (moved === 1 ? " file" : " files") + " moved to the " + labels[to] + (failed.length ? ", " + failed.length.toLocaleString() + " couldn't be moved" : "") + ".");
+                    if (configured && configured !== to) $("#moveSwitchDriver").removeClass("d-none").find("span").text(labels[configured]);
+                    list($("#moveFailures"), failed, true);
+                    list($("#moveNotDeleted"), notDeleted, false);
+                    $("#moveResult").removeClass("d-none");
+                }
+                function batch(after) {
+                    $.ajax({
+                        url: "{{ CONFIG.ROOTURL }}/api/server/fileStorageMove.php",
+                        type: "POST",
+                        data: { to: to, deleteSource: deleteSource, after: after },
+                        cache: false,
+                        success: function (result) {
+                            if (!result.result) return finished((result.error && result.error.message) ? result.error.message + "." : "Something went wrong.");
+                            var response = result.response;
+                            moved += response.moved;
+                            failed = failed.concat(response.failed);
+                            notDeleted = notDeleted.concat(response.notDeleted);
+                            var done = moved + failed.length;
+                            //Files uploaded since the page was loaded are moved too, so the total can grow
+                            total = Math.max(total, done + response.remaining);
+                            var percent = total > 0 ? Math.round(done / total * 100) : 100;
+                            $("#moveProgress .progress-bar").css("width", percent + "%").attr("aria-valuenow", percent);
+                            $("#moveStatus").text(done.toLocaleString() + " of " + total.toLocaleString() + " files");
+                            if (response.remaining > 0 && !stopped) batch(response.after);
+                            else {
+                                if (response.remaining === 0) stopped = false;
+                                finished();
+                            }
+                        },
+                        error: function () {
+                            finished("The server couldn't be reached.");
+                        }
+                    });
+                }
+                if (!deleteSource) return start();
+                bootbox.confirm({
+                    message: "Each file will be deleted from the " + labels[to === "S3" ? "Local" : "S3"] + " as soon as it has been copied. Make sure you have a backup first.",
+                    buttons: { confirm: { label: "Move and delete", className: "btn-danger" }, cancel: { label: "Cancel", className: "btn-default" } },
+                    callback: function (result) {
+                        if (result) start();
+                    }
+                });
+            });
+        });
+    </script>
+{% endblock %}
