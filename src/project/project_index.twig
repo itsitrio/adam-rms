@@ -976,7 +976,7 @@
     </div>
     {% include 'project/twigIncludes/quoteRevisionModals.twig' %}
     {% include 'project/twigIncludes/invoiceModals.twig' %}
-    {% if contract.quotes|filter(quote => quote.unlocked) or projectInvoices.list|filter(invoice => invoice.unlocked) or importedDeliveryNotes|filter(note => not note.documents_locked) %}{% include 'project/twigIncludes/importedDocument.twig' %}{% endif %}
+    {% if contract.quotes|filter(quote => quote.documents_imported) or projectInvoices.list|filter(invoice => invoice.documents_imported) or importedDeliveryNotes %}{% include 'project/twigIncludes/importedDocument.twig' %}{% endif %}
     <div class="modal fade" id="pdfGenerateModal">
         <div class="modal-dialog modal-xl">
             <form id="pdfGenerate" method="GET" action="{{CONFIG.ROOTURL}}/project/projectInvoice.php" target="_blank">

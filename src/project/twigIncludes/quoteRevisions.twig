@@ -71,6 +71,7 @@
 								{% endfor %}{% endif %}
 							{% endif %}
 						{% endif %}
+						{% if isQuote and document.documents_imported and mayDeleteImported.quote %}{% include 'project/twigIncludes/importedDelete.twig' with {id: document.documents_id, type: 'quote', name: document.printed, locked: not document.unlocked} only %}{% endif %}
 					</div>
 				</li>
 				{% endif %}

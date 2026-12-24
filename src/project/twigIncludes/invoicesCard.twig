@@ -81,6 +81,7 @@
 						{% if canVoid %}<button type="button" class="btn btn-link btn-sm p-0 mr-2 text-danger invoiceVoid">Void</button>{% endif %}
 					</div>
 					{% endif %}
+					{% if invoice.documents_imported and mayDeleteImported.invoice %}<div class="small">{% include 'project/twigIncludes/importedDelete.twig' with {id: invoice.documents_id, type: 'invoice', name: invoice.printed, locked: not invoice.unlocked} only %}</div>{% endif %}
 					{% if seePrices and invoice.tracked and not void %}
 					<div class="collapse" id="invoiceBills{{ invoice.documents_id }}">
 						<table class="table table-sm small mb-0">

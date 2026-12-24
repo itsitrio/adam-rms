@@ -47,6 +47,7 @@ function accountingRows(ReportContext $ctx, array $kinds): array
         $DBLIB->where("instances_id", $ctx->instanceId);
         $DBLIB->where("documents_type", "invoice");
         $DBLIB->where("documents_kind", null, "IS NOT");
+        $DBLIB->where("documents_deleted", 0);
         $DBLIB->where("documents_created", $between, "BETWEEN");
         $with = array_column($DBLIB->get("documents", null, ["DISTINCT projects_id"]) ?: [], "projects_id");
         $invoices = array_filter(invoicesOf($with), fn($invoice) => $invoice['inForce'] and $ctx->inPeriod($invoice['documents_created']) and isset($projects[$invoice['projects_id']]));

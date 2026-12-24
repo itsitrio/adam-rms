@@ -107,6 +107,7 @@
 								</a>
 							</div>
 							{% if imported and not imported.documents_locked and mayEditImported.deliveryNote %}<div class="small">{% include 'project/twigIncludes/importedButtons.twig' with {id: imported.documents_id, type: 'deliveryNote', name: imported.printed} only %}</div>{% endif %}
+							{% if imported and mayDeleteImported.deliveryNote %}<div class="small">{% include 'project/twigIncludes/importedDelete.twig' with {id: imported.documents_id, type: 'deliveryNote', name: imported.printed, locked: imported.documents_locked is not null} only %}</div>{% endif %}
 						</li>
 					{% endfor %}
 				</ul>
