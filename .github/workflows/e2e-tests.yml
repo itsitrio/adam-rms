@@ -97,9 +97,10 @@ jobs:
           key: cdn-${{ hashFiles('src/**/*.twig') }}
           restore-keys: cdn-
 
-      # Headless tests only use Chromium's headless shell, so the full browser isn't downloaded
+      # Headless tests only use Chromium's headless shell, so the full browser isn't downloaded. Without --with-deps: the
+      # runner already has the libraries it needs, and the apt downloads that option adds have stalled jobs for many minutes
       - name: Install Playwright browser
-        run: npx playwright install --with-deps --only-shell chromium
+        run: npx playwright install --only-shell chromium
 
       - name: Run E2E tests
         run: npx playwright test ${{ needs.changes.outputs.docs_only == 'true' && 'static/ authenticated/help.spec.ts' || '' }}
