@@ -39,7 +39,7 @@
         </div>
         <div class="px-3 pb-3 small text-muted" id="budgetNotes">
             {% if budget.costBasis %}Planned costs are what they were expected to be when {{ budget.basis }} was made.{% elseif budget.basis %}{{ budget.basis }} doesn't have what the project was expected to cost then, so planned costs are what its lines are expected to cost now.{% else %}No quote has been accepted, so the plan is the project as it is now.{% endif %}
-            Actual is what the lines cost now, with crew at the time they worked, or what vendors have delivered or billed where that is more. <a href="{{ CONFIG.ROOTURL }}/help/?page=user-guide/business/reports">How each figure is worked out</a>
+            Actual is what the lines cost now, with crew at the time they worked, or what vendors have delivered or billed where that is more, less vendors' credits. <a href="{{ CONFIG.ROOTURL }}/help/?page=user-guide/business/reports">How each figure is worked out</a>
         </div>
     </div>
 </div>

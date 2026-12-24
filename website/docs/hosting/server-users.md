@@ -100,7 +100,7 @@ Positions and groups can't be created, renamed or deleted from the app: a new in
 | | Businesses: Edit | `INSTANCES:EDIT` | Changing a business's name, notes, suspension and limits |
 | | Businesses: Delete | `INSTANCES:DELETE` | Deleting businesses and undoing deletion |
 | | Businesses: Permanently delete | `INSTANCES:PERMANENTLY_DELETE` | Permanently deleting a deleted business |
-| | Businesses: Full permissions in every business | `INSTANCES:FULL_PERMISSIONS_IN_INSTANCE` | Every permission in every business, and the **Login as Admin** button |
+| | Businesses: Full permissions in every business | `INSTANCES:FULL_PERMISSIONS_IN_INSTANCE` | Every permission in every business, and the **Log in as admin** button |
 | | Businesses: Import a business's old documents, and unlock imported ones | `INSTANCES:DOCUMENTS:BACKFILL` | [Importing old documents](./import-documents) |
 | | Use the development site | `USE-DEV` | Using AnthroRMS while the server runs in development mode (`DEV_MODE=true`) |
 | Permissions management | Permissions: View | `PERMISSIONS:VIEW` | Opening the Permissions page |

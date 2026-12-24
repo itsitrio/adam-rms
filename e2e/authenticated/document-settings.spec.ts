@@ -499,3 +499,146 @@ test("a business chooses which of the bill-to, ship-to and carrier each document
     dbQuery("UPDATE projectsTypes SET projectsTypes_config_client = ? WHERE projectsTypes_id = ?", [was, type]);
   }
 });
+
+test.describe("previewing the settings", () => {
+  const PROJECT_TYPE = "Preview parties";
+  const SHOWN = "Preview payee";
+  const instance = (t: Tenant) => dbQuery<Record<string, unknown>>("SELECT * FROM instances WHERE instances_id = ?", [t.instanceId])[0];
+
+  test.afterEach(({ tenants: { a } }) => {
+    dbQuery("UPDATE projects SET projects_deleted = 1 WHERE projectsTypes_id IN (SELECT projectsTypes_id FROM projectsTypes WHERE projectsTypes_name = ? AND instances_id = ?)", [PROJECT_TYPE, a.instanceId]);
+    dbQuery("UPDATE projectsTypes SET projectsTypes_deleted = 1 WHERE projectsTypes_name = ? AND instances_id = ?", [PROJECT_TYPE, a.instanceId]);
+    dbQuery("UPDATE locations SET locations_deleted = 1 WHERE locations_name = 'Preview Hall'");
+    dbQuery("UPDATE purchaseOrders SET purchaseOrders_deleted = 1 WHERE purchaseOrders_payeeName = ?", [SHOWN]);
+  });
+
+  /** The business's newest project, which the settings page previews: it has a client and a venue, and no ship-to or carrier */
+  async function previewProject(asA: Session, a: Tenant) {
+    dbQuery("INSERT INTO projectsTypes (projectsTypes_name, instances_id, projectsTypes_config_venue, projectsTypes_config_client) VALUES (?, ?, 1, 1)", [PROJECT_TYPE, a.instanceId]);
+    const [{ type }] = dbQuery<{ type: number }>("SELECT MAX(projectsTypes_id) type FROM projectsTypes WHERE projectsTypes_name = ?", [PROJECT_TYPE]);
+    const clientId = async (name: string) => (await asA.api("/api/clients/new.php", { instances_id: a.instanceId, clients_name: name })).json.response.clients_id as number;
+    dbQuery("INSERT INTO locations (locations_name, instances_id) VALUES ('Preview Hall', ?)", [a.instanceId]);
+    const [{ venue }] = dbQuery<{ venue: number }>("SELECT MAX(locations_id) venue FROM locations WHERE locations_name = 'Preview Hall'");
+    const project = await newProject(asA, a, a.users.full.id, { start: "2037-08-01 09:00:00", end: "2037-08-01 18:00:00" });
+    dbQuery("UPDATE projects SET projectsTypes_id = ?, clients_id = ?, locations_id = ? WHERE projects_id = ?", [type, await clientId("BillCo Preview"), venue, project]);
+    return { project, clientId };
+  }
+  const newPurchaseOrder = async (session: Session) =>
+    (await session.api("/api/purchaseOrders/new.php", { purchaseOrders_type: "labor", purchaseOrders_payeeName: SHOWN, lines: JSON.stringify([{ quantity: "1", description: "Rigger", rate: "100" }]) })).json.response as { purchaseOrders_id: number; number: string };
+
+  test("each layout names the parties ticked, saved or not", async ({ asA, tenants: { a } }) => {
+    const { project, clientId } = await previewProject(asA, a);
+    /** The names at the top, in order, with the title of each in the boxed layouts */
+    const named = async (type: string, settings: Record<string, string>) => {
+      const { body } = await asA.api(`/project/projectInvoice.php?id=${project}&type=${type}&preview=1&venue=on`, settings);
+      const boxed = body.indexOf("docBlocks.partyBoxes([");
+      const start = boxed > -1 ? boxed : body.indexOf("stack: [");
+      const top = body.slice(start, body.indexOf(boxed > -1 ? "docBlocks.strip([" : 'width: "50%"', start));
+      const text = [...top.matchAll(/"(?:[^"\\]|\\.)*"/g)].map((match) => JSON.parse(match[0]) as string);
+      return text.filter((piece) => piece.trim() !== "" && (boxed === -1 || !/^(font|bold)/.test(piece))).join("|");
+    };
+    const BILL = "BillCo Preview", SHIP = "ShipCo Preview", CARRY = "CarrierCo Preview", VENUE = "Preview Hall";
+    const layouts = ["current", "ruled", "accent", "soft"];
+    const expected = (type: string, layout: string, parties: [string, string][]) => {
+      // A change order is never in the Current layout, which prints the venue further down
+      if (layout === "current" && type !== "changeOrder") return parties.map(([key, name]) => (parties.length > 1 && key !== "Bill" ? `${key}|${name}` : name)).join("|");
+      const isDelivery = type === "deliveryNote", shipped = parties.some(([key]) => key === "Ship to");
+      const boxes = parties.map(([key, name]) => `${{ Bill: type === "invoice" ? "Bill To" : "Client", "Ship to": isDelivery ? "Deliver To" : "Ship to" }[key] ?? key}|${name}`);
+      boxes.splice(parties.findIndex(([key]) => key === "Carrier") === -1 ? boxes.length : boxes.length - 1, 0, `${isDelivery && !shipped ? "Deliver To" : "Venue"}|${VENUE}`);
+      return boxes.join("|");
+    };
+    const check = async (cases: [string, [string, string][]][], types: string[]) => {
+      for (const type of types) for (const layout of layouts) for (const [parties, names] of cases) {
+        const want = expected(type, layout, names);
+        expect(await named(type, { layout, [`parties_${type}`]: parties }), `${type} in ${layout} with "${parties}"`).toBe(want);
+      }
+    };
+    // Without a ship-to or a carrier, only the client can be named
+    await check([["", []], ["billTo", [["Bill", BILL]]], ["shipTo", [["Bill", BILL]]], ["billTo,shipTo,carrier", [["Bill", BILL]]], ["carrier", []]], ["invoice", "changeOrder"]);
+
+    await ok(asA.api("/api/projects/changeShipping.php", { instances_id: a.instanceId, projects_id: project, shipToClients_id: await clientId(SHIP) }), "ship-to");
+    dbQuery("UPDATE projects SET carrierClients_id = ? WHERE projects_id = ?", [await clientId(CARRY), project]);
+    await check([["shipTo", [["Ship to", SHIP]]], ["billTo,shipTo,carrier", [["Bill", BILL], ["Ship to", SHIP], ["Carrier", CARRY]]]], ["quote", "invoice", "deliveryNote", "changeOrder"]);
+    expect(instance(a).instances_config_documents, "a preview stores nothing").toBeNull();
+
+    // Saved, they are printed the same. Every type is given a choice other than what it starts with
+    for (const layout of layouts) {
+      const types = ["quote", "invoice", "deliveryNote", "changeOrder"];
+      await ok(asA.api("/api/instances/editInstanceDocuments.php", { instances_id: a.instanceId, layout, ...Object.fromEntries(types.map((type) => [`parties_${type}`, "billTo,carrier"])) }), `saving ${layout}`);
+      for (const type of types) expect(await named(type, { headerText: "" }), `${type} saved in ${layout}`).toBe(expected(type, layout, [["Bill", BILL], ["Carrier", CARRY]]));
+    }
+
+    // Settings that can't be saved say so, rather than showing the saved ones
+    expect((await asA.api(`/project/projectInvoice.php?id=${project}&type=quote&preview=1`, { budgetAlertPercent: "lots" })).body).toContain('id="pdfProblem"');
+  });
+
+  test("a purchase order can be previewed with settings that aren't saved", async ({ asA, asLimitedA, playwright, tenants: { a, b, password } }) => {
+    const { purchaseOrders_id: id, number } = await newPurchaseOrder(asA);
+    const url = `/purchaseOrderPdf.php?id=${id}&preview=1`;
+    const settings = { layout: "accent", pageSize: "LETTER", prefix_poLabor: "CREW/", footerText: "Unsaved footer", poTerms: "Unsaved terms for {vendor}, {documentNumber}", poSignature: "Unsaved signature", poVendorSignature: "Unsaved vendor signature" };
+    const stored = () => [instance(a), dbQuery("SELECT * FROM purchaseOrders WHERE purchaseOrders_id = ?", [id]), dbQuery("SELECT * FROM documents WHERE instances_id = ? ORDER BY documents_id", [a.instanceId]), dbQuery("SELECT COUNT(*) n FROM s3files WHERE instances_id = ?", [a.instanceId])];
+    const before = stored();
+    const shown = `CREW/${number.replace("LPO-", "")}`;
+    const { body } = await asA.api(url, settings);
+    for (const piece of ['var layout = "accent"', "pageSize: 'LETTER'", '"Unsaved footer"', `Unsaved terms for ${SHOWN}, ${shown}`, '"Unsaved signature"', '"Unsaved vendor signature"', `"${shown}"`, "previewBytes"]) {
+      expect(body.replaceAll("\\/", "/")).toContain(piece);
+    }
+    expect(stored(), "a preview stores and numbers nothing").toEqual(before);
+    // Only that response, and only a preview, uses what was posted
+    for (const later of [await asA.page(url), await asA.api(`/purchaseOrderPdf.php?id=${id}`, settings)]) {
+      expect(later.body).toContain(`"${number}"`);
+      expect(later.body).not.toContain("Unsaved");
+    }
+    expect((await asA.api(url, { poDraftDays: "0" })).body).toContain('id="pdfProblem"');
+
+    // The same checks as looking at it
+    const asB = await newSession(await playwright.request.newContext({ baseURL: BASE_URL }), b.users.full.email, password);
+    for (const session of [asLimitedA, asB]) {
+      const refused = (await session.api(url, settings)).body;
+      expect(refused).not.toContain(SHOWN);
+      expect(refused).not.toContain("Unsaved");
+    }
+  });
+
+  test("the settings page previews what is ticked, and purchase orders", async ({ page, asA, tenants: { a, password } }) => {
+    await previewProject(asA, a);
+    const { number } = await newPurchaseOrder(asA);
+    await cacheCdn(page.context());
+    await login(page, a.users.full.email, password);
+    await page.goto("/instances/configuration/invoices.php#quote", { waitUntil: "domcontentloaded" });
+    const type = page.locator("#documentPreviewType"), using = page.locator("#documentPreviewUsing");
+    /** Whether the PDF in the preview is made from a script that has some text */
+    const made = (text: string) => expect.poll(async () => { const script = (await page.frameLocator("#documentPreview").locator("head").textContent())!; return script.includes("docDefinition") && script.includes(text); });
+    const named = `text: "${jsEscaped("BillCo Preview")}",\n                            style: { bold: true}`; // the client is in the page header too
+    await page.locator("#documentPreviewToggle").click();
+    await made(named).toBe(true);
+    // A box unticked shows before it is saved. The preview covers the page at this width
+    await page.locator("#party_quote_billTo").evaluate((box: HTMLInputElement) => box.click());
+    await made(named).toBe(false);
+
+    // The Purchase orders tab shows one
+    await page.locator("#documentPreviewClose").click();
+    await page.locator("#documentsTab_purchaseOrder").click();
+    await page.locator("#documentsPoSignature").fill("Signed unsaved");
+    await page.locator("#documentPreviewToggle").click();
+    await expect(type).toHaveValue("purchaseOrder");
+    await expect(using).toContainText(`Using ${number} for ${SHOWN}`);
+    await expect(page.locator("#documentPreviewCover")).toBeHidden();
+    await expect(page.frameLocator("#documentPreview").locator("body")).toHaveAttribute("data-preview-bytes", /^[1-9]\d{3,}$/);
+    await made("Signed unsaved").toBe(true);
+
+    // With none to show it says so
+    dbQuery("UPDATE purchaseOrders SET purchaseOrders_deleted = purchaseOrders_deleted + 2 WHERE instances_id = ?", [a.instanceId]);
+    try {
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await page.locator("#documentPreviewToggle").click();
+      await expect(page.locator("#documentPreviewNone")).toHaveText(/^Once the business has a purchase order/);
+      await expect(page.locator("#documentPreview")).toBeHidden();
+      await type.selectOption("quote");
+      await expect(page.locator("#documentPreview")).toBeVisible();
+      await expect(page.locator("#documentPreviewNone")).toBeHidden();
+    } finally {
+      dbQuery("UPDATE purchaseOrders SET purchaseOrders_deleted = purchaseOrders_deleted - 2 WHERE instances_id = ? AND purchaseOrders_deleted > 1", [a.instanceId]);
+    }
+  });
+});

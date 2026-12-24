@@ -349,6 +349,8 @@ test("a user with one server permission is offered only that section", async ({ 
   expect(serverMenu(page)).toMatchObject({ names: ["Businesses"], groups: ["Server"], viewing: ["Businesses"] });
   expect(serverSidebar(await asA.page("/")), "the link isn't lit away from the server pages").toEqual([["Server admin", "/server/", false]]);
   expect(mentions(await asA.page("/server/config.php"), NOT_FOUND)).toBe(true);
+  // Nor is anything offered that they may not do to a business
+  for (const action of ["Log in as admin", "More actions", "deleteInstanceButton", "Old documents"]) expect(page.body, action).not.toContain(action);
 });
 
 test.describe("the configuration page", () => {
@@ -433,7 +435,9 @@ test.describe("the configuration page", () => {
     await page.goto("/server/instances.php");
     const modal = page.locator(`#editModal${a.instanceId}`);
     expect(await modal.evaluate((m) => !!m.closest(".table-responsive"))).toBe(false);
-    await page.locator(`[data-target="#editModal${a.instanceId}"]`).click();
+    const row = page.locator("tbody tr", { has: page.locator(`[data-target="#editModal${a.instanceId}"]`) });
+    await row.getByRole("button", { name: "More actions" }).click();
+    await row.getByRole("button", { name: "Settings" }).click();
     await expect(modal).toBeVisible();
     const stored = () => dbQuery<{ instances_serverNotes: string | null }>("SELECT instances_serverNotes FROM instances WHERE instances_id = ?", [a.instanceId])[0].instances_serverNotes;
     const before = stored();
@@ -444,6 +448,43 @@ test.describe("the configuration page", () => {
       expect(stored()).toBe(notes);
     } finally {
       dbQuery("UPDATE instances SET instances_serverNotes = ? WHERE instances_id = ?", [before, a.instanceId]);
+    }
+  });
+
+  test("server/instances.php keeps a business's actions on one line, with the rest in a menu", async ({ page, tenants: { b } }) => {
+    const deleted = () => dbQuery<{ instances_deleted: number }>("SELECT instances_deleted FROM instances WHERE instances_id = ?", [b.instanceId])[0].instances_deleted;
+    const row = page.locator("tbody tr", { has: page.locator(`[data-target="#editModal${b.instanceId}"]`) });
+    const more = row.getByRole("button", { name: "More actions" });
+    const menu = row.locator(".dropdown-menu");
+    const items = async () => (await menu.locator(".dropdown-item").allTextContents()).map((text) => text.trim());
+    /** Opens the menu, and checks that the end of the table doesn't cut any of it off */
+    const openMenu = async () => {
+      await more.click();
+      await expect(menu).toBeVisible();
+      for (const item of await menu.locator(".dropdown-item").all()) await item.click({ trial: true });
+    };
+    const height = async (name: string) => (await row.getByText(name, { exact: true }).boundingBox())!.height;
+    try {
+      await page.goto(`/server/instances.php?q=${encodeURIComponent(b.marker)}`);
+      await expect(row.getByRole("link", { name: "Log in as admin" })).toHaveAttribute("href", new RegExp(`/\\?i=${b.instanceId}$`));
+      expect(await height("Log in as admin")).toBeLessThan(40);
+      await openMenu();
+      expect(await items()).toEqual(["Settings", "Old documents", "Delete"]);
+      await menu.getByRole("button", { name: "Delete" }).click();
+      await Promise.all([page.waitForNavigation(), page.locator(".bootbox").getByRole("button", { name: "Yes" }).click()]);
+      expect(deleted()).toBe(1);
+
+      await expect(row.getByRole("link", { name: "Log in as admin" })).toHaveCount(0);
+      expect(await height("Restore")).toBeLessThan(40);
+      await openMenu();
+      expect(await items()).toEqual(["Settings", "Delete permanently"]);
+      await menu.getByRole("button", { name: "Delete permanently" }).click();
+      await page.locator(".bootbox").getByRole("button", { name: "No" }).click();
+      await expect(page.locator(".bootbox")).toHaveCount(0);
+      await Promise.all([page.waitForNavigation(), row.getByRole("button", { name: "Restore" }).click()]);
+      expect(deleted()).toBe(0);
+    } finally {
+      dbQuery("UPDATE instances SET instances_deleted = 0 WHERE instances_id = ?", [b.instanceId]);
     }
   });
 });

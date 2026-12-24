@@ -75,6 +75,8 @@ The accepted quote is your **contract** with the client. If you accept more than
 
 Once a quote is accepted, you can send the client later changes as a change order instead of another whole quote. It lists only what's different: lines added, lines removed and lines changed, with the price before and after, then the previous contract total, the net change and the revised contract total, and a line to sign.
 
+If the project's dates have changed, **Dates changed** comes first, with each date before and after. Under it is what the new dates do to the price of the equipment that was already on the project. That amount is for information: it's already in the prices of the lines below it, so it isn't added again. Equipment with a price of its own, and projects whose length of hire was typed in, don't go by the dates. You can send a change order for new dates alone, even if the price stays the same.
+
 The top of the **Quotes** card shows the contract so far, such as "Q-18 R2 accepted ($4,200.00) → CO-21 accepted (+$450.00)", and the **Current contract total**. When the project has changed since, it shows **Unissued changes** with the difference.
 
 1. Click **What changed** to check the changes, then **Create change order**.

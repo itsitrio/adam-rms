@@ -28,7 +28,7 @@
 				<div class="text-muted small">This {{ quoteName|lower }} is from before {{ quoteName|lower }}s kept what they said, so change orders can't be made from it. Generate a new revision and mark that as accepted instead.</div>
 			{% elseif contract.unissued.count > 0 %}
 				<div class="mt-2" id="contractUnissued">
-					<span class="badge badge-warning">Unissued changes: {{ contract.unissued.delta|moneyChange }}</span>
+					<span class="badge badge-warning">Unissued changes: {{ contract.unissued.delta|moneyChange }}{{ contract.unissued.dates ? ", new dates" }}</span>
 					<button type="button" class="btn btn-link btn-sm p-0 mx-2 align-baseline quoteCompare" data-from="{{ contract.tip.documents_id }}" data-to="current">What changed</button>
 					{% if contract.canChange %}<button type="button" class="btn btn-default btn-sm" data-toggle="modal" data-target="#changeOrderModal">{{ contract.open ? "Revise " ~ contract.open.printed : "Create " ~ changeOrderName|lower }}</button>{% endif %}
 				</div>

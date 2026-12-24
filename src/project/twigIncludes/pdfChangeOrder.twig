@@ -39,6 +39,18 @@ stack: [
         { key: "now", label: {{ labels.nowPrice|jsString }}, width: 64, align: "right" },
         { key: "change", label: {{ labels.change|jsString }}, width: 70, align: "right" },
     ], [
+        {# The dates have no amounts of their own: what they do to the price is in the lines after them #}
+        {% if CHANGEORDER.dates|length > 0 %}
+            { section: {{ labels.changedDates|jsString }} },
+            {% for date in CHANGEORDER.dates %}
+            { cells: {
+                item: {{ ((names|length > 1 ? date.project ~ ": ") ~ labels[date.date])|jsString }},
+                was: {{ (date.before ? date.before|date(DOCUMENTS.dateTimeFormat) : "-")|jsString }},
+                now: {{ (date.after ? date.after|date(DOCUMENTS.dateTimeFormat) : "-")|jsString }},
+            } },
+            {% endfor %}
+            { sub: true, cells: { item: {{ (CHANGEORDER.datesEffect == 0 ? labels.datesNoEffect : labels.datesEffect|replace({"{amount}": CHANGEORDER.datesEffect|moneyChange}))|jsString }} } },
+        {% endif %}
         {% for kind, heading in {added: labels.addedLines, removed: labels.removedLines, changed: labels.changedLines} %}
         {% set shown = CHANGEORDER.changes|filter(change => change.change == kind) %}
         {% if shown|length > 0 %}{ section: {{ heading|jsString }} },{% endif %}

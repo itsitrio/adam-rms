@@ -1298,7 +1298,7 @@
                     var input = $('#pdfGenerateModal input[type="checkbox"][name="' + name + '"]');
                     if (input.length && !input.prop('disabled') && input.parent().css('display') != 'none') input.prop('checked', checked);
                 });
-                $("#pdfClearMyDefaults").toggle(!$.isEmptyObject(pdfGenerateDefaults.mine[type]));
+                $("#pdfClearMyDefaults").toggleClass("d-block", !$.isEmptyObject(pdfGenerateDefaults.mine[type])).toggleClass("d-none", $.isEmptyObject(pdfGenerateDefaults.mine[type]));
             });
             $('#pdfGenerateModal').on('shown.bs.modal', pdfPreviewRefresh).on('change', 'input[type="checkbox"], select', pdfPreviewRefresh).on('hidden.bs.modal', function () {
                 clearTimeout(pdfPreviewTimer);
@@ -1310,7 +1310,7 @@
                 ajaxcall("projects/documentDefaults.php", { "defaultsType": type, "defaults": defaults }, function () {
                     pdfGenerateDefaults.mine[type] = $.extend(pdfGenerateDefaults.mine[type] || {}, defaults);
                     $("#pdfSaveMyDefaults").text("Saved as my default");
-                    $("#pdfClearMyDefaults").show();
+                    $("#pdfClearMyDefaults").addClass("d-block").removeClass("d-none");
                 }, false);
             });
             $("#pdfClearMyDefaults").click(function () {
@@ -1321,7 +1321,7 @@
                         var input = $('#pdfGenerateModal input[type="checkbox"][name="' + name + '"]');
                         if (input.length && !input.prop('disabled') && input.parent().css('display') != 'none') input.prop('checked', checked);
                     });
-                    $("#pdfClearMyDefaults").hide();
+                    $("#pdfClearMyDefaults").addClass("d-none").removeClass("d-block");
                     pdfPreviewRefresh();
                 }, false);
             });

@@ -99,10 +99,15 @@ test("names are printed as the business, the person's entry and the document say
   expect(await staff(asA, project, "quote", `${ALL}&crewNames=show`)).toEqual([line(5), "Crew One (x2), Crew Two, Crew Three, Crew Four"]);
   expect(await staff(asA, project, "quote", ALL.replace("&groupCrew=on", ""))).toEqual([line(1), "Crew One", line(1), "Crew One", line(1), "Crew Two", line(1), "Crew Three", line(1)]);
 
-  // Suppliers of sales and subrental lines are printed unless they're turned off, and those of staff never are
+  // Suppliers of sales and subrental lines are printed only if they're turned on, and those of staff never are
   await addLine(asA, a, project, 2, "Seller Ltd", "Gaffer tape");
   await addLine(asA, a, project, 3, "Hirer Ltd", "Moving lights");
   await addLine(asA, a, project, 4, "Secret Subcontractor", "Loaders");
+  // To begin with they're off, but a business that has the setting saved as on keeps it
+  for (const [saved, shown] of [[null, false], ['{"layout":"ruled"}', false], ['{"showSupplierNames":true}', true]] as const) {
+    dbQuery("UPDATE instances SET instances_config_documents = ? WHERE instances_id = ?", [saved, a.instanceId]);
+    for (const type of ["quote", "invoice"]) expect((await printed(asA, project, type)).text.includes("Hirer Ltd"), `${saved} ${type}`).toBe(shown);
+  }
   for (const layout of LAYOUTS) {
     await settings(asA, { layout, showSupplierNames: "true" });
     const named = (await printed(asA, project, "quote")).text;

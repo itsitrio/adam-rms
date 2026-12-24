@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/../bCMS/vendorBills.php';
+require_once __DIR__ . '/../bCMS/projectBudget.php';
 
 /**
  * The figures the reports are built from. Everything here is scoped to one business (the context's instance) and
@@ -12,7 +12,7 @@ require_once __DIR__ . '/../bCMS/vendorBills.php';
  * - Only projects whose status is at the Won stage of the sales pipeline, and whose project type has finance turned
  *   on, are revenue. Revenue belongs to the date the project's delivery ends - when the work has been done.
  * - Costs are what the business pays: the cost recorded against each sales, subrental and staff line, what crew
- *   who aren't charged for (so have no staff line) cost, projects' expenses on vendor bills that aren't on a line, repairs, depreciation of assets that have a purchase cost, and
+ *   who aren't charged for (so have no staff line) cost, projects' expenses on vendor bills that aren't on a line, less credits from vendors used on projects' bills, repairs, depreciation of assets that have a purchase cost, and
  *   overheads (expenses).
  */
 
@@ -284,6 +284,12 @@ function reportVendorBillCosts(ReportContext $ctx, array $projectIds)
     return array_map(fn($cost) => $ctx->money($cost), vendorBillsProjectCosts(array_values($projectIds), $ctx->instanceId));
 }
 
+/** What credits from vendors take off what projects cost, by project ID: only for those with any */
+function reportVendorCredits(ReportContext $ctx, array $projectIds)
+{
+    return array_map(fn($credit) => $ctx->money($credit), projectVendorCredits(array_values($projectIds)));
+}
+
 /**
  * Prices an asset assignment the way projects/data.php does (including its loose check on the custom price, which
  * is 0 when there isn't one). Returns the price it's charged at and its list price - its rates for the project's
@@ -462,6 +468,27 @@ function reportExpenses(ReportContext $ctx, $start, $end)
     foreach ($rows as $key => $row) $rows[$key]['amount'] = $ctx->money($row['expenses_amount']);
     return $rows;
 }
+
+/**
+ * What the business spent in the period that isn't for a project: the overheads it recorded, and what it bought that isn't for one,
+ * without what its assets cost, as they're depreciated instead. As reportExpenses() gives them, by date
+ */
+function reportOverheads(ReportContext $ctx, $start, $end)
+{
+    global $AUTH;
+    $rows = reportExpenses($ctx, $start, $end);
+    $details = ($AUTH->instancePermissionCheck("PURCHASE_ORDERS:VIEW") and $AUTH->instancePermissionCheck("VENDOR_BILLS:VIEW"));
+    foreach (overheadPurchases($start, $end) as $item) {
+        $amount = $item['actual'] - $item['assets'];
+        if ($amount == 0) continue;
+        $rows[] = ["expenses_date" => $item['date'], "expenses_category" => REPORT_OVERHEAD_PURCHASES, "expenses_supplier" => $details ? $item['payee'] : null,
+            "expenses_description" => $details ? $item['description'] ?? $item['kind'] : null, "expenses_reference" => $details ? $item['reference'] : null, "amount" => $ctx->money($amount)];
+    }
+    usort($rows, fn($a, $b) => strcmp($a['expenses_date'], $b['expenses_date']));
+    return $rows;
+}
+const REPORT_OVERHEAD_PURCHASES = "Purchases with no project"; //The category of what was bought without one
+const REPORT_OVERHEAD_NOTE = "Purchases with no project are purchase orders that aren't for a project, by order date, at what has been received or billed on them, and expenses on approved vendor bills that aren't for one, by the bill's date. What is in your assets' purchase costs is left out, as it is depreciated. If something was also recorded as an overhead by hand, it counts twice, so delete one of them.";
 
 /** The business's maintenance jobs, with the assets on each and its status */
 function reportMaintenanceJobs(ReportContext $ctx)

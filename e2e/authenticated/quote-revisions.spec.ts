@@ -242,6 +242,75 @@ test("change orders list what changed, and with the quote always come to what th
   expect((await asA.page(`/project/?id=${id}`)).body).toContain("Unissued changes: -£59.16");
 });
 
+test("a change order says which dates changed, and what that does to the price", async ({ asA, tenants: { a } }) => {
+  test.slow();
+  const { id, assignments } = await project(asA, a, 3);
+  await ok(asA, "/api/projects/assets/setPrice.php", { assetsAssignments: [assignments[1]], assetsAssignments_customPrice: "33.33" });
+  await ok(asA, "/api/projects/assets/setDiscount.php", { assetsAssignments: [assignments[2]], assetsAssignments_discount: 12.5 });
+  const quote = await generate(asA, id, "quote");
+  await accept(asA, quote.id);
+  const agreed = row(quote.id).documents_total;
+  expect(agreed).toBe(3000 + 3333 + 2625);
+  const [{ start, end }] = dbQuery<{ start: string; end: string }>("SELECT DATE_FORMAT(projects_dates_deliver_start, '%Y-%m-%d') start, DATE_FORMAT(projects_dates_deliver_end, '%Y-%m-%d') end FROM projects WHERE projects_id = ?", [id]);
+  const later = (date: string, days: number) => new Date(Date.parse(date) + days * 86400000).toISOString().slice(0, 10);
+  const deliver = (from: string, to: string) => ok(asA, "/api/projects/changeProjectDeliverDates.php", { projects_id: id, projects_dates_deliver_start: `${from} 09:00:00`, projects_dates_deliver_end: `${to} 18:00:00` });
+  const page = async () => (await asA.page(`/project/?id=${id}`)).body;
+  /** The rows about the dates, and the totals */
+  const order = async () => {
+    const { rows } = await printed(asA, id, "changeOrder", "&preview=1");
+    const at = rows.indexOf("Dates changed");
+    return { rows, dates: at === -1 ? [] : rows.slice(at + 1, rows.findIndex((line, i) => i > at && /^(Added|Removed|Changed|Previous Contract Total.*)$/.test(line))) };
+  };
+  await ok(asA, "/api/instances/editInstanceDocuments.php", { dateFormat: "Y-m-d", timeFormat: "H:i" });
+
+  // The event's own times: nothing costs more, but the client is told
+  await deliver(start, later(end, 0));
+  expect(await page()).toContain("The project matches the contract.");
+  await ok(asA, "/api/projects/changeProjectDates.php", { projects_id: id, projects_dates_use_start: `${start} 10:00:00`, projects_dates_use_end: `${end} 17:00:00` });
+  expect(await page()).toContain("Unissued changes: £0.00, new dates");
+  let made = await order();
+  expect(made.dates).toHaveLength(3);
+  expect(made.dates[0]).toContain(`${start} 10:00`);
+  expect(made.dates[2]).toBe("The new dates don't change the price");
+  expect(made.rows).toContain("Net Change | £0.00");
+
+  // Two more days: £20.00 on one asset, £17.50 on the discounted one, and nothing on the one with its own price. A sale is apart from that
+  await deliver(start, later(end, 2));
+  await addSale(asA, id, "Batteries", "5.00");
+  made = await order();
+  expect(made.dates).toHaveLength(4);
+  expect(made.dates.join("\n")).toMatch(new RegExp(`\\| ${end} 18:00 \\| ${later(end, 2)} 18:00`));
+  expect(made.dates.at(-1)).toBe("Price effect of the new dates: +£37.50 (included in the lines below)");
+  // The lines still have it, once, so the totals add up
+  expect(made.rows).toEqual(expect.arrayContaining([`Previous Contract Total | £${agreed / 100}`, "Net Change | +£42.50", `Revised Contract Total | £${(agreed + 4250) / 100}`]));
+  expect(made.rows.filter((line) => /^1 \|.*\+£/s.test(line)).map((line) => line.split("| ").at(-1)).sort()).toEqual(["+£17.50", "+£20.00", "+£5.00"]);
+
+  // A quote from before the lengths were kept goes by its dates, and one without dates says nothing of them
+  const stored = row(quote.id).documents_snapshot;
+  const older = JSON.parse(stored);
+  for (const line of older.lines) delete line.rates;
+  for (const part of older.projects) { delete part.days; delete part.weeks; }
+  dbQuery("UPDATE documents SET documents_snapshot = ? WHERE documents_id = ?", [JSON.stringify(older), quote.id]);
+  expect((await order()).dates).toEqual(made.dates);
+  for (const part of older.projects) for (const date of ["deliver", "start", "finish", "collect"]) delete part[date];
+  dbQuery("UPDATE documents SET documents_snapshot = ? WHERE documents_id = ?", [JSON.stringify(older), quote.id]);
+  expect((await order()).dates).toEqual([]);
+  expect(await page()).toContain("Unissued changes: +£42.50<");
+  dbQuery("UPDATE documents SET documents_snapshot = ? WHERE documents_id = ?", [stored, quote.id]);
+
+  // Once it's accepted, the next one starts from the new dates
+  const change = await generate(asA, id, "changeOrder");
+  const snapshot = JSON.parse(row(change.id).documents_snapshot);
+  expect(snapshot.datesEffect).toBe(3750);
+  expect(agreed + snapshot.changes.reduce((sum: number, one: any) => sum + one.delta, 0)).toBe(await total(asA, id));
+  await accept(asA, change.id);
+  expect(await page()).toContain("The project matches the contract.");
+  // A length of hire that's typed in doesn't go by the dates
+  await ok(asA, "/api/projects/changeProjectFinanceDurationMaths.php", { projects_id: id, projects_dates_finances_days: 5, projects_dates_finances_weeks: 0 });
+  await deliver(start, end);
+  expect((await order()).dates.at(-1)).toBe("The new dates don't change the price");
+});
+
 test("crew and sub-projects are part of the contract", async ({ asA, tenants: { a } }) => {
   const [{ id }, child] = [await project(asA, a), await project(asA, a)];
   await ok(asA, "/api/projects/changeSubProject.php", { projects_id: child.id, projects_parent_project_id: id });
