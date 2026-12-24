@@ -1,13 +1,11 @@
 <?php
 require_once __DIR__ . '/../apiHeadSecure.php';
+require_once __DIR__ . '/../../common/libs/bCMS/projectStatuses.php';
 
 if (!$AUTH->instancePermissionCheck("PROJECTS:CREATE") or !isset($_POST['projects_name'])) die("404");
 if (!$bCMS->instanceHasProjectCapacity($AUTH->data['instance']['instances_id'])) finish(false, ["code" => "PROJECT-LIMIT-REACHED", "message" => $bCMS->instanceLimitReachedMessage($AUTH->data['instance']['instances_id'], "project")]);
 
-$DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
-$DBLIB->where("projectsStatuses_deleted", 0);
-$DBLIB->orderBy("projectsStatuses_rank", "ASC");
-$projectsStatus = $DBLIB->getValue("projectsStatuses","projectsStatuses_id",1);
+$projectsStatus = projectStatusDefault($AUTH->data['instance']['instances_id']);
 
 //The project type, parent project and manager must all be in this business
 $DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
@@ -17,9 +15,11 @@ $projectType = $DBLIB->getOne("projectsTypes", ["projectsTypes_id", "projectsTyp
 if (!$projectType) finish(false, ["code" => "PARAM-ERROR", "message" => "Project type not found"]);
 if ($projectType['projectsTypes_retired'] == 1) finish(false, ["code" => "TYPE-RETIRED", "message" => "That project type is retired, so it can't be used for new projects"]);
 if ($projectType['projectsTypes_startStatus']) {
-    //The status the type starts projects with, unless it has been deleted since
+    //The status the type starts projects with, unless it has been deleted or retired since
     $DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
     $DBLIB->where("projectsStatuses_deleted", 0);
+    $DBLIB->where("projectsStatuses_retired", 0);
+    $DBLIB->where("NOT " . PROJECT_STATUS_IS_HEADING);
     $DBLIB->where("projectsStatuses_id", $projectType['projectsTypes_startStatus']);
     $projectsStatus = $DBLIB->getValue("projectsStatuses", "projectsStatuses_id") ?: $projectsStatus;
 }

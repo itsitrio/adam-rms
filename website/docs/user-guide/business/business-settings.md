@@ -1,7 +1,7 @@
 ---
 sidebar_position: 38
 title: Business settings
-help_for: [instances/settings.php, instances/configuration/logo.php, instances/projectTypes.php, instances/projectTypeEdit.php, instances/projectStatuses.php, instances/configuration/asset-status.php, instances/calendarSettings.php, instances/configuration/finance.php, instances/configuration/rate-card.php, instances/customCategories.php, instances/configuration/barcodes.php, instances/reprocessImages.php]
+help_for: [instances/settings.php, instances/configuration/logo.php, instances/projectTypes.php, instances/projectTypeEdit.php, instances/projectStatuses.php, instances/projectStatusEdit.php, instances/configuration/asset-status.php, instances/calendarSettings.php, instances/configuration/finance.php, instances/configuration/rate-card.php, instances/customCategories.php, instances/configuration/barcodes.php, instances/reprocessImages.php]
 ---
 
 # Business settings
@@ -73,7 +73,7 @@ The list shows what each type includes and leaves out, and how many projects use
 
 - **Name** and **Description**: the description is shown when someone chooses the type for a new project.
 - **Color**: marks the type's projects in the project list, and with a stripe on the [business calendar](./business-utilities#calendar). A project on the calendar is still filled with its status's color.
-- **New projects start as**: the [project status](#project-statuses) new projects of this type are given. "The usual first status" is the one at the top of your list of statuses.
+- **New projects start as**: the [project status](#project-statuses) new projects of this type are given. "The usual status" is the one marked **New projects start here** in your list of statuses.
 - **Preselect this type for new projects**: only one type can be preselected, so this turns it off for the others.
 - **Retired**: projects that have the type keep it, but it isn't offered for new ones.
 
@@ -105,20 +105,37 @@ To choose a project's type, see [Projects](../projects/projects.md).
 
 Project statuses track where each project is, from first enquiry to closed. You need permission to view project statuses; adding, editing and deleting each need their own permission.
 
-![The Project statuses settings page, listing statuses in order with their icon, number of projects, colors, whether they release assets, and pipeline stage](/img/screenshots/business-project-statuses.png)
+![The Project statuses settings page, listing statuses in order with their stage, whether they release assets, and how many projects have them](/img/screenshots/business-project-statuses.png)
 
-The list shows each status's icon, how many **Projects** have it (click the number to see them), its name and colors, whether it releases assets, and its **Pipeline Stage**. Drag a status by its handle to change the order statuses are offered in.
-
-Click **+** to add a status, or the edit button to change one. Each status has:
-
-- **Name** and **Description**
-- **Icon**, **Text Colour** and **Background Colour**, for how it's shown in lists and calendars
-- **Release Assets?**: assets on projects with this status become free for other projects, the project isn't shown in calendars, and its crew are released. Use it for statuses such as Cancelled. It can't be changed once a project has used the status.
-- **Pipeline Stage**: where projects with this status are in the sales pipeline: **Lead**, **Opportunity**, **Won**, **Lost** or **Cancelled**. Only Won projects count as revenue, in [Receivables](./receivables) and the [reports](./reports); Leads and Opportunities are the pipeline, and Lost and Cancelled projects never count.
+The list is in the order statuses are offered in. Drag a status by its handle to move it, or select the handle and press the up and down arrow keys. Each status shows its stage, whether new projects start in it, whether it releases assets, and how many projects have it (click the number to see them). The counts above the list are how many statuses you have at each stage, leaving out retired ones.
 
 A new business starts with these statuses: Added to RMS and Targeted (Leads), Quote Sent (Opportunity), Confirmed, Prep, Dispatched, Returned and Closed (Won), Cancelled (Cancelled) and Lead Lost (Lost). The last two release assets.
 
-Deleting a status stops it being chosen for projects; projects that already have it keep it, and it stays in the list, marked as deleted, while any project uses it.
+### Sub-statuses {#project-sub-statuses}
+
+A status can have sub-statuses, such as **Invoiced** and **Past Due** under **Returned**. It's then a heading: projects sit on one of its sub-statuses, and each sub-status has its own stage and color. Everywhere else, a project's status is shown in full, as "Returned / Invoiced".
+
+To make one, choose the status it goes under in **Sub-status of** on its settings page. A status can't become a heading while projects have it, new projects start in it or a project type starts in it, so move those to another status first. There's one level of sub-statuses, and a heading can't be deleted or retired while it has any.
+
+If you already name statuses like this ("Returned / Invoiced", "Returned / Past Due"), the list offers to **group** them under a heading for you. Projects keep their statuses.
+
+### A status's settings {#project-status-settings}
+
+Click **New status** to add a status, or **Edit** to change one. The panels beside the settings show how the status will look and what it does, as you change it.
+
+![A project status's settings, with its name, icon, color, stage and switches, beside a preview of how it looks and what it does](/img/screenshots/business-project-status-edit.png)
+
+- **Name** and **Description**
+- **Sub-status of**: the status this one goes under, if any
+- **Icon** and **Color**, for how it's shown in lists and calendars. The text is black or white, whichever is easier to read on the color.
+- **Pipeline stage**: where projects with this status are in the sales pipeline: **Lead**, **Opportunity**, **Won**, **Lost** or **Cancelled**. Only Won projects count as revenue, in [Receivables](./receivables) and the [reports](./reports); Leads and Opportunities are the pipeline, and Lost and Cancelled projects never count.
+- **Releases assets**: equipment and crew on projects with this status are free for other projects, and calendar subscriptions leave the projects out. Use it for statuses such as Cancelled.
+- **New projects start here**: the status new projects are given, unless their [type](#project-types) starts them in another. One status always has this on; turn it on for another to move it.
+- **Retired**: the status isn't offered any more, but projects that have it keep it.
+
+You can turn **Releases assets** on or off while projects have the status, and you're told how many it affects before it's saved. Turning it off makes those projects hold their equipment again, so it's only saved if none of that equipment is booked elsewhere at the same time. If some is, the page lists the projects and assets to sort out first.
+
+A status can only be deleted if no project has it and no project type starts in it. Retire it instead.
 
 ## Asset statuses {#asset-statuses}
 

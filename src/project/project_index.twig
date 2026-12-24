@@ -170,7 +170,7 @@
                                                     <div class="alert alert-info mb-1"><p>This sub-project is following the status of its parent project</p></div> 
                                                     {% endif %}
                                                     <div class="alert" data-user-colour style="background-color: {{ project.projectsStatuses_backgroundColour }}; color: {{ project.projectsStatuses_foregroundColour }};">
-                                                        <h5><b>Status: </b>{{ project.projectsStatuses_name }}</h5>
+                                                        <h5><b>Status: </b>{{ project.projectsStatuses_fullName }}</h5>
                                                         {{ project.projectsStatuses_description }}
                                                     </div>
                                                 </div>
@@ -1881,7 +1881,7 @@
                 });
             }
             $("#editProjectStatus").click(function () {
-                bootbox.prompt({
+                const prompt = bootbox.prompt({
                     title: "Set project status",
                     inputType: 'select',
                     value: {{ project.projectsStatuses_id }},
@@ -1889,7 +1889,7 @@
                         {% set STATUSESAVAILABLE = [] %}
                         {% for STATUS in POSSIBLEPROJECTSTATUSES %}
                             {
-                                text: "{{ (STATUS.projectsStatuses_name ~ " (" ~ STATUS.projectsStatuses_description ~ ')')|escape('js') }}",
+                                text: "{{ (STATUS.projectsStatuses_fullName ~ (STATUS.projectsStatuses_description ? " (" ~ STATUS.projectsStatuses_description ~ ")"))|escape('js') }}",
                                 value: '{{ STATUS.projectsStatuses_id }}',
                             },
                             {% if STATUS.projectsStatuses_assetsReleased == 1 %}
@@ -1925,6 +1925,17 @@
                         }
                     }
                 });
+                //Sub-statuses under their heading
+                const select = prompt.find("select");
+                const headings = {{ POSSIBLEPROJECTSTATUSES|reduce((list, STATUS) => list|merge([[STATUS.projectsStatuses_id, STATUS.projectsStatuses_parentName]]), [])|json_encode(constant("JSON_HEX_TAG"))|raw }};
+                headings.forEach(function (status) {
+                    if (status[1] === null) return;
+                    let group = select.children("optgroup").filter(function () { return this.label === status[1]; });
+                    const option = select.children("option[value=" + status[0] + "]");
+                    if (group.length < 1) group = $("<optgroup>").attr("label", status[1]).insertBefore(option);
+                    group.append(option);
+                });
+                select.val({{ project.projectsStatuses_id }});
             });
             {% endif %}
             {% if "PROJECTS:EDIT:ADDRESS"|instancePermissions %}

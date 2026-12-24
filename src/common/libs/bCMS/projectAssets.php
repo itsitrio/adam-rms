@@ -33,6 +33,7 @@ function projectForAssigning($projectId)
 function assignAssetsToProject(array $project, array $assets, $assetId = null, int $quantityWanted = 1)
 {
     global $DBLIB, $AUTH, $bCMS;
+    if (!assetBookingsLock()) return "Someone else is booking assets. Please try again";
     $projectFinanceHelper = new projectFinance();
     $projectFinanceCacher = new projectFinanceCacher($project['projects_id']);
     $priceMaths = $projectFinanceHelper->durationMaths($project['projects_id']);

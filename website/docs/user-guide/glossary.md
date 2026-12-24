@@ -83,7 +83,7 @@ A job: a hire, show or event, with its dates, equipment, crew, client and money.
 The person in charge of a project. Their projects show a star in the menu.
 
 ### Project status
-Where a project is in your workflow. New businesses start with Added to RMS, Targeted, Quote Sent, Confirmed, Prep, Dispatched, Returned, Closed, Cancelled and Lead Lost, and can change them under **Settings** > **Project statuses**. A status can release its project's assets, so they can go on other projects; Cancelled and Lead Lost do by default.
+Where a project is in your workflow. New businesses start with Added to RMS, Targeted, Quote Sent, Confirmed, Prep, Dispatched, Returned, Closed, Cancelled and Lead Lost, and can change them under **Settings** > **Project statuses**. A status can release its project's assets, so they can go on other projects; Cancelled and Lead Lost do by default. It can also have [sub-statuses](./business/business-settings#project-sub-statuses), shown as "Returned / Invoiced".
 
 ### Project type
 A kind of project, which sets which parts of the project page it uses, such as finance or files, and what new projects start with. Set under **Settings** > **Project types**.

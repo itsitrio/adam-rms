@@ -63,7 +63,7 @@ stack: [
         {% elseif documentType != "invoice" %}
             { label: {{ labels.date|jsString }}, value: {{ "now"|date(DOCUMENTS.dateFormat)|jsString }} },
         {% endif %}
-        {% if project.projectsStatuses_name %}{ label: {{ labels.status|jsString }}, value: {{ project.projectsStatuses_name|jsString }} },{% endif %}
+        {% if project.projectsStatuses_fullName %}{ label: {{ labels.status|jsString }}, value: {{ project.projectsStatuses_fullName|jsString }} },{% endif %}
         {# The business's payment terms, unless the project has a due date of its own #}
         {% if not isDelivery and hasFinance and USERDATA.instance.instances_config_paymentDueDays > 0 and not project.projects_paymentDueDate %}{ label: {{ labels.terms|jsString }}, value: "{{ USERDATA.instance.instances_config_paymentDueDays }} day{{ USERDATA.instance.instances_config_paymentDueDays != 1 ? 's' }}" },{% endif %}
     ]),

@@ -1,0 +1,286 @@
+{% extends "assets/settingsTemplate.twig" %}
+{% block settings %}
+{% set released = status.projectsStatuses_assetsReleased == 1 %}
+{% set stage = status ? status.projectsStatuses_pipelineStage : "LEAD" %}
+{% set customColor = color not in colors %}
+<style>
+    .statusColors { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+    .statusColors label { margin: 0; cursor: pointer; position: relative; }
+    .statusColors input[type=radio] { position: absolute; opacity: 0; }
+    .statusColors label span { display: flex; align-items: center; justify-content: center; height: 2rem; min-width: 2rem; border-radius: .25rem; border: 1px solid var(--theme-border); }
+    .statusColors input:checked + span { box-shadow: 0 0 0 2px var(--theme-surface, #ffffff), 0 0 0 4px currentColor; }
+    .statusColors input:focus-visible + span { outline: 2px dashed currentColor; outline-offset: 5px; }
+    #statusCustomColor { width: 3.5rem; height: 2rem; padding: .15rem; }
+    .statusPill { font-size: .875rem; border: 1px solid rgba(0, 0, 0, .15); white-space: normal; text-align: left; }
+    #statusEvent { font-size: .85rem; padding: .15rem .35rem; border-radius: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #statusLooks, #statusEntry { overflow-wrap: anywhere; }
+    /* The panels sit beside the form once there's room for both next to the settings menu */
+    @media (min-width: 1400px) {
+        #statusLayout { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; column-gap: 1rem; align-items: start; }
+        #statusPanels { position: sticky; top: 4.5rem; }
+    }
+</style>
+<form id="statusForm" novalidate>
+<div id="statusLayout">
+    <div>
+        <div class="card">
+            <div class="card-header"><h3 class="card-title">{{ status ? status.projectsStatuses_name : "New project status" }}</h3></div>
+            <div class="card-body">
+                <div class="form-group">
+                    <label for="statusName">Name *</label>
+                    <input type="text" class="form-control" id="statusName" name="projectsStatuses_name" maxlength="200" required value="{{ status.projectsStatuses_name }}">
+                    <p class="invalid-feedback">Enter a name for the project status</p>
+                </div>
+                <div class="form-group">
+                    <label for="statusDescription">Description</label>
+                    <input type="text" class="form-control" id="statusDescription" name="projectsStatuses_description" maxlength="9000" value="{{ status.projectsStatuses_description }}">
+                    <small class="form-text text-muted">Shown on the project, and when someone chooses a status for it</small>
+                </div>
+                {% if isHeading %}
+                <p class="mb-0">This status has sub-statuses, so it's a heading: projects sit on one of its sub-statuses, and each of those has its own stage, color and settings.</p>
+                {% else %}
+                <div class="form-group">
+                    <label for="statusParent">Sub-status of</label>
+                    <select class="form-control" id="statusParent" name="projectsStatuses_parent" aria-describedby="statusParentHelp">
+                        <option value="">Nothing: a status on its own</option>
+                        {% for parent in parents %}
+                        <option value="{{ parent.projectsStatuses_id }}" data-name="{{ parent.projectsStatuses_name }}" {{ status and status.projectsStatuses_parent == parent.projectsStatuses_id ? "selected" }} {{ parent.inUse ? "disabled" }}>{{ parent.projectsStatuses_name }}{{ parent.inUse ? " (in use, so it can't be a heading)" }}</option>
+                        {% endfor %}
+                    </select>
+                    <small class="form-text text-muted" id="statusParentHelp"></small>
+                </div>
+                <div class="form-group">
+                    <label for="statusIcon">Icon</label>
+                    <select class="form-control rms-icon-picker" id="statusIcon" name="projectsStatuses_fontAwesome">
+                        <option value=""></option>
+                        {% if status.projectsStatuses_fontAwesome %}<option value="{{ status.projectsStatuses_fontAwesome }}" selected></option>{% endif %}
+                    </select>
+                    <small class="form-text text-muted">Marks the status's projects in the sidebar</small>
+                </div>
+                <fieldset class="form-group">
+                    <legend class="col-form-label font-weight-bold pt-0">Color</legend>
+                    <div class="statusColors">
+                        {% for name, swatch in colors %}
+                        <label title="{{ name }}"><input type="radio" name="statusColor" value="{{ swatch }}" aria-label="{{ name }}" {{ color == swatch ? "checked" }}><span data-user-colour style="background-color: {{ swatch }};"></span></label>
+                        {% endfor %}
+                        <label title="Custom"><input type="radio" name="statusColor" value="" aria-label="Custom" {{ customColor ? "checked" }}><span class="px-2">Custom</span></label>
+                        <input type="color" class="form-control" id="statusCustomColor" value="{{ color }}" aria-label="Custom color">
+                    </div>
+                    <small class="form-text text-muted">The text on it is black or white, whichever is easier to read</small>
+                </fieldset>
+                <div class="form-group">
+                    <label for="statusStage">Pipeline stage</label>
+                    <select class="form-control" id="statusStage" name="projectsStatuses_pipelineStage" aria-describedby="statusStageHelp">
+                        {% for key, name in pipelineStages %}<option value="{{ key }}" {{ key == stage ? "selected" }}>{{ name }}</option>{% endfor %}
+                    </select>
+                    <small class="form-text text-muted" id="statusStageHelp">{{ stageHelp[stage].explanation }}</small>
+                </div>
+                <div class="custom-control custom-switch mb-2">
+                    <input type="checkbox" class="custom-control-input" id="statusReleases" name="projectsStatuses_assetsReleased" aria-describedby="statusReleasesHelp" {{ released ? "checked" }}>
+                    <label class="custom-control-label" for="statusReleases">Releases assets</label>
+                    <small class="form-text text-muted mt-0" id="statusReleasesHelp">Equipment on projects with this status is free for other bookings. For work that isn't going ahead, such as cancelled projects.</small>
+                    {% if projects > 0 %}<div class="alert alert-warning mt-2 mb-0 py-2" id="statusReleasesWarning" style="display: none;" role="status"></div>{% endif %}
+                    <div class="alert alert-danger mt-2 mb-0" id="statusClashes" style="display: none;" role="alert"><p class="mb-1"></p><ul class="pl-3 mb-0"></ul></div>
+                </div>
+                <div class="custom-control custom-switch mb-2">
+                    <input type="checkbox" class="custom-control-input" id="statusDefault" name="projectsStatuses_default" aria-describedby="statusDefaultHelp" {{ isDefault ? "checked disabled" }}>
+                    <label class="custom-control-label" for="statusDefault">New projects start here</label>
+                    <small class="form-text text-muted mt-0" id="statusDefaultHelp">{{ isDefault ? "There has to be one status new projects start in. To change it, turn this on for another status." : "Only one status can have this, so it's turned off for the one that has it now." }}</small>
+                </div>
+                <div class="custom-control custom-switch">
+                    <input type="checkbox" class="custom-control-input" id="statusRetired" name="projectsStatuses_retired" aria-describedby="statusRetiredHelp" {{ status.projectsStatuses_retired == 1 ? "checked" }} {{ isDefault ? "disabled" }}>
+                    <label class="custom-control-label" for="statusRetired">Retired</label>
+                    <small class="form-text text-muted mt-0" id="statusRetiredHelp">Projects that have this status keep it, but it isn't offered for others.{{ isDefault ? " New projects start here, so choose another status for that first." }}</small>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% if not isHeading %}
+    <div id="statusPanels">
+        <div class="card">
+            <div class="card-header"><h3 class="card-title">How it looks</h3></div>
+            <div class="card-body" id="statusLooks">
+                <dl class="mb-0">
+                    <dt class="small font-weight-bold">On projects and lists</dt>
+                    <dd><span class="badge statusPill statusColored" id="statusPill" data-user-colour><i aria-hidden="true"></i><span></span></span></dd>
+                    <dt class="small font-weight-bold">On the calendar</dt>
+                    <dd><div class="statusColored" id="statusEvent" data-user-colour></div></dd>
+                    <dt class="small font-weight-bold">When choosing a status</dt>
+                    <dd class="mb-0"><div class="border rounded px-2 py-1" id="statusEntry"></div></dd>
+                </dl>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-header"><h3 class="card-title">What this status does</h3></div>
+            <div class="card-body">
+                <ul class="pl-3 mb-0" id="statusDoes"></ul>
+                {% if startedBy|length > 0 %}
+                <p class="small font-weight-bold mt-3 mb-1">Project types that start here</p>
+                <div id="statusStartedBy">{% for name in startedBy %}<span class="badge badge-secondary mr-1">{{ name }}</span>{% endfor %}</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+<div class="mb-3">
+    <button type="submit" class="btn btn-primary">Save</button>
+    <a class="btn btn-default" href="{{ CONFIG.ROOTURL }}/instances/projectStatuses.php">Cancel</a>
+    {% if canDelete %}<button type="button" class="btn btn-danger float-right" id="deleteStatus">Delete</button>{% endif %}
+</div>
+</form>
+<script>
+    $(document).ready(function () {
+        {% if not isHeading %}
+        const stageHelp = {{ stageHelp|json_encode|raw }};
+        const projects = {{ projects }};
+        const released = {{ released ? "true" : "false" }};
+        const startedBy = {{ startedBy|length }};
+        const showOnCalendar = {{ USERDATA['instance']['calendarSettings'].showProjectStatus ? "true" : "false" }};
+
+        $("#statusIcon").select2({
+            theme: "bootstrap4",
+            width: "100%",
+            allowClear: true,
+            minimumInputLength: 1,
+            placeholder: "Search for an icon",
+            ajax: {
+                url: "{{ CONFIG.ROOTURL }}/api/icons/getIcons.php",
+                dataType: "json",
+                type: "POST",
+                data: function (params) { return {search: params.term}; },
+                processResults: function (data) {
+                    return {results: $.map((data && data.result && data.response) || [], function (icon) { return {text: icon.label, id: "fas fa-" + icon.code}; })};
+                }
+            },
+            templateResult: function (icon) { return icon.id ? $("<span>").append($("<i>").addClass(icon.id), document.createTextNode(" " + icon.text)) : icon.text; },
+            templateSelection: function (icon) { return icon.id ? $("<i>").addClass(icon.id) : icon.text; }
+        });
+
+        function color() {
+            return $("input[name=statusColor]:checked").val() || $("#statusCustomColor").val();
+        }
+        //As projectStatusTextColor() does when it's saved
+        function textColor(background) {
+            const light = [[1, 0.2126], [3, 0.7152], [5, 0.0722]].reduce(function (sum, part) {
+                const channel = parseInt(background.substr(part[0], 2), 16) / 255;
+                return sum + part[1] * (channel <= 0.04045 ? channel / 12.92 : Math.pow((channel + 0.055) / 1.055, 2.4));
+            }, 0);
+            return (light + 0.05) / 0.05 >= 1.05 / (light + 0.05) ? "#000000" : "#ffffff";
+        }
+        //What turning "Releases assets" on or off does to the projects that have the status
+        function releaseChange(releases) {
+            const one = projects === 1;
+            return releases
+                ? projects + (one ? " project has" : " projects have") + " this status. " + (one ? "Its" : "Their") + " equipment and crew will be free for other bookings, and calendar subscriptions will leave " + (one ? "it" : "them") + " out."
+                : projects + (one ? " project" : " projects") + " will hold " + (one ? "its" : "their") + " equipment and crew again, and show in calendar subscriptions. This is only saved if none of the equipment is booked elsewhere at the same time.";
+        }
+        function show() {
+            const parent = $("#statusParent option:selected").data("name");
+            const name = (parent === undefined ? "" : parent + " / ") + ($.trim($("#statusName").val()) || "Status name");
+            const description = $.trim($("#statusDescription").val());
+            const icon = $("#statusIcon").val();
+            const releases = $("#statusReleases").is(":checked");
+            const isDefault = $("#statusDefault").is(":checked");
+            const retired = $("#statusRetired").is(":checked");
+            const stage = stageHelp[$("#statusStage").val()].explanation;
+
+            $(".statusColored").css({"background-color": color(), "color": textColor(color())});
+            $("#statusPill i").attr("class", icon ? icon + " mr-1" : "");
+            $("#statusPill span").text(name);
+            $("#statusEvent").text((showOnCalendar ? "[" + name + "] " : "") + "Client - Project name");
+            $("#statusEntry").text(retired ? "Not offered" : name + (description ? " (" + description + ")" : "")).toggleClass("text-muted", retired);
+
+            $("#statusStageHelp").text(stage);
+            $("#statusParentHelp").text(parent === undefined ? "Put related statuses, such as Invoiced and Paid, under one heading" : "Projects will show it as \"" + name + "\"");
+            $("#statusReleasesWarning").toggle(releases !== released).text(releaseChange(releases));
+            $("#statusClashes").hide();
+            const does = [stage, releases
+                ? "Equipment and crew on the project are free for other bookings, and calendar subscriptions leave the project out."
+                : "Equipment on the project stays booked to it for the project's dates."];
+            if (isDefault) does.push("New projects start here, unless their type starts them in another status.");
+            if (retired) {
+                does.push("It isn't offered for projects that don't have it." + (projects > 0 ? (projects === 1 ? " The project that has it keeps it." : " The " + projects + " projects that have it keep it.") : ""));
+                if (startedBy > 0) does.push("New projects of the types below start in the usual status instead.");
+            } else does.push("It can be chosen for any project.");
+            $("#statusDoes").empty().append(does.map(function (line) { return $("<li>").text(line); }));
+        }
+        show();
+        $("#statusForm").on("input change", show);
+        $("#statusCustomColor").on("input click", function () { $("input[name=statusColor][value='']").prop("checked", true); show(); });
+        //New projects can't start in a retired status
+        $("#statusDefault").on("change", function () { if (this.checked) $("#statusRetired").prop("checked", false); });
+        $("#statusRetired").on("change", function () { if (this.checked) $("#statusDefault").prop("checked", false); });
+
+        {% endif %}
+
+        function save(formData) {
+            $.ajax({url: "{{ CONFIG.ROOTURL }}/api/instances/projectStatus/{{ status ? "edit" : "new" }}.php", type: "POST", dataType: "json", data: {formData}}).done(function (data) {
+                if (data.result) window.location.href = "{{ CONFIG.ROOTURL }}/instances/projectStatuses.php";
+                else if (data.error && data.error.code === "ASSETS-CLASH") {
+                    $("#statusClashes p").text(data.error.message + ":");
+                    $("#statusClashes ul").empty().append(data.error.clashes.map(function (clash) {
+                        return $("<li>").append(
+                            $("<a>").attr("href", "{{ CONFIG.ROOTURL }}/project/?id=" + clash.projects_id).text(clash.projects_name),
+                            document.createTextNode(": " + clash.assets_tag + " " + (clash.assetTypes_name || "") + (clash.bookedOn.length > 0 ? " is also booked on " + clash.bookedOn.join(", ") : " doesn't have enough units"))
+                        );
+                    }));
+                    $("#statusClashes").show()[0].scrollIntoView({block: "center"});
+                } else bootbox.alert($("<div>").text((data.error && data.error.message) || "The status couldn't be saved").html());
+            }).fail(function () { bootbox.alert("The status couldn't be saved. Check your connection and try again"); });
+        }
+        $("#statusName").on("input", function () { $(this).removeClass("is-invalid"); });
+        $("#statusForm").on("submit", function (event) {
+            event.preventDefault();
+            if ($.trim($("#statusName").val()) === "") {
+                $("#statusName").addClass("is-invalid").focus();
+                return;
+            }
+            const formData = [
+                {% if status %}{name: "projectsStatuses_id", value: "{{ status.projectsStatuses_id }}"},{% endif %}
+                {name: "projectsStatuses_name", value: $("#statusName").val()},
+                {name: "projectsStatuses_description", value: $("#statusDescription").val()},
+            ];
+            {% if isHeading %}
+            save(formData);
+            {% else %}
+            const releases = $("#statusReleases").is(":checked");
+            formData.push(
+                {name: "projectsStatuses_parent", value: $("#statusParent").val()},
+                {name: "projectsStatuses_fontAwesome", value: $("#statusIcon").val() || ""},
+                {name: "projectsStatuses_backgroundColour", value: color()},
+                {name: "projectsStatuses_pipelineStage", value: $("#statusStage").val()},
+                {name: "projectsStatuses_assetsReleased", value: releases ? 1 : 0},
+                {name: "projectsStatuses_default", value: $("#statusDefault").is(":checked") ? 1 : 0},
+                {name: "projectsStatuses_retired", value: $("#statusRetired").is(":checked") ? 1 : 0}
+            );
+            if (projects < 1 || releases === released) return save(formData);
+            bootbox.confirm({
+                title: releases ? "Release assets?" : "Hold assets again?",
+                message: releaseChange(releases),
+                buttons: {confirm: {label: releases ? "Release assets" : "Hold assets"}},
+                callback: function (result) { if (result) save(formData); }
+            });
+            {% endif %}
+        });
+        {% if canDelete %}
+        $("#deleteStatus").click(function () {
+            bootbox.confirm({
+                title: "Are you sure?",
+                message: "Deleting the status cannot be undone",
+                buttons: {
+                    confirm: {label: "Yes", className: "btn-danger"},
+                    cancel: {label: "No", className: "btn-success"}
+                },
+                callback: function (result) {
+                    if (!result) return;
+                    const formData = [{"name": "projectsStatuses_id", "value": "{{ status.projectsStatuses_id }}"}, {"name": "projectsStatuses_deleted", "value": "1"}];
+                    ajaxcall("instances/projectStatus/edit.php", {formData}, function () { window.location.href = "{{ CONFIG.ROOTURL }}/instances/projectStatuses.php"; }, false);
+                }
+            });
+        });
+        {% endif %}
+    });
+</script>
+{% endblock %}

@@ -5012,7 +5012,7 @@ paths:
       tags:
         - projectStatus
       summary: 'Edit Project Status'
-      description: 'Edit Project Status details'
+      description: "Edit Project Status details. Only what is sent is changed  \nRequires Instance Permission PROJECTS:PROJECT_STATUSES:EDIT, and PROJECTS:PROJECT_STATUSES:DELETE to delete one, which can't have projects or sub-statuses, or be where new projects start\n"
       operationId: editProjectStatus
       parameters:
         -
@@ -5021,6 +5021,43 @@ paths:
           description: 'Project Status Data'
           required: 'true'
           schema:
+            properties:
+              projectsStatuses_id:
+                description: 'The status to edit'
+                type: integer
+              projectsStatuses_deleted:
+                description: 'Delete the status. Nothing else sent with it is saved'
+                type: boolean
+              projectsStatuses_name:
+                description: "The status's name"
+                type: string
+              projectsStatuses_description:
+                description: 'Shown with the name when choosing a status'
+                type: string
+              projectsStatuses_fontAwesome:
+                description: 'Font Awesome classes for its icon, such as "fas fa-check", or empty for none'
+                type: string
+              projectsStatuses_backgroundColour:
+                description: 'A #rrggbb color. The text color is worked out from it'
+                type: string
+              projectsStatuses_pipelineStage:
+                description: 'LEAD, OPPORTUNITY, WON, LOST or CANCELLED'
+                type: string
+              projectsStatuses_assetsReleased:
+                description: "Assets on projects with this status are free for other bookings. Turning it off is refused, with the code ASSETS-CLASH and a list of clashes, if its projects' assets are booked elsewhere"
+                type: boolean
+              projectsStatuses_default:
+                description: 'New projects start in this status'
+                type: boolean
+              projectsStatuses_retired:
+                description: "Don't offer this status for projects that don't have it"
+                type: boolean
+              projectsStatuses_parent:
+                description: 'The status this is a sub-status of, or empty for none'
+                type: integer
+              projectsStatuses_rank:
+                description: 'Its place in the list of statuses. A sub-status follows the one it is under'
+                type: integer
             type: object
       responses:
         '200':
@@ -5051,12 +5088,34 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SimpleResponse'
+  /instances/projectStatus/group.php:
+    post:
+      tags:
+        - projectStatus
+      summary: 'Group Project Statuses'
+      description: "Put the statuses named \"X / something\" under a status named X, as its sub-statuses, and take the X off their names  \nRequires Instance Permission PROJECTS:PROJECT_STATUSES:EDIT\n"
+      operationId: groupProjectStatuses
+      parameters:
+        -
+          name: name
+          in: query
+          description: "The X that two or more statuses' names start with"
+          required: 'true'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
   /instances/projectStatus/new.php:
     post:
       tags:
         - projectStatus
       summary: 'Create Project Status'
-      description: 'Create new Project Status'
+      description: "Create new Project Status  \nRequires Instance Permission PROJECTS:PROJECT_STATUSES:CREATE\n"
       operationId: createProjectStatus
       parameters:
         -
@@ -5065,6 +5124,37 @@ paths:
           description: 'Project Status Data'
           required: 'true'
           schema:
+            properties:
+              projectsStatuses_name:
+                description: "The status's name"
+                type: string
+              projectsStatuses_description:
+                description: 'Shown with the name when choosing a status'
+                type: string
+              projectsStatuses_fontAwesome:
+                description: 'Font Awesome classes for its icon, such as "fas fa-check", or empty for none'
+                type: string
+              projectsStatuses_backgroundColour:
+                description: 'A #rrggbb color. The text color is worked out from it'
+                type: string
+              projectsStatuses_pipelineStage:
+                description: 'LEAD, OPPORTUNITY, WON, LOST or CANCELLED'
+                type: string
+              projectsStatuses_assetsReleased:
+                description: 'Assets on projects with this status are free for other bookings'
+                type: boolean
+              projectsStatuses_default:
+                description: 'New projects start in this status'
+                type: boolean
+              projectsStatuses_retired:
+                description: "Don't offer this status for projects that don't have it"
+                type: boolean
+              projectsStatuses_parent:
+                description: 'The status this is a sub-status of, or empty for none'
+                type: integer
+              projectsStatuses_rank:
+                description: 'Its place in the list of statuses. Leave out to put it last'
+                type: integer
             type: object
       responses:
         '200':

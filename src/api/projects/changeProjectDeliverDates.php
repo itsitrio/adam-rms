@@ -28,6 +28,7 @@ if ($project['projects_dates_finances_days'] !== NULL and $project['projects_dat
 
 
 //We're changing dates so we need to find clashes in the new dates
+if (!assetBookingsLock()) finish(false, ["message" => "Someone else is booking assets. Please try again"]);
 $DBLIB->where("assetsAssignments.assetsAssignments_deleted", 0);
 $DBLIB->where("assetsAssignments.projects_id", $project['projects_id']);
 $DBLIB->join("assets","assetsAssignments.assets_id=assets.assets_id", "LEFT");

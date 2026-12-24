@@ -49,7 +49,7 @@ $DBLIB->orderBy("projects.projects_dates_use_start", "ASC");
 $DBLIB->orderBy("projects.projects_dates_use_end", "ASC");
 $DBLIB->orderBy("projects.projects_name", "ASC");
 $DBLIB->where("projects.instances_id",  $AUTH->data['instance']['instances_id']);
-$PAGEDATA['user']['crewAssignments'] = $DBLIB->get("crewAssignments", null, ["crewAssignments.*", "projects.projects_dates_use_start", "projects.projects_dates_use_end", "projects.projects_name", "parentProjects.projects_name AS parentProjects_name", "clients.clients_name", "projects.projects_id", "projectsStatuses.projectsStatuses_name", "projectsStatuses.projectsStatuses_foregroundColour","projectsStatuses.projectsStatuses_backgroundColour"]);
+$PAGEDATA['user']['crewAssignments'] = $DBLIB->get("crewAssignments", null, ["crewAssignments.*", "projects.projects_dates_use_start", "projects.projects_dates_use_end", "projects.projects_name", "parentProjects.projects_name AS parentProjects_name", "clients.clients_name", "projects.projects_id", "projectsStatuses.projectsStatuses_name", PROJECT_STATUS_FULL_NAME, "projectsStatuses.projectsStatuses_foregroundColour","projectsStatuses.projectsStatuses_backgroundColour"]);
 
 //Project Manager Roles
 $DBLIB->join("clients", "projects.clients_id=clients.clients_id", "LEFT");
@@ -61,7 +61,7 @@ $DBLIB->where("projects.instances_id",  $AUTH->data['instance']['instances_id'])
 $DBLIB->orderBy("projects.projects_dates_use_end", "ASC");
 $DBLIB->where("projects.projects_deleted", 0);
 $DBLIB->orderBy("projects.projects_name", "ASC");
-$PAGEDATA['user']['projectManagement'] = $DBLIB->get("projects", null, ["projects.projects_dates_use_start", "projects.projects_dates_use_end", "projects.projects_name", "clients.clients_name", "projects.projects_id", "projectsStatuses.projectsStatuses_name", "projectsStatuses.projectsStatuses_foregroundColour","projectsStatuses.projectsStatuses_backgroundColour"]);
+$PAGEDATA['user']['projectManagement'] = $DBLIB->get("projects", null, ["projects.projects_dates_use_start", "projects.projects_dates_use_end", "projects.projects_name", "clients.clients_name", "projects.projects_id", "projectsStatuses.projectsStatuses_name", PROJECT_STATUS_FULL_NAME, "projectsStatuses.projectsStatuses_foregroundColour","projectsStatuses.projectsStatuses_backgroundColour"]);
 
 $DBLIB->where("users_userid", $PAGEDATA['user']['users_userid']);
 $DBLIB->orderBy("userPositions_id", "ASC");

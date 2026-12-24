@@ -46,7 +46,7 @@ You need the **Projects: Create** permission.
 
 ![The Add new Project form, with Project Name, Project Description, Project Manager, Project Type, Project Dates and Parent Project](/img/screenshots/project-new.png)
 
-A new project starts with the status its type starts projects with, or else the first status in your business's list. Before you can add equipment, set the dates the assets are in use on the project page: see [The Project Page](./overview).
+A new project starts with the status its type starts projects with, or else the one your business marked **New projects start here**. Before you can add equipment, set the dates the assets are in use on the project page: see [The Project Page](./overview).
 
 If your business has as many projects as its plan allows, the form is replaced by a message saying so.
 

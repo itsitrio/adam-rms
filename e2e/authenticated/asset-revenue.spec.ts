@@ -82,7 +82,8 @@ test("a project status's pipeline stage can be set, and must be one of the five 
   expect(stageOf(unstaged)).toBe("LEAD");
 
   // The settings page shows each status's stage
-  expect((await asA.page("/instances/projectStatuses.php")).body).toContain('name="projectsStatuses_pipelineStage"');
+  const list = (await asA.page("/instances/projectStatuses.php")).body;
+  expect(list.slice(list.indexOf(`data-statusid="${id}"`)).split("</tr>")[0]).toMatch(/statusStageBadge.*<\/i>Won</);
 });
 
 test("a new business's default statuses are given their pipeline stages", async ({ asA }) => {

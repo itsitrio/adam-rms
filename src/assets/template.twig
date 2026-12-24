@@ -620,7 +620,7 @@ ignoreURLs: ['searchUser.php'] // Ignore user searches
 																														                                        fas fa-star
 																														                                        {% else %}
 																														                                        far fa-circle
-																														                                        {% endif %}" style="color: {{ project.projectsStatuses_backgroundColour }}" title="{{ project.projectsStatuses_name }}"></i>
+																														                                        {% endif %}" style="color: {{ project.projectsStatuses_backgroundColour }}" title="{{ project.projectsStatuses_fullName }}"></i>
 														<p title="{{ project.projects_name }}">{{ project.projects_name|u.truncate(19, '...') }}</p>
 														<i class="fas fa-angle-left right"></i>
 													</a>
@@ -632,7 +632,7 @@ ignoreURLs: ['searchUser.php'] // Ignore user searches
 																																		                                                fas fa-sun
 																																		                                                {% else %}
 																																		                                                far fa-sun
-																																		                                                {% endif %}" style="color: {{ project.projectsStatuses_backgroundColour }}" title="{{ project.projectsStatuses_name }}"></i>
+																																		                                                {% endif %}" style="color: {{ project.projectsStatuses_backgroundColour }}" title="{{ project.projectsStatuses_fullName }}"></i>
 																<p title="{{ project.projects_name }}">{{ project.projects_name|u.truncate(19, '...') }}</p>
 															</a>
 														</li>
@@ -646,7 +646,7 @@ ignoreURLs: ['searchUser.php'] // Ignore user searches
 																																				                                        fas fa-star
 																																				                                        {% else %}
 																																				                                        far fa-circle
-																																				                                        {% endif %}" style="color: {{ subProject.projectsStatuses_backgroundColour }}" title="{{ subProject.projectsStatuses_name }}"></i>
+																																				                                        {% endif %}" style="color: {{ subProject.projectsStatuses_backgroundColour }}" title="{{ subProject.projectsStatuses_fullName }}"></i>
 																	<p title="{{ subProject.projects_name }}">&#8627;
 																		{{ subProject.projects_name|u.truncate(19, '...') }}</p>
 																</a>
@@ -664,7 +664,7 @@ ignoreURLs: ['searchUser.php'] // Ignore user searches
 																														                                        fas fa-star
 																														                                        {% else %}
 																														                                        far fa-circle
-																														                                        {% endif %}" style="color: {{ project.projectsStatuses_backgroundColour }}" title="{{ project.projectsStatuses_name }}"></i>
+																														                                        {% endif %}" style="color: {{ project.projectsStatuses_backgroundColour }}" title="{{ project.projectsStatuses_fullName }}"></i>
 														<p title="{{ project.projects_name }}">{{ project.projects_name|u.truncate(24, '...') }}</p>
 													</a>
 												</li>

@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../common/headSecure.php';
 require_once __DIR__ . '/../common/libs/bCMS/projectTypeSettings.php';
+require_once __DIR__ . '/../common/libs/bCMS/projectStatuses.php';
 
 // One project type's settings (?id=), or a new one's
 $PAGEDATA['pageConfig'] = ["TITLE" => isset($_GET['id']) ? "Edit Project Type" : "New Project Type", "BREADCRUMB" => false];
@@ -31,7 +32,10 @@ if ($color and !in_array($color, PROJECT_TYPE_COLORS)) $PAGEDATA['colors']["Curr
 
 $DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
 $DBLIB->where("projectsStatuses_deleted", 0);
+$DBLIB->where("NOT " . PROJECT_STATUS_IS_HEADING);
+$DBLIB->where("(projectsStatuses_retired = 0 OR projectsStatuses_id = ?)", [$PAGEDATA['type']['projectsTypes_startStatus'] ?? 0]);
 $DBLIB->orderBy("projectsStatuses_rank", "ASC");
-$PAGEDATA['statuses'] = $DBLIB->get("projectsStatuses", null, ["projectsStatuses_id", "projectsStatuses_name"]);
+$PAGEDATA['statuses'] = $DBLIB->get("projectsStatuses", null, ["projectsStatuses_id", PROJECT_STATUS_FULL_NAME, "projectsStatuses_retired"]);
+$PAGEDATA['defaultStatus'] = array_column($PAGEDATA['statuses'], "projectsStatuses_fullName", "projectsStatuses_id")[projectStatusDefault($AUTH->data['instance']['instances_id'])] ?? null;
 
 echo $TWIG->render('instances/projectTypeEdit.twig', $PAGEDATA);

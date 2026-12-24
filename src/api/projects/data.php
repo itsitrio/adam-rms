@@ -34,7 +34,7 @@ function projectDetails($projectsId) {
     $DBLIB->join("locations","locations.locations_id=projects.locations_id","LEFT");
     $DBLIB->join("projectsStatuses", "projects.projectsStatuses_id=projectsStatuses.projectsStatuses_id", "LEFT");
     $personaColumns = $bCMS->projectManagerPersonaJoin();
-    $project = $DBLIB->getone("projects", [...$personaColumns, "projects.*", "projectsTypes.*", "clients.clients_id", "clients.clients_name", "clientsBrands.clientsBrands_name","shipTo.clients_name AS shipTo_name","shipTo.clients_address AS shipTo_address","COALESCE(carrier.clients_name, carrierVendor.vendors_name) AS carrier_name","clients.clients_website","clients.clients_email","clients.clients_notes","clients.clients_address","clients.clients_phone","users.users_userid", "users.users_name1", "users.users_name2", "users.users_email","locations.locations_name","locations.locations_address","projectsStatuses.projectsStatuses_id", "projectsStatuses.projectsStatuses_name", "projectsStatuses.projectsStatuses_foregroundColour","projectsStatuses.projectsStatuses_backgroundColour","projectsStatuses.projectsStatuses_assetsReleased","projectsStatuses.projectsStatuses_description","projectsStatuses.projectsStatuses_pipelineStage"]);
+    $project = $DBLIB->getone("projects", [...$personaColumns, "projects.*", "projectsTypes.*", "clients.clients_id", "clients.clients_name", "clientsBrands.clientsBrands_name","shipTo.clients_name AS shipTo_name","shipTo.clients_address AS shipTo_address","COALESCE(carrier.clients_name, carrierVendor.vendors_name) AS carrier_name","clients.clients_website","clients.clients_email","clients.clients_notes","clients.clients_address","clients.clients_phone","users.users_userid", "users.users_name1", "users.users_name2", "users.users_email","locations.locations_name","locations.locations_address","projectsStatuses.projectsStatuses_id", "projectsStatuses.projectsStatuses_name", PROJECT_STATUS_FULL_NAME, "projectsStatuses.projectsStatuses_foregroundColour","projectsStatuses.projectsStatuses_backgroundColour","projectsStatuses.projectsStatuses_assetsReleased","projectsStatuses.projectsStatuses_description","projectsStatuses.projectsStatuses_pipelineStage"]);
     if ($project) $project['features'] = projectTypeFeatures($project); //What its type lets it have, which is what to ask rather than the type's columns
     return $project;
 }
@@ -46,7 +46,7 @@ $DBLIB->where("projects.instances_id", $AUTH->data['instance']['instances_id']);
 $DBLIB->where("projects.projects_deleted", 0);
 $DBLIB->where("projects.projects_parent_project_id", $_GET['id']);
 $DBLIB->join("projectsStatuses", "projects.projectsStatuses_id=projectsStatuses.projectsStatuses_id", "LEFT");
-$PAGEDATA['project']['subProjects'] = $DBLIB->get("projects", null, ["projects.*", "projectsStatuses.projectsStatuses_name", "projectsStatuses.projectsStatuses_foregroundColour","projectsStatuses.projectsStatuses_backgroundColour"]);
+$PAGEDATA['project']['subProjects'] = $DBLIB->get("projects", null, ["projects.*", "projectsStatuses.projectsStatuses_name", PROJECT_STATUS_FULL_NAME, "projectsStatuses.projectsStatuses_foregroundColour","projectsStatuses.projectsStatuses_backgroundColour"]);
 
 //Finances
 

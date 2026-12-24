@@ -223,7 +223,7 @@ foreach ([
 ] as $rank => [$name, $description, $foreground, $background, $released, $stage]) {
     $statuses[$name] = insert("projectsStatuses", ["instances_id" => $instance, "projectsStatuses_name" => $name, "projectsStatuses_description" => $description,
         "projectsStatuses_foregroundColour" => $foreground, "projectsStatuses_backgroundColour" => $background, "projectsStatuses_rank" => $rank,
-        "projectsStatuses_assetsReleased" => $released, "projectsStatuses_pipelineStage" => $stage]);
+        "projectsStatuses_assetsReleased" => $released, "projectsStatuses_default" => $rank == 0, "projectsStatuses_pipelineStage" => $stage]);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -760,7 +760,7 @@ foreach ($projectList as $key => $p) {
 $db->prepare("UPDATE projects SET carrierClients_id = ?, projects_trackingReference = ? WHERE projects_id = ?")->execute([$clients['dalesway'], "HFL-204187", $projects['tour']]);
 
 echo json_encode([
-    "instanceId" => $instance, "projectTypes" => $projectTypes,
+    "instanceId" => $instance, "projectTypes" => $projectTypes, "statuses" => $statuses,
     "users" => $users,
     "password" => "password!",
     "projects" => $projects,

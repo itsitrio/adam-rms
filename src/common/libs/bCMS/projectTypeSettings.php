@@ -66,6 +66,8 @@ function projectTypeFieldsToSave(array $posted, int $instanceId, ?array $type = 
             if (!ctype_digit((string) $posted['projectsTypes_startStatus'])) return "Project status not found";
             $DBLIB->where("instances_id", $instanceId);
             $DBLIB->where("projectsStatuses_deleted", 0);
+            $DBLIB->where("NOT " . PROJECT_STATUS_IS_HEADING);
+            $DBLIB->where("(projectsStatuses_retired = 0 OR projectsStatuses_id = ?)", [$type['projectsTypes_startStatus'] ?? 0]); //One the type already has can have been retired since
             $DBLIB->where("projectsStatuses_id", $posted['projectsTypes_startStatus']);
             $fields['projectsTypes_startStatus'] = $DBLIB->getValue("projectsStatuses", "projectsStatuses_id");
             if (!$fields['projectsTypes_startStatus']) return "Project status not found";

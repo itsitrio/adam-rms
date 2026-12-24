@@ -106,7 +106,7 @@
                                                 <a {% if "PROJECTS:VIEW"|instancePermissions %}href="{{ CONFIG.ROOTURL }}/project/?id={{ project.projects_id }}"{% endif %}>{{ project.projects_name }}</a>
                                                 {% if project.projects_archived == 1 %}<span class="badge badge-secondary">Archived</span>{% endif %}
                                             </td>
-                                            <td>{{ project.projectsStatuses_name }}</td>
+                                            <td>{{ project.projectsStatuses_fullName }}</td>
                                             <td>{% if project.projects_dates_deliver_start %}{{ project.projects_dates_deliver_start|localDate("date") }}{% if project.projects_dates_deliver_end %} - {{ project.projects_dates_deliver_end|localDate("date") }}{% endif %}{% endif %}</td>
                                             <td class="text-right">{{ project.assets }}</td>
                                             <td class="text-right">{{ project.total|money }}</td>

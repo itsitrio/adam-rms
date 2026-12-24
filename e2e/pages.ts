@@ -100,6 +100,7 @@ export const businessPages: PageCase[] = [
   { url: () => "/instances/new.php" },
   { url: () => "/instances/permissions.php" },
   { url: () => "/instances/projectStatuses.php" },
+  { url: (t) => `/instances/projectStatusEdit.php?id=${t.projectStatusIds.first}` },
   { url: () => "/instances/projectTypes.php" },
   { url: (t) => `/instances/projectTypeEdit.php?id=${t.projectTypeId}` },
   { url: () => "/instances/reprocessImages.php" },

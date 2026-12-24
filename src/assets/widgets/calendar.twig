@@ -54,7 +54,7 @@
                     {% for project in projects %}
                         {% if project.projects_dates_use_start != null and project.projects_dates_use_end != null %}
                         {
-                            title          : "{% if USERDATA['instance']['calendarSettings'].showProjectStatus %}[{{ project.projectsStatuses_name|escape("js") }}] {% endif %}{{ project.clients_name ? project.clients_name|escape("js") ~ " - " }}{{ project.projects_name|escape("js") }}{{ USER ? ' (' ~ project.crewAssignments_role ~ ')' : ''}}",
+                            title          : "{% if USERDATA['instance']['calendarSettings'].showProjectStatus %}[{{ project.projectsStatuses_fullName|escape("js") }}] {% endif %}{{ project.clients_name ? project.clients_name|escape("js") ~ " - " }}{{ project.projects_name|escape("js") }}{{ USER ? ' (' ~ project.crewAssignments_role ~ ')' : ''}}",
                             start          : '{{ project.projects_dates_use_start|date("Y-m-d\\TH:i:s") }}',
                             end            : '{{ project.projects_dates_use_end|date("Y-m-d\\TH:i:s") }}',
                             url            : '{{CONFIG.ROOTURL}}/project/?id={{ project.projects_id }}',
@@ -70,7 +70,7 @@
                             {%  for subProject in project.subProjects %}
                                 {% if subProject.projects_dates_use_start != null and subProject.projects_dates_use_end != null %}
                                     {
-                                        title          : "↳ {% if USERDATA['instance']['calendarSettings'].showProjectStatus %}[{{ subProject.projectsStatuses_name|escape("js") }}] {% endif %}{{ subProject.clients_name ? subProject.clients_name|escape("js") ~ " - " }}{{ subProject.projects_name|escape("js") }}",
+                                        title          : "↳ {% if USERDATA['instance']['calendarSettings'].showProjectStatus %}[{{ subProject.projectsStatuses_fullName|escape("js") }}] {% endif %}{{ subProject.clients_name ? subProject.clients_name|escape("js") ~ " - " }}{{ subProject.projects_name|escape("js") }}",
                                         start          : '{{ subProject.projects_dates_use_start|date("Y-m-d\\TH:i:s") }}',
                                         end            : '{{ subProject.projects_dates_use_end|date("Y-m-d\\TH:i:s") }}',
                                         url            : '{{CONFIG.ROOTURL}}/project/?id={{ subProject.projects_id }}',

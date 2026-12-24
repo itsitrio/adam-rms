@@ -48,6 +48,7 @@ if ($DBLIB->getValue("assetsAssignments", "count(*)") > 0) finish(false, ["messa
 
 //The replacement has to be able to cover every unit the assignment took
 $quantity = (intval($currentAsset['assetsAssignments_quantity']) > 0 ? intval($currentAsset['assetsAssignments_quantity']) : 1);
+if (!assetBookingsLock()) finish(false, ["message" => "Someone else is booking assets. Please try again"]);
 $availability = assetAvailableQuantity($assetToSwap, $currentAsset["projects_dates_deliver_start"], $currentAsset["projects_dates_deliver_end"]);
 $flagsBlocks = assetFlagsAndBlocks($assetToSwap['assets_id']);
 

@@ -5,8 +5,9 @@ require_once __DIR__ . '/../../common/libs/bCMS/crewWeeks.php';
 
 if (!$AUTH->instancePermissionCheck("PROJECTS:EDIT:STATUS") or !isset($_POST['projects_id'])) die("404");
 
+if (!assetBookingsLock()) finish(false, ["code" => "BUSY", "message" => "Someone else is booking assets. Please try again"]);
 $DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
-$projectsStatuses = $DBLIB->get("projectsStatuses");
+$projectsStatuses = $DBLIB->get("projectsStatuses", null, ["projectsStatuses.*", PROJECT_STATUS_FULL_NAME, PROJECT_STATUS_IS_HEADING . " AS isHeading"]);
 $projectsStatusesWithKeys = [];
 foreach ($projectsStatuses as $projectStatus) {
     $projectsStatusesWithKeys[$projectStatus['projectsStatuses_id']] = $projectStatus;
@@ -23,6 +24,9 @@ function changeStatus($projectID, $status) {
     $thisStatus = $projectsStatusesWithKeys[$project['projectsStatuses_id']];
     $newStatus = $projectsStatusesWithKeys[$status];
     if (!$newStatus) finish(false, ["code"=>"UNKNOWN", "message"=> "Status not found"]);
+    if ($newStatus['isHeading'] == 1) finish(false, ["code" => "STATUS-HEADING", "message" => "That status has sub-statuses. Choose one of those"]);
+    //A project keeps a retired or deleted status it has but can't be given one, except a sub-project following its parent
+    if (($newStatus['projectsStatuses_retired'] == 1 or $newStatus['projectsStatuses_deleted'] == 1) and $newStatus['projectsStatuses_id'] != $project['projectsStatuses_id'] and $projectID == $_POST['projects_id']) finish(false, ["code" => "STATUS-RETIRED", "message" => "That status is no longer used, so projects can't be changed to it"]);
 
     if ($newStatus["projectsStatuses_assetsReleased"] == 0) {
         //We're taking the project from a state where its assets had been released to a state where its assets are now locked down
@@ -62,7 +66,7 @@ function changeStatus($projectID, $status) {
     if (!$projectupdate) finish(false);
     //Lost and cancelled projects don't count toward weekly overtime
     if (($thisStatus['projectsStatuses_pipelineStage'] ?? null) !== $newStatus['projectsStatuses_pipelineStage'] and !crewProjectsRecalculate([$project['projects_id']])) finish(false, ["code" => "OVERTIME-FAIL", "message" => "The status was changed, but the crew's weekly overtime could not be updated"]);
-    $bCMS->auditLog("UPDATE-STATUS", "projects", "Set the status to ". $newStatus['projectsStatuses_name'], $AUTH->data['users_userid'],null, $projectID);
+    $bCMS->auditLog("UPDATE-STATUS", "projects", "Set the status to ". $newStatus['projectsStatuses_fullName'], $AUTH->data['users_userid'],null, $projectID);
 }
 
 //update this project

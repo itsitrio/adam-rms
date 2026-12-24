@@ -200,7 +200,7 @@ class statsWidgets
             "ASC"
         );
         $DBLIB->orderBy("projects.projects_name", "ASC");
-        return $DBLIB->get("projects", null, ["crewAssignments.*", "projects.projects_dates_use_start", "projects.projects_dates_use_end", "projects.projects_name", "clients.clients_name", "projects.projects_id", "projectsStatuses.projectsStatuses_name", "projectsStatuses.projectsStatuses_foregroundColour", "projectsStatuses.projectsStatuses_backgroundColour"]);
+        return $DBLIB->get("projects", null, ["crewAssignments.*", "projects.projects_dates_use_start", "projects.projects_dates_use_end", "projects.projects_name", "clients.clients_name", "projects.projects_id", "projectsStatuses.projectsStatuses_name", PROJECT_STATUS_FULL_NAME, "projectsStatuses.projectsStatuses_foregroundColour", "projectsStatuses.projectsStatuses_backgroundColour"]);
     }
 
     /*
@@ -209,7 +209,7 @@ class statsWidgets
      */
 
     /** The columns the project lists show */
-    const DASHBOARD_PROJECT_COLUMNS = ["projects.projects_id", "projects.projects_name", "projects.projects_dates_use_start", "projects.projects_dates_use_end", "projects.projects_dates_deliver_start", "projects.projects_dates_deliver_end", "clients.clients_name", "projectsStatuses.projectsStatuses_name"];
+    const DASHBOARD_PROJECT_COLUMNS = ["projects.projects_id", "projects.projects_name", "projects.projects_dates_use_start", "projects.projects_dates_use_end", "projects.projects_dates_deliver_start", "projects.projects_dates_deliver_end", "clients.clients_name", "projectsStatuses.projectsStatuses_name", PROJECT_STATUS_FULL_NAME];
 
     /** Projects in the business that are live: not deleted, archived, lost or cancelled */
     private function liveProjects()

@@ -17,7 +17,7 @@ $DBLIB->where("(" . projectLatestDateSql() . " < '" . date("Y-m-d H:i:s") . "' O
 $DBLIB->join("projectsStatuses", "projects.projectsStatuses_id=projectsStatuses.projectsStatuses_id", "LEFT");
 $DBLIB->join("projectsTypes", "projects.projectsTypes_id=projectsTypes.projectsTypes_id", "LEFT");
 $DBLIB->join("clients", "projects.clients_id=clients.clients_id", "LEFT");
-$projects = $DBLIB->get("projects", null, ["projects.projects_id", "projects.projects_name", "projects.projects_dates_deliver_end", "projects.projects_dates_deliver_start", "projects.projects_dates_use_start", "projects.projects_dates_use_end", "projects.projects_paymentDueDate", "projects.projects_invoiceDueDate", "projects.projects_collectionStatus", "clients.clients_id", "clients.clients_name", "projectsStatuses.projectsStatuses_name", "projectsStatuses.projectsStatuses_foregroundColour", "projectsStatuses.projectsStatuses_backgroundColour"]);
+$projects = $DBLIB->get("projects", null, ["projects.projects_id", "projects.projects_name", "projects.projects_dates_deliver_end", "projects.projects_dates_deliver_start", "projects.projects_dates_use_start", "projects.projects_dates_use_end", "projects.projects_paymentDueDate", "projects.projects_invoiceDueDate", "projects.projects_collectionStatus", "clients.clients_id", "clients.clients_name", "projectsStatuses.projectsStatuses_name", PROJECT_STATUS_FULL_NAME, "projectsStatuses.projectsStatuses_foregroundColour", "projectsStatuses.projectsStatuses_backgroundColour"]);
 
 usort($projects, function ($a, $b) { return strcmp(projectLatestDate($a) ?? "", projectLatestDate($b) ?? ""); }); //Oldest first, whichever date a project's latest is
 

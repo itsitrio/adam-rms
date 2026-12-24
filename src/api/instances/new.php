@@ -55,6 +55,7 @@ $defaultProjectStatuses = [
         "projectsStatuses_rank" => 0,
         "projectsStatuses_assetsReleased" => false,
         "projectsStatuses_pipelineStage" => "LEAD",
+        "projectsStatuses_default" => 1,
     ],
     [
         "projectsStatuses_name" => "Targeted",
