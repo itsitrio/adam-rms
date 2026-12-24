@@ -19,6 +19,7 @@ export type Seed = {
   statuses: Record<string, number>;
   projects: Record<string, number>;
   clients: Record<string, number>;
+  vendors: Record<string, number>;
   assetTypes: Record<string, number>;
   assets: Record<string, number[]>;
   locations: Record<string, number>;
@@ -38,6 +39,12 @@ export type Shot = {
 };
 
 const project = (key: string, tab = "") => (s: Seed) => `/project/?id=${s.projects[key]}${tab}`;
+/** Hides the sidebar with the menu button, for a table too wide to show its last column (the buttons) beside it */
+const hideSidebar = async (page: Page) => {
+  await page.locator('[data-widget="pushmenu"]').first().click();
+  await page.mouse.move(720, 890); // Off the button
+  await page.waitForTimeout(500);
+};
 
 export const shots: Shot[] = [
   // Getting in
@@ -121,8 +128,10 @@ export const shots: Shot[] = [
   { name: "crew-vacancy-applications", url: (s) => `/project/crew/applications.php?id=${s.vacancies.party}` },
 
   // Clients and money
-  { name: "clients-list", url: () => "/clients.php" },
+  { name: "clients-list", url: () => "/clients.php", before: hideSidebar },
   { name: "client", url: (s) => `/client.php?id=${s.clients.harbourside}` },
+  { name: "vendors-list", url: () => "/vendors.php", before: hideSidebar },
+  { name: "vendor", url: (s) => `/vendor.php?id=${s.vendors.kessler}` },
   { name: "receivables", url: () => "/receivables.php" },
   { name: "ledger", url: () => "/ledger.php" },
   { name: "reports", url: () => "/reports/" },

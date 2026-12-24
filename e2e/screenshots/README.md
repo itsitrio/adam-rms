@@ -47,7 +47,7 @@ changing the host part to match how that user is defined.
 1. `reset.php` drops and creates the database.
 2. Phinx runs the migrations and the default seeds, as a new installation does.
 3. `seed.php` fills it with the demo business, Wrenfold Stage Rentals, Inc., a
-   stage and AV rental company in Chicago: its users, clients, venues, gear,
+   stage and AV rental company in Chicago: its users, clients, vendors, venues, gear,
    projects, crew, maintenance, training and so on. It charges in US dollars,
    shows weights in pounds, and prints its documents on US Letter paper. Everything is fixed except dates, which are relative to the day of the
    run, so the dashboard and calendar always have something on. It also sets
