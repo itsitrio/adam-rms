@@ -453,6 +453,8 @@ const linkCases: LinkCase[] = [
   { endpoint: "/api/purchaseOrders/edit.php", label: "location", params: (t, a) => ({ purchaseOrders_id: a.purchaseOrderId, locations_id: t.locationId }), linked: (b, a) => ["SELECT COUNT(*) n FROM purchaseOrders WHERE purchaseOrders_id = ? AND locations_id = ?", [a.purchaseOrderId, b.locationId]] },
   { endpoint: "/api/purchaseOrders/edit.php", label: "user", params: (t, a) => ({ purchaseOrders_id: a.purchaseOrderId, purchaseOrders_payeeUser: t.users.full.id }), linked: (b, a) => ["SELECT COUNT(*) n FROM purchaseOrders WHERE purchaseOrders_id = ? AND purchaseOrders_payeeUser = ?", [a.purchaseOrderId, b.users.full.id]] },
   { endpoint: "/api/purchaseOrders/edit.php", label: "manager", params: (t, a) => ({ purchaseOrders_id: a.purchaseOrderId, purchaseOrders_accountManager: t.users.full.id }), linked: (b, a) => ["SELECT COUNT(*) n FROM purchaseOrders WHERE purchaseOrders_id = ? AND purchaseOrders_accountManager = ?", [a.purchaseOrderId, b.users.full.id]] },
+  { endpoint: "/api/cms/editPageConfig.php", label: "role", params: (t, a) => ({ formData: formData({ cmsPages_id: a.cmsPageId, cmsPages_name: "Renamed by e2e", cmsPages_visibleToGroups: t.positions.full }) }), linked: (b, a) => ["SELECT COUNT(*) n FROM cmsPages WHERE cmsPages_id = ? AND FIND_IN_SET(?, cmsPages_visibleToGroups)", [a.cmsPageId, b.positions.full]] },
+  { endpoint: "/api/cms/editPageConfig.php", label: "parent page", params: (t) => ({ formData: formData({ cmsPages_id: "NEW", cmsPages_name: "Page by e2e", cmsPages_subOf: t.cmsPageId }) }), linked: (b, a) => ["SELECT COUNT(*) n FROM cmsPages WHERE instances_id = ? AND cmsPages_subOf = ?", [a.instanceId, b.cmsPageId]] },
   { endpoint: "/api/projects/changeVenue.php", params: (t, a) => ({ projects_id: a.projectId, locations_id: t.locationId }), linked: (b, a) => ["SELECT COUNT(*) n FROM projects WHERE projects_id = ? AND locations_id = ?", [a.projectId, b.locationId]] },
   { endpoint: "/api/projects/changeProjectType.php", params: (t, a) => ({ projects_id: a.projectId, projectsTypes_id: t.projectTypeId }), linked: (b, a) => ["SELECT COUNT(*) n FROM projects WHERE projects_id = ? AND projectsTypes_id = ?", [a.projectId, b.projectTypeId]] },
   { endpoint: "/api/instances/projectTypes/edit.php", label: "start status", params: (t, a) => ({ formData: formData({ projectsTypes_id: a.projectTypeId, projectsTypes_startStatus: t.projectStatusIds.second }) }), linked: (b, a) => ["SELECT COUNT(*) n FROM projectsTypes WHERE projectsTypes_id = ? AND projectsTypes_startStatus = ?", [a.projectTypeId, b.projectStatusIds.second]] },
@@ -659,6 +661,14 @@ test.describe("a custom dashboard set to another business's page", () => {
     expect(mentions(await asA.page("/"), b.marker)).toBe(false);
     seedTenants();
   });
+});
+
+test("api/cms/editPageConfig.php saves only the fields its form has", async ({ asA, tenants: { a } }) => {
+  // It used to save every field sent, so a page could be deleted (nothing else deletes one) or given a made-up date
+  const response = await asA.api("/api/cms/editPageConfig.php", { formData: formData({ cmsPages_id: a.cmsPageId, cmsPages_name: "Renamed by e2e", cmsPages_deleted: 1, cmsPages_added: "2001-01-01 00:00:00" }) });
+  expect(succeeded(response), response.body.slice(0, 500)).toBe(true);
+  expect(dbQuery("SELECT cmsPages_name name, cmsPages_deleted deleted, YEAR(cmsPages_added) = 2001 backdated FROM cmsPages WHERE cmsPages_id = ?", [a.cmsPageId])).toEqual([{ name: "Renamed by e2e", deleted: 0, backdated: 0 }]);
+  seedTenants();
 });
 
 test.describe("files", () => {

@@ -12,6 +12,21 @@ foreach ($_POST['formData'] as $item) {
     else $array[$item['name']] = $item['value'];
 }
 
+// Only the fields the CMS pages form sends: not, say, cmsPages_deleted or another business's instances_id
+$array = array_intersect_key($array, array_flip(["cmsPages_id", "cmsPages_name", "cmsPages_description", "cmsPages_fontAwesome", "cmsPages_visibleToGroups", "cmsPages_showNav", "cmsPages_subOf", "cmsPages_archived"]));
+if (!isset($array['cmsPages_id'])) finish(false, ["code" => "PARAM-ERROR", "message"=> "No data for action"]);
+
+$array['cmsPages_visibleToGroups'] = array_filter($array['cmsPages_visibleToGroups'], fn($group) => $group !== null);
+foreach ($array['cmsPages_visibleToGroups'] as $group) {
+    if (!$bCMS->positionIsInInstance($group, $AUTH->data['instance']['instances_id'])) finish(false, ["code" => "PARAM-ERROR", "message"=> "Role not found"]);
+}
+if (isset($array['cmsPages_subOf'])) {
+    $DBLIB->where("cmsPages_id", $array['cmsPages_subOf']);
+    $DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
+    $DBLIB->where("cmsPages_deleted", 0);
+    if ($array['cmsPages_subOf'] == $array['cmsPages_id'] or !$DBLIB->getValue("cmsPages", "COUNT(*)")) finish(false, ["code" => "PARAM-ERROR", "message"=> "Page not found"]);
+}
+
 if ($array['cmsPages_visibleToGroups'] == []) $array['cmsPages_visibleToGroups'] = null;
 else $array['cmsPages_visibleToGroups'] = implode(",",$array['cmsPages_visibleToGroups']);
 
@@ -32,7 +47,6 @@ if ($array['cmsPages_id'] == "NEW") {
     $bCMS->auditLog("INSERT", "cmsPages", json_encode($array), $AUTH->data['users_userid'],null,null,$insert);
     finish(true);
 } else {
-    unset($array['instances_id']); //Don't allow them to change instance for a page
     $DBLIB->where("cmsPages_deleted", 0);
     $DBLIB->where("cmsPages_id",$array['cmsPages_id']);
     $DBLIB->where("instances_id",$AUTH->data['instance']['instances_id']);
