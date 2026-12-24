@@ -351,7 +351,7 @@ test.describe("Moving files between S3 and local storage", () => {
   const S3_KEYS = ["AWS_S3_BUCKET", "AWS_S3_KEY", "AWS_S3_SECRET", "AWS_S3_SERVER_ENDPOINT", "AWS_S3_BROWSER_ENDPOINT", "AWS_S3_ENDPOINT_PATHSTYLE", "AWS_S3_REGION"];
   const BUCKET = "e2e-storage-bucket";
   /** What the bucket holds under a key, or null */
-  const inBucket = async (key: string) => {
+  const bucketHolds = async (key: string) => {
     const response = await fetch(`${FAKE_S3_URL}/${BUCKET}/${key}`);
     return response.status === 200 ? Buffer.from(await response.arrayBuffer()) : null;
   };
@@ -412,7 +412,7 @@ test.describe("Moving files between S3 and local storage", () => {
     expect(toBucket.moved).toBeGreaterThanOrEqual(1);
     expect(toBucket.moved + toBucket.failed.length).toBe(local);
     expect(fileRow(id).s3files_storage).toBe("S3");
-    expect((await inBucket(keyOf(file)))?.equals(PNG)).toBe(true);
+    expect((await bucketHolds(keyOf(file)))?.equals(PNG)).toBe(true);
     expect(fs.existsSync(onDisk(file))).toBe(true);
     expect(dbQuery("SELECT auditLog_actionData FROM auditLog WHERE auditLog_actionType = 'MOVE-FILES' ORDER BY auditLog_id DESC LIMIT 1")[0]).toEqual({ auditLog_actionData: `${toBucket.moved} files moved from Local to S3` });
     // It's now read from the bucket: the link is a signed one to it
@@ -434,7 +434,7 @@ test.describe("Moving files between S3 and local storage", () => {
 
     expect(fileRow(id).s3files_storage).toBe("Local");
     expect(fs.readFileSync(onDisk(file)).equals(PNG)).toBe(true);
-    expect(await inBucket(keyOf(file)), "the original was deleted from the bucket").toBeNull();
+    expect(await bucketHolds(keyOf(file)), "the original was deleted from the bucket").toBeNull();
     expect(fileRow(a.fileId).s3files_storage).toBe("S3");
   });
 
@@ -471,7 +471,7 @@ test.describe("Moving files between S3 and local storage", () => {
       expect(succeeded(uploaded), uploaded.body.slice(0, 500)).toBe(true);
       const row = fileRow(uploaded.json.response.id);
       // It is really there, not only recorded as being there
-      expect(row.s3files_storage === "S3" ? (await inBucket(keyOf(row))) !== null : fs.existsSync(onDisk(row)), `file ${row.s3files_id} is in ${row.s3files_storage}`).toBe(true);
+      expect(row.s3files_storage === "S3" ? (await bucketHolds(keyOf(row))) !== null : fs.existsSync(onDisk(row)), `file ${row.s3files_id} is in ${row.s3files_storage}`).toBe(true);
       return row.s3files_storage;
     };
 
@@ -560,7 +560,7 @@ test.describe("Moving files between S3 and local storage", () => {
       expect(succeeded(moved), moved.body.slice(0, 300)).toBe(true);
       expect(fileRow(moved.json.response.id).s3files_storage).toBe("Local");
       expect(fs.existsSync(onDisk(fileRow(moved.json.response.id)))).toBe(true);
-      expect(await inBucket(lied.key)).toBeNull();
+      expect(await bucketHolds(lied.key)).toBeNull();
 
       // Kinds that never go to the bucket still upload through appUploader.php alone
       expect((await saveRules(admin, { kinds: { 7: "Local" }, largeMb: BETWEEN, largeDriver: "S3" })).status).toBe(302);
@@ -635,8 +635,8 @@ test.describe("Moving files between S3 and local storage", () => {
       await move({ to: "rules", deleteSource: 1 });
       expect(where()).toEqual(["Local", "Local", "S3"]);
       expect(fs.existsSync(onDisk(fileRow(mine.png)))).toBe(true);
-      expect(await inBucket(keyOf(fileRow(mine.png))), "the original was deleted from the bucket").toBeNull();
-      expect(await inBucket(keyOf(fileRow(mine.other)))).not.toBeNull();
+      expect(await bucketHolds(keyOf(fileRow(mine.png))), "the original was deleted from the bucket").toBeNull();
+      expect(await bucketHolds(keyOf(fileRow(mine.other)))).not.toBeNull();
       // Nothing that could be moved is left out of place: only the seeded files, which were never in the bucket
       const left = await preview({ to: "rules" });
       expect(left.remaining).toBe(dbQuery<{ n: number }>("SELECT COUNT(*) n FROM s3files WHERE s3files_storage = 'S3' AND s3files_meta_physicallyStored = 1 AND instances_id <> ?", [b.instanceId])[0].n);
