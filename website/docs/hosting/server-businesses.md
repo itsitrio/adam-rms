@@ -25,14 +25,14 @@ For each business, the list shows:
 - how many **CMS Pages**, **Maintenance Jobs**, **Locations**, **Clients**, **Training Modules** and **Project Types** it has;
 - **Last Project Activity**: the last time anything was recorded on one of its projects.
 
-The list scrolls sideways to show the **Admin Actions** column.
+The list scrolls sideways to show the **Admin Actions** column. Its **⋯** button opens a menu with the rest of what you can do to that business.
 
 ## Changing a business's limits
 
-1. Click the cog button in the business's **Admin Actions**. This needs the **Businesses: Edit** server permission (`INSTANCES:EDIT`).
+1. In the business's **Admin Actions**, click **⋯**, then **Settings**. This needs the **Businesses: Edit** server permission (`INSTANCES:EDIT`).
 2. In **Instance Configuration**, change what you need:
    - **Name**: the business's name.
-   - **Notes**: private notes that only server administrators see. When a business has notes, a **Notes** button in its row shows them.
+   - **Notes**: private notes that only server administrators see. When a business has notes, **Notes** in its **⋯** menu shows them.
    - **Suspended** and **Reason for Suspension**: see [Suspending a business](#suspending-a-business).
    - **Storage limit (bytes, 0 is unlimited)**: the most its files may add up to, in bytes (for example `5368709120` for 5GB). Uploads that would go over it are refused.
    - **File storage functionality**: `Disabled` stops the business uploading files, even when [file storage](./s3-storage) is set up for the server.
@@ -41,7 +41,7 @@ The list scrolls sideways to show the **Admin Actions** column.
 
 ![The Instance Configuration box: Name, Notes, Suspended, Reason for Suspension, Storage limit, File storage functionality, User limit, Asset limit and Project limit, with Close and Save buttons](/img/screenshots/server-business-edit.png)
 
-A deleted business can't be changed until you undo its deletion.
+A deleted business can't be changed until you restore it.
 
 ## Suspending a business
 
@@ -53,18 +53,18 @@ If you set **Suspend new instances by default** on the [configuration page](./co
 
 ## Working in a business as its administrator
 
-**Login as Admin** opens the business as if you were one of its administrators, with every permission in it, so you can help its users or fix its settings. It needs the **Businesses: Full permissions in every business** server permission (`INSTANCES:FULL_PERMISSIONS_IN_INSTANCE`). To go back to your own business, choose it from the account menu in the top bar.
+**Log in as admin** opens the business as if you were one of its administrators, with every permission in it, so you can help its users or fix its settings. It needs the **Businesses: Full permissions in every business** server permission (`INSTANCES:FULL_PERMISSIONS_IN_INSTANCE`). To go back to your own business, choose it from the account menu in the top bar.
 
 ## Importing a business's old documents
 
-**Old documents** opens the page that [imports the quotes, invoices and delivery notes](./import-documents) a business made before documents had numbers. It needs the **Businesses: Import a business's old documents, and unlock imported ones** server permission (`INSTANCES:DOCUMENTS:BACKFILL`).
+**Old documents**, in the business's **⋯** menu, opens the page that [imports the quotes, invoices and delivery notes](./import-documents) a business made before documents had numbers. It needs the **Businesses: Import a business's old documents, and unlock imported ones** server permission (`INSTANCES:DOCUMENTS:BACKFILL`).
 
 ## Deleting a business
 
 Deleting is in two steps, so a business can be brought back if it was deleted by mistake.
 
-1. **Delete** (needs **Businesses: Delete**, `INSTANCES:DELETE`) hides the business: it is marked **SOFT-DELETED** and nobody can use it, but all its data is kept. **Undo Delete** brings it back as it was.
-2. **Permanently Delete** (needs **Businesses: Permanently delete**, `INSTANCES:PERMANENTLY_DELETE`) appears once a business is soft-deleted. It removes the business and its records from the database, and marks its files as deleted. This can't be undone.
+1. **Delete**, in the business's **⋯** menu (needs **Businesses: Delete**, `INSTANCES:DELETE`) hides the business: it is marked **SOFT-DELETED** and nobody can use it, but all its data is kept. **Restore** brings it back as it was.
+2. **Delete permanently**, in the same menu (needs **Businesses: Permanently delete**, `INSTANCES:PERMANENTLY_DELETE`) appears once a business is soft-deleted. It removes the business and its records from the database, and marks its files as deleted. This can't be undone.
 
 Locally stored files marked as deleted are removed for good when you run the [purge command](./s3-storage#removing-deleted-files); for files in a bucket, use the bucket's lifecycle rules.
 

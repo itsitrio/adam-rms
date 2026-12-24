@@ -11,7 +11,7 @@ You need the **Businesses: Import a business's old documents, and unlock importe
 ## Import them
 
 1. Click **Server admin** at the bottom of the menu on the left, then **Businesses**.
-2. In the business's **Admin Actions**, click **Old documents**.
+2. In the business's **Admin Actions**, click **⋯**, then **Old documents**.
 3. Check what there is **To import**: how many PDFs of each type have no record, and their dates. The page also says how many numbered documents the business has already.
 4. Choose how they're numbered:
    - **Numbered after whatever exists**: they take the business's next numbers, oldest first, with the letters it uses now, such as "INV-". Their numbers are out of date order, but nothing that already has a number changes.

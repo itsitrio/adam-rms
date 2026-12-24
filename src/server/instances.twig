@@ -39,7 +39,7 @@
                                     <th>{{ table }}</th>
                                 {% endfor %}
                                 <th>Last Project Activity</th>
-                                <th>Admin Actions</th>
+                                <th class="text-right text-nowrap">Admin Actions</th>
                             </tr>
                             <tr>
                                 <td colspan="2"><b>Server Totals</b></td>
@@ -118,35 +118,47 @@
                                         {{ instance[table|upper] > 0 ? instance[table|upper]|number_format(0) : "" }}
                                     </td>
                                 {% endfor %}
-                                    <td>
+                                    <td class="text-nowrap">
                                         {{ instance.ACTIVITY.projectAuditLog ? instance.ACTIVITY.projectAuditLog|localDate("date") : "" }}
                                     </td>
                                     <td>
-                                        <div class="btn-group" role="group" aria-label="Basic example">
-                                            {% if instance.instances_serverNotes %}
-                                                <button type="button" class="btn btn-default btn-sm" data-toggle="modal" data-target="#notesModal{{ instance.instances_id }}">Notes</button>
+                                        {% set live = instance.instances_deleted == 0 %}
+                                        {% set canPermanentlyDelete = "INSTANCES:PERMANENTLY_DELETE"|serverPermissions and instance.instances_deleted == 1 %}
+                                        {% set canDelete = "INSTANCES:DELETE"|serverPermissions and live %}
+                                        {% set canImport = "INSTANCES:DOCUMENTS:BACKFILL"|serverPermissions and live %}
+                                        {% set hasOtherItems = instance.instances_serverNotes or "INSTANCES:EDIT"|serverPermissions or canImport %}
+                                        <div class="d-flex justify-content-end">
+                                            {% if "INSTANCES:FULL_PERMISSIONS_IN_INSTANCE"|serverPermissions and live and USERDATA.instance.instances_id != instance.instances_id %}
+                                                <a href="{{ CONFIG.ROOTURL }}/?i={{ instance.instances_id }}" class="btn btn-outline-primary btn-sm text-nowrap"><i class="fas fa-sign-in-alt fa-fw"></i> Log in as admin</a>
                                             {% endif %}
-                                            {% if "INSTANCES:EDIT"|serverPermissions %}
-                                                <button type="button" class="btn btn-secondary btn-sm" data-toggle="modal" data-target="#editModal{{ instance.instances_id }}"><i class="fas fa-cog"></i></button>
+                                            {% if "INSTANCES:DELETE"|serverPermissions and not live %}
+                                                <button type="button" class="btn btn-outline-primary btn-sm text-nowrap restoreInstanceButton" data-instanceid="{{ instance.instances_id }}"><i class="fas fa-undo fa-fw"></i> Restore</button>
                                             {% endif %}
-                                            {% if "INSTANCES:DOCUMENTS:BACKFILL"|serverPermissions and instance.instances_deleted == 0 %}
-                                                <a href="{{ CONFIG.ROOTURL }}/server/importDocuments.php?id={{ instance.instances_id }}" class="btn btn-default btn-sm" title="Import this business's old documents">Old documents</a>
-                                            {% endif %}
-                                            {% if "INSTANCES:FULL_PERMISSIONS_IN_INSTANCE"|serverPermissions and instance.instances_deleted == 0 and USERDATA.instance.instances_id != instance.instances_id %}
-                                                <a href="{{ CONFIG.ROOTURL }}/?i={{ instance.instances_id }}"
-                                                title="Login to Instance">
-                                                    <button type="button" class="btn btn-warning">Login as Admin</button>
-                                                </a>
-                                            {% endif %}
-                                            {% if "INSTANCES:DELETE"|serverPermissions %}
-                                                {% if instance.instances_deleted == 0 %}
-                                                <button type="button" class="btn btn-danger deleteInstanceButton" data-instanceid="{{ instance.instances_id }}">Delete</button>
-                                                {% else %}
-                                                <button type="button" class="btn btn-success restoreInstanceButton" data-instanceid="{{ instance.instances_id }}">Undo Delete</button>
-                                                {% endif %}
-                                            {% endif %}
-                                            {% if "INSTANCES:PERMANENTLY_DELETE"|serverPermissions and instance.instances_deleted == 1 %}
-                                                <button type="button"class="btn btn-danger permanentlyDeleteInstanceButton" data-instanceid="{{ instance.instances_id }}">Permanently Delete</button>
+                                            {% if hasOtherItems or canDelete or canPermanentlyDelete %}
+                                                <div class="dropdown ml-2">
+                                                    {# Positioned against the window, so the end of the table doesn't cut the menu off #}
+                                                    <button type="button" class="btn btn-default btn-sm" data-toggle="dropdown" data-boundary="window" aria-haspopup="true" aria-expanded="false" title="More actions" aria-label="More actions for {{ instance.instances_name }}"><i class="fas fa-ellipsis-h fa-fw"></i></button>
+                                                    <div class="dropdown-menu dropdown-menu-right">
+                                                        {% if instance.instances_serverNotes %}
+                                                            <button type="button" class="dropdown-item" data-toggle="modal" data-target="#notesModal{{ instance.instances_id }}"><i class="fas fa-sticky-note fa-fw"></i> Notes</button>
+                                                        {% endif %}
+                                                        {% if "INSTANCES:EDIT"|serverPermissions %}
+                                                            <button type="button" class="dropdown-item" data-toggle="modal" data-target="#editModal{{ instance.instances_id }}"><i class="fas fa-cog fa-fw"></i> Settings</button>
+                                                        {% endif %}
+                                                        {% if canImport %}
+                                                            <a href="{{ CONFIG.ROOTURL }}/server/importDocuments.php?id={{ instance.instances_id }}" class="dropdown-item" title="Import this business's old documents"><i class="fas fa-file-import fa-fw"></i> Old documents</a>
+                                                        {% endif %}
+                                                        {% if hasOtherItems and (canDelete or canPermanentlyDelete) %}
+                                                            <div class="dropdown-divider"></div>
+                                                        {% endif %}
+                                                        {% if canDelete %}
+                                                            <button type="button" class="dropdown-item text-danger deleteInstanceButton" data-instanceid="{{ instance.instances_id }}"><i class="fas fa-trash fa-fw"></i> Delete</button>
+                                                        {% endif %}
+                                                        {% if canPermanentlyDelete %}
+                                                            <button type="button" class="dropdown-item text-danger permanentlyDeleteInstanceButton" data-instanceid="{{ instance.instances_id }}"><i class="fas fa-trash fa-fw"></i> Delete permanently</button>
+                                                        {% endif %}
+                                                    </div>
+                                                </div>
                                             {% endif %}
                                         </div>
                                     </td>
