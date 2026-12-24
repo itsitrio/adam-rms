@@ -12,6 +12,8 @@ if($_POST['projects_parent_project_id'] == -1) {
     $parent = $DBLIB->getOne("projects", ["projects.projects_id"]);
     if (!$parent) finish(false, ["code" => null, "message"=> "Error changing parent project"]);
     else $parent_id = $parent['projects_id'];
+    projectTypeRefuse($_POST['projects_id'], "subprojects");
+    projectTypeRefuse($parent_id, "subprojects");
 }
 
 $DBLIB->where("projects.instances_id", $AUTH->data['instance']['instances_id']);

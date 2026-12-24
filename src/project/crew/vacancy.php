@@ -3,6 +3,7 @@ require_once __DIR__ . '/../../common/headSecure.php';
 
 if (!$AUTH->instancePermissionCheck("PROJECTS:PROJECT_CREW:VIEW:VIEW_AND_APPLY_FOR_CREW_ROLES")) die($TWIG->render('404.twig', $PAGEDATA));
 
+projectTypeWhere("vacancies", (int) $AUTH->data['instance']['instances_id']);
 $DBLIB->where("projectsVacantRoles.projectsVacantRoles_id",$_GET['id']);
 $DBLIB->where("projectsVacantRoles.projectsVacantRoles_deleted",0);
 $DBLIB->where("projectsVacantRoles.projectsVacantRoles_open",1);

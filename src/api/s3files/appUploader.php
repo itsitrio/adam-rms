@@ -7,6 +7,7 @@ if ($CONFIG['FILES_ENABLED'] !== "Enabled") {
 //PHP drops the whole request body when it's over post_max_size, so say the file was too large rather than that its record wasn't found
 if (empty($_FILES) and (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0 and !isset($_POST['typeid'])) finish(false, ["code" => null, "message" => "The file is too large to upload"]);
 if (!$bCMS->s3SubTypeIsInInstance($_POST['typeid'] ?? null, $_POST['subtype'] ?? null)) finish(false, ["code" => null, "message" => "Record not found"]);
+projectTypeRefuseFile($_POST['typeid'] ?? null, $_POST['subtype'] ?? null);
 
 $DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
 $storageCapacity = $DBLIB->getvalue("instances", "instances_storageLimit");

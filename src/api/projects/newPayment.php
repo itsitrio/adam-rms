@@ -37,6 +37,7 @@ $DBLIB->where("projects.projects_deleted", 0);
 $DBLIB->where("projects.projects_id", $array['projects_id']);
 $project = $DBLIB->getone("projects", ["projects_id"]);
 if (!$project) finish(false);
+projectTypeRefuse($project['projects_id'], PROJECT_TYPE_PAYMENTS[$array['payments_type'] ?? 0] ?? "finance");
 //The invoice a payment received is for, if it is for one
 $array['documents_id'] = $array['payments_type'] == 1 ? invoiceForPayment($array['documents_id'] ?? null, (int) $project['projects_id']) : null;
 if ($array['documents_id'] === false) finish(false, ["code" => "PARAM-ERROR", "message" => "That invoice isn't one of this project's, or is void"]);

@@ -8,6 +8,7 @@ $DBLIB->where("projects.projects_deleted", 0);
 $DBLIB->where("projects.projects_id", $_POST['projects_id']);
 $project = $DBLIB->getone("projects", ["projects_id","projects_name", "projects_dates_use_start","projects_dates_use_end"]);
 if (!$project) finish(false);
+projectTypeRefuse($project['projects_id'], "crew");
 
 foreach ($_POST['order'] as $count=>$item) {
     $DBLIB->where("crewAssignments.projects_id",$project['projects_id']);

@@ -6,6 +6,7 @@ if (!$AUTH->instancePermissionCheck("PROJECTS:PROJECT_ASSETS:CREATE:ASSIGN_AND_U
 
 $project = projectForAssigning($_POST['projects_id']);
 if (is_string($project)) finish(false,["message"=>$project]);
+projectTypeRefuse($project['projects_id'], "assets");
 
 //How many units of each asset to take. Only unserialized assets can give more than one
 $quantityWanted = (isset($_POST['assetsAssignments_quantity']) ? intval($_POST['assetsAssignments_quantity']) : 1);

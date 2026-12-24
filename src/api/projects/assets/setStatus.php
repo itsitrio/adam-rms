@@ -16,8 +16,9 @@ $DBLIB->where("projects.instances_id", $AUTH->data['instance']['instances_id']);
 $DBLIB->where("projects.projects_deleted", 0);
 $DBLIB->join("projects", "assetsAssignments.projects_id=projects.projects_id", "LEFT");
 $DBLIB->join("assets", "assetsAssignments.assets_id=assets.assets_id", "LEFT");
-$matchedAssignments = $DBLIB->get("assetsAssignments", null, ["assetsAssignments.assetsAssignments_id", "assets.instances_id"]);
+$matchedAssignments = $DBLIB->get("assetsAssignments", null, ["assetsAssignments.assetsAssignments_id", "assetsAssignments.projects_id", "assets.instances_id"]);
 if (!$matchedAssignments) finish(false);
+foreach (array_unique(array_column($matchedAssignments, "projects_id")) as $projectId) projectTypeRefuse($projectId, "assets");
 
 // Find which of the matched assets' instances actually have the requested status (not deleted) - an asset
 // can belong to a different instance to the project (e.g. a sub-project asset, or "Supermarket Sweep"), and a

@@ -13,6 +13,13 @@ if (!purchaseOrderCostAccess($projectId)['setPrice']) finish(false, ["code" => "
 $found = purchaseOrderSourcesOfProject($projectId, $sources);
 if (is_string($found)) finish(false, ["code" => "PARAM-ERROR", "message" => $found]);
 $ids = purchaseOrderSourceIds($sources);
+if (!$muted) { //Muting is always allowed, but putting a line back charges for it again
+    if (count($ids['crew']) > 0) projectTypeRefuse($projectId, "crew");
+    if (count($ids['payment']) > 0) {
+        $DBLIB->where("payments_id", $ids['payment'], "IN");
+        foreach ($DBLIB->get("payments", null, ["DISTINCT payments_type"]) as $payment) projectTypeRefuse($projectId, PROJECT_TYPE_PAYMENTS[$payment['payments_type']] ?? "finance");
+    }
+}
 if (count($ids['crew']) > 0 and !$AUTH->instancePermissionCheck("PROJECTS:PROJECT_CREW:EDIT")) finish(false, ["code" => "AUTH-ERROR", "message" => "You can't change this project's crew"]);
 
 if (!crewWeeksBegin()) finish(false, ["code" => "BUSY", "message" => "Someone else is changing the crew. Please try again"]);

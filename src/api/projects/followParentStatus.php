@@ -24,6 +24,7 @@ if ($_POST['follow'] === 'true') {
     $DBLIB->where("projects.projects_parent_project_id", NULL, 'IS NOT');
     $project = $DBLIB->getone("projects", ["projects_parent_project_id"]);
     if (!$project) finish(false);
+    projectTypeRefuse($_POST['projects_id'], "subprojects");
 
     //get parent project status
     $DBLIB->where("projects.instances_id", $AUTH->data['instance']['instances_id']);

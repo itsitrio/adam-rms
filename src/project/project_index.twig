@@ -97,7 +97,7 @@
                         <div class="card-header">
                             {# The main tabs are always in the row; the others are under "More" (twigIncludes/tabBarMore.twig) #}
                             {% set moreTabs %}
-                                {% if project.subProjects %}
+                                {% if project.subProjects and project.features.subprojects %}
                                     <a class="dropdown-item" href="#calendar-view" data-toggle="tab"><i class="fas fa-sitemap"></i> Sub-Projects ({{ project.subProjects|length }})</a>
                                 {% endif %}
                                 {% if project.projectsTypes_config_assets == 1 and project.projects_dates_deliver_start and project.projects_archived != 1 and "PROJECTS:PROJECT_ASSETS:CREATE:ASSIGN_AND_UNASSIGN"|instancePermissions %}
@@ -234,7 +234,7 @@
                                         {# The actions used most are buttons of their own; the rarely used and destructive ones are in the menu #}
                                         {% set subProjectActions %}
                                             {% if "PROJECTS:CREATE"|instancePermissions %}
-                                                {% if project.subProjects == null %}
+                                                {% if project.subProjects == null and (project.features.subprojects or project.projects_parent_project_id) %}
                                                     <a class="dropdown-item" id="assignParentProject">Assign Parent Project</a>
                                                 {% endif %}
                                                 {% if project.projects_parent_project_id == null %}
@@ -244,7 +244,7 @@
                                                 {% else %}
                                                     {% if project.projects_status_follow_parent %}
                                                         <a class="dropdown-item" id="stopFollowParent">Stop Following Parent Status</a>
-                                                    {% else %}
+                                                    {% elseif project.features.subprojects %}
                                                         <a class="dropdown-item" id="followParent">Follow Parent Status</a>
                                                     {% endif %}
                                                 {% endif %}
@@ -289,17 +289,18 @@
                                         </div>
                                     </div>
                                 </div>
-                                {% if project.projectsTypes_config_client == 1 %}
+                                {% if project.features.client or project.features.delivery %}
                                     <div class="col-12 col-md-6 col-xl-4">
                                         <div class="card projectOverviewCard" id="projectClientCard">
                                             <div class="card-header">
-                                                <h3 class="card-title"><i class="fas fa-address-card mr-1"></i> Client and delivery</h3>
+                                                <h3 class="card-title"><i class="fas fa-address-card mr-1"></i> {{ project.features.client ? (project.features.delivery ? "Client and delivery" : "Client") : "Delivery" }}</h3>
                                             </div>
                                             <div class="card-body text-muted">
                                                 {# Delivering to the venue - only for project types that use venues #}
-                                                {% set deliverToVenue = project.projects_shipToVenue == 1 and project.projectsTypes_config_venue == 1 %}
+                                                {% set deliverToVenue = project.projects_shipToVenue == 1 and project.features.venue %}
                                                 <div id="projectClientContainer">
-                                                    {% if "PROJECTS:EDIT:CLIENT"|instancePermissions and project.projectsTypes_config_client == 1 %}
+                                                    {% if "PROJECTS:EDIT:CLIENT"|instancePermissions %}
+                                                    {% if project.features.client %}
                                                         <div class="d-flex flex-row">
                                                             <p class="text-sm">Client</p>
                                                             {% if "CLIENTS:CREATE"|instancePermissions and "PROJECTS:EDIT:CLIENT"|instancePermissions %}
@@ -327,22 +328,24 @@
                                                                 <option value="{{ brand.clientsBrands_id }}" {{ project.clientsBrands_id == brand.clientsBrands_id ? 'selected' }}>{{ brand.clientsBrands_name }}{{ brand.clients_id ? '' : ' (shared)' }}</option>
                                                             {% endfor %}
                                                         </select>
-                                                        {% if project.projectsTypes_config_venue == 1 %}
+                                                    {% endif %}
+                                                    {% if project.features.delivery %}
+                                                        {% if project.features.venue %}
                                                             <div class="custom-control custom-switch mt-2">
                                                                 <input type="checkbox" class="custom-control-input" id="editProjectShipToVenue" {{ project.projects_shipToVenue == 1 ? 'checked' }}>
                                                                 <label class="custom-control-label text-sm font-weight-normal" for="editProjectShipToVenue">Deliver to the venue</label>
                                                             </div>
                                                         {% endif %}
-                                                        <p class="text-sm mt-2 mb-1">{{ deliverToVenue ? "On behalf of" : "Ship to" }} <small>(if not the client)</small></p>
+                                                        <p class="text-sm mt-2 mb-1">{{ deliverToVenue ? "On behalf of" : "Ship to" }} {% if project.features.client %}<small>(if not the client)</small>{% endif %}</p>
                                                         <select class="form-control" id="editProjectShipTo">
-                                                            <option value="">Same as the client</option>
+                                                            <option value="">{{ project.features.client ? "Same as the client" : "Nobody chosen" }}</option>
                                                             {% for client in clients|filter(c => c.clients_archived == 0 or c.clients_id == project.shipToClients_id) %}
                                                                 <option value="{{ client.clients_id }}" {{ project.shipToClients_id == client.clients_id ? 'selected' }}>{{ client.clients_name }}</option>
                                                             {% endfor %}
                                                         </select>
                                                     {% if deliverToVenue and project.locations_id %}{{ overview.venueDelivery(project, projectParties) }}{% else %}
-                                                    {% if deliverToVenue %}<div class="small mt-1 text-muted" id="projectShipToVenueHint">Until a venue is chosen, documents use {{ projectParties.shipTo ? "this" : "the" }} client's address</div>{% endif %}
-                                                    {% if projectParties.shipTo %}{{ overview.contactDetails("projectShipToDetails", projectParties.shipTo, "this ship-to") }}{% elseif not project.shipToClients_id and not deliverToVenue %}<div class="small mt-1" id="projectShipToDetails">Deliveries go to the client's address</div>{% endif %}
+                                                    {% if deliverToVenue and (project.features.client or projectParties.shipTo) %}<div class="small mt-1 text-muted" id="projectShipToVenueHint">Until a venue is chosen, documents use {{ projectParties.shipTo ? "this" : "the" }} client's address</div>{% endif %}
+                                                    {% if projectParties.shipTo %}{{ overview.contactDetails("projectShipToDetails", projectParties.shipTo, "this ship-to") }}{% elseif project.features.client and not project.shipToClients_id and not deliverToVenue %}<div class="small mt-1" id="projectShipToDetails">Deliveries go to the client's address</div>{% endif %}
                                                     {% endif %}
                                                         <p class="text-sm mt-2 mb-1">Carrier <small>(clients {{ carrierVendors|length > 0 ? "and vendors " }}marked as carriers)</small></p>
                                                         <select class="form-control" id="editProjectCarrier">
@@ -363,7 +366,9 @@
                                                     {% if projectParties.carrier %}{{ overview.contactDetails("projectCarrierDetails", projectParties.carrier, "this carrier") }}{% endif %}
                                                         <p class="text-sm mt-2 mb-1">Waybill / tracking reference</p>
                                                         <input type="text" class="form-control" id="editProjectTracking" maxlength="200" value="{{ project.projects_trackingReference }}">
-                                                    {% elseif project.projectsTypes_config_client == 1  %}
+                                                    {% endif %}
+                                                    {% else %}
+                                                    {% if project.features.client %}
                                                         <p class="text-sm">Client
                                                             <b class="d-block">
                                                                 <a  style="color: inherit; text-decoration: inherit;"  {% if "CLIENTS:VIEW"|instancePermissions %}href="{{ CONFIG.ROOTURL }}/client.php?id={{ project.clients_id }}"{% endif %}>
@@ -376,17 +381,20 @@
                                                                 <b class="d-block">{{ project.clientsBrands_name }}</b>
                                                             </p>
                                                         {% endif %}
+                                                    {% endif %}
+                                                    {% if project.features.delivery %}
                                                     {% if deliverToVenue and project.locations_id %}
                                                         <p class="text-sm mb-1">Ship to <small>(delivered to the venue)</small></p>
                                                         {{ overview.venueDelivery(project, projectParties) }}
                                                     {% else %}
                                                         {% if project.shipTo_name %}<p class="text-sm">{{ deliverToVenue ? "On behalf of" : "Ship to" }} <b class="d-block">{{ project.shipTo_name }}</b></p>{% endif %}
-                                                    {% if deliverToVenue %}<div class="small mt-1 text-muted" id="projectShipToVenueHint">Delivered to the venue once one is chosen; until then documents use {{ projectParties.shipTo ? "this" : "the" }} client's address</div>{% endif %}
-                                                    {% if projectParties.shipTo %}{{ overview.contactDetails("projectShipToDetails", projectParties.shipTo, "this ship-to") }}{% elseif not project.shipToClients_id and not deliverToVenue %}<div class="small mt-1" id="projectShipToDetails">Deliveries go to the client's address</div>{% endif %}
+                                                    {% if deliverToVenue and (project.features.client or projectParties.shipTo) %}<div class="small mt-1 text-muted" id="projectShipToVenueHint">Delivered to the venue once one is chosen; until then documents use {{ projectParties.shipTo ? "this" : "the" }} client's address</div>{% endif %}
+                                                    {% if projectParties.shipTo %}{{ overview.contactDetails("projectShipToDetails", projectParties.shipTo, "this ship-to") }}{% elseif project.features.client and not project.shipToClients_id and not deliverToVenue %}<div class="small mt-1" id="projectShipToDetails">Deliveries go to the client's address</div>{% endif %}
                                                     {% endif %}
                                                         {% if project.carrier_name %}<p class="text-sm">Carrier <b class="d-block">{{ project.carrier_name }}</b></p>{% endif %}
                                                     {% if projectParties.carrier %}{{ overview.contactDetails("projectCarrierDetails", projectParties.carrier, "this carrier") }}{% endif %}
                                                         {% if project.projects_trackingReference %}<p class="text-sm">Waybill / tracking reference <b class="d-block">{{ project.projects_trackingReference }}</b></p>{% endif %}
+                                                    {% endif %}
                                                     {% endif %}
                                                 </div>
                                                 {# "Our address" - which of the business's addresses the project is run from, which its documents print as ours. Only once the business has more than its main one #}
@@ -520,7 +528,7 @@
                                 <div class="col-12 col-xl-4">
                                     <div class="card projectOverviewCard" id="projectDatesCard">
                                         <div class="card-header">
-                                            <h3 class="card-title"><i class="far fa-clock mr-1"></i> Dates and pricing</h3>
+                                            <h3 class="card-title"><i class="far fa-clock mr-1"></i> {{ project.features.assets ? "Dates and pricing" : "Dates" }}</h3>
                                         </div>
                                         <div class="card-body text-muted d-flex flex-column" style="gap: 8px;">
                                             <div id="projectDatesContainer">
@@ -536,10 +544,10 @@
                                                 <b class="d-block">{{project.projects_dates_use_start ? project.projects_dates_use_start|localDate("datetime")  ~ ' - ' ~  project.projects_dates_use_end|localDate("datetime") }}</b>
                                                 {% endif %}
                                             </div>
-                                            {% if project.projectsTypes_config_assets == 1 %}
+                                            {% if project.features.assets or project.features.delivery %}
                                             <div id="projectAssetDatesContainer">
                                                 <div class="d-flex flex-row">
-                                                    <p class="text-sm">Dates assets in use</p>
+                                                    <p class="text-sm">{{ project.features.assets ? "Dates assets in use" : "Delivery and collection dates" }}</p>
                                                     {% if "PROJECTS:EDIT:DATES"|instancePermissions and project.projects_dates_use_start %}
                                                     <button type="button" class="btn btn-link btn-sm ml-auto" id="copyProjectDatesToDeliverDates">Copy from Project Dates</button>
                                                     {% endif %}
@@ -555,6 +563,8 @@
                                                     <b class="d-block">{{project.projects_dates_deliver_start ? project.projects_dates_deliver_start|localDate("datetime") ~ ' - ' ~ project.projects_dates_deliver_end|localDate("datetime") }}</b>
                                                 {% endif %}
                                             </div>
+                                            {% endif %}
+                                            {% if project.features.assets %}
                                             <div id="projectDurationContainer">
                                                 <p class="text-sm">Project duration for asset pricing purposes</p>
                                                 {% if "PROJECTS:EDIT:DATES"|instancePermissions %}
@@ -649,7 +659,7 @@
                         </div>
                         <div class="tab-pane" id="file-view">
                             {% embed 'project/project_files.twig' %}{% endembed %}
-                            {% if "PURCHASE_ORDERS:VIEW"|instancePermissions %}{% include 'project/twigIncludes/purchaseOrders.twig' %}{% endif %}
+                            {% if "PURCHASE_ORDERS:VIEW"|instancePermissions and (project.features.purchasing or purchaseOrders|filter(purchaseOrder => purchaseOrder.purchaseOrders_status != 'cancelled')|length > 0) %}{% include 'project/twigIncludes/purchaseOrders.twig' %}{% endif %}
                         </div>
                         <div class="tab-pane" id="payments-view">
                             {% if "PROJECTS:PROJECT_PAYMENTS:VIEW"|instancePermissions and project.projectsTypes_config_finance == 1 %}
@@ -662,7 +672,7 @@
                             {% endif %}
                         </div>
                         <div class="tab-pane" id="calendar-view">
-                            {% if project.subProjects %}
+                            {% if project.subProjects and project.features.subprojects %}
                                 {% embed 'project/project_subProjects.twig' %}{% endembed %}
                             {% endif %}
                         </div>
@@ -1024,7 +1034,7 @@
                                 <label class="form-check-label">Business Logo</label>
                             </div>
                             {# The contact details printed at the top: the client's (each party printed) and our own #}
-                            {% for side, title in {client: "Client details", our: "Our details"} %}
+                            {% for side, title in (project.features.client or project.features.delivery) ? {client: project.features.client ? "Client details" : "Ship-to details", our: "Our details"} : {our: "Our details"} %}
                                 <div>{{ title }}</div>
                                 <div class="pl-3 mb-1 small">
                                     {% for detail in ["Address", "Email", "Phone", "Website"] %}
@@ -1056,7 +1066,7 @@
                                 <input class="form-check-input" type="checkbox" name="revisionNote" id="pdfRevisionNote" checked>
                                 <label class="form-check-label" for="pdfRevisionNote" title="From the second revision, prints which one it is and which it replaces">Revision Note</label>
                             </div>
-                            {% if project.subProjects|length > 0 %}
+                            {% if project.subProjects|length > 0 and project.features.subprojects %}
                                 <div class="form-check">
                                     <input class="form-check-input" type="checkbox" name="subProjects">
                                     <label class="form-check-label">Include Sub-Projects ({{ project.subProjects|length }}), with a Summary Page</label>
@@ -1072,14 +1082,18 @@
                                     <label class="form-check-label">Total Value</label>
                                 </div>
                             {% endif %}
+                            {% if project.features.venue %}
                             <div class="form-check">
                                 <input class="form-check-input" type="checkbox" name="venue" checked>
                                 <label class="form-check-label">Venue</label>
                             </div>
+                            {% endif %}
+                            {% if project.features.finance %}
                             <div class="form-check">
                                 <input class="form-check-input" type="checkbox" name="invoiceNotes" checked>
                                 <label class="form-check-label">Invoice Notes</label>
                             </div>
+                            {% endif %}
                             {% if project.projectsTypes_config_assets == 1 %}
                                 <div class="form-check">
                                     <input class="form-check-input" type="checkbox" name="assets" checked>
@@ -1124,7 +1138,7 @@
                                     <input class="form-check-input" type="checkbox" name="finance" checked>
                                     <label class="form-check-label">Financial Totals</label>
                                 </div>
-                                {% if project.projectsTypes_config_assets == 1 %}
+                                {% if project.features.assets or project.features.subrentals or project.features.sales or project.features.crew %}
                                     <div class="form-check">
                                         <input class="form-check-input" type="checkbox" name="prices" checked>
                                         <label class="form-check-label">Prices</label>
@@ -1133,30 +1147,38 @@
                                         <input class="form-check-input" type="checkbox" name="discounts" checked>
                                         <label class="form-check-label">Discounts</label>
                                     </div>
+                                {% endif %}
+                                {% if project.features.assets %}
                                     <div class="form-check">
                                         <input class="form-check-input" type="checkbox" name="rateBreakdown">
                                         <label class="form-check-label" title="Shows how each line's price was worked out from the project's duration and the item's week and day rates, e.g. 1 wk × £50.00 + 3 days × £10.00">Rate Breakdown</label>
                                     </div>
                                 {% endif %}
+                                {% if project.features.subrentals %}
                                 <div class="form-check">
                                     <input class="form-check-input" type="checkbox" name="subHires" checked>
                                     <label class="form-check-label">{{ subrentalLabel('Subrentals') }}</label>
                                 </div>
+                                {% endif %}
+                                {% if project.features.sales %}
                                 <div class="form-check">
                                     <input class="form-check-input" type="checkbox" name="sales" checked>
                                     <label class="form-check-label">Sales</label>
                                 </div>
+                                {% endif %}
                                 <div class="form-check">
                                     <input class="form-check-input" type="checkbox" name="staff" checked>
                                     <label class="form-check-label">Staff</label>
                                 </div>
+                                {% if project.features.crew %}
                                 <div class="form-check">
                                     <input class="form-check-input" type="checkbox" name="groupCrew" id="pdfGroupCrew" checked>
                                     <label class="form-check-label" for="pdfGroupCrew" title="Crew with the same role, time and rate are printed as one line with how many there are, and their totals added up">Group Identical Crew</label>
                                 </div>
+                                {% endif %}
                                 {# Whose names the client sees on this document. The defaults for these are in the document settings, so they aren't saved with the tick boxes #}
                                 <div class="form-row mb-2" id="pdfNameOptions">
-                                    {% for option, label in {crewNames: "Crew names", supplierNames: "Supplier names"} %}
+                                    {% for option, label in project.features.crew ? {crewNames: "Crew names", supplierNames: "Supplier names"} : {supplierNames: "Supplier names"} %}
                                     <div class="col-6">
                                         <label for="pdf_{{ option }}" class="small mb-0">{{ label }}</label>
                                         <select class="form-control form-control-sm" name="{{ option }}" id="pdf_{{ option }}">
@@ -1486,12 +1508,20 @@
                     ],
                     callback: function (result) {
                         if (result && result !== "{{ project.projectsTypes_id }}") {
-                            ajaxcall("projects/changeProjectType.php", {
-                                "projectsTypes_id": result,
-                                "projects_id": "{{ project.projects_id }}"
-                            }, function (data) {
-                                location.reload();
-                            });
+                            //It is asked first, as what the project has that the type doesn't show may need a yes, or stop the change
+                            var change = {"projectsTypes_id": result, "projects_id": "{{ project.projects_id }}"};
+                            $.post("{{ CONFIG.ROOTURL }}/api/projects/changeProjectType.php", change, function (data) {
+                                if (data.result) location.reload();
+                                else if (data.error && data.error.code === "TYPE-CONFIRM") bootbox.confirm({
+                                    title: "Change Project Type",
+                                    message: $("<div>").text(data.error.message).html(),
+                                    buttons: {confirm: {label: "Change type"}},
+                                    callback: function (yes) {
+                                        if (yes) ajaxcall("projects/changeProjectType.php", $.extend({"confirmed": 1}, change), function () { location.reload(); });
+                                    }
+                                });
+                                else bootbox.alert({title: "Change Project Type", message: $("<div>").text((data.error && data.error.message) || "The type couldn't be changed").html()});
+                            }, "json").fail(function () { bootbox.alert("Sorry we couldn't connect to the internet - please check your connection"); });
                         }
                     }
                 });
@@ -2189,7 +2219,7 @@
                     title: "Select Sub-Project Type",
                     inputType: 'select',
                     inputOptions: [
-                        {% for type in potentialProjectTypes %}
+                        {% for type in potentialProjectTypes|filter(type => type.projectsTypes_retired != 1) %}
                         {
                             text: '{{type.projectsTypes_name|escape('js')}}',
                             value: '{{ type.projectsTypes_id }}',
@@ -2227,7 +2257,7 @@
                             value: -1,
                         },
                         {% for allProject in projects %}
-                            {% if allProject.projects_id != project.projects_id %}
+                            {% if allProject.projects_id != project.projects_id and (allProject.projects_id == project.projects_parent_project_id or (project.features.subprojects and allProject.projectsTypes_config_subprojects|default(1) == 1)) %}
                                 {
                                     text: '{{ allProject.projects_name|escape("js") }}',
                                     value: '{{ allProject.projects_id }}',
@@ -2314,7 +2344,7 @@
 {% endmacro %}
 {# What a document prints as the ship-to when the project delivers to its venue: the venue, who it's on behalf of (the ship-to client, else the client) and the venue's own address #}
 {% macro venueDelivery(project, projectParties) %}
-    {% set onBehalfOf = projectParties.shipTo ? projectParties.shipTo.clients_name : project.clients_name %}
+    {% set onBehalfOf = projectParties.shipTo ? projectParties.shipTo.clients_name : (project.features.client ? project.clients_name) %}
     <div class="small mt-1 text-break" id="projectShipToVenueDetails">
         <b class="d-block">{{ project.locations_name }}</b>
         {% if onBehalfOf %}<div>On behalf of {{ onBehalfOf }}</div>{% endif %}

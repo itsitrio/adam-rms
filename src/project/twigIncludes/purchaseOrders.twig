@@ -4,7 +4,7 @@
         <h3 class="card-title">Purchase orders</h3>
         <div class="card-tools">
             {% if canPurchaseLines and purchaseLines|length > 0 %}<button type="button" class="btn btn-default btn-sm purchaseFromLines"><i class="fas fa-list"></i> From project lines</button>{% endif %}
-            {% if "PURCHASE_ORDERS:CREATE"|instancePermissions %}<a href="{{ CONFIG.ROOTURL }}/purchaseOrder.php?project={{ project.projects_id }}" class="btn btn-default btn-sm"><i class="fas fa-plus"></i> New PO</a>{% endif %}
+            {% if project.features.purchasing and "PURCHASE_ORDERS:CREATE"|instancePermissions %}<a href="{{ CONFIG.ROOTURL }}/purchaseOrder.php?project={{ project.projects_id }}" class="btn btn-default btn-sm"><i class="fas fa-plus"></i> New PO</a>{% endif %}
         </div>
     </div>
     <div class="card-body table-responsive p-0">

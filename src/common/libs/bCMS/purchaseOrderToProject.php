@@ -49,8 +49,16 @@ function purchaseOrderProjectHeadings(int $projectId): array
     return $DBLIB->get("projectsQuoteSections", null, ["projectsQuoteSections_id", "projectsQuoteSections_name"]) ?: [];
 }
 
+/** Which of PURCHASE_LINE_KINDS a project can have lines of, by its type: labor is a staff line, which only needs prices */
+function purchaseOrderProjectKinds(int $projectId): array
+{
+    $features = projectTypeFeaturesOf($projectId);
+    if (!$features or !$features['purchasing']) return [];
+    return array_filter(PURCHASE_LINE_KINDS, fn($kind) => $features[PROJECT_TYPE_PAYMENTS[$kind['type']]]);
+}
+
 /**
- * What a purchase order's page needs to offer it, or null if it can't be: the "lines" that can be added, with their "cost" (of
+ * What a purchase order's page needs to offer it, or null if it can't be: the "kinds" they can be added as, the "lines" that can be added, with their "cost" (of
  * one, or null) and "problem", whether they start "muted", and the project's "headings" (empty if the user can't place lines
  * under them)
  */
@@ -59,8 +67,10 @@ function purchaseOrderToProjectForPage(array $purchaseOrder, array $lines): ?arr
     global $AUTH;
     if (purchaseOrderToProjectRefuse($purchaseOrder) !== null) return null;
     $typed = array_values(array_filter($lines, fn($line) => purchaseOrderLineSource($line) === null));
-    if (count($typed) == 0) return null;
+    $kinds = purchaseOrderProjectKinds(intval($purchaseOrder['projects_id']));
+    if (count($typed) == 0 or count($kinds) == 0) return null;
     return [
+        "kinds" => array_keys($kinds),
         "lines" => array_map(fn($line) => $line + ["cost" => purchaseOrderLineCost($line), "problem" => purchaseOrderLineProjectProblem($line)], $typed),
         "muted" => purchaseSourceStartsMuted(null) == 1,
         "headings" => $AUTH->instancePermissionCheck("PROJECTS:PROJECT_ASSETS:EDIT:QUOTE_SECTIONS_AND_LINES") ? purchaseOrderProjectHeadings(intval($purchaseOrder['projects_id'])) : [],

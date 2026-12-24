@@ -10,7 +10,7 @@ $PAGEDATA['USE_TWIG_404'] = true;
 require_once __DIR__ . '/../api/projects/data.php'; //Where most of the data comes from
 
 //Sub-projects and their totals, for the Sub-Projects tab
-if (count($PAGEDATA['project']['subProjects']) > 0) {
+if ($PAGEDATA['project']['features']['subprojects'] and count($PAGEDATA['project']['subProjects']) > 0) {
     $PAGEDATA['SUBPROJECTS'] = subProjectsWithFinancials($PAGEDATA['project']['subProjects']);
     $PAGEDATA['SUBPROJECTS_SUMMARY'] = projectsSummary(array_merge([["project" => $PAGEDATA['project'], "FINANCIALS" => $PAGEDATA['FINANCIALS']]], $PAGEDATA['SUBPROJECTS']));
 }
@@ -26,7 +26,7 @@ $PAGEDATA['importedDeliveryNotes'] = documentImportNotes((int) $PAGEDATA['projec
 $PAGEDATA['mayDeleteImported'] = array_map(fn($type) => documentImportMayDelete($type, $PAGEDATA['project']['projectsTypes_config_finance'] == 1), array_combine(DOCUMENT_IMPORT_FILES, DOCUMENT_IMPORT_FILES));
 $PAGEDATA['mayEditImported'] = array_map(fn($type) => documentImportMayEdit($type, $PAGEDATA['project']['projectsTypes_config_finance'] == 1), array_combine(DOCUMENT_IMPORT_FILES, DOCUMENT_IMPORT_FILES));
 //The call sheets, for the Documents tab
-if ($AUTH->instancePermissionCheck("PROJECTS:PROJECT_CREW:VIEW")) {
+if ($PAGEDATA['project']['features']['crew'] and $AUTH->instancePermissionCheck("PROJECTS:PROJECT_CREW:VIEW")) {
     require_once __DIR__ . '/../common/libs/Documents/callSheet.php';
     $PAGEDATA['callSheetDays'] = array_map("strval", array_keys(callSheetDays($PAGEDATA['project']['crewAssignments'])));
     $PAGEDATA['callSheets'] = $bCMS->s3List(CALL_SHEET_FILE_TYPE, $PAGEDATA['project']['projects_id'], 's3files_meta_uploaded', 'DESC');
@@ -42,7 +42,7 @@ $PAGEDATA['COLLECTION']['statuses'] = PROJECT_COLLECTION_STATUSES;
 if ($AUTH->instancePermissionCheck("PURCHASE_ORDERS:VIEW")) {
     $PAGEDATA['purchaseOrders'] = purchaseOrdersWithQuotes(purchaseOrdersWithTotals(purchaseOrderRows("purchaseOrders.projects_id = ?", [$PAGEDATA['project']['projects_id']])));
 }
-if ($AUTH->instancePermissionCheck("VENDOR_BILLS:VIEW") and $PAGEDATA['project']['crewMoney']['seeCost']) {
+if ($PAGEDATA['project']['features']['purchasing'] and $AUTH->instancePermissionCheck("VENDOR_BILLS:VIEW") and $PAGEDATA['project']['crewMoney']['seeCost']) {
     require_once __DIR__ . '/../common/libs/bCMS/projectBudget.php';
     $PAGEDATA['projectBills'] = vendorBillsOfProject($PAGEDATA['project']['projects_id']);
     $PAGEDATA['budget'] = projectBudgets([$PAGEDATA['project']['projects_id'] => intval($PAGEDATA['FINANCIALS']['payments']['subTotal']->getAmount())])[$PAGEDATA['project']['projects_id']];
@@ -51,7 +51,7 @@ if ($AUTH->instancePermissionCheck("VENDOR_BILLS:VIEW") and $PAGEDATA['project']
 //Each crew and finance line's vendor and purchase orders, and what the user can do with them
 $PAGEDATA['purchaseLines'] = array_filter(purchaseOrderProjectLines($PAGEDATA['project']['projects_id'], $PAGEDATA['project']['crewMoney']['seeCost']), fn($line) => $line['type'] == "crew" ? $AUTH->instancePermissionCheck("PROJECTS:PROJECT_CREW:VIEW") : $PAGEDATA['project']['crewMoney']['seePrice']);
 if (!$AUTH->instancePermissionCheck("PURCHASE_ORDERS:VIEW")) $PAGEDATA['purchaseLines'] = array_map(fn($line) => array_replace($line, ["purchaseOrder" => null, "differs" => false, "quotes" => []]), $PAGEDATA['purchaseLines']);
-$PAGEDATA['canPurchaseLines'] = ($AUTH->instancePermissionCheck("PURCHASE_ORDERS:CREATE") and $PAGEDATA['project']['crewMoney']['seeCost']);
+$PAGEDATA['canPurchaseLines'] = ($PAGEDATA['project']['features']['purchasing'] and $AUTH->instancePermissionCheck("PURCHASE_ORDERS:CREATE") and $PAGEDATA['project']['crewMoney']['seeCost']);
 $PAGEDATA['canMuteLines'] = $PAGEDATA['project']['crewMoney']['setPrice'];
 
 //AuditLog
@@ -172,7 +172,7 @@ if ($AUTH->instancePermissionCheck("PROJECTS:PROJECT_CREW:CREATE") or $AUTH->ins
 }
 
 //Crew Recruitment
-if ($AUTH->instancePermissionCheck("PROJECTS:PROJECT_CREW:VIEW:VIEW_AND_APPLY_FOR_CREW_ROLES")) {
+if ($PAGEDATA['project']['features']['vacancies'] and $AUTH->instancePermissionCheck("PROJECTS:PROJECT_CREW:VIEW:VIEW_AND_APPLY_FOR_CREW_ROLES")) {
     $DBLIB->where("projectsVacantRoles.projectsVacantRoles_deleted",0);
     $DBLIB->where("projectsVacantRoles.projectsVacantRoles_open",1);
     $DBLIB->where("(projectsVacantRoles.projectsVacantRoles_deadline IS NULL OR projectsVacantRoles.projectsVacantRoles_deadline >= '" . date("Y-m-d H:i:s") . "')");
@@ -202,8 +202,9 @@ if ($AUTH->instancePermissionCheck("PROJECTS:EDIT:STATUS")) {
     $PAGEDATA['POSSIBLEPROJECTSTATUSES'] = $DBLIB->get("projectsStatuses", null, ["projectsStatuses_id", "projectsStatuses_name", "projectsStatuses_description", "projectsStatuses_assetsReleased"]);
 }
 
-//Edit options - Potential project types for changing project type
+//Edit options - Potential project types for changing project type, without the retired ones unless it is one
 $DBLIB->where("projectsTypes_deleted", 0);
+$DBLIB->where("(projectsTypes_retired = 0 OR projectsTypes_id = ?)", [$PAGEDATA['project']['projectsTypes_id'] ?? 0]);
 $DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
 $DBLIB->orderBy("projectsTypes_name", "ASC");
 $PAGEDATA['potentialProjectTypes'] = $DBLIB->get("projectsTypes");
@@ -229,7 +230,7 @@ $PAGEDATA['potentialManagerPersonas'] = $DBLIB->get("usersPersonas", null, ["use
 
 
 //Edit Options - can create sub projects?
-$PAGEDATA['canCreateSubProjects'] = $bCMS->instanceHasProjectCapacity($AUTH->data['instance']['instances_id']);
+$PAGEDATA['canCreateSubProjects'] = ($PAGEDATA['project']['features']['subprojects'] and $bCMS->instanceHasProjectCapacity($AUTH->data['instance']['instances_id']));
 
 //The Quote Layout tab: every line, where it's printed
 require_once __DIR__ . '/../common/libs/bCMS/quoteLayout.php';

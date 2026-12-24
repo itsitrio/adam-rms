@@ -5,6 +5,10 @@ if (!$AUTH->instancePermissionCheck("PROJECTS:PROJECT_ASSETS:EDIT:ASSIGNMNET_COM
 //A blank comment removes it
 $_POST['assetsAssignments_comment'] = trim((string) ($_POST['assetsAssignments_comment'] ?? ""));
 if ($_POST['assetsAssignments_comment'] === "") $_POST['assetsAssignments_comment'] = null;
+if ($_POST['assetsAssignments_comment'] !== null and is_array($_POST['assetsAssignments']) and count($_POST['assetsAssignments']) > 0) {
+    $DBLIB->where("assetsAssignments_id", $_POST['assetsAssignments'], "IN");
+    foreach (array_unique(array_column($DBLIB->get("assetsAssignments", null, ["projects_id"]) ?: [], "projects_id")) as $projectId) projectTypeRefuse($projectId, "assets");
+}
 foreach ($_POST['assetsAssignments'] as $assignment) {
     $DBLIB->where("assetsAssignments_id", $assignment);
     $DBLIB->where("projects.instances_id", $AUTH->data['instance']['instances_id']);

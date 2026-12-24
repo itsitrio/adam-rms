@@ -8,6 +8,7 @@ $DBLIB->where("projects.projects_deleted", 0);
 $DBLIB->where("projects.projects_id", $_POST['projects_id']);
 $project = $DBLIB->getone("projects");
 if (!$project) finish(false);
+projectTypeRefuse($project['projects_id'], "notes");
 
 $DBLIB->where("projectsNotes_id", $_POST['projectsNotes_id']);
 $DBLIB->where("projectsNotes_deleted", 0);

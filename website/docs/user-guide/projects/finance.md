@@ -22,7 +22,7 @@ The **Finance** tab adds up what the project costs the client, records what they
 
 ## Adding costs
 
-AnthroRMS works out the equipment from the assets on the project. To charge for anything else, click the arrow beside **Add Payment Received** and choose:
+AnthroRMS works out the equipment from the assets on the project. To charge for anything else, click the arrow beside **Add Payment Received** and choose (sales and subrentals are only on project types that include them):
 
 - **Add Sales Item**: something the client buys and keeps, such as gel, tape or batteries.
 - **Add Subrental**: equipment you hire in from another company for the project. If your business has [its own name for these](../business/document-settings#subrentals), such as "Cross Hire", you'll see that instead of "Subrental".

@@ -9,6 +9,7 @@ $DBLIB->where("projects.projects_deleted", 0);
 $DBLIB->where("projects.projects_id", $_POST['projects_id']);
 $project = $DBLIB->getOne("projects", ["projects_id"]);
 if (!$project) finish(false);
+if (trim($_POST['projects_callSheetNotes']) !== "") projectTypeRefuse($project['projects_id'], "crew");
 $DBLIB->where("projects_id", $project['projects_id']);
 if (!$DBLIB->update("projects", ["projects_callSheetNotes" => trim($_POST['projects_callSheetNotes'])])) finish(false);
 

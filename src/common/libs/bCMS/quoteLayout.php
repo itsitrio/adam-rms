@@ -111,6 +111,19 @@ function quoteLayoutArrange(array $financials, array $kinds): array
     return $financials;
 }
 
+/** A project's financials without the lines its type doesn't include: sales, subrentals, and staff who are its crew. Its totals still count any it has */
+function quoteTypeFinancials(array $project, array $financials): array
+{
+    $features = projectTypeFeatures($project);
+    foreach (["subHire" => "subrentals", "sales" => "sales", "staff" => "finance"] as $kind => $feature) {
+        if (!$features[$feature]) $financials['payments'][$kind] = ["ledger" => [], "muted" => []] + $financials['payments'][$kind];
+        elseif ($kind == "staff" and !$features['crew']) foreach (["ledger", "muted"] as $list) {
+            $financials['payments'][$kind][$list] = array_values(array_filter($financials['payments'][$kind][$list] ?? [], fn($line) => $line['crewAssignments_id'] === null));
+        }
+    }
+    return $financials;
+}
+
 /**
  * A project's financials as a document prints them: crewDocumentFinancials(), with each line in its place. A document that
  * doesn't list the equipment has no headings, so everything is printed with its kind
@@ -119,7 +132,7 @@ function quoteDocumentFinancials(array $project, array $financials, string $type
 {
     if (!empty($options['assets']) and $project['projectsTypes_config_assets'] == 1) $financials = quotePlacedFinancials($project, $financials);
     $kinds = $project['projectsTypes_config_finance'] == 1 ? array_keys(array_filter(QUOTE_LINE_OPTIONS, fn($option) => !empty($options[$option]))) : [];
-    return quoteLayoutArrange(crewDocumentFinancials($project, $financials, $type, $options, $settings), $kinds);
+    return quoteLayoutArrange(crewDocumentFinancials($project, quoteTypeFinancials($project, $financials), $type, $options, $settings), $kinds);
 }
 
 /**
@@ -170,7 +183,7 @@ function quoteBoard(array $project, array $financials): array
         "sections" => [], "unplaced" => [], "hiddenStaff" => 0, "edits" => ($canLayout or $canPayment or ($hasAssets and ($canDiscount or $canPrice))),
         "published" => $hasAssets ? ($project['projects_publishedNames'] ?? 0) == 1 : null,
     ];
-    if (!$hasFinance) foreach (array_keys(QUOTE_LINE_OPTIONS) as $kind) $financials['payments'][$kind] = ["ledger" => []] + $financials['payments'][$kind];
+    $financials = quoteTypeFinancials($project, $financials);
     if (!$seePrice) foreach (["ledger", "muted"] as $list) {
         $lines = $financials['payments']['staff'][$list] ?? [];
         $financials['payments']['staff'][$list] = array_values(array_filter($lines, fn($line) => $line['crewAssignments_id'] === null));

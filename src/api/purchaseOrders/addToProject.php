@@ -12,6 +12,8 @@ if ($refused !== null) finish(false, ["code" => "AUTH-ERROR", "message" => $refu
 $invalid = function ($message) { finish(false, ["code" => "PARAM-ERROR", "message" => $message]); };
 $kind = $_POST['type'] ?? null;
 if (!is_string($kind) or !isset(PURCHASE_LINE_KINDS[$kind])) $invalid("Choose what to add the lines as");
+projectTypeRefuse($purchaseOrder['projects_id'], "purchasing");
+projectTypeRefuse($purchaseOrder['projects_id'], PROJECT_TYPE_PAYMENTS[PURCHASE_LINE_KINDS[$kind]['type']]);
 
 $heading = null;
 if (($_POST['projectsQuoteSections_id'] ?? "") !== "") {

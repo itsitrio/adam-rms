@@ -27,6 +27,8 @@ You can also see a project's open roles on its [Crew tab](./crew), under **Crew 
 
 ## Advertising roles
 
+Only projects whose [type](../business/business-settings#project-types) includes crew vacancies can have them.
+
 You need the **Projects - Project Crew: Edit - Crew Recruitment** permission.
 
 1. On the project's **Crew** tab, click **Manage** beside **Crew Role Vacancies**. The project's vacancies are listed with their status, deadline, places filled and number of applications.

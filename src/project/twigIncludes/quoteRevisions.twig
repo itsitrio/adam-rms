@@ -90,6 +90,7 @@
 		</ul>
 	</div>
 	{% endif %}
+	{% if project.features.finance %}
 	<div class="card-footer">
 		<div class="btn-group float-right">
 			<button type="button" class="btn btn-default" data-toggle="modal" data-target="#pdfGenerateModal" data-quote="true">
@@ -97,4 +98,5 @@
 			</button>
 		</div>
 	</div>
+	{% endif %}
 </div>

@@ -8,6 +8,7 @@ if ($CONFIG['FILES_ENABLED'] !== "Enabled") {
 if (!$bCMS->s3ServerTransfer()) finish(false, ["code" => null, "message" => "Files are uploaded straight to storage on this installation"]);
 if (FileStorage::uploadRoute($_POST['typeid'] ?? null, $AUTH->data['instance']['instances_id']) !== "server") finish(false, ["code" => null, "message" => "Uploads go through appUploader.php with this storage driver"]); //Server transfer is for files kept in a bucket
 if (!$bCMS->s3SubTypeIsInInstance($_POST['typeid'] ?? null, $_POST['subtype'] ?? null)) finish(false, ["code" => null, "message" => "Record not found"]);
+projectTypeRefuseFile($_POST['typeid'] ?? null, $_POST['subtype'] ?? null);
 
 $upload = $_FILES['file'] ?? null;
 if (!is_array($upload) or !is_string($upload['tmp_name'] ?? null)) finish(false, ["code" => null, "message" => "No file was sent"]);
