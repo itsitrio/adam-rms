@@ -56,7 +56,7 @@ The left side shows:
 - The **Holds** card (see [Putting an asset on hold](#holds)).
 - **Archive** and **Delete** buttons.
 
-The tabs on the right are below. **Asset Files**, **Location** and **Barcodes** are under **More** at the end of the row.
+The tabs on the right are below. On a screen too narrow to show them all, **Asset Files**, **Location** and **Barcodes** are under **More** at the end of the row.
 
 | Tab | What it shows |
 | --- | --- |

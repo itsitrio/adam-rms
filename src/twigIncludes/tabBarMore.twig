@@ -1,7 +1,8 @@
 {#
     The "More" menu at the end of a tab bar (<ul class="nav nav-pills tab-bar" id="...">). The bar's main tabs are
-    always in the row, on every screen; the rest are given here as dropdown-item links and are always in this menu.
-    When the open tab is one from the menu, "More" is marked as open and shows that tab's name.
+    always in the row; the rest are given here as dropdown-item links. Where the row has room for every tab they are
+    all put in it and there is no "More"; where it hasn't (phones, most tablets, a long list of tabs) the rest are in
+    this menu. When the open tab is one from the menu, "More" is marked as open and shows that tab's name.
 
     Usage, as the bar's last item: {% include 'twigIncludes/tabBarMore.twig' with {'barId': 'nav-bar', 'moreTabs': moreTabs} %}
 #}
@@ -14,12 +15,51 @@
             var toggle = bar.querySelector(".tab-bar-more > .dropdown-toggle");
             var label = toggle.querySelector(".tab-bar-more-label");
             var menu = bar.querySelector(".tab-bar-more > .dropdown-menu");
-            $(bar).on("shown.bs.tab", function () {
+            var more = toggle.parentNode;
+            var items = Array.prototype.slice.call(menu.querySelectorAll("a"));
+            var inRow = false;
+            function mark() {
                 var open = menu.querySelector(".active");
                 toggle.classList.toggle("active", !!open);
                 label.textContent = open ? open.textContent.trim() : "More";
                 toggle.title = open ? label.textContent : "";
-            });
+            }
+            // Moves the menu's tabs into the row (true) or back into the menu. The links themselves are moved, so
+            // they keep their handlers and which one is open
+            function putInRow(on) {
+                if (on === inRow) return;
+                inRow = on;
+                if (on) $(toggle).dropdown("hide");
+                items.forEach(function (link) {
+                    if (on) {
+                        var li = document.createElement("li");
+                        li.className = "nav-item";
+                        link.classList.replace("dropdown-item", "nav-link");
+                        li.appendChild(link);
+                        bar.insertBefore(li, more);
+                    } else {
+                        var was = link.parentNode;
+                        link.classList.replace("nav-link", "dropdown-item");
+                        menu.appendChild(link);
+                        was.remove();
+                    }
+                });
+                more.hidden = on;
+                mark();
+            }
+            // Every tab in the row if they fit on its one line, otherwise the main tabs and "More"
+            function fit() {
+                if (!bar.clientWidth) return;
+                putInRow(true);
+                // Measured from the last tab's edge: scrollWidth is a whole number, and is one more than clientWidth
+                // when the bar's width isn't
+                if (more.previousElementSibling.getBoundingClientRect().right > bar.getBoundingClientRect().right + 1) putInRow(false);
+            }
+            $(bar).on("shown.bs.tab", mark);
+            fit();
+            if (window.ResizeObserver) new ResizeObserver(fit).observe(bar);
+            window.addEventListener("load", fit);
+            if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
         })();
     </script>
 </li>
