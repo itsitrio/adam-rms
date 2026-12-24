@@ -1,32 +1,44 @@
 name: Generate API Docs
 
+# On a pull request this only checks that the docs still generate. The generated file is committed when the
+# change reaches main: a commit pushed to a pull request's branch by this workflow starts no other workflow,
+# which left the pull request's newest commit without its E2E checks.
 on:
   pull_request:
     branches:
       - main
+    paths:
+      - "src/api/**"
+      - "composer.json"
+      - "composer.lock"
+      - ".github/workflows/generateApiDocs.yaml"
+  push:
+    branches:
+      - main
+    paths:
+      - "src/api/**"
+      - "composer.json"
+      - "composer.lock"
+      - ".github/workflows/generateApiDocs.yaml"
+  workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
     name: Generate OpenAPI docs from PHP source
     runs-on: ubuntu-latest
-    # Only run for PRs from the same repo (forks don't have push permission)
-    if: github.event.pull_request.head.repo.full_name == github.repository
     steps:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: "8.3"
           extensions: zip, mysqli, intl, gd
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.head_ref }}
-          token: ${{ secrets.GITHUB_TOKEN }}
       - name: Cache Composer packages
         id: composer-cache
         uses: actions/cache@v4
@@ -61,10 +73,11 @@ jobs:
           if-no-files-found: "error"
           overwrite: "true"
 
-      # Commit updated apiDocs.yaml to the PR branch if it has changed
+      # Commit updated apiDocs.yaml to main if it has changed
       - name: Commit apiDocs.yaml if changed
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add website/static/apiDocs.yaml
-          git diff --staged --quiet || (git commit -m "Update generated API docs" && git push)
+          git diff --staged --quiet || (git commit -m "Update generated API docs" && git pull --rebase origin main && git push origin HEAD:main)
