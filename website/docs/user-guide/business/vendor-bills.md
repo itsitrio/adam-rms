@@ -45,6 +45,7 @@ An expense with a project is added to what that project costs you, with its shar
 - If the project already has a line for it, untick **Add it to what the project costs**, or it would count twice.
 - Purchase order lines on a bill never add to a project's costs, as the project's own lines have them.
 - Voiding the bill takes the cost off again.
+- An expense without a project counts as an [overhead](./reports#overheads-no-project) in the reports.
 
 ### The same bill twice {#duplicates}
 
@@ -96,7 +97,9 @@ Click **Record payment** on a bill. To pay several of a vendor's bills with one 
 
 When a vendor gives you a credit note or refund to use later, click **Record a credit** on their [page](./vendors#vendor-page), or on one of their bills, and enter it. A credit, or what you paid too much, can be used on any of the vendor's approved bills: open the bill and click **Use credit**.
 
-A credit lowers what you owe. It doesn't lower what a project cost.
+A credit lowers what you owe. Once it's used on a bill, it also lowers what the projects on that bill cost, on their [Finance tab](../projects/finance#budget) and in the [reports](./reports). If the bill is for more than one project, the credit is shared between them in proportion to what each has on the bill. If you're credited for more than a project was charged, its cost can show as less than nothing.
+
+A credit that hasn't been used on a bill yet doesn't change any project's cost, and voiding a credit puts the cost back.
 
 ### Voiding a payment {#voiding}
 

@@ -22,6 +22,8 @@ require_once __DIR__ . '/vendorBills.php';
  *              - lines that aren't on a purchase order: what they cost now. Purchase orders that no line was made into count only for
  *                what has been received or billed on them beyond that, as they may be for the same thing
  *              - expenses on approved bills, unless the bill says that one of the project's lines has them already
+ *              - less credits from vendors that were used on its bills, shared out as each bill is. This can take an area below
+ *                nothing, such as when what a credit is for is on a line in another area
  *
  * committed, received, billed and paid add up to what vendorBillsOfProject() says. actual is what the Finance tab says the
  * project's lines cost, unless vendors charged more than that.
@@ -116,6 +118,7 @@ function budgetShare(int $amount, array $weights): array
  *   basis      the printed number of the quote or change order that is the plan, or null if the plan is the project as it is now
  *   costBasis  whether that has what the project was expected to cost
  *   uncosted   how many lines have no cost
+ *   lineCredits what projectVendorCredits() gives
  *   revenue    [contract (what the client agreed to, or what the project comes to now), now, invoiced (by invoices that aren't void, without
  *              deposits), received]
  *   margin     [planned: contract less planned costs, actual: now less actual costs, difference]
@@ -133,7 +136,7 @@ function projectBudgets(array $totals): array
     foreach ($ids as $id) {
         $budgets[$id] = [
             "areas" => array_map(fn($cost) => ["planned" => $cost] + array_fill_keys(BUDGET_FIGURES, 0), $planned[$id]), "basis" => null, "costBasis" => false,
-            "uncosted" => count(array_filter($lines[$id], fn($line) => $line['cost'] === null)), "revenue" => ["contract" => intval($totals[$id]), "now" => intval($totals[$id]), "invoiced" => 0, "received" => 0],
+            "uncosted" => count(array_filter($lines[$id], fn($line) => $line['cost'] === null)), "revenue" => ["contract" => intval($totals[$id]), "now" => intval($totals[$id]), "invoiced" => 0, "received" => 0], "lineCredits" => 0,
         ];
     }
 
@@ -166,6 +169,25 @@ function projectBudgets(array $totals): array
     return array_map(fn($budget) => budgetWorkOut($budget), $budgets);
 }
 
+/**
+ * How much credits from vendors take off what these projects' lines and expenses cost, by project ID, for those with any. A
+ * credit for being charged more than a line costs only takes off what's left of it after that, as the line never had it
+ */
+function projectVendorCredits(array $projectIds): array
+{
+    global $DBLIB, $AUTH;
+    if (count($projectIds) == 0) return [];
+    $rows = $DBLIB->rawQuery("SELECT DISTINCT COALESCE(vendorBillLines.projects_id, purchaseOrders.projects_id) AS project FROM vendorPayments JOIN vendorPaymentAllocations USING (vendorPayments_id) JOIN vendorBillLines USING (vendorBills_id)
+        LEFT JOIN purchaseOrders ON vendorBillLines.purchaseOrders_id = purchaseOrders.purchaseOrders_id
+        WHERE vendorPayments.instances_id = ? AND vendorPayments_type = 'credit' AND vendorPaymentAllocations_deleted = 0 AND vendorBillLines_deleted = 0
+        AND COALESCE(vendorBillLines.projects_id, purchaseOrders.projects_id) IN (" . implode(",", array_map("intval", $projectIds)) . ")", [$AUTH->data['instance']['instances_id']]) ?: [];
+    if (count($rows) == 0) return [];
+    $ids = array_map("intval", array_column($rows, "project"));
+    $budgets = array_fill_keys($ids, ["areas" => array_fill_keys(BUDGET_AREAS, array_fill_keys(BUDGET_FIGURES, 0)), "lineCredits" => 0]);
+    budgetPurchases($budgets, projectLineCosts($ids, false));
+    return array_filter(array_map(fn($budget) => $budget['lineCredits'], $budgets));
+}
+
 /** Adds what has been bought for the projects, and what everything really costs, to their areas. $lines are from projectLineCosts() */
 function budgetPurchases(array &$budgets, array $lines): void
 {
@@ -178,7 +200,12 @@ function budgetPurchases(array &$budgets, array $lines): void
     $receiptLines = [];
     foreach ($purchaseOrders ? $DBLIB->rawQuery("SELECT purchaseOrderReceiptLines_id, purchaseOrderLines_id FROM purchaseOrderReceiptLines JOIN purchaseOrderReceipts USING (purchaseOrderReceipts_id) WHERE purchaseOrders_id IN (" . implode(",", array_column($purchaseOrders, "purchaseOrders_id")) . ")") : [] as $row) $receiptLines[$row['purchaseOrderReceiptLines_id']] = $row['purchaseOrderLines_id'];
 
-    $extra = []; //What has come on purchase orders that no line was made into, by project and area
+    $extra = $extraCredits = []; //What has come on purchase orders that no line was made into, and been credited on them, by project and area
+    //Takes a credit off an area. $over is how much more vendors charged than the lines cost
+    $credit = function ($project, $area, $amount, $over) use (&$budgets) {
+        $budgets[$project]['areas'][$area]['actual'] -= $amount;
+        $budgets[$project]['lineCredits'] += max(0, $amount - max(0, $over));
+    };
     foreach ($purchaseOrders as $purchaseOrder) {
         $id = $purchaseOrder['purchaseOrders_id'];
         $project = $purchaseOrder['projects_id'];
@@ -205,27 +232,74 @@ function budgetPurchases(array &$budgets, array $lines): void
             "committed" => budgetShare($figures[$id]['ordered']['total'], $ordered), "received" => budgetShare($figures[$id]['received']['total'], $received ?: $ordered),
             "billed" => budgetShare($figures[$id]['billed'], $ordered), "paid" => budgetShare($figures[$id]['paid'], $ordered),
         ];
+        $credited = budgetShare($figures[$id]['credited'], $ordered);
         foreach ($shares as $figure => $share) foreach ($share as $area => $amount) $areas[$area][$figure] += $amount;
         foreach (array_keys($ordered + $received + $linked) as $area) {
             $came = max($shares['received'][$area] ?? 0, $shares['billed'][$area] ?? 0);
-            if (isset($linked[$area])) $areas[$area]['actual'] += max($linked[$area], $came);
-            else $extra[$project][$area] = ($extra[$project][$area] ?? 0) + $came;
+            if (isset($linked[$area])) {
+                $areas[$area]['actual'] += max($linked[$area], $came);
+                $credit($project, $area, $credited[$area] ?? 0, $came - $linked[$area]);
+            } else {
+                $extra[$project][$area] = ($extra[$project][$area] ?? 0) + $came;
+                $extraCredits[$project][$area] = ($extraCredits[$project][$area] ?? 0) + ($credited[$area] ?? 0);
+            }
         }
         unset($areas);
     }
     foreach ($lines as $project => $left) foreach (BUDGET_AREAS as $area) {
         $cost = array_sum(array_map(fn($line) => $line['area'] == $area ? $line['cost'] ?? 0 : 0, $left));
         $budgets[$project]['areas'][$area]['actual'] += max($cost, $extra[$project][$area] ?? 0);
+        $credit($project, $area, $extraCredits[$project][$area] ?? 0, ($extra[$project][$area] ?? 0) - $cost);
     }
 
     //Expenses on bills
     $bills = array_column(vendorBillRows("vendorBills_status NOT IN ('draft', 'void') AND EXISTS (SELECT 1 FROM vendorBillLines WHERE vendorBillLines.vendorBills_id = vendorBills.vendorBills_id AND vendorBillLines_deleted = 0 AND purchaseOrders_id IS NULL AND projects_id IN ($in))"), null, "vendorBills_id");
-    foreach (vendorBillLinesOf(array_keys($bills)) as $bill => $billLines) foreach ($billLines as $line) {
+    foreach (vendorBillLinesOf(array_keys($bills)) as $bill => $billLines) foreach (vendorBillSplit($billLines, $bills[$bill]['credited']) as $i => $share) {
+        $line = $billLines[$i];
         if ($line['purchaseOrders_id'] or !isset($budgets[$line['projects_id']])) continue;
         $budgets[$line['projects_id']]['areas']['other']['billed'] += intval($line['vendorBillLines_total']);
         $budgets[$line['projects_id']]['areas']['other']['paid'] += vendorBillLinePaid($bills[$bill], $line);
+        $credit($line['projects_id'], "other", $share, 0);
     }
     foreach (vendorBillsProjectCosts(array_keys($budgets)) as $project => $cost) $budgets[$project]['areas']['other']['actual'] += $cost;
+}
+
+/**
+ * What the business bought in a period that isn't for any project, such as office supplies: purchase orders that have been
+ * issued, by order date, and expenses on vendors' bills, by the bill's date. The figures mean what they do for projects,
+ * though nothing is planned, and only what has come or been billed is in "actual".
+ *
+ * @return array of ["date", "kind" (the type of purchase order, or "Expense"), "payee", "description", "reference", "committed",
+ *               "received", "billed", "paid", "actual", "assets" (how much of what came is the purchase cost of the business's assets)]
+ */
+function overheadPurchases(string $start, string $end): array
+{
+    global $DBLIB, $AUTH;
+    $items = [];
+    $issued = implode("','", array_keys(array_filter(PURCHASE_ORDER_STATUSES, fn($status) => $status['issued'])));
+    $purchaseOrders = purchaseOrderRows("purchaseOrders.projects_id IS NULL AND purchaseOrders.purchaseOrders_status IN ('$issued') AND purchaseOrders.purchaseOrders_orderDate BETWEEN ? AND ?", [$start, $end]);
+    $assets = [];
+    if ($purchaseOrders) foreach ($DBLIB->rawQuery("SELECT purchaseOrderReceipts.purchaseOrders_id, SUM(COALESCE(batches.cost, IF(assets_purchaseDate IS NULL, 0, assets_purchaseCost), 0)) AS cost FROM assets
+        JOIN purchaseOrderReceiptLines USING (purchaseOrderReceiptLines_id) JOIN purchaseOrderReceipts USING (purchaseOrderReceipts_id)
+        LEFT JOIN (SELECT assets_id, SUM(assetsPurchaseBatches_quantity * assetsPurchaseBatches_unitCost) AS cost FROM assetsPurchaseBatches WHERE assetsPurchaseBatches_deleted = 0 GROUP BY assets_id) batches ON assets.assets_id = batches.assets_id AND assets_unserialized = 1
+        WHERE assets.instances_id = ? AND assets_deleted = 0 AND purchaseOrderReceipts_deleted = 0 AND purchaseOrderReceipts.purchaseOrders_id IN (" . implode(",", array_column($purchaseOrders, "purchaseOrders_id")) . ") GROUP BY purchaseOrderReceipts.purchaseOrders_id", [$AUTH->data['instance']['instances_id']]) ?: [] as $row) $assets[$row['purchaseOrders_id']] = intval($row['cost']);
+    $figures = vendorBillsOfOrders($purchaseOrders);
+    foreach ($purchaseOrders as $purchaseOrder) {
+        $id = $purchaseOrder['purchaseOrders_id'];
+        $came = max($figures[$id]['received']['total'], $figures[$id]['billed']);
+        $items[] = ["date" => $purchaseOrder['purchaseOrders_orderDate'], "kind" => $purchaseOrder['type']['name'], "payee" => $purchaseOrder['purchaseOrders_payeeName'], "description" => null, "reference" => $purchaseOrder['number'],
+            "committed" => $figures[$id]['ordered']['total'], "received" => $figures[$id]['received']['total'], "billed" => $figures[$id]['billed'], "paid" => $figures[$id]['paid'],
+            "actual" => $came - $figures[$id]['credited'], "assets" => min($came, $assets[$id] ?? 0)];
+    }
+    $bills = array_column(vendorBillRows("vendorBills_status NOT IN ('draft', 'void') AND vendorBills_date BETWEEN ? AND ? AND EXISTS (SELECT 1 FROM vendorBillLines WHERE vendorBillLines.vendorBills_id = vendorBills.vendorBills_id AND vendorBillLines_deleted = 0 AND purchaseOrders_id IS NULL AND projects_id IS NULL)", [$start, $end]), null, "vendorBills_id");
+    foreach (vendorBillLinesOf(array_keys($bills)) as $id => $billLines) foreach (vendorBillSplit($billLines, $bills[$id]['credited']) as $i => $credited) {
+        $line = $billLines[$i];
+        if ($line['purchaseOrders_id'] or $line['projects_id']) continue;
+        $total = intval($line['vendorBillLines_total']);
+        $items[] = ["date" => $bills[$id]['vendorBills_date'], "kind" => "Expense", "payee" => $bills[$id]['vendorBills_payeeName'], "description" => $line['vendorBillLines_description'], "reference" => $bills[$id]['vendorBills_number'],
+            "committed" => 0, "received" => 0, "billed" => $total, "paid" => vendorBillLinePaid($bills[$id], $line), "actual" => ($bills[$id]['vendorBills_approved'] === null ? 0 : $total) - $credited, "assets" => 0];
+    }
+    return $items;
 }
 
 /**

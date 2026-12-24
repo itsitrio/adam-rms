@@ -56,7 +56,7 @@ Ruled, Accent and Soft share the same arrangement: your logo and address at the 
 ### Names on quotes and invoices {#names}
 
 - **Show crew names on client documents**: prints the names of the [crew](../projects/crew#client-documents) you charge for under their lines. It's off to begin with. You can choose differently for one person on the project's Crew tab.
-- **Show supplier names on client documents**: prints who supplies your subrental and sales lines, as headings over them. It's on to begin with. Untick it to keep your suppliers to yourself.
+- **Show supplier names on client documents**: prints who supplies your subrental and sales lines, as headings over them. It's off to begin with, which keeps your suppliers to yourself. It used to be on, so if your business had already saved any document settings by then it still is until you untick it.
 
 Either can be changed for one document when you generate it. Who supplies staff is never printed for the client. Delivery notes aren't affected: they print suppliers but not crew names.
 
@@ -179,7 +179,7 @@ Each quote, invoice, delivery note and change order you generate gets a number, 
 
 ## Wording {#wording}
 
-Any of the words printed on the documents can be changed, such as "Our Reference", "Equipment", "Grand Total", the payment stamps ("Paid", "Part Paid", "Overdue" and so on) and "Mail payments to". Leave a box empty to keep the word as it is. "Estimate" and the note about lines marked Estimate are for [crew whose time is an estimate](../projects/crew#client-documents), on quotes and change orders only. "Revision {revision} - supersedes Revision {previous} dated {date}" is the line a [revised quote](../projects/documents#revisions) can print; the parts in braces are filled in.
+Any of the words printed on the documents can be changed, such as "Our Reference", "Equipment", "Grand Total", the payment stamps ("Paid", "Part Paid", "Overdue" and so on) and "Mail payments to". Leave a box empty to keep the word as it is. "Estimate" and the note about lines marked Estimate are for [crew whose time is an estimate](../projects/crew#client-documents), on quotes and change orders only. "Revision {revision} - supersedes Revision {previous} dated {date}" is the line a [revised quote](../projects/documents#revisions) can print; the parts in braces are filled in. "Price effect of the new dates: {amount} (included in the lines below)" is for [change orders](../projects/documents#change-orders) when the project's dates have changed.
 
 ### Subrentals {#subrentals}
 

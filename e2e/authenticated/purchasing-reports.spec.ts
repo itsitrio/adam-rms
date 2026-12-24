@@ -159,6 +159,127 @@ test("budget vs actual says what was planned, ordered, received, billed, paid an
   expect((await asLimitedA.page(`/project/?id=${id}`)).body).not.toContain('id="projectBudget"');
 });
 
+/** A won project for the client that ends on March 3, 2033 */
+async function won(asA: Session, a: Tenant) {
+  const id = await newProject(asA, a, a.users.full.id, { start: "2033-03-01 09:00:00", end: "2033-03-03 18:00:00" });
+  made.push(id);
+  await ok(asA, "projects/changeStatus", { projects_id: id, projectsStatuses_id: pipelineStatus(a, "WON") });
+  return id;
+}
+const MARCH = "period=custom&start=2033-03-01&end=2033-03-31";
+/** Each line of the profit and loss account for that month */
+const profitAndLoss = async (session: Session) => Object.fromEntries(parseCsv((await session.page(`/reports/report.php?report=profit-and-loss&${MARCH}&format=csv`)).body).map(([line, amount]) => [line, amount]));
+
+test("a vendor's credit lowers what the projects on its bill cost, everywhere", async ({ asA, tenants: { a } }) => {
+  test.slow();
+  const [one, two] = [await won(asA, a), await won(asA, a)];
+  await payment(asA, one, { payments_type: 3, payments_amount: "100", payments_cost: "60", payments_comment: "Lift" });
+  const lift = dbQuery<Row>("SELECT MAX(payments_id) id FROM payments WHERE projects_id = ?", [one])[0].id;
+  const { purchaseOrders } = await ok(asA, "purchaseOrders/createFromLines", { projects_id: one, sources: JSON.stringify([`payment:${lift}`]), payee: "Report Person" });
+  const hire = purchaseOrders[0].purchaseOrders_id;
+  await ok(asA, "purchaseOrders/status", { purchaseOrders_id: hire, status: "issued" });
+  const shared = await bill(asA, VENDOR, TODAY, 100, [{ purchaseOrder: hire, amount: "60" }, { description: "Fuel", amount: "40", project: two }]);
+  const credit = async (amount: number, on: number) => {
+    const { vendorPayments_id: id } = await ok(asA, "vendorBills/credit", { ...VENDOR, date: TODAY, amount: String(amount), reference: `CR-${on}` });
+    await ok(asA, "vendorBills/applyCredit", { vendorPayments_id: id, date: TODAY, bills: JSON.stringify([{ bill: on, amount: String(amount) }]) });
+    return id as number;
+  };
+  /** What each project cost, from its budget by area, its report, its Finance tab and the profitability report, and both from the profit and loss */
+  const costs = async () => {
+    const found: Record<string, unknown> = {};
+    for (const [name, id] of [["one", one], ["two", two]] as const) {
+      const card = (await asA.page(`/project/?id=${id}`)).body.split('id="budgetCosts"')[1];
+      const [subrental, other, total] = ["subrental", "other", "total"].map((area) => Number(card.split(`data-area="${area}"`)[1].match(/data-figure="actual" data-amount="(-?\d+)"/)![1]));
+      const [{ Actual }] = await report(asA, `budget-vs-actual&project=${id}`, "Project");
+      expect(Math.round(Number(Actual) * 100)).toBe(total);
+      found[name] = { subrental, other, lines: Number((await ok(asA, "projects/data", { id })).FINANCIALS.costs.amount) };
+    }
+    const profits = await report(asA, `project-profitability&${MARCH}`, "Project");
+    found.profitability = profits.find((row) => row.Project === "Total")!["Direct cost"];
+    const pnl = await profitAndLoss(asA);
+    found.pnl = pnl["Total direct costs"];
+    found.credits = pnl["Less credits from vendors"];
+    return found;
+  };
+  // A credit that hasn't been used on a bill isn't for any project
+  await ok(asA, "vendorBills/credit", { ...VENDOR, date: TODAY, amount: "9", reference: "CR-unused" });
+  const before = { one: { subrental: 6000, other: 0, lines: 6000 }, two: { subrental: 0, other: 4000, lines: 4000 }, profitability: "100.00", pnl: "100.00", credits: undefined };
+  expect(await costs()).toEqual(before);
+
+  // £25.01 off £100.00 is shared out 60:40, to the last penny
+  const used = await credit(25.01, shared);
+  expect(await costs()).toEqual({ one: { subrental: 4499, other: 0, lines: 4499 }, two: { subrental: 0, other: 3000, lines: 3000 }, profitability: "74.99", pnl: "74.99", credits: "-25.01" });
+  const names = Object.fromEntries(dbQuery<Row>("SELECT projects_id id, projects_name name FROM projects WHERE projects_id IN (?, ?)", [one, two]).map((project) => [project.id, project.name]));
+  const file = parseCsv((await asA.page(`/reports/accounting.php?format=csv&period=custom&start=${TODAY}&end=${TODAY}&kind=vendorCredits`)).body);
+  const exported = file.filter((cells) => cells[file[0].indexOf("Reference")] === `CR-${shared}`).map((cells) => [cells[file[0].indexOf("Project")], cells[file[0].indexOf("Applies to")], cells[file[0].indexOf("Amount")]]);
+  expect(exported).toEqual([[names[one], billNumber(shared), "15.01"], [names[two], billNumber(shared), "10.00"]]);
+
+  // Charged £20 too much and credited for it: the line never had that, so only the budget had gone up
+  const extra = await bill(asA, VENDOR, TODAY, 20, [{ purchaseOrder: hire }]);
+  expect((await costs()).one).toEqual({ subrental: 6499, other: 0, lines: 6000 });
+  await credit(20, extra);
+  expect((await costs()).one).toEqual({ subrental: 4499, other: 0, lines: 4499 });
+
+  // What is on one of the project's lines already is credited all the same, and the area goes below nothing
+  await credit(7, await bill(asA, VENDOR, TODAY, 30, [{ description: "On the lift line", amount: "30", project: one, addsCost: "0" }]));
+  expect((await costs()).one).toEqual({ subrental: 4499, other: -700, lines: 3799 });
+
+  // Voiding it puts the cost back
+  await ok(asA, "vendorBills/voidPayment", { vendorPayments_id: used, reason: "Entered twice" });
+  expect((await costs()).two).toEqual(before.two);
+});
+
+test("what was bought without a project is overheads, apart from what projects cost", async ({ asA, asLimitedA, playwright, tenants: { a } }) => {
+  test.slow();
+  const id = await won(asA, a);
+  await payment(asA, id, { payments_type: 2, payments_amount: "100", payments_cost: "40", payments_comment: "Tape" });
+  /** The figures of each row of the costs by area, and then by project */
+  const budgets = async (more = "") => {
+    const tables = [];
+    for (const first of ["Cost area", "Project"]) tables.push(Object.fromEntries((await report(asA, `budget-vs-actual&${MARCH}${more}`, first)).map((row) => [row[first], [row.Planned, row.Committed, row.Received, row.Billed, row.Paid, row.Actual, row.Variance].join(" ")])));
+    return tables;
+  };
+  await ok(asA, "projects/data", { id }); // Works out its figures, which the reports go by
+  // With nothing to add, the report is as it was
+  const [plain] = await budgets();
+  expect(plain.Total).toBe("40.00 0.00 0.00 0.00 0.00 40.00 0.00");
+  expect(Object.keys(plain)).not.toContain("Overheads (no project)");
+  const before = await profitAndLoss(asA);
+  expect(before["Total overheads"]).toBe("0.00");
+
+  // £50 of paper is ordered in March, of which £30 has come and £35 is billed, with £5 of that credited. The bill is from April
+  const paper = await order(asA, "goods", ORDER_VENDOR, 10, 5, { purchaseOrders_orderDate: "2033-03-10" }, 6);
+  const paperBill = await bill(asA, VENDOR, "2033-04-02", 35, [{ purchaseOrder: paper }]);
+  const { vendorPayments_id: credit } = await ok(asA, "vendorBills/credit", { ...VENDOR, date: TODAY, amount: "5", reference: "CR-paper" });
+  await ok(asA, "vendorBills/applyCredit", { vendorPayments_id: credit, date: TODAY, bills: JSON.stringify([{ bill: paperBill, amount: "5" }]) });
+  // An expense in March, one on a bill that's also for the project, one in April, and an order that was never issued
+  await bill(asA, VENDOR, "2033-03-31", 30, [{ description: "Coffee", amount: "12" }, { description: "Fuel", amount: "18", project: id }]);
+  await bill(asA, VENDOR, "2033-04-01", 99, [{ description: "Next month", amount: "99" }]);
+  await ok(asA, "purchaseOrders/new", { purchaseOrders_type: "goods", ...ORDER_VENDOR, purchaseOrders_orderDate: "2033-03-10" });
+  // Two cases at £200 that became assets: they're depreciated, so aren't an overhead of the profit and loss as well
+  const cases = await order(asA, "goods", ORDER_VENDOR, 2, 200, { purchaseOrders_orderDate: "2033-03-11" }, 0);
+  await ok(asA, "purchaseOrders/receive", { purchaseOrders_id: cases, date: TODAY, lines: JSON.stringify([{ line: lines(cases)[0].purchaseOrderLines_id, quantity: "2", timeQuantity: "1", assets: { type: a.assetTypeId, count: 1, together: false } }]) });
+
+  const totals = { "Project costs": "40.00 0.00 0.00 18.00 0.00 58.00 18.00", "Overheads (no project)": " 450.00 430.00 47.00 5.00 442.00 ", Total: " 450.00 430.00 65.00 5.00 500.00 " };
+  for (const table of await budgets()) expect(table).toMatchObject(totals);
+  expect((await asA.page(`/reports/report.php?report=budget-vs-actual&${MARCH}`)).body).toContain("Overheads (no project)");
+  // Some of the projects have only their own costs
+  for (const table of await budgets(`&manager=${a.users.full.id}`)) expect(table.Total).toBe(totals["Project costs"]);
+
+  const after = await profitAndLoss(asA);
+  expect(after).toMatchObject({ "Total direct costs": "58.00", "Purchases with no project": "242.00", "Total overheads": "242.00" });
+  const net = (figures: Record<string, string>) => Math.round((Number(figures["Net profit"]) + Number(figures.Depreciation)) * 100);
+  expect(net(after)).toBe(net(before) - 1800 - 24200);
+  const [category] = await report(asA, `expenses&${MARCH}`, "Category");
+  expect(category).toMatchObject({ Category: "Purchases with no project", Expenses: "3", Amount: "242.00" });
+  expect((await asLimitedA.page(`/reports/report.php?report=expenses&${MARCH}&format=csv`)).body).not.toContain("Report Person");
+  const seeded = seedTenants();
+  const context = await playwright.request.newContext({ baseURL: BASE_URL });
+  const asB = await newSession(context, seeded.b.users.full.email, seeded.password);
+  for (const name of ["expenses", "budget-vs-actual", "profit-and-loss"]) expect((await asB.page(`/reports/report.php?report=${name}&${MARCH}&format=csv`)).body).not.toMatch(/^"?(Purchases with no project|Overheads \(no project\))"?,/m);
+  await context.dispose();
+});
+
 test("vendor spend goes by the day of each payment, and 1099 candidates by what was paid for labor and services", async ({ asA, asLimitedA, playwright, seeded, tenants: { a } }) => {
   test.slow();
   const vendorId = (await ok(asA, "vendors/new", { vendors_name: `Spend vendor ${Date.now()}`, vendors_address: "1 Stage Way" })).vendors_id;
