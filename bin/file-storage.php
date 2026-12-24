@@ -130,21 +130,18 @@ switch ($command) {
                 echo "Would move file " . $file['s3files_id'] . ": " . $key . "\n";
                 continue;
             }
-            $temporary = tempnam(sys_get_temp_dir(), "adamrms-file-");
-            if (!$from->download($key, $temporary)) {
+            $result = FileStorage::move($file, $to, isset($options['delete-source']));
+            if ($result['error'] === "read") {
                 $failed++;
                 echo "FAILED to read file " . $file['s3files_id'] . " from " . $from->name() . ": " . $key . "\n";
-            } elseif (!$to->put($key, $temporary, LocalFileStorage::mimeType($file['s3files_extension'])) or !$to->exists($key)) {
+            } elseif ($result['error'] === "store") {
                 $failed++;
                 echo "FAILED to store file " . $file['s3files_id'] . " in " . $to->name() . ": " . $key . "\n";
             } else {
-                $DBLIB->where("s3files_id", $file['s3files_id']);
-                $DBLIB->update("s3files", ["s3files_storage" => $to->name()]);
-                if (isset($options['delete-source']) and !$from->delete($key)) echo "Moved file " . $file['s3files_id'] . " but couldn't delete it from " . $from->name() . ": " . $key . "\n";
+                if (isset($options['delete-source']) and !$result['sourceDeleted']) echo "Moved file " . $file['s3files_id'] . " but couldn't delete it from " . $from->name() . ": " . $key . "\n";
                 $moved++;
                 echo "Moved file " . $file['s3files_id'] . ": " . $key . "\n";
             }
-            @unlink($temporary);
         }
         echo ($dryRun ? count($files) . " files would be moved" : $moved . " files moved to " . $to->name() . ", " . $failed . " failed") . "\n";
         if (!$dryRun and $to->name() !== FileStorage::configured()->name()) echo "New uploads still go to " . FileStorage::configured()->name() . ": change the File storage driver setting to " . $to->name() . " to store them there too.\n";

@@ -889,7 +889,7 @@ $configStructureArray = [
       },
       "name" => "File storage driver",
       "group" => "File Storage",
-      "description" => "Where uploaded files are kept: in an S3-compatible bucket (AWS S3, Backblaze B2, Cloudflare R2, MinIO etc.), or in a folder on this server (Local), which needs no other service. Changing this only affects new uploads - existing files stay where they are, and can be moved with bin/file-storage.php.",
+      "description" => "Where uploaded files are kept: in an S3-compatible bucket (AWS S3, Backblaze B2, Cloudflare R2, MinIO etc.), or in a folder on this server (Local), which needs no other service. Changing this only affects new uploads - existing files stay where they are, and can be moved on the File storage page of the server admin.",
       "required" => false,
       "maxlength" => 5,
       "minlength" => 2,

@@ -329,7 +329,7 @@ finish(true, null, ["data" => $results, "pagination" => ["page" => $page, "total
 
 ### File Uploads
 
-Files are stored by a storage driver (`src/common/libs/FileStorage/FileStorage.php`): an S3-compatible bucket, or a folder on the server ("Local"), chosen by the `FILES_STORAGE_DRIVER` config value. Each `s3files` row records its driver in `s3files_storage`. Read files with `FileStorage::forFile($file)`, store new ones with `FileStorage::configured()`, and give browsers links from `$bCMS->s3URL()`, which checks the user may see the file. `bin/file-storage.php` moves files between drivers. The e2e tests use the Local driver, as no S3 is configured there
+Files are stored by a storage driver (`src/common/libs/FileStorage/FileStorage.php`): an S3-compatible bucket, or a folder on the server ("Local"), chosen by the `FILES_STORAGE_DRIVER` config value. Each `s3files` row records its driver in `s3files_storage`. Read files with `FileStorage::forFile($file)`, store new ones with `FileStorage::configured()`, and give browsers links from `$bCMS->s3URL()`, which checks the user may see the file. The File storage page of the server admin (`src/server/fileStorage.php`) and `bin/file-storage.php` move files between drivers, both with `FileStorage::move()`. The e2e tests use the Local driver, as no S3 is configured there (the test of moving files runs its own stand-in bucket)
 
 ### In-App Help
 
