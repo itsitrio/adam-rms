@@ -178,6 +178,7 @@ const writeCases: WriteCase[] = [
   { endpoint: "/api/projects/documents/setStatus.php", params: (t) => ({ documents_id: t.quoteDocumentId, status: "accepted", date: "2030-01-05", name: "Accepted by e2e" }) },
   { endpoint: "/api/projects/documents/saveImported.php", params: (t) => ({ documents_id: t.importedQuoteId, date: "2020-02-01", total: "5.00" }) },
   { endpoint: "/api/projects/documents/lockImported.php", params: (t) => ({ documents_id: t.importedQuoteId }) },
+  { endpoint: "/api/projects/documents/deleteImported.php", params: (t) => ({ documents_id: t.importedQuoteId }) },
   { endpoint: "/api/projects/documents/setInvoiceStatus.php", params: (t) => ({ documents_id: t.invoiceDocumentId, status: "void", reason: "Voided by e2e" }) },
   { endpoint: "/api/projects/changeInvoiceNotes.php", params: (t) => ({ projects_id: t.projectId, projects_invoiceNotes: "Changed by e2e" }) },
   { endpoint: "/api/projects/changeProjectDates.php", params: (t) => ({ projects_id: t.projectId, projects_dates_use_start: "2031-01-01 09:00", projects_dates_use_end: "2031-01-02 09:00" }) },

@@ -3,7 +3,7 @@ import { generate, make, storeFiles } from "../documents";
 import { BASE_URL, TEST_USER } from "../env";
 import { assign, newAsset, newProject } from "../projects";
 import { openTab } from "../tabs";
-import { dbQuery, expect, mentions, newSession, type Params, type Session, type Tenant, test } from "../tenants";
+import { dbQuery, expect, formData, mentions, newSession, type Params, type Session, type Tenant, test } from "../tenants";
 
 /**
  * Importing the documents from before they were numbered (server/importDocuments.php), and the business's users filling in
@@ -62,6 +62,7 @@ async function imported(t: Tenant, numbering: "next" | "none", ...files: number[
 const save = async (session: Session, id: number, fields: Params) => (await session.api("/api/projects/documents/saveImported.php", { documents_id: id, ...fields })).json;
 const lock = async (session: Session, id: number) => (await session.api("/api/projects/documents/lockImported.php", { documents_id: id })).json;
 const unlock = async (t: Tenant, id: number, session = admin) => (await session.api("/api/server/unlockDocument.php", { instances_id: t.instanceId, documents_id: id })).json;
+const remove = async (session: Session, id: number) => (await session.api("/api/projects/documents/deleteImported.php", { documents_id: id })).json;
 const invoice = (more: Params = {}) => ({ date: "2023-05-04", total: "60.00", status: "sent", kind: "partial", billed: "20.00", due: "2023-06-01", ...more });
 const remaining = async (session: Session, projects_id: number) => (await session.api("/api/projects/documents/invoiceChoices.php", { projects_id })).json.response.remaining as number;
 /** The figures of the project's budget vs actual, in pence */
@@ -294,6 +295,76 @@ test("quotes can be put together as revisions of one, with a number or without",
   }
 });
 
+test("one can be deleted, which leaves its PDF, takes it out of the figures and isn't undone by importing again", async ({ playwright, seeded, asA, tenants: { a, b } }) => {
+  const id = await project(asA, a, 2);
+  const name = `Deleted ${id}`;
+  dbQuery("UPDATE projects SET projects_name = ? WHERE projects_id = ?", [name, id]);
+  const files = [pdf(a, id, "invoice", "2016-05-01"), pdf(a, id, "invoice", "2016-05-02"), pdf(a, id, "deliveryNote", "2016-05-03")];
+  const [open, locked, note] = await imported(a, "next", ...files);
+  const listed = async () => (await list(asA, "from=2016-01-01&to=2016-12-31")).match(new RegExp(name, "g"))?.length ?? 0;
+  expect(await save(asA, locked, invoice({ date: "2016-05-02" }))).toMatchObject({ result: true });
+  expect(await lock(asA, locked)).toMatchObject({ result: true });
+  expect(await remaining(asA, id)).toBe(4000);
+  expect(await listed()).toBe(3);
+  expect((await tab(asA, id)).match(/importedDelete" data-id=/g)).toHaveLength(3);
+  const asB = await newSession(await playwright.request.newContext({ baseURL: BASE_URL }), b.users.full.email, seeded.password);
+  expect(await remove(asB, open)).toMatchObject({ result: false, error: { code: "PARAM-ERROR" } });
+  await asB.request.dispose();
+
+  // Not while a payment is for it, until that is moved
+  const payment = (await asA.api("/api/projects/newPayment.php", { formData: formData({ projects_id: id, payments_amount: "5.00", payments_type: 1, payments_date: "2024-02-01", documents_id: locked }) })).json;
+  expect(payment).toMatchObject({ result: true });
+  expect((await remove(asA, locked)).error.message).toContain("Move them");
+  expect(row(locked).documents_deleted).toBe(0);
+  const [{ payments_id }] = dbQuery<Row>("SELECT payments_id FROM payments WHERE documents_id = ?", [locked]);
+  expect((await asA.api("/api/projects/editPayment.php", { formData: formData({ payments_id, payments_amount: "5.00", documents_id: "" }) })).json).toMatchObject({ result: true });
+
+  for (const document of [open, locked, note]) expect(await remove(asA, document)).toMatchObject({ result: true });
+  expect(await remove(asA, open)).toMatchObject({ result: false }); // It has been already
+  expect(await lock(asA, open)).toMatchObject({ result: false });
+  expect(await listed()).toBe(0);
+  expect(await list(asA, `q=INV-${row(locked).documents_number}`)).not.toContain(name);
+  expect(await remaining(asA, id)).toBe(6000);
+  expect(await revenue(asA, id)).toMatchObject({ invoiced: 0, received: 500 });
+  expect((await asA.page("/reports/accounting.php?format=csv&period=custom&start=2016-05-01&end=2016-05-03")).body).not.toContain(`INV-${row(locked).documents_number}`);
+  const page = await tab(asA, id);
+  expect(page).not.toMatch(/importedDelete" data-id=/);
+  for (const file of files) expect(page).toContain(`<li data-file="${file}">`);
+  expect(dbQuery("SELECT 1 FROM auditLog WHERE projects_id = ? AND auditLog_actionData LIKE 'Deleted %'", [id])).toHaveLength(3);
+
+  // Importing again leaves them, and says so. The invoice made instead bills everything, with a number of its own
+  expect(await run(a, "next")).toMatchObject({ result: true, response: { quote: 0, invoice: 0, deliveryNote: 0 } });
+  for (const file of files) expect(documentOf(file)).toMatchObject([{ documents_deleted: 1 }]);
+  expect((await admin.page(`/server/importDocuments.php?id=${a.instanceId}`)).body).toMatch(/id="importDeleted">[1-9]/);
+  const made = await generate(asA, id, "invoice");
+  expect(row(made.id)).toMatchObject({ documents_total: 6000, documents_revision: 1 });
+  expect(row(made.id).documents_number).toBeGreaterThan(row(note).documents_number);
+  // One made here can't be deleted
+  expect(await remove(asA, Number(made.id))).toMatchObject({ result: false, error: { code: "PARAM-ERROR" } });
+  expect(row(made.id).documents_deleted).toBe(0);
+});
+
+test("a deleted quote keeps its number and revision, and can't be deleted from under a change order", async ({ asA, tenants: { a } }) => {
+  const id = await project(asA, a, 1);
+  const [first, second, third] = await imported(a, "next", pdf(a, id, "quote", "2015-01-01"), pdf(a, id, "quote", "2015-01-02"), pdf(a, id, "quote", "2015-01-03"));
+  const fields = { total: "30.00", status: "sent" };
+  expect(await save(asA, first, { ...fields, date: "2015-01-01", revisions: String(second) })).toMatchObject({ result: true });
+  expect(await remove(asA, second)).toMatchObject({ result: true });
+  // Another takes the revision after it, whether it was imported or is made here
+  expect(await save(asA, first, { ...fields, date: "2015-01-01", revisions: String(third) })).toMatchObject({ result: true });
+  expect(row(third)).toMatchObject({ documents_number: row(first).documents_number, documents_revision: 3 });
+  expect(await save(asA, third, { ...fields, date: "2015-01-03" })).toMatchObject({ result: true });
+  for (const document of [first, third]) expect(await lock(asA, document)).toMatchObject({ result: true });
+  expect(await remove(asA, third)).toMatchObject({ result: true });
+  const quote = await generate(asA, id, "quote");
+  expect(row(quote.id)).toMatchObject({ documents_number: row(first).documents_number, documents_revision: 4 });
+  // As if it had been accepted on top of the first
+  dbQuery("UPDATE documents SET documents_type = 'changeOrder', documents_status = 'accepted', documents_basedOn = ? WHERE documents_id = ?", [first, quote.id]);
+  expect((await remove(asA, first)).error.message).toContain("accepted on top of this");
+  dbQuery("UPDATE documents SET documents_status = 'declined' WHERE documents_id = ?", [quote.id]);
+  expect(await remove(asA, first)).toMatchObject({ result: true });
+});
+
 test("someone who can't see what clients are charged can only see to delivery notes", async ({ asA, asLimitedA, tenants: { a } }) => {
   const id = await project(asA, a, 0);
   const [bill, note] = await imported(a, "next", pdf(a, id, "invoice", "2023-05-01"), pdf(a, id, "deliveryNote", "2023-05-01"));
@@ -302,6 +373,11 @@ test("someone who can't see what clients are charged can only see to delivery no
   for (const endpoint of ["imported", "saveImported", "lockImported"]) expect((await asLimitedA.api(`/api/projects/documents/${endpoint}.php`, { documents_id: bill, date: "2023-05-01" })).json, endpoint).toMatchObject({ result: false, error: { code: "AUTH-ERROR" } });
   expect(await save(asLimitedA, note, { date: "2023-05-02" })).toMatchObject({ result: true });
   expect(await lock(asLimitedA, note)).toMatchObject({ result: true });
+  // Deleting any of them needs what making an invoice void does, and for an invoice seeing what clients are charged
+  expect(await remove(asLimitedA, note)).toMatchObject({ result: false, error: { code: "AUTH-ERROR" } });
+  allow("PROJECTS:VIEW,PROJECTS:PROJECT_PAYMENTS:DELETE");
+  expect(await remove(asLimitedA, bill)).toMatchObject({ result: false, error: { code: "AUTH-ERROR" } });
+  expect(await remove(asLimitedA, note)).toMatchObject({ result: true });
   // Making an invoice void needs what doing that to any other does
   allow("PROJECTS:VIEW,PROJECTS:PROJECT_PAYMENTS:VIEW,PROJECTS:PROJECT_PAYMENTS:CREATE");
   expect((await save(asLimitedA, bill, invoice({ status: "void", voidReason: "Wrong" }))).error.message).toContain("permission");
@@ -355,5 +431,11 @@ test("the server admin imports, and the business edits, fills in and locks, in t
   await page.locator(".importedLock").click();
   await page.locator(".bootbox-confirm .btn-success").click();
   await expect(page.locator(".importedLock")).toHaveCount(0);
+  await openTab(page, "#file-view");
+  await page.locator(`.importedDelete[data-id="${bill}"]`).click();
+  await expect(page.locator(".bootbox-confirm")).toContainText("invoiced amount");
+  await page.locator(".bootbox-confirm .btn-danger").click();
+  await expect(page.locator(".importedDelete")).toHaveCount(1); // The delivery note's
+  expect(row(bill).documents_deleted).toBe(1);
   await page.context().close();
 });

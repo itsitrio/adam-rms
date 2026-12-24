@@ -4,13 +4,14 @@ import { login } from "../fixtures";
 import { expect, test } from "../tenants";
 
 /**
- * The project and asset pages' tab bars keep to one line, on every screen: the main tabs are in the row and the rest
- * are in a "More" menu, which shows the open tab's name when it's one of those.
+ * The project and asset pages' tab bars keep to one line, on every screen. Where there's room for every tab they are
+ * all in the row; where there isn't, the main tabs are in the row and the rest are in a "More" menu, which shows the
+ * open tab's name when it's one of those.
  */
 
 test.use({ hasTouch: true });
 
-const sizes = { tablet: { width: 820, height: 1180 }, phone: { width: 390, height: 844 }, desktop: { width: 1600, height: 900 } };
+const sizes = { tablet: { width: 820, height: 1180 }, phone: { width: 390, height: 844 }, desktop: { width: 1920, height: 1080 } };
 
 test.beforeEach(async ({ page, tenants: { a, password } }) => {
   await cacheCdn(page.context());
@@ -31,6 +32,14 @@ async function checkBar(page: Page, bar: Locator, main: string[], label: string)
     expect((await tab.boundingBox())!.height, `${label}: ${href} is at least 44px tall`).toBeGreaterThanOrEqual(44);
   }
   await expect(bar.locator(".tab-bar-more > .dropdown-toggle"), `${label}: More is shown`).toBeVisible();
+}
+
+/** On a screen with room for them, every tab is in the row and there's no More */
+async function checkWideBar(bar: Locator, all: string[], label: string) {
+  await expect(bar.locator(".tab-bar-more"), `${label}: no More`).toBeHidden();
+  expect(await rows(bar), `${label}: the tab bar is one line`).toBe(1);
+  expect(await bar.evaluate((ul) => ul.scrollWidth - ul.clientWidth), `${label}: the tabs fit in the bar`).toBeLessThanOrEqual(1);
+  for (const href of all) await expect(bar.locator(`:scope > li > .nav-link[href="${href}"]`), `${label}: ${href} is in the row`).toBeVisible();
 }
 
 test("the project page's main tabs are on one line, with the rest under More", async ({ page, tenants: { a } }) => {
@@ -74,10 +83,22 @@ test("the project page's main tabs are on one line, with the rest under More", a
   await expect(more).toHaveText("Comments & History");
   expect(await rows(bar), "phone, with a long name on More: the tab bar is one line").toBe(1);
 
-  // The same on a wide screen, where they'd all fit
+  // On a wide screen they all fit, so every tab is in the row and More is gone. The open tab stays open
   await page.setViewportSize(sizes.desktop);
-  await checkBar(page, bar, main, "desktop");
-  await expect(bar.locator('.dropdown-menu a[href="#crew-view"]')).toBeAttached();
+  await checkWideBar(bar, [...main, "#crew-view", "#log-view"], "desktop");
+  await expect(bar.locator('a[href="#log-view"]')).toHaveClass(/active/);
+  await bar.locator('a[href="#crew-view"]').click();
+  await expect(page.locator("#crew-view")).toBeVisible();
+  await expect(page).toHaveURL(/#crew-view$/);
+  await expect(bar.locator(":scope > li > .nav-link.active")).toHaveCount(1);
+
+  // Made narrow again, the rest go back under More, which shows the open tab
+  await page.setViewportSize(sizes.tablet);
+  await checkBar(page, bar, main, "tablet again");
+  await expect(more).toHaveText("Crew");
+  await expect(more).toHaveClass(/active/);
+  await bar.locator('a[href="#details-view"]').click();
+  await expect(more).toHaveText("More");
 
   // A tab under More opens from the page's address, and More shows its name
   await page.goto(`/project/?id=${a.projectId}#crew-view`);
@@ -104,5 +125,5 @@ test("the asset page's main tabs are on one line, with Location and Barcodes und
   expect(await rows(bar), "tablet: the tab bar is one line").toBe(1);
   for (const href of main) await expect(bar.locator(`.nav-link[href="${href}"]`), `tablet: ${href} is in the row`).toBeVisible();
   await page.setViewportSize(sizes.desktop);
-  await checkBar(page, bar, main, "desktop");
+  await checkWideBar(bar, [...main, "#location", "#barcodes"], "desktop");
 });

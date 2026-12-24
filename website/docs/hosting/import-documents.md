@@ -22,7 +22,7 @@ Ask the business which numbering it wants first, as importing can't be undone fr
 
 Each document keeps its project, its PDF, its date and who made it. The PDF isn't moved or changed. Nothing is read from the PDFs, so totals and statuses are blank until someone at the business enters them. No other business is changed.
 
-You can run it again: it only imports PDFs that weren't there before, and you can choose the other numbering for those. Deleted PDFs and those of deleted projects are left out. So are earlier copies of a numbered document that was generated again as the same revision.
+You can run it again: it only imports PDFs that weren't there before, and you can choose the other numbering for those. Deleted PDFs and those of deleted projects are left out. So are earlier copies of a numbered document that was generated again as the same revision, and documents that the business has [deleted since they were imported](../user-guide/projects/documents#delete-imported): the page says how many there are.
 
 Each run is in the [audit log](./server-activity#audit-log), with who ran it, the business, the numbering and how many of each type were imported.
 

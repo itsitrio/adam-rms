@@ -335,7 +335,7 @@ function documentSearch(array $filters, string $sort = "date", bool $descending 
  *   date, due, total   as stored, or null
  *   project   ["name", "url"], and party, the client or who it was bought from. url is null if the user can't open it, or it is several projects. Either can be null
  *   by        who made it, or entered it
- *   imported  "unlocked" or "locked" for one that was imported, otherwise null, and mayEdit, whether the user may edit it (only until it is locked)
+ *   imported  "unlocked" or "locked" for one that was imported, otherwise null, and mayEdit, whether the user may edit it (only until it is locked), and mayDelete, whether they may delete it
  *   file      its PDF's s3files_id, or null. Whether the user may open it is up to s3URL(), as ever
  *   url       where it lives, without the ROOTURL
  *   earlier   the revisions before it, newest first: [printed, date, total, url, file]
@@ -380,13 +380,13 @@ function documentSearchDocuments(array $ids, string $columns, string $joins): ar
 }
 
 /** A row for documentSearchRows() from one of documentSearchDocuments(). $url is a function that gives where one of its revisions lives */
-function documentSearchRow(array $row, string $type, ?string $kind, ?array $status, bool $seeTotal, ?array $project, ?array $party, callable $url, bool $mayEdit = false): array
+function documentSearchRow(array $row, string $type, ?string $kind, ?array $status, bool $seeTotal, ?array $project, ?array $party, callable $url, bool $mayEdit = false, bool $mayDelete = false): array
 {
     $total = fn($document) => ($seeTotal and $document['documents_total'] !== null) ? (int) $document['documents_total'] : null;
     return [
         "type" => $type, "kind" => $kind, "printed" => DocumentNumbers::printed($row), "status" => $status, "date" => $row['documents_created'], "due" => $row['documents_dueDate'], "total" => $total($row),
         "project" => $project, "party" => $party, "by" => trim($row['users_name1'] . " " . $row['users_name2']), "file" => $row['s3files_id'], "url" => $url($row),
-        "imported" => $row['documents_imported'] === null ? null : (DocumentNumbers::isUnlocked($row) ? "unlocked" : "locked"), "mayEdit" => ($mayEdit and DocumentNumbers::isUnlocked($row)),
+        "imported" => $row['documents_imported'] === null ? null : (DocumentNumbers::isUnlocked($row) ? "unlocked" : "locked"), "mayEdit" => ($mayEdit and DocumentNumbers::isUnlocked($row)), "mayDelete" => ($mayDelete and $row['documents_imported'] !== null),
         "earlier" => array_map(fn($other) => ["printed" => DocumentNumbers::printed($other), "date" => $other['documents_created'], "total" => $total($other), "url" => $url($other), "file" => $other['s3files_id']], array_values($row['earlier'])),
     ];
 }
@@ -418,7 +418,7 @@ function documentSearchProjectRows(array $ids, string $type): array
             $row['clients_id'] === null ? null : ["name" => $row['clients_name'], "url" => $seeClients ? "/client.php?id=" . $row['clients_id'] : null],
             //The Documents tab, which shows this one (project_index.twig). It lists delivery notes, and earlier revisions of invoices, by their files
             fn($document) => $project . (($type != "deliveryNote" and ($type != "invoice" or !($document['superseded'] ?? true))) ? "&show=document-" . $document['documents_id'] : ($document['s3files_id'] ? "&show=file-" . $document['s3files_id'] : "")) . "#file-view",
-            documentImportMayEdit($type, $row['projectsTypes_config_finance'] == 1)
+            documentImportMayEdit($type, $row['projectsTypes_config_finance'] == 1), documentImportMayDelete($type, $row['projectsTypes_config_finance'] == 1)
         );
     }, $rows);
 }
@@ -460,7 +460,7 @@ function documentSearchVendorBillRows(array $ids): array
             "date" => $bill['vendorBills_date'], "due" => $bill['vendorBills_dueDate'], "total" => $bill['vendorBills_amount'],
             "project" => $projects[$id] ? ["name" => implode(", ", $projects[$id]), "url" => ($seeProjects and count($projects[$id]) == 1) ? "/project/?id=" . array_key_first($projects[$id]) : null] : null,
             "party" => ["name" => $bill['vendorBills_payeeName'], "url" => ($bill['vendors_id'] !== null and $seeVendors) ? "/vendor.php?id=" . $bill['vendors_id'] : null],
-            "by" => $bill['enteredByName'], "file" => $files[$id] ?? null, "url" => "/vendorBill.php?id=" . $id, "imported" => null, "mayEdit" => false, "earlier" => [],
+            "by" => $bill['enteredByName'], "file" => $files[$id] ?? null, "url" => "/vendorBill.php?id=" . $id, "imported" => null, "mayEdit" => false, "mayDelete" => false, "earlier" => [],
         ];
     }
     return $rows;

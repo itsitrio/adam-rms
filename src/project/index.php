@@ -23,6 +23,7 @@ if ($AUTH->instancePermissionCheck("PROJECTS:QUOTES:VIEW")) $PAGEDATA['contract'
 else $PAGEDATA['quotes'] = [];
 //Which of the project's delivery notes were imported, and which types of imported documents the user can edit until they are locked
 $PAGEDATA['importedDeliveryNotes'] = documentImportNotes((int) $PAGEDATA['project']['projects_id']);
+$PAGEDATA['mayDeleteImported'] = array_map(fn($type) => documentImportMayDelete($type, $PAGEDATA['project']['projectsTypes_config_finance'] == 1), array_combine(DOCUMENT_IMPORT_FILES, DOCUMENT_IMPORT_FILES));
 $PAGEDATA['mayEditImported'] = array_map(fn($type) => documentImportMayEdit($type, $PAGEDATA['project']['projectsTypes_config_finance'] == 1), array_combine(DOCUMENT_IMPORT_FILES, DOCUMENT_IMPORT_FILES));
 //The call sheets, for the Documents tab
 if ($AUTH->instancePermissionCheck("PROJECTS:PROJECT_CREW:VIEW")) {

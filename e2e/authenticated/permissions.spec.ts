@@ -22,6 +22,7 @@ const writeCases: ApiCase[] = [
   { endpoint: "/api/projects/documents/setStatus.php", permission: "PROJECTS:QUOTES:ACCEPT", params: (a) => ({ documents_id: a.quoteDocumentId, status: "accepted", date: "2030-01-05", name: "Accepted by e2e" }) },
   { endpoint: "/api/projects/documents/saveImported.php", permission: "PROJECTS:PROJECT_PAYMENTS:CREATE", params: (a) => ({ documents_id: a.importedQuoteId, date: "2020-02-01" }) },
   { endpoint: "/api/projects/documents/lockImported.php", permission: "PROJECTS:PROJECT_PAYMENTS:VIEW", params: (a) => ({ documents_id: a.importedQuoteId }) },
+  { endpoint: "/api/projects/documents/deleteImported.php", permission: "PROJECTS:PROJECT_PAYMENTS:DELETE", params: (a) => ({ documents_id: a.importedQuoteId }) },
   { endpoint: "/api/projects/documents/setInvoiceStatus.php", permission: "PROJECTS:PROJECT_PAYMENTS:CREATE", params: (a) => ({ documents_id: a.invoiceDocumentId, status: "draft" }) },
   { endpoint: "/api/projects/documents/setInvoiceStatus.php", permission: "PROJECTS:PROJECT_PAYMENTS:DELETE", params: (a) => ({ documents_id: a.invoiceDocumentId, status: "void", reason: "Voided by e2e" }) },
   { endpoint: "/api/projects/changePublishedNames.php", permission: "PROJECTS:PROJECT_ASSETS:EDIT:QUOTE_SECTIONS_AND_LINES", params: (a) => ({ projects_id: a.projectId, projects_publishedNames: 1 }) },
@@ -334,6 +335,9 @@ test.describe("quotes and payments have their own permissions", () => {
         // What an imported quote says includes whether it was accepted, so editing one needs both
         expect(succeeded(await asLimitedA.api("/api/projects/documents/saveImported.php", { documents_id: a.importedQuoteId, date: "2020-02-01", total: "5.00", status: "accepted", acceptedDate: "2020-02-02", acceptedName: "E2E" }))).toBe(!!c.editsImported);
         expect(succeeded(await asLimitedA.api("/api/projects/documents/imported.php", { documents_id: a.importedQuoteId }))).toBe(!!c.editsImported);
+
+        dbQuery("UPDATE instancePositions SET instancePositions_actions = CONCAT(instancePositions_actions, ',PROJECTS:PROJECT_PAYMENTS:DELETE') WHERE instancePositions_id = ?", [a.positions.limited]);
+        expect(succeeded(await asLimitedA.api("/api/projects/documents/deleteImported.php", { documents_id: a.importedQuoteId }))).toBe(!!(c.quotes && c.invoices));
 
         // Invoices stay with payments
         expect(succeeded(await asLimitedA.api("/api/projects/documents/invoiceChoices.php", { projects_id: a.projectId }))).toBe(!!c.bills);
