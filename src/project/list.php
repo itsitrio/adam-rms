@@ -34,6 +34,17 @@ if (isset($_GET['location'])) {
 } else $PAGEDATA['LOCATION'] = false;
 
 
+//The types to choose from, and the one the list is narrowed to
+$DBLIB->where("projectsTypes_deleted", 0);
+$DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
+$DBLIB->orderBy("projectsTypes_retired", "ASC");
+$DBLIB->orderBy("projectsTypes_name", "ASC");
+$PAGEDATA['TYPES'] = $DBLIB->get("projectsTypes", null, ["projectsTypes_id", "projectsTypes_name"]);
+$PAGEDATA['TYPE'] = null;
+foreach ($PAGEDATA['TYPES'] as $type) if (isset($_GET['type']) and $type['projectsTypes_id'] == intval($_GET['type'])) $PAGEDATA['TYPE'] = $type;
+if ($PAGEDATA['TYPE']) $PAGEDATA['pageConfig']['TITLE'] = $PAGEDATA['TYPE']['projectsTypes_name'] . " Projects";
+
+
 if (isset($_GET['page'])) $page = $bCMS->sanitizeString($_GET['page']);
 else $page = 1;
 $DBLIB->pageLimit = (isset($_GET['pageLimit']) ? $_GET['pageLimit'] : 30);
@@ -49,6 +60,8 @@ if (strlen($PAGEDATA['search']) > 0) {
 if ($PAGEDATA['CLIENT']) $DBLIB->where("projects.clients_id", $PAGEDATA['CLIENT']['clients_id']);
 if ($PAGEDATA['LOCATION']) $DBLIB->where("projects.locations_id", $PAGEDATA['LOCATION']['locations_id']);
 if ($PAGEDATA['STATUS']) $DBLIB->where("projects.projectsStatuses_id", $PAGEDATA['STATUS']['projectsStatuses_id']);
+//Sub-projects are only listed under their parent, so one of this type brings its parent into the list
+if ($PAGEDATA['TYPE']) $DBLIB->where("(projects.projectsTypes_id = ? OR projects.projects_id IN (SELECT sub.projects_parent_project_id FROM projects sub WHERE sub.projectsTypes_id = ? AND sub.projects_deleted = 0 AND sub.projects_parent_project_id IS NOT NULL))", [$PAGEDATA['TYPE']['projectsTypes_id'], $PAGEDATA['TYPE']['projectsTypes_id']]);
 $DBLIB->join("clients", "projects.clients_id=clients.clients_id", "LEFT");
 $DBLIB->join("users", "projects.projects_manager=users.users_userid", "LEFT");
 $DBLIB->join("projectsTypes", "projects.projectsTypes_id=projectsTypes.projectsTypes_id", "LEFT");

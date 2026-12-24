@@ -59,7 +59,8 @@
                             end            : '{{ project.projects_dates_use_end|date("Y-m-d\\TH:i:s") }}',
                             url            : '{{CONFIG.ROOTURL}}/project/?id={{ project.projects_id }}',
                             backgroundColor: '{{ project.projectsStatuses_backgroundColour }}',
-                            textColor    : '{{ project.projectsStatuses_foregroundColour }}'
+                            textColor    : '{{ project.projectsStatuses_foregroundColour }}'{% if typeColors ?? false and project.projectsTypes_color %},
+                            typeColor    : '{{ project.projectsTypes_color }}'{% endif %}
                         },
                             {% if startDate > project.projects_dates_use_start|date("c") or startDate == false %}
                                 {% set startDate = project.projects_dates_use_start|date("c") %}
@@ -74,7 +75,8 @@
                                         end            : '{{ subProject.projects_dates_use_end|date("Y-m-d\\TH:i:s") }}',
                                         url            : '{{CONFIG.ROOTURL}}/project/?id={{ subProject.projects_id }}',
                                         backgroundColor: '{{ subProject.projectsStatuses_backgroundColour }}',
-                                        textColor    : '{{ subProject.projectsStatuses_foregroundColour }}'
+                                        textColor    : '{{ subProject.projectsStatuses_foregroundColour }}'{% if typeColors ?? false and subProject.projectsTypes_color %},
+                            typeColor    : '{{ subProject.projectsTypes_color }}'{% endif %}
                                     },
                                     {% if startDate > subProject.projects_dates_use_start|date("c") or startDate == false %}
                                         {% set startDate = subProject.projects_dates_use_start|date("c") %}
@@ -84,6 +86,16 @@
                         {% endif %}
                     {% endfor %}
                 ],
+                {% if typeColors ?? false %}
+                //The project type's color, as a stripe down the start of the project: its fill is its status's
+                eventDidMount: function (info) {
+                    const color = info.event.extendedProps.typeColor;
+                    if (!color) return;
+                    const target = info.el.tagName === "TR" ? info.el.cells[0] : info.el;
+                    target.style.boxShadow = "inset 5px 0 0 " + color;
+                    if (target === info.el) target.style.paddingLeft = "7px";
+                },
+                {% endif %}
                 {% if useStartDate and startDate %}
                 initialDate: '{{ startDate|date("c") }}',
                 {% endif %}

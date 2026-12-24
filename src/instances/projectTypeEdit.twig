@@ -1,0 +1,197 @@
+{% extends "assets/settingsTemplate.twig" %}
+{% block settings %}
+<style>
+    .typeColors { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .typeColors label { margin: 0; cursor: pointer; position: relative; }
+    .typeColors input { position: absolute; opacity: 0; }
+    .typeColors span { display: flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; border-radius: .25rem; border: 1px solid var(--theme-border); }
+    .typeColors input:checked + span { box-shadow: 0 0 0 2px var(--theme-surface, #ffffff), 0 0 0 4px currentColor; }
+    .typeColors input:focus-visible + span { outline: 2px dashed currentColor; outline-offset: 5px; }
+    /* The panels sit beside the form once there's room for both next to the settings menu */
+    @media (min-width: 1400px) {
+        #typeLayout { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; column-gap: 1rem; align-items: start; }
+        #typePanels { position: sticky; top: 4.5rem; }
+    }
+</style>
+<form id="typeForm" novalidate>
+<div id="typeLayout">
+    <div>
+        <div class="card">
+            <div class="card-header"><h3 class="card-title">{{ type ? type.projectsTypes_name : "New project type" }}</h3></div>
+            <div class="card-body">
+                <div class="form-group">
+                    <label for="typeName">Name *</label>
+                    <input type="text" class="form-control" id="typeName" name="projectsTypes_name" maxlength="200" required value="{{ type.projectsTypes_name }}">
+                    <p class="invalid-feedback">Enter a name for the project type</p>
+                </div>
+                <div class="form-group">
+                    <label for="typeDescription">Description</label>
+                    <input type="text" class="form-control" id="typeDescription" name="projectsTypes_description" maxlength="255" value="{{ type.projectsTypes_description }}">
+                    <small class="form-text text-muted">Shown when someone chooses this type for a new project</small>
+                </div>
+                <fieldset class="form-group">
+                    <legend class="col-form-label font-weight-bold pt-0">Color</legend>
+                    <div class="typeColors">
+                        <label title="None"><input type="radio" name="projectsTypes_color" value="" aria-label="None" {{ type.projectsTypes_color ? "" : "checked" }}><span><i class="fas fa-ban" aria-hidden="true"></i></span></label>
+                        {% for name, color in colors %}
+                        <label title="{{ name }}"><input type="radio" name="projectsTypes_color" value="{{ color }}" aria-label="{{ name }}" {{ type.projectsTypes_color == color ? "checked" }}><span style="background-color: {{ color }};"></span></label>
+                        {% endfor %}
+                    </div>
+                    <small class="form-text text-muted">Marks the type's projects in the project list and on the business calendar</small>
+                </fieldset>
+                <div class="form-group">
+                    <label for="typeStatus">New projects start as</label>
+                    <select class="form-control" id="typeStatus" name="projectsTypes_startStatus">
+                        <option value="">The usual first status{{ statuses|length > 0 ? " (" ~ (statuses|first).projectsStatuses_name ~ ")" }}</option>
+                        {% for status in statuses %}
+                        <option value="{{ status.projectsStatuses_id }}" {{ type.projectsTypes_startStatus == status.projectsStatuses_id ? "selected" }}>{{ status.projectsStatuses_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="custom-control custom-switch mb-2">
+                    <input type="checkbox" class="custom-control-input" id="typeDefault" name="projectsTypes_default" {{ type.projectsTypes_default == 1 ? "checked" }}>
+                    <label class="custom-control-label" for="typeDefault">Preselect this type for new projects</label>
+                </div>
+                <div class="custom-control custom-switch">
+                    <input type="checkbox" class="custom-control-input" id="typeRetired" name="projectsTypes_retired" {{ type.projectsTypes_retired == 1 ? "checked" }}>
+                    <label class="custom-control-label" for="typeRetired">Retired</label>
+                    <small class="form-text text-muted mt-0">Projects that have this type keep it, but it isn't offered for new ones</small>
+                </div>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-header"><h3 class="card-title">What projects of this type include</h3></div>
+            <div class="card-body pb-0">
+                {% for group, groupFeatures in featureGroups %}
+                <fieldset class="mb-3">
+                    <legend class="h6 border-bottom pb-1">{{ group }}</legend>
+                    {% for key, feature in groupFeatures %}
+                    <div class="custom-control custom-switch mb-2">
+                        <input type="checkbox" class="custom-control-input typeFeature" id="feature-{{ key }}" name="{{ feature.column }}" data-feature="{{ key }}" aria-describedby="feature-{{ key }}-help" {{ feature.on ? "checked" }}>
+                        <label class="custom-control-label" for="feature-{{ key }}">{{ feature.name }}</label>
+                        <small class="form-text text-muted mt-0" id="feature-{{ key }}-help">{{ feature.description }}{% if feature.needs is defined %}<strong class="typeNeeds" style="display: none;"> &middot; Needs {{ features[feature.needs].name }}</strong>{% endif %}</small>
+                    </div>
+                    {% endfor %}
+                </fieldset>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    <div id="typePanels">
+        <div class="card card-warning card-outline" id="typeWarning" style="display: none;" role="status">
+            <div class="card-header"><h3 class="card-title"><i class="fas fa-exclamation-triangle mr-1"></i>Projects already use this</h3></div>
+            <div class="card-body"><ul class="pl-3 mb-0"></ul></div>
+        </div>
+        <div class="card">
+            <div class="card-header"><h3 class="card-title">Tabs on the project</h3></div>
+            <div class="card-body" id="typeTabs"></div>
+        </div>
+        <div class="card">
+            <div class="card-header"><h3 class="card-title">Documents follow the type</h3></div>
+            <div class="card-body">
+                <dl class="mb-2" id="typeDocuments"></dl>
+                <p class="small text-muted mb-0">Nothing to set here. A part that is off never prints, and its tick box is gone from the generate dialog.</p>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="mb-3">
+    <button type="submit" class="btn btn-primary">Save</button>
+    <a class="btn btn-default" href="{{ CONFIG.ROOTURL }}/instances/projectTypes.php">Cancel</a>
+</div>
+</form>
+<script>
+    $(document).ready(function () {
+        const features = {{ features|json_encode|raw }};
+        //feature => {projects, blocks}: what the type's projects hold now
+        const held = {{ (hiddenData ?: {})|json_encode(constant("JSON_FORCE_OBJECT"))|raw }};
+        const chosen = {}; //What each switch was set to, kept while the part it needs is off so it comes back with it
+        $(".typeFeature").each(function () { chosen[$(this).data("feature")] = this.checked; });
+        const has = {};
+        function work() {
+            for (const key in features) has[key] = chosen[key];
+            for (const key in features) if (features[key].needs && !has[features[key].needs]) has[key] = false;
+        }
+        work();
+        const before = $.extend({}, has); //Data under a part that's already off is hidden already
+
+        function badges(names) {
+            return names.map(function (name) { return $('<span class="badge badge-secondary mr-1">').text(name); });
+        }
+        function show() {
+            work();
+            for (const key in features) {
+                const missing = !!features[key].needs && !has[features[key].needs];
+                const input = $("#feature-" + key);
+                input.prop({checked: has[key], disabled: missing});
+                input.closest(".custom-control").find(".typeNeeds").toggle(missing);
+            }
+
+            const lines = [["assets", "Equipment"], ["subrentals", "Subrentals"], ["sales", "Sales"], ["crew", "Crew"]].filter(function (line) { return has[line[0]]; }).map(function (line) { return line[1]; });
+            $("#typeTabs").empty().append(badges([
+                ["Overview", true], ["Assets", has.assets], ["Asset Dispatch", has.assets], ["Quote Layout", has.finance && lines.length > 0], ["Crew", has.crew],
+                ["Documents", true], ["Finance", has.finance], ["Sub-Projects", has.subprojects], ["Comments & History", true],
+            ].filter(function (tab) { return tab[1]; }).map(function (tab) { return tab[0]; })));
+
+            const documents = $("#typeDocuments").empty();
+            function row(name, content) {
+                documents.append($('<dt class="small font-weight-bold">').text(name), $('<dd class="mb-2">').append(content));
+            }
+            function offered(on, needs) {
+                return on ? "Offered" : $('<span class="text-muted">').text("Not offered: needs " + needs);
+            }
+            if (has.finance) {
+                row("Quote and invoice sections", lines.length > 0 ? badges(lines) : "Payments and totals only");
+                const boxes = [["client", "Bill to"], ["venue", "Venue"], ["delivery", "Ship to"], ["delivery", "Carrier"]].filter(function (box) { return has[box[0]]; }).map(function (box) { return box[1]; });
+                row("Quote and invoice header", boxes.length > 0 ? badges(boxes) : "No client, venue or shipping");
+            } else row("Quote and invoice", offered(false, "Finance"));
+            const goods = has.assets || has.subrentals || has.sales;
+            row("Delivery note", offered(has.delivery && goods, has.delivery ? "rental assets, subrentals or sales" : "Delivery and shipping"));
+            row("Call sheet", offered(has.crew, "Crew"));
+            row("Purchase orders", offered(has.purchasing, "Purchasing"));
+
+            const warnings = $("#typeWarning ul").empty();
+            for (const key in held) {
+                if (!features[key] || !before[key] || has[key]) continue;
+                const one = held[key].projects == 1;
+                warnings.append($("<li>").attr("data-feature", key).append($("<strong>").text(features[key].name + ": "), document.createTextNode(
+                    held[key].projects + (one ? " project has" : " projects have") + " this. " + (held[key].blocks
+                        ? "It affects money or bookings, so remove it from " + (one ? "that project" : "those projects") + ", or change " + (one ? "its" : "their") + " type, before you turn this off."
+                        : "It will be hidden, not deleted, and comes back if you turn this on again.")
+                )));
+            }
+            $("#typeWarning").toggle(warnings.children().length > 0);
+        }
+        show();
+        $(".typeFeature").on("change", function () {
+            chosen[$(this).data("feature")] = this.checked;
+            show();
+        });
+        //A retired type can't be the one preselected
+        $("#typeDefault").on("change", function () { if (this.checked) $("#typeRetired").prop("checked", false); });
+        $("#typeRetired").on("change", function () { if (this.checked) $("#typeDefault").prop("checked", false); });
+
+        $("#typeName").on("input", function () { $(this).removeClass("is-invalid"); });
+        $("#typeForm").on("submit", function (event) {
+            event.preventDefault();
+            if ($.trim($("#typeName").val()) === "") {
+                $("#typeName").addClass("is-invalid").focus();
+                return;
+            }
+            const formData = [
+                {% if type %}{name: "projectsTypes_id", value: "{{ type.projectsTypes_id }}"},{% endif %}
+                {name: "projectsTypes_name", value: $("#typeName").val()},
+                {name: "projectsTypes_description", value: $("#typeDescription").val()},
+                {name: "projectsTypes_color", value: $("input[name=projectsTypes_color]:checked").val()},
+                {name: "projectsTypes_startStatus", value: $("#typeStatus").val()},
+                {name: "projectsTypes_default", value: $("#typeDefault").is(":checked") ? 1 : 0},
+                {name: "projectsTypes_retired", value: $("#typeRetired").is(":checked") ? 1 : 0},
+            ];
+            for (const key in features) formData.push({name: features[key].column, value: chosen[key] ? 1 : 0});
+            ajaxcall("instances/projectTypes/{{ type ? "edit" : "new" }}.php", {formData}, function () {
+                window.location.href = "{{ CONFIG.ROOTURL }}/instances/projectTypes.php";
+            }, false);
+        });
+    });
+</script>
+{% endblock %}
