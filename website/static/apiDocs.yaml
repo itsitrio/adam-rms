@@ -11601,7 +11601,7 @@ paths:
       tags:
         - s3files
       summary: 'App Uploader'
-      description: "Upload a file through the server, which stores it with the configured storage driver (S3 or Local). Browsers use this for uploads when the Local driver is in use.\n"
+      description: "Upload a file through the server, which stores it with the storage driver that should hold it (S3 or Local). Browsers use this for uploads unless files go straight to an S3 bucket.\n"
       operationId: appUploader
       parameters:
         -
@@ -11652,7 +11652,7 @@ paths:
       tags:
         - s3files
       summary: 'Generate Signature Uppy'
-      description: "Generate a signature for uploading a file to S3\n"
+      description: "Where to upload a file: a signed request to S3, or for a file that is kept on the server, a form to post to localUpload.php. Then call uploadSuccess.php with the key\n"
       operationId: generateSignatureUppy
       parameters:
         -
@@ -11662,6 +11662,20 @@ paths:
           required: 'true'
           schema:
             type: string
+        -
+          name: typeid
+          in: query
+          description: 'File Type ID, which can decide where the file is kept'
+          required: 'false'
+          schema:
+            type: number
+        -
+          name: size
+          in: query
+          description: "The file's size in bytes, which can decide where the file is kept"
+          required: 'false'
+          schema:
+            type: number
         -
           name: contentType
           in: query
@@ -11680,6 +11694,35 @@ paths:
                   method: { description: 'HTTP Method', type: string }
                   url: { description: 'File URL', type: string }
                   key: { description: 'The key the file will be stored under, to send to uploadSuccess.php as name', type: string }
+                type: object
+  /s3files/localUpload.php:
+    post:
+      tags:
+        - s3files
+      summary: 'Local Upload'
+      description: "Store a file that generateSignatureUppy.php said to post here, under the key it gave. Then call uploadSuccess.php with the key to record it\n"
+      operationId: localUpload
+      parameters:
+        -
+          name: key
+          in: query
+          description: 'The key generateSignatureUppy.php returned'
+          required: 'true'
+          schema:
+            type: string
+        -
+          name: file
+          in: files
+          description: File
+          required: 'true'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
                 type: object
   /s3files/upload.php:
     post:
@@ -11804,7 +11847,7 @@ paths:
       tags:
         - s3files
       summary: 'Upload Success'
-      description: "Upload a file to S3\n"
+      description: "Record a file uploaded to where generateSignatureUppy.php said\n"
       operationId: uploadSuccess
       parameters:
         -
@@ -11901,20 +11944,55 @@ paths:
       tags:
         - server
       summary: 'Move Stored Files'
-      description: "Move stored files from one storage driver (S3 or Local) to the other. Each call moves files for a few seconds: call again with the returned after until remaining is 0\nRequires Server Permission CONFIG:SET\n"
+      description: "Move stored files from one storage driver (S3 or Local) to the other: all of them, those of a business, a kind or a size, or those that aren't where the storage rules put them. Each call moves files for a few seconds: call again with the returned after until remaining is 0\nRequires Server Permission CONFIG:SET\n"
       operationId: moveStoredFiles
       parameters:
         -
           name: to
           in: query
-          description: 'The driver to move files to: S3 or Local'
+          description: 'The driver to move files to: S3 or Local. Or rules, to move each file to the driver the storage rules give it'
           required: 'true'
           schema:
             type: string
         -
+          name: business
+          in: query
+          description: "Only move this business's files (not with rules)"
+          required: 'false'
+          schema:
+            type: number
+        -
+          name: kind
+          in: query
+          description: 'Only move files of this file type ID (not with rules)'
+          required: 'false'
+          schema:
+            type: number
+        -
+          name: minSize
+          in: query
+          description: 'Only move files of at least this many megabytes (not with rules)'
+          required: 'false'
+          schema:
+            type: number
+        -
+          name: maxSize
+          in: query
+          description: 'Only move files smaller than this many megabytes (not with rules)'
+          required: 'false'
+          schema:
+            type: number
+        -
           name: deleteSource
           in: query
           description: '1 to delete each file from the driver it came from once it has been copied'
+          required: 'false'
+          schema:
+            type: number
+        -
+          name: preview
+          in: query
+          description: 'Move nothing, and only say how many files remain'
           required: 'false'
           schema:
             type: number
