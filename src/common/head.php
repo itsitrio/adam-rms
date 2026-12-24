@@ -580,7 +580,7 @@ function assetStatuses($instanceId)
 }
 
 /**
- * How many of a business's assets are on projects with each status, keyed by status id. Those that haven't been given
+ * How many of a business's assets are on projects that aren't archived with each status, keyed by status id. Those that haven't been given
  * one yet, which the dispatch board shows in the first status, are under "unset".
  */
 function assetStatusCounts($instanceId)
@@ -591,6 +591,7 @@ function assetStatusCounts($instanceId)
     $DBLIB->where("assets.assets_deleted", 0);
     $DBLIB->where("assetsAssignments.assetsAssignments_deleted", 0);
     $DBLIB->where("projects.projects_deleted", 0);
+    $DBLIB->where("projects.projects_archived", 0); //An archived project is finished with, so it doesn't hold a status in place
     $DBLIB->join("assets", "assetsAssignments.assets_id=assets.assets_id", "INNER");
     $DBLIB->join("projects", "assetsAssignments.projects_id=projects.projects_id", "INNER");
     $DBLIB->groupBy("assetsAssignments.assetsAssignmentsStatus_id");

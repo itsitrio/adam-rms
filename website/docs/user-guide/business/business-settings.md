@@ -109,7 +109,7 @@ On **Settings > Asset statuses**, each change is saved as you make it, and the s
   - **Returns to the warehouse**: the asset is back at its home location
   - **Moves to a location**: the asset moves to the location you choose. It's saved once you've chosen one.
 - To add a status at the end, type its name in **New status** and click **Add status**.
-- To delete a status, click its trash button. You can't delete one while any assets on projects have it, including past projects: give those assets another status first. Each status shows how many assets have it.
+- To delete a status, click its trash button. You can't delete one while any assets on projects have it: give those assets another status first. Archived projects don't count. Each status shows how many assets have it.
 
 The headings in the list, such as **In the warehouse** and **Out on the job**, show where the equipment is at each step. They come from what the statuses do, and change as you change them.
 
