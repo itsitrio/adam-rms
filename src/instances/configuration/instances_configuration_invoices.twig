@@ -24,6 +24,14 @@
     #documentPreviewColumn { display: none; }
     #documentsLayout.previewOpen #documentPreviewColumn { display: block; }
     #documentPreview { width: 100%; border: 0; display: block; }
+    #documentPreviewPick { clear: both; padding-top: .5rem; }
+    /* On a phone the controls take the title's place, so they fit on one line */
+    @media (max-width: 575.98px) {
+        #documentPreviewPanel .card-title { display: none; }
+        #documentPreviewPanel .card-tools { float: none; flex-wrap: nowrap; }
+        #documentPreviewCoverOption { flex: 0 0 auto; width: auto; }
+        #documentPreviewType { flex: 1 1 0; width: auto; min-width: 0; }
+    }
     /* Where there is room the preview sits beside the settings; otherwise it opens over the page on the right */
     @media (min-width: 1700px) {
         #documentsLayout.previewOpen #documentsMain, #documentsLayout.previewOpen #documentPreviewColumn { flex: 0 0 50%; max-width: 50%; }
@@ -373,6 +381,10 @@
                     </select>
                     <button type="button" class="btn btn-tool ml-2" id="documentPreviewClose" aria-label="Close the preview" title="Close the preview"><i class="fas fa-times"></i></button>
                 </div>
+                <div id="documentPreviewPick">
+                    <div id="documentPreviewPick_project"><select class="form-control" id="documentPreviewProject" aria-label="Project to preview"></select></div>
+                    <div id="documentPreviewPick_purchaseOrder" style="display: none;"><select class="form-control" id="documentPreviewPurchaseOrder" aria-label="Purchase order to preview"></select></div>
+                </div>
             </div>
             <div class="card-body p-0">
                 <iframe name="documentPreview" id="documentPreview" title="Preview"></iframe>
@@ -457,11 +469,76 @@
         $("#documentPreviewToggle").on("click", function () { documentPreviewShow(!previewOpen); });
         $("#documentPreviewClose").on("click", function () { documentPreviewShow(false); });
         $(document).on("keydown", function (e) {
-            if (e.key === "Escape" && previewOpen && !$(".modal.show").length) documentPreviewShow(false);
+            if (e.key === "Escape" && !e.isDefaultPrevented() && previewOpen && !$(".modal.show").length) documentPreviewShow(false);
         });
-        //The newest project and purchase order, which the preview is made from: null where there is none
-        var previewProject = {{ (previewProject ? {id: previewProject.projects_id, name: previewProject.projects_name} : null)|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP'))|raw }};
-        var previewPurchaseOrder = {{ (previewPurchaseOrder ? {id: previewPurchaseOrder.purchaseOrders_id, name: (previewPurchaseOrder.numberPrinted ?: "a purchase order") ~ " for " ~ previewPurchaseOrder.purchaseOrders_payeeName} : null)|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP'))|raw }};
+        //The project and purchase order that the preview is made from: the newest until another is picked, and null where there is none
+        var previewFrom = {
+            project: {{ (previewProject ? {id: previewProject.projects_id, name: previewProject.projects_name} : null)|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP'))|raw }},
+            purchaseOrder: {{ (previewPurchaseOrder ? {id: previewPurchaseOrder.purchaseOrders_id, name: (previewPurchaseOrder.numberPrinted ?: "a purchase order") ~ " for " ~ previewPurchaseOrder.purchaseOrders_payeeName} : null)|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP'))|raw }}
+        };
+        //The one last picked in this browser, by ID. It is only used once the server says that it is still there to be seen
+        var previewStorage = "documentPreview-{{ USERDATA.instance.instances_id }}-", previewRemembered = {};
+        $.each(previewFrom, function (kind) { previewRemembered[kind] = localStorage.getItem(previewStorage + kind); });
+        function previewProjectItem(project) { return { id: project.projects_id, name: project.projects_name, text: project.projects_name + (project.clients_name ? " (" + project.clients_name + ")" : "") }; }
+        function previewPurchaseOrderItem(order) {
+            var name = (order.numberPrinted || "a purchase order") + " for " + order.purchaseOrders_payeeName;
+            return { id: order.purchaseOrders_id, name: name, text: name };
+        }
+        function documentPreviewRestore(kind) {
+            var id = previewRemembered[kind];
+            $.ajax({
+                url: "{{ CONFIG.ROOTURL }}/api/" + (kind == "project" ? "projects/data.php" : "purchaseOrders/list.php"), type: "POST", data: { id: id }
+            }).always(function (data) {
+                if (previewRemembered[kind] !== id) return; //Another was picked while waiting
+                previewRemembered[kind] = null;
+                var found = data && data.result && (kind == "project" ? data.response.project : data.response.purchaseOrders[0]);
+                if (found) documentPreviewFrom(kind, kind == "project" ? previewProjectItem(found) : previewPurchaseOrderItem(found));
+                documentPreviewRefresh();
+            });
+        }
+        var previewPickers = { project: $("#documentPreviewProject"), purchaseOrder: $("#documentPreviewPurchaseOrder") };
+        function documentPreviewFrom(kind, item) {
+            previewFrom[kind] = item;
+            previewPickers[kind].empty().append(new Option(item.text || item.name, item.id, true, true)).trigger("change.select2");
+        }
+        var previewProjects = null;
+        previewPickers.project.select2({
+            theme: "bootstrap4", width: "100%",
+            ajax: {
+                //The whole list comes at once, so it is only fetched the first time and searched here
+                transport: function (params, success, failure) {
+                    if (!previewProjects) previewProjects = $.ajax({ url: "{{ CONFIG.ROOTURL }}/api/projects/list.php", dataType: "json", type: "POST" }).fail(function () { previewProjects = null; });
+                    previewProjects.then(success, failure);
+                    return previewProjects;
+                },
+                processResults: function (data, params) {
+                    var term = $.trim(params.term || "").toLowerCase(), end = (params.page || 1) * 50;
+                    var found = $.grep($.map((data && data.result && data.response) || [], previewProjectItem), function (item) { return item.text.toLowerCase().indexOf(term) !== -1; });
+                    found.sort(function (a, b) { return b.id - a.id; });
+                    return { results: found.slice(end - 50, end), pagination: { more: found.length > end } };
+                }
+            }
+        });
+        previewPickers.purchaseOrder.select2({
+            theme: "bootstrap4", width: "100%",
+            ajax: {
+                url: "{{ CONFIG.ROOTURL }}/api/purchaseOrders/list.php", dataType: "json", type: "POST", delay: 250,
+                data: function (params) { return { q: params.term || "", page: params.page || 1 }; },
+                processResults: function (data) {
+                    if (!data || !data.result) return { results: [] };
+                    return { results: $.map(data.response.purchaseOrders, previewPurchaseOrderItem), pagination: { more: data.response.pagination.page < data.response.pagination.total } };
+                }
+            }
+        });
+        $.each(previewPickers, function (kind, picker) {
+            if (previewFrom[kind]) documentPreviewFrom(kind, previewFrom[kind]);
+            picker.on("select2:select", function (e) {
+                previewRemembered[kind] = null;
+                previewFrom[kind] = e.params.data;
+                localStorage.setItem(previewStorage + kind, e.params.data.id);
+                documentPreviewRefresh();
+            });
+        });
         //The options ticked when generating: the usual ones, then the business's saved defaults for the type
         var previewOptions = { instancelogo: true, clientAddress: true, clientEmail: true, clientPhone: true, clientWebsite: true, ourAddress: true, ourEmail: true, ourPhone: true, ourWebsite: true, pmdetails: true, totalmass: true, totalvalue: true, venue: true, invoiceNotes: true, assets: true, masses: true, publishedNames: true, finance: true, prices: true, discounts: true, subHires: true, sales: true, staff: true, groupCrew: true, paymentTerms: true, paymentStamp: true };
         var previewDefaults = {{ documents.defaults|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_FORCE_OBJECT'))|raw }};
@@ -472,8 +549,11 @@
             if (!previewOpen) return;
             previewTimer = setTimeout(function () {
                 var type = $("#documentPreviewType").val(), isPurchaseOrder = type == "purchaseOrder";
-                var shown = isPurchaseOrder ? previewPurchaseOrder : previewProject;
-                $("#documentPreview, #documentPreviewUsing").toggle(shown !== null);
+                var kind = isPurchaseOrder ? "purchaseOrder" : "project", shown = previewFrom[kind];
+                $("#documentPreviewPick_project").toggle(!isPurchaseOrder);
+                $("#documentPreviewPick_purchaseOrder").toggle(isPurchaseOrder);
+                if (shown !== null && previewRemembered[kind]) return documentPreviewRestore(kind);
+                $("#documentPreview, #documentPreviewUsing, #documentPreviewPick").toggle(shown !== null);
                 $("#documentPreviewCoverOption").toggle($.inArray(type, ["quote", "invoice", "deliveryNote"]) !== -1);
                 $("#documentPreviewNone").toggle(shown === null).text(isPurchaseOrder ? "Once the business has a purchase order, a preview of it with these settings is shown here." : "Once the business has a project, a preview of its documents with these settings is shown here.");
                 if (shown === null) return;

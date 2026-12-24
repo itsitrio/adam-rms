@@ -16,6 +16,8 @@ import { startFakeS3, uploadFile, type FakeS3 } from "../s3";
 
 type ReadCase = {
   endpoint: string;
+  /** Tells apart cases for the same endpoint */
+  label?: string;
   params: (t: Tenant) => Params;
   /** Text the control response must contain. Defaults to the business's marker. */
   shows?: (t: Tenant) => string;
@@ -83,6 +85,7 @@ const readCases: ReadCase[] = [
   { endpoint: "/api/instances/crewRates/list.php", params: () => ({}), shows: (t) => `${t.marker} rate card role` },
   { endpoint: "/api/clients/brands/list.php", params: (t) => ({ clients_id: t.clientId }), shows: (t) => `${t.marker} brand` },
   { endpoint: "/api/purchaseOrders/list.php", params: () => ({}), shows: (t) => `${t.marker} payee` },
+  { endpoint: "/api/purchaseOrders/list.php", label: "id", params: (t) => ({ id: t.purchaseOrderId }), shows: (t) => `${t.marker} payee` },
   { endpoint: "/api/vendors/payee.php", params: (t) => ({ vendors_id: t.vendorId }), shows: (t) => `${t.marker} vendor` },
   { endpoint: "/api/vendors/search.php", params: () => ({ term: "E2E_TENANT" }), shows: (t) => `${t.marker} vendor` },
 ];
@@ -91,6 +94,7 @@ const pageCases: PageCase[] = [
   { file: "project/index.php", url: (t) => `/project/?id=${t.projectId}`, shows: (t) => `${t.marker} project description` },
   { file: "project/noteExport.php", url: (t) => `/project/noteExport.php?id=${t.projectId}`, shows: (t) => `${t.marker} note` },
   { file: "project/projectInvoice.php", url: (t) => `/project/projectInvoice.php?id=${t.projectId}`, shows: (t) => `${t.marker}\\u0020project` }, // the PDF data is JS-escaped
+  { file: "project/projectInvoice.php", label: "preview", url: (t) => `/project/projectInvoice.php?id=${t.projectId}&type=quote&preview=1`, shows: (t) => `${t.marker}\\u0020project` },
   { file: "project/projectInvoice.php", label: "call sheet", url: (t) => `/project/projectInvoice.php?id=${t.projectId}&type=callSheet`, shows: (t) => `${t.marker} call sheet notes` },
   { file: "project/crew/vacantCrew.php", url: (t) => `/project/crew/vacantCrew.php?id=${t.projectId}`, shows: (t) => `${t.marker} vacancy` },
   { file: "project/crew/vacancy.php", url: (t) => `/project/crew/vacancy.php?id=${t.vacantRoleId}`, shows: (t) => `${t.marker} vacancy` },
@@ -474,7 +478,7 @@ const maybeFixme = (fixme: string | undefined) => (fixme ? test.fixme : test);
 
 test.describe("reading another business's records", () => {
   for (const c of readCases) {
-    maybeFixme(c.fixme)(`${c.endpoint} returns nothing of B's`, async ({ asA, tenants: { a, b } }) => {
+    maybeFixme(c.fixme)(`${c.endpoint} returns nothing of B's${c.label ? ` (${c.label})` : ""}`, async ({ asA, tenants: { a, b } }) => {
       const control = await asA.api(c.endpoint, c.params(a), c.method);
       expect(mentions(control, (c.shows ?? ((t) => t.marker))(a)), `control: A's own data\n${control.body.slice(0, 500)}`).toBe(true);
       const response = await asA.api(c.endpoint, c.params(b), c.method);
