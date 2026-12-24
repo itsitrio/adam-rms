@@ -44,7 +44,7 @@
         {% endfor %}
         {% for allocation in assetAssignment.quoteAllocations %}
             {% if allocation.projectsQuoteAllocations_quantity > 0 %}
-                <span class="badge badge-light" title="Shown under this heading on quotes"><i class="fas fa-layer-group"></i> {{ allocation.projectsQuoteSections_name }}{% if assetAssignment.assetsAssignments_quantity > 1 %} &times;{{ allocation.projectsQuoteAllocations_quantity }}{% endif %}</span>
+                <span class="badge badge-primary" title="Shown under this heading on quotes"><i class="fas fa-layer-group"></i> {{ allocation.projectsQuoteSections_name }}{% if assetAssignment.assetsAssignments_quantity > 1 %} &times;{{ allocation.projectsQuoteAllocations_quantity }}{% endif %}</span>
             {% endif %}
         {% endfor %}
         {% if assetAssignment.assetsAssignments_linkedTo %}
@@ -56,7 +56,7 @@
         {% if assetAssignment.publishedName %}
             <span class="badge badge-info assignmentPublishedNameBadge" title="Shown on documents by its published name{{ project.projects_publishedNames ? ' - every asset on this project is' : '' }}"><i class="fas fa-mask"></i> {{ assetAssignment.publishedName }}</span>
         {% elseif assetAssignment.assetsAssignments_publishedName == 1 %}
-            <span class="badge badge-light assignmentPublishedNameBadge" title="Set to show its published name, but this asset doesn't have one - it's shown as it is"><i class="fas fa-mask"></i> No published name</span>
+            <span class="badge badge-warning assignmentPublishedNameBadge" title="Set to show its published name, but this asset doesn't have one - it's shown as it is"><i class="fas fa-mask"></i> No published name</span>
         {% endif %}
 
     </td>

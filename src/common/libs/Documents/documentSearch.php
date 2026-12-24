@@ -36,7 +36,7 @@ require_once __DIR__ . '/../bCMS/vendorBills.php';
 const DOCUMENT_SEARCH_WORDS = 6; //More words than this in a search are left out of it
 const DOCUMENT_SEARCH_SORTS = ["date", "number", "total"];
 //What a document that has no status of its own, or has been replaced by a newer revision, is shown as
-const DOCUMENT_SEARCH_NO_STATUS = ["none" => ["name" => "No status", "badge" => null], "superseded" => ["name" => "Superseded", "badge" => "light"]];
+const DOCUMENT_SEARCH_NO_STATUS = ["none" => ["name" => "No status", "badge" => null], "superseded" => ["name" => "Superseded", "badge" => "info"]];
 //Whether a row of documents was imported and isn't locked yet: DocumentNumbers::isUnlocked()
 const DOCUMENT_SEARCH_UNLOCKED = "(documents.documents_imported IS NOT NULL AND documents.documents_locked IS NULL)";
 
