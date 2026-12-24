@@ -149,6 +149,10 @@
                             <div class="form-group col-md-4 mb-2"><label class="small mb-0" for="poTypeManufacturer{{ line.purchaseOrderLines_id }}">Manufacturer</label><select class="form-control form-control-sm poTypeManufacturer" id="poTypeManufacturer{{ line.purchaseOrderLines_id }}"><option value=""></option>{% for manufacturer in assetChoices.manufacturers %}<option value="{{ manufacturer.manufacturers_id }}">{{ manufacturer.manufacturers_name }}</option>{% endfor %}</select></div>
                         </div>
                         <small class="form-text text-muted mt-0">Their purchase cost is {{ (line.purchaseOrderLines_rate ?? 0)|money }} each, bought on the date received.</small>
+                        {% if assignProject is defined %}
+                        <div class="custom-control custom-checkbox mt-2"><input type="checkbox" class="custom-control-input poAssign" id="poAssign{{ line.purchaseOrderLines_id }}" value="{{ assignProject.projects_id }}"><label class="custom-control-label" for="poAssign{{ line.purchaseOrderLines_id }}">Assign to {{ assignProject.projects_name }}</label>
+                            <small class="form-text text-muted mt-0">They go on the project's Assets List, priced at the asset type's rates.</small></div>
+                        {% endif %}
                     </div>
                     {% endif %}
                 </div>
@@ -248,6 +252,7 @@ $(document).ready(function () {
                 line.assets = {count: $.trim(row.find(".poAssetCount").val()) || row.find(".poAssetCount").attr("placeholder"), together: row.find(".poAssetKind").val() === "together"};
                 if (row.find(".poAssetType").val() === "new") line.assets["new"] = {name: row.find(".poTypeName").val(), category: row.find(".poTypeCategory").val(), manufacturer: row.find(".poTypeManufacturer").val()};
                 else line.assets.type = row.find(".poAssetType").val();
+                if (row.find(".poAssign").prop("checked")) line.assets.assign = row.find(".poAssign").val();
             }
             lines.push(line);
         });

@@ -43,7 +43,11 @@ if (isset($_GET['id'])) {
     if ($purchaseOrder['status']['issued']) {
         $PAGEDATA['receiving'] = purchaseOrderReceivingForPage($purchaseOrder, $PAGEDATA['lines']);
         $PAGEDATA['canReceive'] = (in_array($purchaseOrder['purchaseOrders_status'], PURCHASE_ORDER_RECEIVABLE, true) and $AUTH->instancePermissionCheck("PURCHASE_ORDERS:RECEIVE"));
-        if ($PAGEDATA['canReceive'] and $purchaseOrder['purchaseOrders_type'] == "goods" and $AUTH->instancePermissionCheck("ASSETS:CREATE")) $PAGEDATA['assetChoices'] = purchaseOrderAssetChoices();
+        if ($PAGEDATA['canReceive'] and $purchaseOrder['purchaseOrders_type'] == "goods" and $AUTH->instancePermissionCheck("ASSETS:CREATE")) {
+            $PAGEDATA['assetChoices'] = purchaseOrderAssetChoices();
+            $project = purchaseOrderAssignProject($purchaseOrder);
+            if (is_array($project) and $AUTH->instancePermissionCheck("PROJECTS:PROJECT_ASSETS:CREATE:ASSIGN_AND_UNASSIGN")) $PAGEDATA['assignProject'] = $project;
+        }
         if ($AUTH->instancePermissionCheck("VENDOR_BILLS:VIEW")) {
             $PAGEDATA['bills'] = vendorBillsOfOrder($id);
             $PAGEDATA['billing'] = vendorBillsOfOrders([$purchaseOrder])[$id];

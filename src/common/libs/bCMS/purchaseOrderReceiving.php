@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/purchaseOrders.php';
 require_once __DIR__ . '/crewWeeks.php';
+require_once __DIR__ . '/projectAssets.php';
 require_once __DIR__ . '/vendorPaperwork.php';
 
 /**
@@ -257,11 +258,12 @@ function purchaseOrderReceiving(int $id, callable $change)
  *   date, note
  *   lines  [line ID => ["quantity" => "2.000", "time" => for each of them or null for as ordered, "assets" => null or as purchaseOrderAddAssets() takes]]
  *   crew   ["crew:12" => ["time" => the hours or days worked, "update" => "" to leave the crew assignment, "cost" or "price"]]
- * @return array|string ["id" => the receipt's, "warnings" => [...], "assets" => the IDs of those made], or what's wrong
+ * @return array|string ["id" => the receipt's, "warnings" => [...], "assets" => the IDs of those made, "assigned" and "notAssigned" => as purchaseOrderAssignAssets() gives], or what's wrong
  */
 function purchaseOrderReceive(int $id, array $receipt)
 {
-    return purchaseOrderReceiving($id, function ($purchaseOrder) use ($id, $receipt) {
+    $toAssign = [];
+    $received = purchaseOrderReceiving($id, function ($purchaseOrder) use ($id, $receipt, &$toAssign) {
         global $DBLIB, $AUTH, $bCMS;
         $lines = array_column(purchaseOrderLines($id), null, "purchaseOrderLines_id");
         $keys = array_keys(purchaseOrderLinesBySource($lines, true));
@@ -309,9 +311,15 @@ function purchaseOrderReceive(int $id, array $receipt)
             $said[] = purchaseOrderNumber($received['quantity']) . " x " . $name . (($time !== null and floatval($time) != floatval($line['purchaseOrderLines_timeQuantity'])) ? " for " . purchaseOrderTime($time, $line['purchaseOrderLines_unit']) . " (ordered " . purchaseOrderNumber($line['purchaseOrderLines_timeQuantity']) . ")" : "") . ($over > 0 ? " (" . purchaseOrderNumber($over) . " more than ordered)" : "");
             if ($over > 0) $warnings[] = $name . ": " . purchaseOrderNumber($over) . " more than ordered";
             if ($received['assets'] !== null) {
+                if ($received['assets']['assign'] !== null) {
+                    $project = purchaseOrderAssignProject($purchaseOrder);
+                    if (is_string($project)) return $project;
+                    if ($project['projects_id'] != $received['assets']['assign']) return "The purchase order's project has changed. Reload the page and try again";
+                }
                 $made = purchaseOrderAddAssets($purchaseOrder, $line, $receiptLine, $received['quantity'], $receipt['date'], $received['assets']);
                 if (is_string($made)) return $made;
                 array_push($assets, ...array_column($made, "id"));
+                if ($received['assets']['assign'] !== null) foreach ($made as $asset) $toAssign[] = $asset + ["project" => $project, "quantity" => $received['assets']['together'] ? $received['assets']['count'] : 1];
                 $said[] = "added to the assets as " . implode(", ", array_slice(array_column($made, "tag"), 0, 10)) . (count($made) > 10 ? " and " . (count($made) - 10) . " more" : "");
             }
         }
@@ -320,6 +328,72 @@ function purchaseOrderReceive(int $id, array $receipt)
         $bCMS->auditLog("RECEIVE", "purchaseOrders", "Received " . implode("; ", $said) . ($receipt['note'] !== null ? ". " . $receipt['note'] : ""), $AUTH->data['users_userid'], null, null, $id);
         return ["id" => $receiptId, "warnings" => $warnings, "assets" => $assets];
     });
+    if (is_string($received)) return $received;
+    //Only once the receipt is saved, so that it and the assets are kept if they can't be assigned
+    $assigned = purchaseOrderAssignAssets($toAssign);
+    array_push($received['warnings'], ...$assigned['warnings']);
+    return $received + $assigned;
+}
+
+/**
+ * The project that goods received on a purchase order can be assigned to: its "projects_id" and "projects_name", or why
+ * there isn't one. Like the project's page, it offers no assets on an archived project or a type of project without them.
+ * One without dates is given: only assigning says what's wrong with those
+ */
+function purchaseOrderAssignProject(array $purchaseOrder)
+{
+    global $DBLIB, $AUTH;
+    if (!$purchaseOrder['projects_id']) return "This purchase order isn't for a project";
+    $DBLIB->join("projectsTypes", "projects.projectsTypes_id=projectsTypes.projectsTypes_id", "LEFT");
+    $DBLIB->where("projects.projects_id", $purchaseOrder['projects_id']);
+    $DBLIB->where("projects.instances_id", $AUTH->data['instance']['instances_id']);
+    $DBLIB->where("projects.projects_deleted", 0);
+    $project = $DBLIB->getOne("projects", ["projects.projects_id", "projects.projects_name", "projects.projects_archived", "projectsTypes.projectsTypes_config_assets"]);
+    if (!$project) return "The purchase order's project wasn't found";
+    if ($project['projects_archived'] == 1) return "The purchase order's project is archived, so assets can't be assigned to it";
+    if ($project['projectsTypes_config_assets'] != 1) return "The purchase order's project is of a type that doesn't have assets";
+    return $project;
+}
+
+/**
+ * Assigns new assets to their purchase order's project, as assigning each from the project's page does. Each is saved by
+ * itself, so one that can't be assigned doesn't stop the others
+ *
+ * @param array $assets [["id", "tag", "quantity" => units to assign, "project" => from purchaseOrderAssignProject()], ...]
+ * @return array ["assigned" => IDs, "notAssigned" => [["assets_id", "assets_tag", "message"], ...], "warnings" => that in words]
+ */
+function purchaseOrderAssignAssets(array $assets): array
+{
+    global $DBLIB, $AUTH;
+    $assigned = $notAssigned = $reasons = [];
+    foreach ($assets as $asset) {
+        $DBLIB->startTransaction();
+        try {
+            $result = projectForAssigning($asset['project']['projects_id']);
+            if (is_array($result)) {
+                $DBLIB->join("assetTypes", "assets.assetTypes_id=assetTypes.assetTypes_id", "LEFT");
+                $DBLIB->where("assets.assets_id", $asset['id']);
+                $DBLIB->where("assets.instances_id", $AUTH->data['instance']['instances_id']);
+                $DBLIB->where("assets.assets_deleted", 0);
+                $rows = $DBLIB->get("assets", null, PROJECT_ASSIGN_ASSET_FIELDS);
+                $result = count($rows) == 1 ? assignAssetsToProject($result, $rows, $asset['id'], $asset['quantity']) : "Asset not found";
+            }
+            if (is_array($result) and !$DBLIB->commit()) $result = "It could not be saved";
+        } catch (Throwable $e) {
+            error_log("Could not assign a received asset to its project: " . $e->getMessage());
+            $result = "Something went wrong";
+        }
+        if (is_array($result)) {
+            $assigned[] = $asset['id'];
+            continue;
+        }
+        $DBLIB->rollback();
+        $notAssigned[] = ["assets_id" => $asset['id'], "assets_tag" => $asset['tag'], "message" => $result];
+        $reasons[$asset['project']['projects_name']][$result][] = $asset['tag'];
+    }
+    $warnings = [];
+    foreach ($reasons as $project => $tagsOf) foreach ($tagsOf as $reason => $tags) $warnings[] = "Added to the assets but not assigned to " . $project . ": " . implode(", ", $tags) . " (" . $reason . ")";
+    return ["assigned" => $assigned, "notAssigned" => $notAssigned, "warnings" => $warnings];
 }
 
 /** Records that rented gear has gone back. $receipt is as for purchaseOrderReceive(), with only quantities for its lines */
@@ -548,7 +622,8 @@ function purchaseOrderReceiptsRelink(int $id): void
 /**
  * Adds what came to the business's assets, bought on the day it was received for the line's rate
  *
- * @param array $assets ["type" => an asset type's ID, or an array of the columns of a new one, "count" => how many, "together" => one asset with that quantity instead of an asset each]
+ * @param array $assets ["type" => an asset type's ID, or an array of the columns of a new one, "count" => how many, "together" => one asset with that quantity instead of an asset each,
+ *   "assign" => the ID of the project to assign them to after, or null]
  * @return array|string [["id", "tag"], ...], or what's wrong
  */
 function purchaseOrderAddAssets(array $purchaseOrder, array $line, int $receiptLineId, string $quantity, string $date, array $assets)
@@ -707,7 +782,7 @@ function purchaseOrderAssetChoices(): array
 
 /**
  * A receipt or return in a request, checked. Ends the request if it isn't valid. It is sent as "date" (YYYY-MM-DD), "note",
- * "lines", a JSON list of {line, quantity, time, assets: {type or new: {name, manufacturer, category}, count, together}}, and
+ * "lines", a JSON list of {line, quantity, time, assets: {type or new: {name, manufacturer, category}, count, together, assign}}, and
  * "crew", a JSON list of {source, time, update}. See purchaseOrderReceive().
  */
 function purchaseOrderReceiptFromPost(): array
@@ -755,7 +830,12 @@ function purchaseOrderAssetsFromInput($input, callable $invalid): array
     if (!is_array($input)) $invalid("Those assets aren't valid");
     if (!$AUTH->instancePermissionCheck("ASSETS:CREATE")) finish(false, ["code" => "AUTH-ERROR", "message" => "You don't have permission to add assets"]);
     if (!is_scalar($input['count'] ?? null) or !preg_match('/^[1-9]\d{0,6}$/D', (string) $input['count'])) $invalid("Enter how many to add to the assets, as a whole number");
-    $assets = ["count" => intval($input['count']), "together" => !empty($input['together'])];
+    $assets = ["count" => intval($input['count']), "together" => !empty($input['together']), "assign" => null];
+    if (!empty($input['assign'])) {
+        if (!$AUTH->instancePermissionCheck("PROJECTS:PROJECT_ASSETS:CREATE:ASSIGN_AND_UNASSIGN")) finish(false, ["code" => "AUTH-ERROR", "message" => "You don't have permission to assign assets to a project"]);
+        if (!is_scalar($input['assign']) or !ctype_digit((string) $input['assign'])) $invalid("That project isn't valid");
+        $assets['assign'] = intval($input['assign']);
+    }
     if (!$assets['together'] and $assets['count'] > PURCHASE_ORDER_ASSET_LIMIT) $invalid("Add up to " . PURCHASE_ORDER_ASSET_LIMIT . " assets from a line at a time, or add them as one asset with a quantity");
     $find = function ($table, $id) {
         global $DBLIB, $AUTH;

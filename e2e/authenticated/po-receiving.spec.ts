@@ -3,7 +3,7 @@ import os from "os";
 import path from "path";
 import { cacheCdn } from "../cdn";
 import { login } from "../fixtures";
-import { expectFinances, type Finances, newProject } from "../projects";
+import { assign, expectFinances, type Finances, newAsset, newProject } from "../projects";
 import { dbQuery, expect, formData, type Params, type Session, succeeded, test, type Tenant } from "../tenants";
 
 /**
@@ -238,6 +238,80 @@ test("goods can be added to the assets as they come", async ({ asA, tenants: { a
   // Reversing says which there are, and leaves them
   expect((await reverse(asA, receiptId)).assets.map((row: Line) => row.assets_id)).toEqual(assets);
   expect(rows(assets).map((row) => row.assets_deleted)).toEqual([0, 0]);
+});
+
+test("goods added to the assets can be assigned to the purchase order's project", async ({ asA, asLimitedA, tenants: { a, b } }) => {
+  const id = await project(asA, a);
+  const order = (projectId?: number) => issued(asA, "goods", [{ description: "Receiving lamp", quantity: "9", rate: "120" }], projectId ? { projects_id: projectId } : {});
+  const goods = await order(id);
+  const add = (orderId: number, count: number, assets: Params) => [{ line: lines(orderId)[0].purchaseOrderLines_id, quantity: String(count), assets: { type: a.assetTypeId, count, ...assets } }];
+  const assignments = (projectId: number) => dbQuery<Line>("SELECT * FROM assetsAssignments WHERE projects_id = ? AND assetsAssignments_deleted = 0 ORDER BY assetsAssignments_id", [projectId]);
+  const added = () => dbQuery<Line>("SELECT COUNT(*) n FROM assets WHERE instances_id = ? AND purchaseOrderReceiptLines_id IS NOT NULL", [a.instanceId])[0].n;
+  // Two days at £10.00 for each, worth £100.00 and weighing 1kg
+  const finances = (units: number): Finances => ({ ...ZERO, subTotal: units * 2000, total: units * 2000, grandTotal: units * 2000, value: units * 10000, mass: units });
+
+  // Not unless it's asked for
+  expect(await receive(asA, goods, add(goods, 1, {}))).toMatchObject({ assigned: [], notAssigned: [], warnings: [] });
+  await expectFinances(asA, a, id, ZERO);
+
+  const each = await receive(asA, goods, add(goods, 2, { assign: id }));
+  expect(each).toMatchObject({ assigned: each.assets, notAssigned: [], warnings: [] });
+  expect(assignments(id).map((row) => row.assets_id)).toEqual(each.assets);
+  await expectFinances(asA, a, id, finances(2));
+  // The same as assigning one from the project
+  expect(succeeded(await assign(asA, a, id, await newAsset(asA, a)))).toBe(true);
+  await expectFinances(asA, a, id, finances(3));
+  const [received, , manual] = assignments(id).map(({ assetsAssignments_id, assetsAssignments_timestamp, assets_id, ...row }) => row);
+  expect(received).toEqual(manual);
+  // One asset with a quantity is one assignment of all of it
+  const together = await receive(asA, goods, add(goods, 5, { assign: id, together: true }));
+  expect(assignments(id)[3]).toMatchObject({ assets_id: together.assets[0], assetsAssignments_quantity: 5 });
+  await expectFinances(asA, a, id, finances(8));
+  // Reversing the receipt leaves them on the project
+  await reverse(asA, each.purchaseOrderReceipts_id);
+  await expectFinances(asA, a, id, finances(8));
+  expect(await page(asA, goods)).toContain('class="custom-control-input poAssign"');
+
+  // Without dates none can be assigned, but the receipt and the assets are saved
+  const { projects_id: undated } = await ok(asA, "projects/new", { projects_name: "Receiving undated", projects_manager: a.users.full.id, projectsType_id: a.projectTypeId });
+  const undatedOrder = await order(undated);
+  const kept = await receive(asA, undatedOrder, add(undatedOrder, 2, { assign: undated }));
+  expect(kept).toMatchObject({ status: "partReceived", assigned: [], notAssigned: kept.assets.map((asset: number) => ({ assets_id: asset, message: expect.stringMatching(/set the dates/) })) });
+  expect(kept.assets).toHaveLength(2);
+  expect(kept.warnings).toEqual([expect.stringMatching(/not assigned to Receiving undated: .+, .+ \(Please set the dates/)]);
+  expect(assignments(undated)).toEqual([]);
+
+  // Refused, with nothing saved
+  const before = added();
+  const none = await order();
+  await refused(asA, "purchaseOrders/receive", receipt(none, add(none, 1, { assign: id })), /isn't for a project/);
+  expect(await page(asA, none)).toContain("poToAssets");
+  expect(await page(asA, none)).not.toContain('class="custom-control-input poAssign"');
+  for (const other of [undated, b.projectId]) await refused(asA, "purchaseOrders/receive", receipt(goods, add(goods, 1, { assign: other })), /project has changed/);
+  dbQuery("UPDATE projects SET projects_archived = 1 WHERE projects_id = ?", [undated]);
+  await refused(asA, "purchaseOrders/receive", receipt(undatedOrder, add(undatedOrder, 1, { assign: undated })), /is archived/);
+  expect(await page(asA, undatedOrder)).not.toContain('class="custom-control-input poAssign"');
+  // Another business's project, even if the purchase order were for it
+  dbQuery("UPDATE purchaseOrders SET projects_id = ? WHERE purchaseOrders_id = ?", [b.projectId, none]);
+  const theirs = assignments(b.projectId);
+  await refused(asA, "purchaseOrders/receive", receipt(none, add(none, 1, { assign: b.projectId })), /project wasn't found/);
+  expect(assignments(b.projectId)).toEqual(theirs);
+
+  // Someone who can receive and add assets, but not assign them to projects
+  const actions = dbQuery<Line>("SELECT instancePositions_actions FROM instancePositions WHERE instancePositions_id = ?", [a.positions.limited])[0].instancePositions_actions;
+  const allow = (more: string) => dbQuery("UPDATE instancePositions SET instancePositions_actions = ? WHERE instancePositions_id = ?", [actions + more, a.positions.limited]);
+  try {
+    allow(",PURCHASE_ORDERS:VIEW,PURCHASE_ORDERS:RECEIVE,ASSETS:CREATE");
+    await refused(asLimitedA, "purchaseOrders/receive", receipt(goods, add(goods, 1, { assign: id })), /permission to assign assets/);
+    const body = await page(asLimitedA, goods);
+    expect(body).toContain("poToAssets");
+    expect(body).not.toContain('class="custom-control-input poAssign"');
+    expect(added()).toBe(before);
+    allow(",PURCHASE_ORDERS:VIEW,PURCHASE_ORDERS:RECEIVE,ASSETS:CREATE,PROJECTS:PROJECT_ASSETS:CREATE:ASSIGN_AND_UNASSIGN");
+    expect((await receive(asLimitedA, goods, add(goods, 1, { assign: id }))).assigned).toHaveLength(1);
+  } finally {
+    allow("");
+  }
 });
 
 test("rented gear is out until it's returned to the vendor", async ({ asA, tenants: { a } }) => {
