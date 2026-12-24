@@ -16,6 +16,10 @@ use Money\Money;
  * crew assignment's Staff line stands for the assignment. Its lines on a purchase order are what purchaseOrderSourceLines()
  * makes of it: one for a finance line, and for crew one for each line of the cost side of its breakdown.
  *
+ * It also works the other way round: a line typed onto a purchase order can be added to its project (purchaseOrderToProject.php),
+ * and is then that finance line's as if it had been made from it. A finance line has no time, so where the purchase order's
+ * line has one, what one unit costs on the project is the rate for that long (purchaseOrderFinanceRate()).
+ *
  * On a purchase order, each source is one of two things (purchaseOrderLines_prevailing):
  *  - prevailing: this is the purchase order for it. A source has at most one, among those that aren't cancelled or deleted
  *  - a quote: one vendor's price for it, purchaseOrderLines_quotedRate. Any number of vendors can have one. They count for
@@ -36,7 +40,7 @@ const PURCHASE_SOURCE_PAYMENT_TYPES = [2 => "sales", 3 => "subrental", 4 => "sta
 //The columns of a purchase order line that come from its source. The rest are the purchase order's own
 const PURCHASE_SOURCE_COLUMNS = [
     "crew" => ["purchaseOrderLines_quantity", "purchaseOrderLines_description", "purchaseOrderLines_unit", "purchaseOrderLines_timeQuantity", "purchaseOrderLines_rate", "purchaseOrderLines_start", "purchaseOrderLines_end"],
-    "payment" => ["purchaseOrderLines_quantity", "purchaseOrderLines_description", "purchaseOrderLines_rate"],
+    "payment" => ["purchaseOrderLines_quantity", "purchaseOrderLines_description", "purchaseOrderLines_timeQuantity", "purchaseOrderLines_rate"],
 ];
 const PURCHASE_SOURCE_LIMIT = 200; //Sources, or vendors asked to quote, in one request
 
@@ -167,11 +171,28 @@ function purchaseOrderLinesBySource(array $lines, ?bool $prevailing = null): arr
     return $sources;
 }
 
+/** What one unit of a purchase order line costs: its rate, for its time if it has one. Null if it has no rate */
+function purchaseOrderLineCost(array $line): ?int
+{
+    return ($line['purchaseOrderLines_rate'] ?? null) === null ? null : purchaseOrderTotals([$line])['lines'][0]['cost'];
+}
+
+/**
+ * The rate of a purchase order line for a finance line that costs this much: the cost, or where the purchase order's line
+ * has a time, the rate that comes to it for that long, or as near as a whole minor unit can
+ */
+function purchaseOrderFinanceRate(array $line, ?int $cost): ?int
+{
+    $time = floatval($line['purchaseOrderLines_timeQuantity'] ?? 0);
+    if ($cost === null or $time <= 0) return $cost;
+    return purchaseOrderLineCost($line) === $cost ? intval($line['purchaseOrderLines_rate']) : intval(round($cost / $time));
+}
+
 /** What a purchase order's lines for one source were charged at for one unit: the vendor's quote, or the plain rate */
 function purchaseOrderBaseRate(array $lines): ?int
 {
     foreach ($lines as $line) if ($line['purchaseOrderLines_quotedRate'] !== null) return intval($line['purchaseOrderLines_quotedRate']);
-    foreach ($lines as $line) if (in_array($line['purchaseOrderLines_sourcePart'], ["line", "regular"]) and $line['purchaseOrderLines_rate'] !== null) return intval($line['purchaseOrderLines_rate']);
+    foreach ($lines as $line) if (in_array($line['purchaseOrderLines_sourcePart'], ["line", "regular"]) and $line['purchaseOrderLines_rate'] !== null) return $line['purchaseOrderLines_sourcePart'] == "line" ? purchaseOrderLineCost($line) : intval($line['purchaseOrderLines_rate']);
     return null;
 }
 
@@ -200,6 +221,7 @@ function purchaseOrderRebuildLines(array $lines, array $keys, array $sources): a
         $quoted = $prevailing ? $line['purchaseOrderLines_quotedRate'] : purchaseOrderBaseRate($bySource[$key]);
         $current = array_column($bySource[$key], null, "purchaseOrderLines_sourcePart");
         foreach (purchaseOrderSourceLines($sources[$key], $prevailing ? $sources[$key]['cost'] : $quoted) as $part => $columns) {
+            if ($sources[$key]['type'] == "payment") $columns['purchaseOrderLines_rate'] = purchaseOrderFinanceRate($current[$part] ?? [], $columns['purchaseOrderLines_rate']);
             $rebuilt[] = array_replace($current[$part] ?? [], $columns, purchaseOrderSourceColumns($sources[$key], $part, $prevailing, $quoted));
             unset($current[$part]);
         }
@@ -212,6 +234,7 @@ function purchaseOrderRebuildLines(array $lines, array $keys, array $sources): a
 /** Whether a purchase order's line says anything these columns, as purchaseOrderSourceLines() makes them, don't */
 function purchaseOrderLineDiffers(array $line, array $columns): bool
 {
+    if (!array_key_exists("purchaseOrderLines_timeQuantity", $columns)) $columns['purchaseOrderLines_rate'] = purchaseOrderFinanceRate($line, $columns['purchaseOrderLines_rate']); //A finance line's
     foreach (purchaseOrderTidy($columns) as $column => $value) {
         $is = $line[$column];
         if (($value === null) !== ($is === null)) return true;
@@ -394,11 +417,13 @@ function purchaseOrderKeepSources(array $purchaseOrder, array $sent): array
 function purchaseOrderSourcesRefuse(array $purchaseOrder, array $changes): ?string
 {
     if (!array_intersect_key($changes, ["purchaseOrders_type" => 1, "projects_id" => 1])) return null;
-    $keys = array_keys(purchaseOrderLinesBySource(purchaseOrderLines($purchaseOrder['purchaseOrders_id'])));
+    $lines = purchaseOrderLines($purchaseOrder['purchaseOrders_id']);
+    $keys = array_keys(purchaseOrderLinesBySource($lines));
     if (count($keys) == 0) return null;
     if (array_key_exists("projects_id", $changes)) return "This purchase order has lines from its project, so it can't be moved to another. Remove them first";
     if ($changes['purchaseOrders_type'] != "labor" and count(array_filter($keys, fn($key) => str_starts_with($key, "crew:"))) > 0) return "A purchase order with lines from a project's crew has to be a labor one";
-    if ($changes['purchaseOrders_type'] == "labor" and count(array_filter($keys, fn($key) => str_starts_with($key, "payment:"))) > 0) return "A purchase order with lines from a project's finances can't be a labor one";
+    if ($changes['purchaseOrders_type'] != "labor" and count(array_filter($lines, fn($line) => purchaseOrderLineSource($line) !== null and $line['purchaseOrderLines_timeQuantity'] !== null)) > 0) return "A purchase order with a time on a line from its project has to be a labor one";
+    if ($changes['purchaseOrders_type'] == "labor" and count(array_filter($keys, fn($key) => str_starts_with($key, "payment:"))) > 0) return "A purchase order with lines from a project's finances can't be changed to a labor one";
     return null;
 }
 

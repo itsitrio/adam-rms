@@ -5,6 +5,24 @@ use Money\Currency;
 
 const PAYMENT_DISCOUNT_ERROR = "The discount must be a percentage from 0 to 100, on a sales or subrental line";
 
+/**
+ * Adds a line to a project's finances, and to its running totals unless it's muted. The caller has checked the project and
+ * what is being added, and saves $cacher
+ *
+ * @param array $payment the columns of payments
+ * @return int|false its ID, or false if it couldn't be added
+ */
+function projectPaymentInsert(array $payment, projectFinanceCacher $cacher)
+{
+  global $DBLIB, $AUTH, $bCMS;
+  $insert = $DBLIB->insert("payments", $payment);
+  if (!$insert) return false;
+  $amount = projectFinance::paymentPrice($payment + ['payments_discount' => null], new Currency($AUTH->data['instance']['instances_config_currency']));
+  if (!$payment['payments_muted']) $cacher->adjustPayment($payment['payments_type'], $amount, false);
+  $bCMS->auditLog("INSERT", "payments", $insert, $AUTH->data['users_userid'], null, $payment['projects_id']);
+  return $insert;
+}
+
 class projectFinance
 {
   /** The types of payments row that can have a discount: sales and subrentals */

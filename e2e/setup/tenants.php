@@ -336,6 +336,7 @@ function tenant(string $letter): array {
         "purchaseOrderLines_parent" => null, "purchaseOrderLines_order" => 0, "purchaseOrderLines_quantity" => 2, "purchaseOrderLines_description" => "$marker purchase order line", "purchaseOrderLines_notes" => null,
         "purchaseOrderLines_unit" => "hour", "purchaseOrderLines_timeQuantity" => 10, "purchaseOrderLines_rate" => 4500, "purchaseOrderLines_start" => null, "purchaseOrderLines_end" => null,
         "purchaseOrderLines_receivedQuantity" => 0, "purchaseOrderLines_deleted" => 0,
+        "purchaseOrderLines_sourceType" => null, "purchaseOrderLines_sourceId" => null, "purchaseOrderLines_sourcePart" => null, "purchaseOrderLines_prevailing" => 0, "purchaseOrderLines_quotedRate" => null,
     ], $remembered['purchaseOrderLineId'] ?? null);
     $db->prepare("DELETE FROM purchaseOrderLines WHERE purchaseOrders_id = ? AND purchaseOrderLines_id != ?")->execute([$t['purchaseOrderId'], $t['purchaseOrderLineId']]);
     // A subrental that has partly come, with the vendor's invoice
