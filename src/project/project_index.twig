@@ -1616,7 +1616,7 @@
             {% if "PROJECTS:DELETE"|instancePermissions %}
             $("#deleteProject").click(function () {
                 bootbox.confirm({
-                    message: "Are you sure you wish to delete the project?",
+                    message: "Are you sure you wish to delete the project? Any sub-projects it has are deleted too.",
                     buttons: {
                         confirm: {
                             label: 'Yes',

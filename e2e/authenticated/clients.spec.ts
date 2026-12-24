@@ -87,3 +87,30 @@ test("the client search finds names containing &, < and >", async ({ asA }) => {
   // The search text is shown as it was typed, and escaped once
   expect(mentions(response, `value="${name.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")}" enterkeyhint="search"`)).toBe(true);
 });
+
+test("the search page's next and previous arrows go through the results a page at a time", async ({ asA }) => {
+  const word = "Quizzaciously";
+  for (let i = 1; i <= 5; i++) await newClient(asA, `${word} ${i}`);
+
+  /** Follows an arrow from `url` until there isn't one, returning each page's offset and results */
+  const follow = async (url: string, arrow: "&laquo;" | "&raquo;") => {
+    const pages: { offset: number; found: string[]; url: string }[] = [];
+    for (let next: string | undefined = url; next && pages.length < 20; ) {
+      const { body } = await asA.page(next);
+      pages.push({
+        offset: Number(new URL(next, "http://localhost").searchParams.get("offset")), url: next,
+        found: [...body.matchAll(/class="stretched-link">([^<]*)</g)].map((match) => match[1]),
+      });
+      next = body.match(new RegExp(`<a class="page-link" href="([^"]*)">${arrow}</a>`))?.[1].replace(/&amp;/g, "&");
+    }
+    return pages;
+  };
+
+  const forward = await follow(`/search.php?term=${word}&limit=2&offset=0`, "&raquo;");
+  expect(forward.map((page) => page.offset), "next").toEqual(forward.map((_, i) => i * 2));
+  expect(forward.length).toBeGreaterThanOrEqual(3);
+  expect(forward.flatMap((page) => page.found).filter((name) => name.includes(word))).toHaveLength(5);
+
+  const back = await follow(forward[forward.length - 1].url, "&laquo;");
+  expect(back.map((page) => page.offset), "previous").toEqual(forward.map((page) => page.offset).reverse());
+});

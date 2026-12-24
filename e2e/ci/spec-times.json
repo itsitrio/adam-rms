@@ -64,6 +64,7 @@
   "authenticated/po-from-lines.spec.ts": 15,
   "authenticated/po-receiving.spec.ts": 15,
   "authenticated/project-assets.spec.ts": 5,
+  "authenticated/project-delete.spec.ts": 2,
   "authenticated/project-finance.spec.ts": 16,
   "authenticated/project-overview.spec.ts": 15,
   "authenticated/project-ship-to-venue.spec.ts": 7,

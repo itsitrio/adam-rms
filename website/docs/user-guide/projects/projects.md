@@ -53,4 +53,4 @@ If your business has as many projects as its plan allows, the form is replaced b
 Both are in the **More** menu on the project page.
 
 - **Archive** takes a project, and its sub-projects, out of the sidebar. It stays on the All Projects list, under Archived Projects, and opens as normal. **Remove from Archive** brings it back. You need the **Projects: Archive** permission.
-- **Delete** removes the project. You need the **Projects: Delete** permission. It can't be undone from the app, so archive a finished project instead.
+- **Delete** removes the project, and its sub-projects. You need the **Projects: Delete** permission. It can't be undone from the app, so archive a finished project instead.
