@@ -400,6 +400,34 @@ ignoreURLs: ['searchUser.php'] // Ignore user searches
 			#sidebarEditor .sidebarEditorSectionCollapse[aria-pressed="true"] { background: #fff; color: #343a40; }
 			#sidebarEditorSections .sidebarEditorItemShow, #sidebarEditorHidden .sidebarEditorItemHide, #sidebarEditorHidden .sidebarEditorItemUp, #sidebarEditorHidden .sidebarEditorItemDown { display: none; }
 			.sidebarLinkIcon { width: 2.6rem; }
+			/* On a screen wide enough to keep the sidebar open the editor has the whole window: the sections side by side, with what is hidden and the other choices in a column that stays in view */
+			#sidebarEditor .sidebarEditorHeading { display: none; }
+			body.sidebarEditingWide { overflow: hidden; }
+			#sidebarEditor.sidebarEditorWide { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 1039; background: #343a40; padding: 1rem 1.5rem 0; display: grid; grid-template-columns: minmax(0, 1fr) 19rem; grid-template-rows: auto minmax(0, 1fr); grid-gap: 1rem 1.5rem; }
+			.sidebarEditorWide .sidebarEditorTop { grid-column: 1 / -1; display: flex; align-items: center; padding-bottom: .75rem; border-bottom: 1px solid rgba(255, 255, 255, .2); }
+			#sidebarEditor.sidebarEditorWide .sidebarEditorHeading { display: block; order: 0; margin: 0 1.5rem 0 0; font-size: 1.25rem; white-space: nowrap; }
+			.sidebarEditorWide .sidebarEditorTop .sidebarEditorHelp { order: 1; flex: 1 1 0; margin: 0 1.5rem 0 0; font-size: .875rem; }
+			.sidebarEditorWide .sidebarEditorActions { order: 2; margin: 0 !important; }
+			.sidebarEditorWide .sidebarEditorActions .btn { min-width: 6rem; }
+			.sidebarEditorWide .sidebarEditorBoard, .sidebarEditorWide .sidebarEditorSide { min-height: 0; overflow-y: auto; padding-bottom: 1rem; }
+			.sidebarEditorWide .sidebarEditorBoard { display: flex; flex-direction: column; }
+			.sidebarEditorWide .sidebarEditorAdd { order: -1; align-self: flex-start; }
+			.sidebarEditorWide .sidebarEditorAdd .btn { flex: none !important; min-width: 6rem; }
+			.sidebarEditorWide #sidebarEditorSections { display: flex; flex-wrap: wrap; align-items: flex-start; margin: 0 -.5rem; }
+			#sidebarEditor.sidebarEditorWide .sidebarEditorSection { width: 17rem; margin: 0 .5rem 1rem; padding: .5rem; background: rgba(255, 255, 255, .07); border-radius: .4rem; }
+			#sidebarEditor.sidebarEditorWide .sidebarEditorSection .sidebarEditorItems { min-height: 2.5rem; border-left: 0; }
+			#sidebarEditor.sidebarEditorWide .sidebarEditorItem { padding: .25rem; }
+			#sidebarEditor.sidebarEditorWide .sidebarEditorItem:hover { background: rgba(255, 255, 255, .07); }
+			.sidebarEditorWide .sidebarEditorSide { padding-left: 1.5rem; border-left: 1px solid rgba(255, 255, 255, .2); }
+			#sidebarEditor.sidebarEditorWide .sidebarEditorSide > .sidebarEditorTitle:first-child { margin-top: 0; }
+			#sidebarEditor.sidebarEditorWide #sidebarEditorHidden { min-height: 4rem; padding: .25rem; border: 1px dashed rgba(255, 255, 255, .4); border-radius: .4rem; }
+			/* Made narrow while it is open, it becomes one column */
+			@media (max-width: 991.98px) {
+				#sidebarEditor.sidebarEditorWide { display: block; overflow-y: auto; }
+				.sidebarEditorWide .sidebarEditorTop { flex-wrap: wrap; margin-bottom: 1rem; }
+				.sidebarEditorWide .sidebarEditorBoard, .sidebarEditorWide .sidebarEditorSide { overflow: visible; }
+				.sidebarEditorWide .sidebarEditorSide { padding-left: 0; border-left: 0; }
+			}
 			/* A phone shows the editor in the sidebar it slides in: its bottom bar would cover the editor's last buttons */
 			@media (max-width: 767.98px) { body.sidebarEditing .bottom-bar { display: none; } }
 

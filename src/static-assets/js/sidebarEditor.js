@@ -5,6 +5,11 @@
  * may see it) and saves back to it, or to api/instances/sidebarDefault.php as a default for the business. What a
  * layout is, and how it is checked, is in common/libs/Sidebar/Sidebar.php. Links are dragged (SortableJS, loaded when
  * editing starts) or moved with their arrows from the keyboard.
+ *
+ * Where the sidebar slides in over the page (under 992px wide) the editor takes the menu's place in it. On a wider
+ * screen it takes the whole window instead ("wide"): the sections side by side, and what is hidden, the list of
+ * projects and the phone's bottom bar in a column that stays in view. Both are the same elements, laid out by the
+ * styles in assets/template.twig.
  */
 (function () {
     "use strict";
@@ -36,6 +41,7 @@
     };
     var data = null; //What api/account/sidebarLayout.php gave
     var sortables = [];
+    var wide = false; //Whether the editor has the whole window
 
     function loadSortable(then) {
         if (window.Sortable) return then();
@@ -92,8 +98,9 @@
         head.append($('<span class="sidebarEditorSectionHandle" aria-hidden="true"><i class="fas fa-grip-vertical"></i></span>'));
         head.append($('<input type="text" class="form-control form-control-sm sidebarEditorSectionName" placeholder="No heading" aria-label="Section heading">').attr("maxlength", data.maxNameLength).val(section.name || ""));
         head.append(iconButton("sidebarEditorSectionCollapse", "fas fa-compress-alt", "Start collapsed").attr("aria-pressed", section.collapsed ? "true" : "false"));
-        head.append(iconButton("sidebarEditorSectionUp", "fas fa-arrow-up", "Move section up"));
-        head.append(iconButton("sidebarEditorSectionDown", "fas fa-arrow-down", "Move section down"));
+        //Side by side, the section before is to the left
+        head.append(iconButton("sidebarEditorSectionUp", wide ? "fas fa-arrow-left" : "fas fa-arrow-up", wide ? "Move section left" : "Move section up"));
+        head.append(iconButton("sidebarEditorSectionDown", wide ? "fas fa-arrow-right" : "fas fa-arrow-down", wide ? "Move section right" : "Move section down"));
         head.append(iconButton("sidebarEditorSectionRemove", "fas fa-times", "Remove section"));
         var items = $('<ul class="sidebarEditorItems list-unstyled"></ul>');
         (section.items || []).forEach(function (item) { items.append(itemRow(item)); });
@@ -239,30 +246,38 @@
         sortables = [];
         $("#sidebarEditor").remove();
         $(".main-sidebar nav, #sidebarEditBar").removeClass("d-none");
-        $("body").removeClass("sidebarEditing");
+        $("body").removeClass("sidebarEditing sidebarEditingWide");
         $("#sidebarEditButton").focus();
     }
 
     function open() {
-        var editor = $('<div id="sidebarEditor"></div>');
-        editor.append('<div class="d-flex mb-2"><button type="button" class="btn btn-sm btn-primary flex-fill mr-1" id="sidebarEditorSave">Save</button><button type="button" class="btn btn-sm btn-outline-light flex-fill" id="sidebarEditorCancel">Cancel</button></div>');
-        editor.append('<p class="sidebarEditorHelp">Drag a link or a section by its dots, or use its arrows. Hiding a link only tidies it away: it doesn\'t change what anyone can open.</p>');
+        wide = window.matchMedia("(min-width: 992px)").matches;
+        var editor = $('<div id="sidebarEditor"></div>').toggleClass("sidebarEditorWide", wide);
+        var top = $('<div class="sidebarEditorTop"></div>');
+        top.append('<h2 class="sidebarEditorHeading">Edit sidebar</h2>');
+        top.append('<div class="sidebarEditorActions d-flex mb-2"><button type="button" class="btn btn-sm btn-primary flex-fill mr-1" id="sidebarEditorSave">Save</button><button type="button" class="btn btn-sm btn-outline-light flex-fill" id="sidebarEditorCancel">Cancel</button></div>');
+        top.append('<p class="sidebarEditorHelp">Drag a link or a section by its dots, or use its arrows. Hiding a link only tidies it away: it doesn\'t change what anyone can open.</p>');
+        editor.append(top);
+
+        var board = $('<div class="sidebarEditorBoard"></div>');
         var sections = $('<div id="sidebarEditorSections"></div>');
         data.layout.sections.forEach(function (section) { sections.append(sectionBlock(section)); });
-        editor.append(sections);
-        editor.append('<div class="d-flex mb-3"><button type="button" class="btn btn-sm btn-outline-light flex-fill mr-1" id="sidebarEditorAddLink"><i class="fas fa-plus" aria-hidden="true"></i> Link</button><button type="button" class="btn btn-sm btn-outline-light flex-fill" id="sidebarEditorAddSection"><i class="fas fa-plus" aria-hidden="true"></i> Section</button></div>');
+        board.append(sections);
+        board.append('<div class="sidebarEditorAdd d-flex mb-3"><button type="button" class="btn btn-sm btn-outline-light flex-fill mr-1" id="sidebarEditorAddLink"><i class="fas fa-plus" aria-hidden="true"></i> Link</button><button type="button" class="btn btn-sm btn-outline-light flex-fill" id="sidebarEditorAddSection"><i class="fas fa-plus" aria-hidden="true"></i> Section</button></div>');
+        editor.append(board);
 
-        editor.append('<div class="sidebarEditorTitle">Hidden</div>');
+        var side = $('<div class="sidebarEditorSide"></div>');
+        side.append('<div class="sidebarEditorTitle">Hidden</div>');
         var hidden = $('<ul class="sidebarEditorItems list-unstyled" id="sidebarEditorHidden"></ul>');
         data.layout.hidden.forEach(function (key) { hidden.append(itemRow({"link": key})); });
-        editor.append(hidden).append('<p class="sidebarEditorHelp" id="sidebarEditorHiddenNone">Nothing is hidden.</p>');
+        side.append(hidden).append('<p class="sidebarEditorHelp" id="sidebarEditorHiddenNone">Nothing is hidden.</p>');
 
         var projects = $('<div id="sidebarEditorProjects"><div class="sidebarEditorTitle">List of projects</div></div>');
         projects.append('<div class="form-group mb-2"><label for="sidebarEditorProjectsShow">Show</label><select class="form-control form-control-sm" id="sidebarEditorProjectsShow"><option value="all">Every project</option><option value="mine">Only ones I manage or crew</option></select></div>');
         projects.append($('<div class="form-group mb-3"><label for="sidebarEditorProjectsLimit">At most</label><input type="number" class="form-control form-control-sm" id="sidebarEditorProjectsLimit" min="1" step="1" placeholder="All of them" inputmode="numeric"></div>'));
         projects.find("#sidebarEditorProjectsShow").val(data.layout.projects.show);
         projects.find("#sidebarEditorProjectsLimit").attr("max", data.maxProjectsLimit).val(data.layout.projects.limit > 0 ? data.layout.projects.limit : "");
-        editor.append(projects);
+        side.append(projects);
 
         var bar = $('<div><div class="sidebarEditorTitle">Bottom bar on phones</div></div>');
         for (var place = 0; place < data.bottomBarSize; place++) {
@@ -277,16 +292,18 @@
             bar.append(select);
         }
         bar.append('<p class="sidebarEditorHelp">More, which opens this menu, is always last.</p>');
-        editor.append(bar);
+        side.append(bar);
 
         var foot = $('<div class="mb-4"></div>');
         if (data.source === "own") foot.append('<button type="button" class="btn btn-sm btn-block btn-outline-light" id="sidebarEditorReset">Reset to default</button>');
         if (data.canSetDefault) foot.append('<button type="button" class="btn btn-sm btn-block btn-outline-light" id="sidebarEditorDefault">Save as default for the business</button>');
-        editor.append(foot);
+        side.append(foot);
+        editor.append(side);
 
         $(".main-sidebar nav, #sidebarEditBar").addClass("d-none");
-        $(".main-sidebar nav").after(editor);
-        $("body").addClass("sidebarEditing");
+        if (wide) $("body").append(editor);
+        else $(".main-sidebar nav").after(editor);
+        $("body").addClass("sidebarEditing").toggleClass("sidebarEditingWide", wide);
         makeSortable(document.getElementById("sidebarEditorHidden"), true);
         sections.find(".sidebarEditorItems").each(function () { makeSortable(this, false); });
         if (window.Sortable) sortables.push(Sortable.create(sections[0], {handle: ".sidebarEditorSectionHandle", draggable: ".sidebarEditorSection", animation: 150, onEnd: refresh}));
