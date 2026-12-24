@@ -31,4 +31,4 @@ It lists the parent (marked **this project - shared**) and each sub-project, wit
 
 Click **Create Combined Quote** for one quote covering the parent and every sub-project, with a summary page: see [Quoting sub-projects together](./documents#quoting-sub-projects-together).
 
-Archiving the parent project archives its sub-projects too.
+Archiving the parent project archives its sub-projects too, and deleting it deletes them.
