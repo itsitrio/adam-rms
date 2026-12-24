@@ -54,7 +54,7 @@
 					<span class="text"{% if void %} style="text-decoration: line-through;"{% endif %}>{{ invoice.printed }}</span>
 					{% include 'project/twigIncludes/importedBadges.twig' with {imported: invoice} only %}
 					{% if invoice.documents_kind and (invoice.documents_kind != 'full' or seePrices) %}<span class="badge badge-secondary">{{ kinds[invoice.documents_kind] }}</span>{% endif %}
-					{% if invoice.state and (seePrices or void) %}<span class="badge badge-{{ statuses[invoice.state].badge }} invoiceState">{{ statuses[invoice.state].name }}</span>{% elseif not invoice.tracked and not invoice.unlocked and seePrices %}<span class="badge badge-light border" title="From before invoices kept what they bill">Not tracked</span>{% endif %}
+					{% if invoice.state and (seePrices or void) %}<span class="badge badge-{{ statuses[invoice.state].badge }} invoiceState">{{ statuses[invoice.state].name }}</span>{% elseif not invoice.tracked and not invoice.unlocked and seePrices %}<span class="badge badge-info" title="From before invoices kept what they bill">Not tracked</span>{% endif %}
 					{% if seePrices and (invoice.tracked or (invoice.unlocked and invoice.hasTotal)) %}<span class="ml-2 invoiceTotal">{{ invoice.documents_total|money }}</span>{% endif %}
 					<div class="tools" style="display: inline-block;">
 						{% if invoice.s3files_id %}<a href="{{ invoice.s3files_id|s3URL }}" style="color: var(--theme-input-text, #495057);" target="_blank" title="Download File"><i class="fas fa-cloud-download-alt"></i></a>{% endif %}

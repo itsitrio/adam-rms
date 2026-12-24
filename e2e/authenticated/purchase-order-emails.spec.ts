@@ -113,7 +113,7 @@ test("a purchase order is emailed with its PDF, and its history, page and list s
   expect(history(id).slice(-2)).toEqual([`Generated ${number}`, `Sent ${number} to vendor@example.com, Second@example.com, cc boss@example.com`]);
   const page = (await asA.page(`/purchaseOrder.php?id=${id}`)).body;
   expect(page).toMatch(/id="poSentTo">.*Sent .* to vendor@example.com, Second@example.com</);
-  expect((await asA.page("/purchaseOrders.php")).body).toMatch(new RegExp(`data-purchase-order-id="${id}"[\\s\\S]*?class="badge badge-light poSent" title="Sent [^"]* to vendor@example.com`));
+  expect((await asA.page("/purchaseOrders.php")).body).toMatch(new RegExp(`data-purchase-order-id="${id}"[\\s\\S]*?class="badge badge-secondary poSent" title="Sent [^"]* to vendor@example.com`));
 
   // The stored PDF is sent again as it is, until something changes
   expect(await send(asA, id, {}, null)).toMatchObject({ result: true });
