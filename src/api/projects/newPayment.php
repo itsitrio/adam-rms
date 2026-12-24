@@ -3,8 +3,6 @@ require_once __DIR__ . '/../apiHeadSecure.php';
 require_once __DIR__ . '/../../common/libs/bCMS/projectFinance.php';
 require_once __DIR__ . '/../../common/libs/bCMS/purchaseOrderSources.php';
 require_once __DIR__ . '/../../common/libs/reports/moneyInput.php';
-use Money\Currency;
-use Money\Money;
 if (!$AUTH->instancePermissionCheck("PROJECTS:PROJECT_PAYMENTS:CREATE")) die("404");
 
 $array = [];
@@ -41,14 +39,7 @@ $array['documents_id'] = $array['payments_type'] == 1 ? invoiceForPayment($array
 if ($array['documents_id'] === false) finish(false, ["code" => "PARAM-ERROR", "message" => "That invoice isn't one of this project's, or is void"]);
 $projectFinanceCacher = new projectFinanceCacher($project['projects_id']);
 
-$insert = $DBLIB->insert("payments", $array);
-if (!$insert) finish(false);
-
-$paymentAmount = new Money($array['payments_amount'], new Currency($AUTH->data['instance']['instances_config_currency']));
-$paymentAmount = $paymentAmount->multiply($array['payments_quantity']);
-if (!$array['payments_muted']) $projectFinanceCacher->adjustPayment($array['payments_type'],$paymentAmount,false);
-
-$bCMS->auditLog("INSERT", "payments", $insert, $AUTH->data['users_userid'],null, $project['projects_id']);
+if (!projectPaymentInsert($array, $projectFinanceCacher)) finish(false);
 
 if ($projectFinanceCacher->save()) finish(true);
 else finish(false,["message"=>"Finance Cacher Save failed"]);

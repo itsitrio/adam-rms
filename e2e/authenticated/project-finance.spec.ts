@@ -131,6 +131,16 @@ test("a project's finances add up, and its running totals keep up, through every
     await expectFinances(asA, a, project, now);
   });
 
+  await test.step("a line of a purchase order added, and taken off again", async () => {
+    const order = await asA.api("/api/purchaseOrders/new.php", { purchaseOrders_type: "goods", purchaseOrders_payeeName: "Tape Shop", projects_id: project, lines: JSON.stringify([{ description: "Tape", quantity: "3", rate: "4.00" }]) });
+    const id = order.json.response.purchaseOrders_id;
+    const [{ line }] = dbQuery<{ line: number }>("SELECT purchaseOrderLines_id line FROM purchaseOrderLines WHERE purchaseOrders_id = ?", [id]);
+    const added = await asA.api("/api/purchaseOrders/addToProject.php", { purchaseOrders_id: id, type: "sale", lines: JSON.stringify([{ id: line, markup: "25" }]) });
+    await expectFinances(asA, a, project, { ...now, sales: now.sales + 1500, grandTotal: now.grandTotal + 1500 }); // Three at £4.00 and 25%
+    await ok(api("/api/projects/deletePayment.php", { payments_id: added.json.response.payments[line] }), "deleting the line");
+    await expectFinances(asA, a, project, now);
+  });
+
   await test.step("a payment deleted", async () => {
     await ok(api("/api/projects/deletePayment.php", { payments_id: payments["sales"] }), "deleting a payment");
     now = { ...now, sales: 0, grandTotal: 4500 };

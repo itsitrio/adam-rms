@@ -38,7 +38,7 @@ Staff lines marked **From Crew** belong to people on the [Crew tab](./crew#prici
 
 Quotes and invoices list Staff together, without the supplier's name.
 
-**Vendor** is who you're buying the line from, chosen from your [vendors](../business/vendors). It's optional, and the client doesn't see it. Tick lines to [make purchase orders from them](../business/purchase-orders#from-lines); each line then shows its purchase order's number and status.
+**Vendor** is who you're buying the line from, chosen from your [vendors](../business/vendors). It's optional, and the client doesn't see it. Tick lines to [make purchase orders from them](../business/purchase-orders#from-lines); each line then shows its purchase order's number and status. If you made the purchase order first, [add its lines to the project](../business/purchase-orders#add-to-project) from there.
 
 If you can see costs, what all these lines and the crew cost you is under the overview. It includes expenses for the project on approved [vendor bills](../business/vendor-bills#project-costs). If you can view vendor bills too, it also says how much the project's purchase orders come to, and what vendors have billed and been paid for them.
 

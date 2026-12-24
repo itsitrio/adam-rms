@@ -148,6 +148,8 @@
             <fieldset {{ canEditPrinted ? '' : 'disabled' }}>
                 <div id="poLines"></div>
                 {% if canEditPrinted %}<button type="button" class="btn btn-default btn-sm" id="poAddLine"><i class="fas fa-plus"></i> Add line</button>{% endif %}
+                {% if toProject|default(null) %}<button type="button" class="btn btn-default btn-sm" id="poToProjectAll">Add lines to project as&hellip;</button>{% endif %}
+                {% if toProjectHint|default(false) %}<p class="small text-muted mt-2 mb-0" id="poToProjectHint">To charge a client for these lines, choose a project above and save. You can then add them to it.</p>{% endif %}
                 <div class="row justify-content-end mt-3">
                     <div class="col-md-6 col-xl-4">
                         <table class="table table-sm table-borderless mb-0" id="poTotals">
@@ -456,7 +458,8 @@ $(document).ready(function () {
         if (dirty) bootbox.alert("Save your changes first.");
         return dirty;
     }
-    window.poSaveFirst = saveFirst; //For the forms of twigIncludes/purchaseOrderReceiving.twig
+    window.poSaveFirst = saveFirst; //For the forms of twigIncludes/purchaseOrderReceiving.twig and purchaseOrderToProject.twig
+    window.poAmounts = { number: number, minor: minor, format: function (value) { return money.format(value / minor); } };
     $(".poPdf").click(function (e) { if (saveFirst()) e.preventDefault(); });
     var status;
     $(".poStatusButton").click(function () {
@@ -478,5 +481,6 @@ $(document).ready(function () {
 });
 </script>
 {% if not isNew and "PURCHASE_ORDERS:CREATE"|instancePermissions %}{% include 'twigIncludes/purchaseOrderCopy.twig' %}{% endif %}
+{% if toProject|default(null) %}{% include 'twigIncludes/purchaseOrderToProject.twig' %}{% endif %}
 {% if not isNew and SEND and not SEND.unavailable %}{% include 'twigIncludes/purchaseOrderSend.twig' %}{% endif %}
 {% endblock %}

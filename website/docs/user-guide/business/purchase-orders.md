@@ -76,6 +76,27 @@ On the purchase order, the quantity, description, time and rate of a line from a
 
 Changing who the purchase order is for changes it on the project's lines as well. Cancelling or deleting the purchase order, or deleting a line from it, frees the project's lines for another.
 
+A line you typed onto a purchase order isn't on the project, and doesn't follow it, until you [add it there](#add-to-project).
+
+### Adding a purchase order's lines to the project {#add-to-project}
+
+If you started with the purchase order, you can still charge the client for what's on it. Any line you typed can go on the project's quote and invoice, whatever type of purchase order it's on.
+
+1. Choose the purchase order's **Project**, and save.
+2. Click **Add to project as…** under a line. Or click **Add lines to project as…** to add several at once, then untick any you don't want.
+3. Under **Add as**, choose where the client sees them: with your subrentals, as a **Sale** (consumables, or anything you buy and bill on), or as **Labor**, with the staff.
+4. To print them under one of the project's own [quote headings](../projects/documents#quote-layout), choose it under **Quote heading**.
+5. Under **Client price**, enter a markup over what the lines cost you, or an amount for each. The price starts empty. A line without one goes on the project with a price of 0, and is printed that way until you give it a price on the **Finance** tab.
+6. Click **Add to project**.
+
+The project's line has the same description, quantity and cost, and the purchase order's vendor. If the purchase order's line has a **Time qty**, the cost of one is the rate for all of that time. If your business has new lines [start muted](./document-settings#start-muted), these do too, so the client isn't charged until you unmute them.
+
+From then on it's as if the purchase order had been [made from that line](#keeping-up-with-the-project): the line links to the project, follows it until the purchase order is issued, and shows when they differ after that. You can add lines to the project after issuing as well. That doesn't make a revision, as nothing on the purchase order changes.
+
+Lines on a project have whole quantities, so a line for 2.5 of something can't be added until you change its quantity. You don't need to add a line just to count what it costs: [Budget vs actual](../projects/finance#budget) includes the project's purchase orders once they are issued, whether or not the client pays for what's on them.
+
+You need permission to edit purchase orders (and to issue them, once it has been issued), to add project payments, and to see the payments ledger. Choosing a heading also needs permission to edit quote sections and lines.
+
 ### Comparing quotes {#quotes}
 
 To get prices from several vendors for the same lines:

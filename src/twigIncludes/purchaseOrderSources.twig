@@ -48,7 +48,7 @@ var purchaseSourceLabels = {{ sources.labels|json_encode(constant('JSON_HEX_TAG'
 // A line made from one of the project's: what comes from there is changed there. A vendor's quote is typed here, once for all the source's lines
 function purchaseSourceLine(row, line, canEdit) {
     var crew = line.source.indexOf("crew:") === 0;
-    var fields = crew ? ["quantity", "description", "unit", "timeQuantity", "rate", "start", "end"] : ["quantity", "description", "rate"];
+    var fields = crew ? ["quantity", "description", "unit", "timeQuantity", "rate", "start", "end"] : ["quantity", "description", "timeQuantity", "rate"];
     $.each(fields, function (i, field) { row.find("[data-field=" + field + "]").prop("readonly", true); });
     var first = $("#poLines .poLine").filter(function () { return $(this).attr("data-source") === line.source; }).length < 1;
     row.attr("data-source", line.source);
@@ -63,7 +63,7 @@ function purchaseSourceLine(row, line, canEdit) {
     var id = "poQuote" + line.id;
     var input = $('<input type="text" inputmode="decimal" class="form-control form-control-sm" data-field="quote">').attr("id", id).val(line.quote.rate).prop("readonly", !canEdit);
     input.on("input", function () {
-        if (line.part === "line" || line.part === "regular") row.find("[data-field=rate]").val(this.value); // Overtime is worked out from it when it's saved
+        if ((line.part === "line" && line.timeQuantity === null) || line.part === "regular") row.find("[data-field=rate]").val(this.value); // Overtime is worked out from it when it's saved
     });
     note.after($('<div class="form-row"><div class="form-group col-sm-6 col-md-3"></div></div>').children().append($("<label>").attr("for", id).text("Quoted " + unit + ", {{ moneySymbol()|escape('js') }}"), input).end());
 }

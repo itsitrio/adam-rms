@@ -1,0 +1,117 @@
+{# Adding a purchase order's typed lines to its project, from its page. toProject is purchaseOrderToProjectForPage()'s #}
+<div class="modal fade" id="poToProjectModal" role="dialog" aria-labelledby="poToProjectTitle">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header"><h4 class="modal-title" id="poToProjectTitle">Add to {{ po.projects_name }}</h4><button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button></div>
+            <form id="poToProjectForm" autocomplete="off">
+                <div class="modal-body">
+                    <div class="form-row">
+                        <div class="form-group col-sm-6">
+                            <label for="poToProjectType">Add as</label>
+                            {% set kind = {subrental: "subrental", labor: "labor"}[po.purchaseOrders_type] ?? "sale" %}
+                            <select class="custom-select" id="poToProjectType">
+                                <option value="subrental" {{ kind == "subrental" ? 'selected' }}>{{ subrentalLabel() }}</option>
+                                <option value="sale" {{ kind == "sale" ? 'selected' }}>Sale - consumables or purchases</option>
+                                <option value="labor" {{ kind == "labor" ? 'selected' }}>Labor</option>
+                            </select>
+                        </div>
+                        {% if toProject.headings|length > 0 %}
+                        <div class="form-group col-sm-6">
+                            <label for="poToProjectHeading">Quote heading</label>
+                            <select class="custom-select" id="poToProjectHeading">
+                                <option value="">None - print with others like it</option>
+                                {% for heading in toProject.headings %}<option value="{{ heading.projectsQuoteSections_id }}">{{ heading.projectsQuoteSections_name }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        {% endif %}
+                        <div class="form-group col-sm-6">
+                            <label for="poToProjectPricing">Client price</label>
+                            <select class="custom-select" id="poToProjectPricing"><option value="markup">Cost plus a markup</option><option value="amount">An amount for each</option></select>
+                        </div>
+                        <div class="form-group col-sm-6" id="poToProjectMarkupGroup">
+                            <label for="poToProjectMarkup">Markup</label>
+                            <div class="input-group"><input type="text" inputmode="decimal" class="form-control" id="poToProjectMarkup" placeholder="No price"><div class="input-group-append"><span class="input-group-text">%</span></div></div>
+                        </div>
+                    </div>
+                    <div class="table-responsive" style="max-height: 45vh;">
+                        <table class="table table-sm mb-0" id="poToProjectLines">
+                            <thead><tr><th style="width: 1px;"></th><th>Line</th><th class="text-right">Qty</th><th class="text-right">Cost each</th><th class="text-right">Price each</th><th class="text-right">Client pays</th></tr></thead>
+                            <tbody>
+                            {% for line in toProject.lines %}
+                                {% set id = line.purchaseOrderLines_id %}
+                                <tr data-line="{{ id }}" data-quantity="{{ line.purchaseOrderLines_quantity + 0 }}" data-cost="{{ line.cost }}">
+                                    <td><input type="checkbox" class="poToProjectCheck" id="poToProject{{ id }}" {{ line.problem ? 'disabled' }}></td>
+                                    <td>
+                                        <label class="font-weight-normal mb-0" for="poToProject{{ id }}">{{ line.purchaseOrderLines_description|default("No description", true) }}</label>
+                                        {% if line.problem %}<small class="d-block text-muted">Can't be added. {{ line.problem }}.</small>
+                                        {% elseif line.purchaseOrderLines_timeQuantity is not null %}<small class="d-block text-muted">For {{ line.purchaseOrderLines_timeQuantity + 0 }} {{ line.purchaseOrderLines_unit }} each</small>{% endif %}
+                                    </td>
+                                    <td class="text-right">{{ line.purchaseOrderLines_quantity + 0 }}</td>
+                                    <td class="text-right">{{ line.cost is null ? "None" : line.cost|money }}</td>
+                                    <td class="text-right" style="width: 9rem;"><input type="text" inputmode="decimal" class="form-control form-control-sm text-right poToProjectPrice" aria-label="Price each of {{ line.purchaseOrderLines_description }}, {{ moneySymbol() }}" placeholder="No price"><span class="poToProjectEach"></span></td>
+                                    <td class="text-right poToProjectTotal"></td>
+                                </tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="small text-muted mt-3 mb-0">
+                        Each line goes on the project's Finance tab, at what it costs here{% if po.vendors_id or po.purchaseOrders_payeeName %}, supplied by {{ po.purchaseOrders_payeeName }}{% endif %}. After that, change its description, quantity and cost on the project.
+                        {% if toProject.muted %}<b>New lines start muted, so the client isn't charged for them until you unmute them.</b>{% endif %}
+                    </p>
+                </div>
+                <div class="modal-footer justify-content-between"><button type="button" class="btn btn-default" data-dismiss="modal">Back</button><button type="submit" class="btn btn-primary" id="poToProjectSave">Add to project</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+<script>
+$(document).ready(function () {
+    var modal = $("#poToProjectModal"), rows = $("#poToProjectLines tbody tr");
+    // What the client pays for one, or null. The server's purchaseOrderAddToProject() is what counts
+    function price(row) {
+        var typed = $.trim($("#poToProjectPricing").val() === "markup" ? $("#poToProjectMarkup").val() : row.find(".poToProjectPrice").val());
+        if (typed === "") return null;
+        if ($("#poToProjectPricing").val() === "amount") return Math.round(poAmounts.number(typed) * poAmounts.minor);
+        if (row.attr("data-cost") === "") return null;
+        return Math.floor((Number(row.attr("data-cost")) * Math.round((100 + poAmounts.number(typed)) * 100) + 5000) / 10000);
+    }
+    function show() {
+        var markup = $("#poToProjectPricing").val() === "markup";
+        $("#poToProjectMarkupGroup").toggle(markup);
+        rows.each(function () {
+            var row = $(this), each = price(row), chosen = row.find(".poToProjectCheck").prop("checked");
+            row.find(".poToProjectPrice").toggle(!markup).prop("disabled", !chosen);
+            row.find(".poToProjectEach").toggle(markup).text(!chosen ? "" : (each === null ? "No price" : poAmounts.format(each)));
+            row.find(".poToProjectTotal").text(chosen ? poAmounts.format((each || 0) * Number(row.attr("data-quantity"))) : "");
+        });
+        $("#poToProjectSave").prop("disabled", rows.find(".poToProjectCheck:checked").length < 1);
+    }
+    $("#poToProjectForm").on("input change", show).on("submit", function (e) {
+        e.preventDefault();
+        var markup = $("#poToProjectPricing").val() === "markup";
+        ajaxcall("purchaseOrders/addToProject.php", {
+            purchaseOrders_id: {{ po.purchaseOrders_id }}, type: $("#poToProjectType").val(), projectsQuoteSections_id: $("#poToProjectHeading").val() || "",
+            lines: JSON.stringify(rows.has(".poToProjectCheck:checked").map(function () {
+                var line = {id: $(this).data("line")};
+                if (markup) line.markup = $("#poToProjectMarkup").val();
+                else line.price = $(this).find(".poToProjectPrice").val();
+                return line;
+            }).get())
+        }, function () { location.reload(); }, false);
+    });
+    // Opens it with one line ticked, or with all that can be
+    function open(line) {
+        if (poSaveFirst()) return;
+        rows.each(function () { var box = $(this).find(".poToProjectCheck"); box.prop("checked", !box.prop("disabled") && (!line || $(this).data("line") === line)); });
+        show();
+        modal.modal("show");
+    }
+    $("#poLines .poLine").each(function () {
+        var row = $(this), id = row.data("id");
+        if (rows.filter(function () { return $(this).data("line") === id; }).length < 1) return;
+        row.find(".poAddSubrow").after($('<button type="button" class="btn btn-default btn-sm poToProject">Add to project as&hellip;</button>').click(function () { open(id); }));
+    });
+    $("#poToProjectAll").click(function () { open(null); });
+});
+</script>

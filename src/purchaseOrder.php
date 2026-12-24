@@ -5,6 +5,7 @@ require_once __DIR__ . '/common/libs/bCMS/vendorPaperwork.php';
 require_once __DIR__ . '/common/libs/bCMS/purchaseOrderEmails.php';
 require_once __DIR__ . '/common/libs/bCMS/vendorBills.php';
 require_once __DIR__ . '/common/libs/bCMS/purchaseOrderTemplates.php';
+require_once __DIR__ . '/common/libs/bCMS/purchaseOrderToProject.php';
 //One purchase order, or without an id, a new one: from a template, or for a project, a vendor or of a type, if those are given
 
 if (!$AUTH->instancePermissionCheck("PURCHASE_ORDERS:VIEW")) die($TWIG->render('404.twig', $PAGEDATA));
@@ -62,6 +63,8 @@ if (isset($_GET['id'])) {
     //What it says can't be changed by someone who may edit but not issue, once it has been issued
     $PAGEDATA['canEdit'] = ($purchaseOrder['status']['editable'] and $AUTH->instancePermissionCheck("PURCHASE_ORDERS:EDIT"));
     $PAGEDATA['canEditPrinted'] = ($PAGEDATA['canEdit'] and (!$purchaseOrder['status']['issued'] or $AUTH->instancePermissionCheck("PURCHASE_ORDERS:ISSUE")));
+    $PAGEDATA['toProject'] = purchaseOrderToProjectForPage($purchaseOrder, $PAGEDATA['lines']);
+    $PAGEDATA['toProjectHint'] = ($PAGEDATA['canEditPrinted'] and $purchaseOrder['projects_name'] === null and count($PAGEDATA['lines']) > 0 and $AUTH->instancePermissionCheck("PROJECTS:VIEW") and crewMoneyAccess(true)['setCost']);
 } else {
     if (!$AUTH->instancePermissionCheck("PURCHASE_ORDERS:CREATE")) die($TWIG->render('404.twig', $PAGEDATA));
     $purchaseOrder = array_fill_keys(array_keys(PURCHASE_ORDER_TEXTS + PURCHASE_ORDER_OTHER_FIELDS), null);

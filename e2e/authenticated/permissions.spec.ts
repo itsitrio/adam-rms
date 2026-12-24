@@ -139,6 +139,7 @@ const writeCases: ApiCase[] = [
   { endpoint: "/api/purchaseOrders/receive.php", permission: "PURCHASE_ORDERS:RECEIVE", params: (a) => ({ purchaseOrders_id: a.subrentalOrderId, date: "2026-01-02", lines: JSON.stringify([{ line: a.subrentalLineId, quantity: "1" }]) }) },
   { endpoint: "/api/purchaseOrders/returnToVendor.php", permission: "PURCHASE_ORDERS:RECEIVE", params: (a) => ({ purchaseOrders_id: a.subrentalOrderId, date: "2026-01-02", lines: JSON.stringify([{ line: a.subrentalLineId, quantity: "1" }]) }) },
   { endpoint: "/api/purchaseOrders/reverseReceipt.php", permission: "PURCHASE_ORDERS:RECEIVE", params: (a) => ({ purchaseOrderReceipts_id: a.purchaseOrderReceiptId, reason: "Reversed by e2e" }) },
+  ...["PURCHASE_ORDERS:EDIT", "PROJECTS:PROJECT_PAYMENTS:CREATE", "FINANCE:PAYMENTS_LEDGER:VIEW"].map((permission) => ({ endpoint: "/api/purchaseOrders/addToProject.php", permission, params: (a: Tenant) => ({ purchaseOrders_id: a.purchaseOrderId, type: "labor", lines: JSON.stringify([{ id: a.purchaseOrderLineId }]) }) })),
   { endpoint: "/api/purchaseOrders/duplicate.php", permission: "PURCHASE_ORDERS:CREATE", params: (a) => ({ purchaseOrders_id: a.purchaseOrderId }) },
   { endpoint: "/api/purchaseOrders/newTemplate.php", permission: "PURCHASE_ORDERS:CREATE", params: (a) => ({ purchaseOrders_id: a.purchaseOrderId, name: "Template by e2e" }) },
   { endpoint: "/api/purchaseOrders/editTemplate.php", permission: "PURCHASE_ORDERS:EDIT", params: (a) => ({ purchaseOrderTemplates_id: a.purchaseOrderTemplateId, name: "Renamed by e2e" }) },
