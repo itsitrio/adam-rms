@@ -9,6 +9,7 @@ $shareKey = $bCMS->randomString(40);
 $DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
 $DBLIB->where("s3files_id", $_POST['s3files_id']);
 $DBLIB->where("s3files_meta_type", [24, 25, 26], "NOT IN"); //Vendors' paperwork is only managed from their page (api/vendors/paperwork), and what came with a purchase order from its own (api/purchaseOrders)
+if (!$AUTH->instancePermissionCheck("PROJECTS:QUOTES:VIEW")) $DBLIB->where("s3files_meta_type", [21, CHANGE_ORDER_FILE_TYPE], "NOT IN"); //A link opens a quote or change order for anyone, so only those who can see them can make one
 $update = $DBLIB->update("s3files", ["s3files_shareKey" => $shareKey],1); //Add a share key
 if (!$update) finish(false);
 

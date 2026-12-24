@@ -33,7 +33,8 @@ function crewDocumentFieldsFromInput($input, $access)
  *    crew can have printNames (the names to print under the line) and have identical ones grouped together (see below)
  *  - payments.staff.estimateNote: what to print under them if any is marked as an estimate, or ""
  *  - payments.sales and .subHire: on a quote or invoice that isn't to name suppliers, without them and in date order
- * Someone who can't see crew prices doesn't get the lines crew are charged by, as in api/projects/data.php.
+ * Someone who can't see crew prices doesn't get the lines crew are charged by, as in api/projects/data.php. On a quote, those
+ * who can see quotes do.
  *
  * $options is the request: groupCrew, and crewNames and supplierNames, which are "show" or "hide" for this document alone.
  * $settings are the business's document settings (documentSettings()).
@@ -48,7 +49,8 @@ function crewDocumentFinancials($project, $financials, $type, $options, $setting
     global $DBLIB, $AUTH;
     $byDate = function ($a, $b) { return [$a['payments_date'], $a['payments_id']] <=> [$b['payments_date'], $b['payments_id']]; };
     $staff = &$financials['payments']['staff'];
-    if (!crewMoneyAccess($project['projectsTypes_config_finance'] == 1)['seePrice']) {
+    $hasFinance = $project['projectsTypes_config_finance'] == 1;
+    if (!($type == "quote" ? ($hasFinance and $AUTH->instancePermissionCheck("PROJECTS:QUOTES:VIEW")) : crewMoneyAccess($hasFinance)['seePrice'])) {
         $staff['ledger'] = array_values(array_filter($staff['ledger'], function ($line) { return $line['crewAssignments_id'] === null; }));
         $staff['total'] = array_reduce($staff['ledger'], function ($total, $line) { return $total->add($line['payments_amountTotal']); }, new Money(0, new Currency($AUTH->data['instance']['instances_config_currency'])));
     }

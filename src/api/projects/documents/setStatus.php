@@ -4,7 +4,7 @@
  */
 require_once __DIR__ . '/../../apiHeadSecure.php';
 
-if (!$AUTH->instancePermissionCheck("PROJECTS:PROJECT_PAYMENTS:CREATE")) finish(false, ["code" => "AUTH-ERROR", "message" => "No auth for action"]);
+if (!$AUTH->instancePermissionCheck("PROJECTS:QUOTES:ACCEPT")) finish(false, ["code" => "AUTH-ERROR", "message" => "No auth for action"]);
 if (!isset($_POST['documents_id']) or !is_string($_POST['status'] ?? null)) finish(false, ["code" => "PARAM-ERROR", "message" => "No data for action"]);
 
 $document = contractDocumentById($_POST['documents_id']);
@@ -19,7 +19,7 @@ finish(true);
  *     path="/projects/documents/setStatus.php",
  *     summary="Set Quote or Change Order Status",
  *     description="Mark a quote or change order as accepted by the client, or take that back, or mark a change order as a draft, sent or declined. The quote accepted last, and the change orders accepted on it, are the project's contract
-Requires Instance Permission PROJECTS:PROJECT_PAYMENTS:CREATE
+Requires Instance Permission PROJECTS:QUOTES:ACCEPT
 ",
  *     operationId="setProjectDocumentStatus",
  *     tags={"projects"},

@@ -406,8 +406,8 @@ class bCMS
 
     if ($secure and !$GLOBALS['AUTH']->login) return false;
     elseif ($secure and $requireInstance and $file["instances_id"] != $AUTH->data['instance']['instances_id']) return false;
-    //Change orders are all prices, and call sheets are the project's crew
-    elseif ($secure and $file['s3files_meta_type'] == CHANGE_ORDER_FILE_TYPE and !$AUTH->instancePermissionCheck("PROJECTS:PROJECT_PAYMENTS:VIEW")) return false;
+    //Quotes (type 21) and change orders have their own permission, and call sheets are the project's crew
+    elseif ($secure and in_array($file['s3files_meta_type'], [21, CHANGE_ORDER_FILE_TYPE]) and !$AUTH->instancePermissionCheck("PROJECTS:QUOTES:VIEW")) return false;
     elseif ($secure and $file['s3files_meta_type'] == CALL_SHEET_FILE_TYPE and !$AUTH->instancePermissionCheck("PROJECTS:PROJECT_CREW:VIEW")) return false;
     //Purchase orders show what the business pays, so their PDFs (type 23) need the permission to see them
     elseif ($secure and $file['s3files_meta_type'] == 23 and !$AUTH->instancePermissionCheck("PURCHASE_ORDERS:VIEW")) return false;

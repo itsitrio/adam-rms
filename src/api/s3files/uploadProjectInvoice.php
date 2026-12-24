@@ -25,7 +25,7 @@ if (isset($_FILES['file'])) {
             $fileType = 22;
             break;
         case 'changeOrder':
-            if (!$AUTH->instancePermissionCheck("PROJECTS:PROJECT_PAYMENTS:VIEW")) finish(false, ["code" => "AUTH-ERROR", "message" => "No auth for action"]);
+            if (!$AUTH->instancePermissionCheck("PROJECTS:QUOTES:VIEW")) finish(false, ["code" => "AUTH-ERROR", "message" => "No auth for action"]);
             if (empty($_POST['documents_id'])) finish(false, ["code" => "PARAM-ERROR", "message" => "A change order needs its number"]);
             $filenamePrefix = "change-order";
             $s3Path = "uploads/PROJECT_CHANGE_ORDERS";
@@ -111,7 +111,7 @@ Requires Instance Permission PROJECTS:VIEW
  *     @OA\Parameter(
  *         name="type",
  *         in="query",
- *         description="What type of file is this - invoice, quote, deliveryNote, changeOrder (requires Instance Permission PROJECTS:PROJECT_PAYMENTS:VIEW) or callSheet (requires Instance Permission PROJECTS:PROJECT_CREW:VIEW)?",
+ *         description="What type of file is this - invoice, quote, deliveryNote, changeOrder (requires Instance Permission PROJECTS:QUOTES:VIEW) or callSheet (requires Instance Permission PROJECTS:PROJECT_CREW:VIEW)?",
  *         required="true", 
  *         @OA\Schema(
  *             type="string"), 

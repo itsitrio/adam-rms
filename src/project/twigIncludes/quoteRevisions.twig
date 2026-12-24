@@ -1,10 +1,10 @@
-{# The Documents tab's quotes: the contract they add up to, each revision and change order, and any other PDFs (contract is from projectContractForPage()) #}
-{% set seePrices = "PROJECTS:PROJECT_PAYMENTS:VIEW"|instancePermissions and project.projectsTypes_config_finance == 1 %}
-{% set canAccept = seePrices and "PROJECTS:PROJECT_PAYMENTS:CREATE"|instancePermissions %}
+{# The Documents tab's quotes: the contract they add up to, each revision and change order, and any other PDFs (contract is from projectContractForPage(), and is null for someone who can't see quotes: they can only make one) #}
+{% set seePrices = contract and project.projectsTypes_config_finance == 1 %}
+{% set canAccept = seePrices and "PROJECTS:QUOTES:ACCEPT"|instancePermissions %}
 {% set statuses = constant('CHANGE_ORDER_STATUSES') %}
 {% set quoteName = documentName('quote', 'Quote') %}
 {% set changeOrderName = documentName('changeOrder', 'Change Order') %}
-{% set listed = contract.quotes|merge(contract.changeOrders)|map(document => document.s3files_id) %}
+{% set listed = contract ? contract.quotes|merge(contract.changeOrders)|map(document => document.s3files_id) : [] %}
 <div class="card" id="projectQuotes">
 	<div class="card-header">
 		<h3 class="card-title">{{ quoteName }}s</h3>
@@ -37,6 +37,7 @@
 			{% endif %}
 		</div>
 	{% endif %}
+	{% if contract %}
 	<div class="card-body p-0">
 		<ul class="todo-list">
 			{% for document in contract.changeOrders|merge(contract.quotes)|sort((a, b) => b.sort <=> a.sort) %}
@@ -88,6 +89,7 @@
 			{% endfor %}
 		</ul>
 	</div>
+	{% endif %}
 	<div class="card-footer">
 		<div class="btn-group float-right">
 			<button type="button" class="btn btn-default" data-toggle="modal" data-target="#pdfGenerateModal" data-quote="true">

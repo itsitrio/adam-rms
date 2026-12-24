@@ -36,7 +36,7 @@ For a quote, [**Number**](#revisions) chooses whether it's a new revision. An in
 - **Crew names** and **Supplier names** (quotes and invoices only): **Show all** or **Hide all** for this document alone, whatever is set elsewhere. Otherwise crew names are as set for each person, and suppliers follow your business's [document settings](../business/document-settings#names). These two aren't kept when you save your options as a default.
 - **Footer Text**: your business's terms for that kind of document, set in [business settings](../business/business-settings).
 - For quotes only, **Revision Note**: a new revision prints a line such as "Revision 2 - supersedes Revision 1 dated Jan 5, 2030". Your business can [change the words](../business/document-settings#wording).
-- For quotes only, **Show Payments Received**: lists the payments you've already received under the subtotal, as an invoice does, and prints what's left to pay. It starts unticked, so a quote's grand total is for everything it quotes and payments aren't mentioned. It needs **Financial Totals** ticked too.
+- For quotes only, **Show Payments Received**: lists the payments you've already received under the subtotal, as an invoice does, and prints what's left to pay. You need the **Projects - Project Payments: View** permission to use it. It starts unticked, so a quote's grand total is for everything it quotes and payments aren't mentioned. It needs **Financial Totals** ticked too.
 - For invoices only:
   - **Invoice & Payment Due Dates**: prints when the invoice was issued and when it's due.
   - **Project Account Summary**, **Previously Invoiced**, **Lines of Previous Invoices** and **Not Yet Invoiced**: see [what an invoice prints about the others](#invoice-sections).
@@ -59,13 +59,15 @@ When a project already has a quote, choose its **Number** when you create the ne
 - **Same revision again**: a new PDF of the last revision, for example to show different options. It's only possible while the project's lines and dates are the same as when it was made, and the revision hasn't been accepted. The earlier PDF stays in the list, marked **Earlier copy**.
 - **New number**: a separate quote, such as an alternative.
 
-Click **What changed** beside a revision to see the lines added, removed and changed since the one before, and the difference in total. You can choose any two revisions there, or compare one with the project as it is now. Prices and comparisons need the **Projects - Project Payments: View** permission.
+Click **What changed** beside a revision to see the lines added, removed and changed since the one before, and the difference in total. You can choose any two revisions there, or compare one with the project as it is now.
+
+You need the **Projects - Quotes: View** permission to see a project's quotes and change orders, open their PDFs and compare them. It doesn't show you invoices or payments. Without it you can still create a quote, but not see the ones that are kept, and no totals are printed on yours.
 
 Quotes made before AnthroRMS kept what they said are listed too, without a total or a comparison.
 
 ### When the client accepts {#accepted}
 
-Click **Mark as accepted** and enter the date, who agreed to it, and a note if you like. You need the **Projects - Project Payments: Create** permission. **Take back acceptance** undoes it.
+Click **Mark as accepted** and enter the date, who agreed to it, and a note if you like. You need the **Projects - Quotes: Edit - Accept** permission, which is also for marking [change orders](#change-orders) as sent, accepted or declined. **Take back acceptance** undoes it.
 
 The accepted quote is your **contract** with the client. If you accept more than one, the one you marked last is in force.
 
@@ -199,7 +201,7 @@ It can't be undone in the app. Documents made in AnthroRMS can't be deleted: voi
 
 ### Who can do this
 
-Quotes and invoices need the **Projects - Project Payments: View** and **Create** permissions, and marking an invoice as void needs **Delete**. Delivery notes only need permission to view projects. Deleting an imported document of any type needs **Projects - Project Payments: Delete**.
+Quotes and invoices need the **Projects - Project Payments: View** and **Create** permissions, and marking an invoice as void needs **Delete**. Quotes also need **Projects - Quotes: View** and **Edit - Accept**. Delivery notes only need permission to view projects. Deleting an imported document of any type needs **Projects - Project Payments: Delete**, and for a quote **Projects - Quotes: View** too.
 
 ## Call sheets {#call-sheets}
 

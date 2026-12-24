@@ -26,6 +26,6 @@ $PAGEDATA['documents'] = documentSearchRows($found['rows']);
 $PAGEDATA['found'] = $found['total'];
 $PAGEDATA['sort'] = ["by" => $sort, "descending" => $descending];
 $PAGEDATA['pagination'] = ["page" => $page, "total" => (int) ceil($found['total'] / 25)];
-$PAGEDATA['seesPrices'] = (documentSearchSeesMoney() or $AUTH->instancePermissionCheck("PURCHASE_ORDERS:VIEW") or $AUTH->instancePermissionCheck("VENDOR_BILLS:VIEW"));
+$PAGEDATA['seesPrices'] = (documentSearchSeesMoney() or documentSearchSeesQuotes() or $AUTH->instancePermissionCheck("PURCHASE_ORDERS:VIEW") or $AUTH->instancePermissionCheck("VENDOR_BILLS:VIEW"));
 
 echo $TWIG->render('documents.twig', $PAGEDATA);

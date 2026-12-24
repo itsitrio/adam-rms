@@ -66,6 +66,8 @@ When building a role group, start with the "View" permissions for each area it n
 | Project payments – Create | `PROJECTS:PROJECT_PAYMENTS:CREATE` | `PROJECTS:PROJECT_PAYMENTS:VIEW` |  |
 | Project payments – Create: file attachments | `PROJECTS:PROJECT_PAYMENTS:CREATE:FILE_ATTACHMENTS` | `FINANCE:PAYMENTS_LEDGER:VIEW` |  |
 | Project payments – Delete | `PROJECTS:PROJECT_PAYMENTS:DELETE` | `PROJECTS:PROJECT_PAYMENTS:VIEW` |  |
+| Quotes – View | `PROJECTS:QUOTES:VIEW` | `PROJECTS:VIEW` | See and find quotes and change orders, with their prices. |
+| Quotes – Edit: accept | `PROJECTS:QUOTES:ACCEPT` | `PROJECTS:QUOTES:VIEW` | Mark quotes as accepted, and change orders as sent, accepted or declined. |
 | Project statuses – View | `PROJECTS:PROJECT_STATUSES:VIEW` |  |  |
 | Project statuses – Create | `PROJECTS:PROJECT_STATUSES:CREATE` | `PROJECTS:PROJECT_STATUSES:VIEW`, `PROJECTS:PROJECT_STATUSES:EDIT` |  |
 | Project statuses – Edit | `PROJECTS:PROJECT_STATUSES:EDIT` | `PROJECTS:PROJECT_STATUSES:VIEW` |  |
