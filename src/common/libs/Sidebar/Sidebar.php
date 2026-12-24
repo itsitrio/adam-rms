@@ -84,6 +84,60 @@ class sidebarLayout
         "fas fa-phone", "fas fa-envelope", "fas fa-comments", "fas fa-file-alt", "fas fa-folder", "fas fa-cloud", "fas fa-map-marker-alt", "fas fa-dollar-sign",
     ];
 
+    /**
+     * Sidebars to start from, offered in the editor ("Start from"). Each is its name and its sections ("id": the
+     * built-in section it stands in for, so links added later join it; "items": keys of LINKS), with "projects" and
+     * "bottomBar" where they differ from the built-in ones. Every link a preset doesn't place is hidden. A preset only
+     * fills the editor: nothing is saved until its user saves, and it shows nobody a link they may not open.
+     */
+    const PRESETS = [
+        "warehouse" => [
+            "name" => "Warehouse",
+            "sections" => [
+                ["id" => "main", "name" => null, "items" => ["dashboard", "calendar"]],
+                ["id" => "assets", "name" => "KIT", "items" => ["barcode", "assets", "maintenance", "locations", "groups", "newAsset"]],
+                ["id" => "projects", "name" => "PROJECTS", "items" => ["allProjects", "projectList"]],
+                ["id" => "help", "name" => "HELP", "items" => ["help"]],
+            ],
+            "projects" => ["show" => "all", "limit" => 10],
+            "bottomBar" => ["dashboard", "barcode", "assets", "maintenance"],
+        ],
+        "crew" => [
+            "name" => "Crew",
+            "sections" => [
+                ["id" => "main", "name" => null, "items" => ["dashboard", "calendar"]],
+                ["id" => "team", "name" => "MY WORK", "items" => ["projectList", "crewVacancies", "training"]],
+                ["id" => "help", "name" => "HELP", "items" => ["help", "support"]],
+            ],
+            "projects" => ["show" => "mine", "limit" => 0],
+            "bottomBar" => ["dashboard", "calendar", "crewVacancies", "training"],
+        ],
+        "projectManager" => [
+            "name" => "Project manager",
+            "sections" => [
+                ["id" => "main", "name" => null, "items" => ["dashboard", "calendar"]],
+                ["id" => "projects", "name" => "PROJECTS", "items" => ["newProject", "allProjects", "projectList"]],
+                ["id" => "team", "name" => "PEOPLE", "items" => ["clients", "crewVacancies", "documents"]],
+                ["id" => "assets", "name" => "KIT", "items" => ["assets", "maintenance"]],
+                ["id" => "business", "name" => "MONEY", "collapsed" => true, "items" => ["ledger", "receivables", "reports"]],
+            ],
+            "projects" => ["show" => "mine", "limit" => 0],
+            "bottomBar" => ["dashboard", "allProjects", "calendar", "clients"],
+        ],
+        "office" => [
+            "name" => "Office and finance",
+            "sections" => [
+                ["id" => "main", "name" => null, "items" => ["dashboard"]],
+                ["id" => "business", "name" => "MONEY IN", "items" => ["clients", "receivables", "ledger", "documents"]],
+                ["id" => null, "name" => "MONEY OUT", "items" => ["vendors", "purchaseOrders", "vendorBills", "payables"]],
+                ["id" => null, "name" => "REPORTING", "items" => ["reports", "stats"]],
+                ["id" => "assets", "name" => "ASSETS", "collapsed" => true, "items" => ["assets", "newAsset", "importAssets", "groups", "locations", "maintenance", "barcode"]],
+                ["id" => "projects", "name" => "PROJECTS", "collapsed" => true, "items" => ["newProject", "allProjects", "projectList"]],
+            ],
+            "bottomBar" => ["dashboard", "clients", "purchaseOrders", "vendorBills"],
+        ],
+    ];
+
     const MAX_SECTIONS = 30;
     const MAX_CUSTOM_LINKS = 40;
     const MAX_NAME_LENGTH = 40;
@@ -97,6 +151,25 @@ class sidebarLayout
         foreach (self::SECTIONS as $id => $name) $sections[$id] = ["id" => $id, "name" => $name, "collapsed" => false, "items" => []];
         foreach (self::LINKS as $key => $link) $sections[$link['section']]['items'][] = ["link" => $key];
         return ["sections" => array_values($sections), "hidden" => [], "projects" => ["show" => "all", "limit" => 0], "bottomBar" => self::BOTTOM_BAR_BUILT_IN];
+    }
+
+    /** The sidebars the editor offers to start from, as layouts: key => ["name", "layout"]. The built-in one is first */
+    public static function presets()
+    {
+        $presets = ["builtIn" => ["name" => "Everything", "layout" => self::builtIn()]];
+        foreach (self::PRESETS as $key => $preset) {
+            $placed = [];
+            $sections = [];
+            foreach ($preset['sections'] as $section) {
+                $placed = array_merge($placed, $section['items']);
+                $sections[] = ["items" => array_map(function ($link) { return ["link" => $link]; }, $section['items'])] + $section;
+            }
+            $presets[$key] = ["name" => $preset['name'], "layout" => self::clean([
+                "sections" => $sections, "hidden" => array_values(array_diff(array_keys(self::LINKS), $placed)),
+                "projects" => $preset['projects'] ?? [], "bottomBar" => $preset['bottomBar'] ?? self::BOTTOM_BAR_BUILT_IN,
+            ])];
+        }
+        return $presets;
     }
 
     /**
@@ -339,7 +412,7 @@ class sidebarLayout
 
     /**
      * What the sidebar's editor needs: the user's layout in full, every built-in link with whether they may see it,
-     * the icons on offer, and for those who can edit the business's settings its roles and which have a default.
+     * the icons on offer, the sidebars to start from, and for those who can edit the business's settings its roles and which have a default.
      */
     public static function editor($cmsPages = 0)
     {
@@ -352,7 +425,7 @@ class sidebarLayout
         //The CMS pages list is offered to anyone who could have pages in the menu, even while there are none
         $links['cmsPages']['permitted'] = true;
         $editor = [
-            "layout" => $current['layout'], "source" => $current['source'], "links" => $links, "icons" => self::ICONS,
+            "layout" => $current['layout'], "source" => $current['source'], "links" => $links, "icons" => self::ICONS, "presets" => self::presets(),
             "sections" => self::SECTIONS, "bottomBarSize" => self::BOTTOM_BAR_SIZE, "maxNameLength" => self::MAX_NAME_LENGTH, "maxProjectsLimit" => self::MAX_PROJECTS_LIMIT,
             "canSetDefault" => $AUTH->instancePermissionCheck("BUSINESS:BUSINESS_SETTINGS:EDIT"),
         ];

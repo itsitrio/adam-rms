@@ -414,6 +414,7 @@ ignoreURLs: ['searchUser.php'] // Ignore user searches
 			#sidebarEditor .sidebarEditorFolded .sidebarEditorSectionFold > i, #sidebarEditor .sidebarEditorFolded > .sidebarEditorGroupToggle > i { transform: rotate(90deg); }
 			#sidebarEditor .sidebarEditorGroupToggle { display: flex; justify-content: space-between; align-items: center; width: 100%; margin: .25rem 0 0; padding: .4rem .5rem; border: 0; border-radius: .25rem; background: rgba(255, 255, 255, .07); text-align: left; }
 			#sidebarEditor .sidebarEditorGroup:not(.sidebarEditorFolded) > .sidebarEditorGroupToggle { margin-bottom: .5rem; }
+			#sidebarEditor:not(.sidebarEditorWide) .sidebarEditorPreset { margin-bottom: .75rem; }
 			#sidebarEditor:not(.sidebarEditorWide) .sidebarEditorAdd { margin-top: .5rem; }
 			#sidebarEditor:not(.sidebarEditorWide) .sidebarEditorFoot { margin-top: 1rem; }
 			/* While a link is dragged, a folded section takes it anywhere on its line, and what is hidden shows to take it too */
@@ -433,7 +434,8 @@ ignoreURLs: ['searchUser.php'] // Ignore user searches
 			.sidebarEditorWide .sidebarEditorTop { grid-column: 1 / -1; display: flex; align-items: center; padding-bottom: .75rem; border-bottom: 1px solid rgba(255, 255, 255, .2); }
 			#sidebarEditor.sidebarEditorWide .sidebarEditorHeading { display: block; order: 0; margin: 0 1.5rem 0 0; font-size: 1.25rem; white-space: nowrap; }
 			.sidebarEditorWide .sidebarEditorTop .sidebarEditorHelp { order: 1; flex: 1 1 0; margin: 0 1.5rem 0 0; font-size: .875rem; }
-			.sidebarEditorWide .sidebarEditorActions { order: 2; margin: 0 !important; }
+			.sidebarEditorWide .sidebarEditorPreset { order: 2; flex: none; width: 12rem; margin-right: 1.5rem; }
+			.sidebarEditorWide .sidebarEditorActions { order: 3; margin: 0 !important; }
 			.sidebarEditorWide .sidebarEditorActions .btn { min-width: 6rem; }
 			.sidebarEditorWide .sidebarEditorBoard, .sidebarEditorWide .sidebarEditorSide { min-height: 0; overflow-y: auto; padding-bottom: 1rem; }
 			.sidebarEditorWide .sidebarEditorBoard { display: flex; flex-direction: column; }

@@ -291,6 +291,10 @@
         top.append('<h2 class="sidebarEditorHeading">Edit sidebar</h2>');
         top.append('<div class="sidebarEditorActions d-flex mb-2"><button type="button" class="btn btn-sm btn-primary flex-fill mr-1" id="sidebarEditorSave">Save</button><button type="button" class="btn btn-sm btn-outline-light flex-fill" id="sidebarEditorCancel">Cancel</button></div>');
         top.append('<p class="sidebarEditorHelp">Drag a link or a section by its dots, or use its arrows. Hiding a link only tidies it away: it doesn\'t change what anyone can open.</p>');
+        //A sidebar to start from fills the editor (see the handler); it is back on "Start from" each time
+        var preset = $('<select class="form-control form-control-sm" id="sidebarEditorPreset" aria-label="Start from a ready-made sidebar"><option value="">Start from…</option></select>');
+        Object.keys(data.presets || {}).forEach(function (key) { preset.append($("<option></option>").val(key).text(data.presets[key].name)); });
+        top.append($('<div class="sidebarEditorPreset"></div>').append(preset));
         editor.append(top);
 
         var board = $('<div class="sidebarEditorBoard"></div>');
@@ -341,6 +345,8 @@
         sections.find(".sidebarEditorItems").each(function () { makeSortable(this, false); });
         if (window.Sortable) sortables.push(Sortable.create(sections[0], {handle: ".sidebarEditorSectionHandle", draggable: ".sidebarEditorSection", animation: 150, onEnd: refresh}));
         openSection(sections.children().first());
+        //The button that opens the editor is at the sidebar's end, so the sidebar may be scrolled down to it: start at the top
+        if (!wide) editor.parents().each(function () { if (this.scrollTop) this.scrollTop = 0; });
         refresh();
         $("#sidebarEditorSave").focus();
     }
@@ -367,6 +373,19 @@
             },
         });
     }).on("click", "#sidebarEditorDefault", defaultDialog)
+    .on("change", "#sidebarEditorPreset", function () {
+        //The editor is drawn again from the chosen sidebar, with the links of their own kept at the end of its first section. Nothing is saved until Save
+        var chosen = data.presets[$(this).val()];
+        if (!chosen) return;
+        var own = layout().sections.reduce(function (found, section) { return found.concat(section.items.filter(function (item) { return item.custom; })); }, []);
+        var sections = chosen.layout.sections.map(function (section, index) { return $.extend({}, section, {"items": index === 0 ? section.items.concat(own) : section.items}); });
+        data.layout = $.extend({}, chosen.layout, {"sections": sections});
+        sortables.forEach(function (sortable) { sortable.destroy(); });
+        sortables = [];
+        $("#sidebarEditor").remove();
+        open();
+        $("#sidebarEditorPreset").focus();
+    })
     .on("click", "#sidebarEditorAddSection", function () {
         var block = sectionBlock({"id": null, "name": "", "collapsed": false, "items": []});
         $("#sidebarEditorSections").append(block);
