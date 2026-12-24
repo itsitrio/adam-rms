@@ -34,6 +34,7 @@
   "authenticated/disabled-buttons.spec.ts": 1,
   "authenticated/document-address-options.spec.ts": 8,
   "authenticated/document-backfill.spec.ts": 30,
+  "authenticated/document-sample.spec.ts": 12,
   "authenticated/document-search.spec.ts": 7,
   "authenticated/document-settings.spec.ts": 54,
   "authenticated/document-styles.spec.ts": 19,
