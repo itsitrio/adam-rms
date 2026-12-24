@@ -400,10 +400,36 @@ ignoreURLs: ['searchUser.php'] // Ignore user searches
 			#sidebarEditor .sidebarEditorSectionCollapse[aria-pressed="true"] { background: #fff; color: #343a40; }
 			#sidebarEditorSections .sidebarEditorItemShow, #sidebarEditorHidden .sidebarEditorItemHide, #sidebarEditorHidden .sidebarEditorItemUp, #sidebarEditorHidden .sidebarEditorItemDown { display: none; }
 			.sidebarLinkIcon { width: 2.6rem; }
+			#sidebarEditor .sidebarEditorSectionTools { display: contents; }
+			#sidebarEditor .sidebarEditorSectionFold, #sidebarEditor .sidebarEditorSectionCount { display: none; }
+			/* In the sidebar the editor is kept short: Save and Cancel stay at the top, one section shows its links at a time, and what is hidden and the other choices are folded under their headings */
+			#sidebarEditor:not(.sidebarEditorWide) .sidebarEditorTop { display: contents; }
+			#sidebarEditor:not(.sidebarEditorWide) .sidebarEditorActions { position: sticky; top: 0; z-index: 2; margin: 0 -.25rem .5rem !important; padding: .5rem .25rem; background: #343a40; }
+			#sidebarEditor:not(.sidebarEditorWide) .sidebarEditorSection { margin-bottom: .25rem; padding: .15rem; background: rgba(255, 255, 255, .07); border-radius: .25rem; }
+			#sidebarEditor:not(.sidebarEditorWide) .sidebarEditorSectionHead { flex-wrap: wrap; }
+			#sidebarEditor:not(.sidebarEditorWide) .sidebarEditorSectionFold { display: inline-block; }
+			#sidebarEditor:not(.sidebarEditorWide) .sidebarEditorSectionTools { display: flex; flex: 0 0 100%; justify-content: flex-end; }
+			#sidebarEditor:not(.sidebarEditorWide) .sidebarEditorFolded .sidebarEditorSectionCount { display: inline; margin-right: .25rem; font-size: .75rem; color: #d6d8db; }
+			#sidebarEditor .sidebarEditorFolded .sidebarEditorSectionTools, #sidebarEditor .sidebarEditorFolded > .sidebarEditorItems, #sidebarEditor .sidebarEditorFolded > .sidebarEditorGroupBody { display: none; }
+			#sidebarEditor .sidebarEditorFolded .sidebarEditorSectionFold > i, #sidebarEditor .sidebarEditorFolded > .sidebarEditorGroupToggle > i { transform: rotate(90deg); }
+			#sidebarEditor .sidebarEditorGroupToggle { display: flex; justify-content: space-between; align-items: center; width: 100%; margin: .25rem 0 0; padding: .4rem .5rem; border: 0; border-radius: .25rem; background: rgba(255, 255, 255, .07); text-align: left; }
+			#sidebarEditor .sidebarEditorGroup:not(.sidebarEditorFolded) > .sidebarEditorGroupToggle { margin-bottom: .5rem; }
+			#sidebarEditor:not(.sidebarEditorWide) .sidebarEditorAdd { margin-top: .5rem; }
+			#sidebarEditor:not(.sidebarEditorWide) .sidebarEditorFoot { margin-top: 1rem; }
+			/* While a link is dragged, a folded section takes it anywhere on its line, and what is hidden shows to take it too */
+			#sidebarEditor.sidebarEditorDragging .sidebarEditorSection.sidebarEditorFolded { position: relative; }
+			#sidebarEditor.sidebarEditorDragging .sidebarEditorSection.sidebarEditorFolded > .sidebarEditorItems { display: block; position: absolute; top: 0; right: 0; bottom: 0; left: 0; min-height: 0; margin: 0; overflow: hidden; border: 1px dashed rgba(255, 255, 255, .5); border-radius: .25rem; }
+			#sidebarEditor.sidebarEditorDragging .sidebarEditorSection.sidebarEditorFolded .sidebarEditorItem:not(.sortable-ghost) { display: none; }
+			#sidebarEditor.sidebarEditorDragging #sidebarEditorHiddenGroup > .sidebarEditorGroupBody { display: block; }
+			/* With a mouse, a link's buttons show when it is pointed at or one of them has the keyboard */
+			@media (hover: hover) {
+				#sidebarEditor:not(.sidebarEditorWide) .sidebarEditorItem .sidebarEditorButton { opacity: 0; }
+				#sidebarEditor:not(.sidebarEditorWide) .sidebarEditorItem:hover .sidebarEditorButton, #sidebarEditor:not(.sidebarEditorWide) .sidebarEditorItem:focus-within .sidebarEditorButton { opacity: 1; }
+			}
 			/* On a screen wide enough to keep the sidebar open the editor has the whole window: the sections side by side, with what is hidden and the other choices in a column that stays in view */
 			#sidebarEditor .sidebarEditorHeading { display: none; }
 			body.sidebarEditingWide { overflow: hidden; }
-			#sidebarEditor.sidebarEditorWide { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 1039; background: #343a40; padding: 1rem 1.5rem 0; display: grid; grid-template-columns: minmax(0, 1fr) 19rem; grid-template-rows: auto minmax(0, 1fr); grid-gap: 1rem 1.5rem; }
+			#sidebarEditor.sidebarEditorWide { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 1039; background: #343a40; padding: 1rem 1.5rem 0; display: grid; grid-template-columns: minmax(0, 1fr) 17rem; grid-template-rows: auto minmax(0, 1fr); grid-gap: 1rem 1.5rem; }
 			.sidebarEditorWide .sidebarEditorTop { grid-column: 1 / -1; display: flex; align-items: center; padding-bottom: .75rem; border-bottom: 1px solid rgba(255, 255, 255, .2); }
 			#sidebarEditor.sidebarEditorWide .sidebarEditorHeading { display: block; order: 0; margin: 0 1.5rem 0 0; font-size: 1.25rem; white-space: nowrap; }
 			.sidebarEditorWide .sidebarEditorTop .sidebarEditorHelp { order: 1; flex: 1 1 0; margin: 0 1.5rem 0 0; font-size: .875rem; }
@@ -414,12 +440,12 @@ ignoreURLs: ['searchUser.php'] // Ignore user searches
 			.sidebarEditorWide .sidebarEditorAdd { order: -1; align-self: flex-start; }
 			.sidebarEditorWide .sidebarEditorAdd .btn { flex: none !important; min-width: 6rem; }
 			.sidebarEditorWide #sidebarEditorSections { display: flex; flex-wrap: wrap; align-items: flex-start; margin: 0 -.5rem; }
-			#sidebarEditor.sidebarEditorWide .sidebarEditorSection { width: 17rem; margin: 0 .5rem 1rem; padding: .5rem; background: rgba(255, 255, 255, .07); border-radius: .4rem; }
+			#sidebarEditor.sidebarEditorWide .sidebarEditorSection { flex: 1 1 15rem; max-width: 18rem; margin: 0 .5rem 1rem; padding: .5rem; background: rgba(255, 255, 255, .07); border-radius: .4rem; }
 			#sidebarEditor.sidebarEditorWide .sidebarEditorSection .sidebarEditorItems { min-height: 2.5rem; border-left: 0; }
 			#sidebarEditor.sidebarEditorWide .sidebarEditorItem { padding: .25rem; }
 			#sidebarEditor.sidebarEditorWide .sidebarEditorItem:hover { background: rgba(255, 255, 255, .07); }
 			.sidebarEditorWide .sidebarEditorSide { padding-left: 1.5rem; border-left: 1px solid rgba(255, 255, 255, .2); }
-			#sidebarEditor.sidebarEditorWide .sidebarEditorSide > .sidebarEditorTitle:first-child { margin-top: 0; }
+			#sidebarEditor.sidebarEditorWide .sidebarEditorSide > .sidebarEditorGroup:first-child .sidebarEditorTitle { margin-top: 0; }
 			#sidebarEditor.sidebarEditorWide #sidebarEditorHidden { min-height: 4rem; padding: .25rem; border: 1px dashed rgba(255, 255, 255, .4); border-radius: .4rem; }
 			/* Made narrow while it is open, it becomes one column */
 			@media (max-width: 991.98px) {

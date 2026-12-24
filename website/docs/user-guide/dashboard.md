@@ -115,18 +115,29 @@ That's the menu as it comes. You can arrange your own, and your business may hav
 
 ## Arrange your menu
 
-![The menu being edited: Save and Cancel at the top, then each section with its heading in a box and its links below, each with dots to drag it by, up and down arrows and a hide button.](/img/screenshots/sidebar-edit.png)
+![The menu being edited on a computer: Save and Cancel at the top right, each section as a box of its own side by side, with its heading and its links, each with dots to drag it by, arrows and a hide button. On the right are Hidden, List of projects and Bottom bar on phones.](/img/screenshots/sidebar-edit.png)
 
 1. Choose **Edit sidebar** at the bottom of the menu. On a phone, open the menu with **More** first.
 2. Change what you like:
    - **Move** a link by dragging its dots, or with its up and down arrows. A link moved past the end of its section goes into the next one.
-   - **Hide** a link you don't use with its crossed-out eye. It moves to **Hidden** at the bottom, where its eye brings it back.
+   - **Hide** a link you don't use with its crossed-out eye, or by dragging it to **Hidden**, where its eye brings it back.
    - **Rename** a section by typing over its heading. Leave the heading empty for a section with none.
-   - **Move** a section by its dots or arrows, and remove one with its **×**: its links join the section above.
+   - **Move** a section by its dots or arrows, and remove one with its **×**: its links join the section before it.
    - **Collapse** a section with the button beside its heading. It then shows as only its heading until you choose it, and opens by itself when you're on one of its pages.
    - **+ Section** adds a section at the end, to drag links into.
    - **+ Link** adds a link of your own (see below).
 3. Choose **Save**, or **Cancel** to put things back as they were.
+
+On a computer the editor fills the window, with every section side by side and **Hidden** and the other choices on the right.
+
+On a tablet, a phone or a narrow window it stays inside the menu, folded up to keep it short:
+
+![The menu being edited inside the sidebar: Save and Cancel at the top, the first section open with its links, the other sections each folded to a line with the number of links in it, then Hidden, List of projects and Bottom bar on phones folded under their headings.](/img/screenshots/sidebar-edit-compact.png)
+
+- One section shows its links at a time. Choose the arrow at the end of another section's line to open it instead. The number beside it is how many links it has.
+- Drag a link onto a folded section to put it at that section's end.
+- **Hidden**, **List of projects** and **Bottom bar on phones** open from their headings.
+- With a mouse, a link's buttons show when you point at it.
 
 Your menu is yours alone, and it's kept separately for each business you belong to. To go back to your business's default, choose **Edit sidebar**, then **Reset to default**.
 

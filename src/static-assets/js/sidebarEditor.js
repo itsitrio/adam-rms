@@ -9,7 +9,8 @@
  * Where the sidebar slides in over the page (under 992px wide) the editor takes the menu's place in it. On a wider
  * screen it takes the whole window instead ("wide"): the sections side by side, and what is hidden, the list of
  * projects and the phone's bottom bar in a column that stays in view. Both are the same elements, laid out by the
- * styles in assets/template.twig.
+ * styles in assets/template.twig. In the sidebar it is kept short: one section shows its links at a time, the others
+ * are folded to their heading, and what is hidden and the other choices are folded at the end.
  */
 (function () {
     "use strict";
@@ -97,14 +98,38 @@
         var head = $('<div class="sidebarEditorSectionHead"></div>');
         head.append($('<span class="sidebarEditorSectionHandle" aria-hidden="true"><i class="fas fa-grip-vertical"></i></span>'));
         head.append($('<input type="text" class="form-control form-control-sm sidebarEditorSectionName" placeholder="No heading" aria-label="Section heading">').attr("maxlength", data.maxNameLength).val(section.name || ""));
-        head.append(iconButton("sidebarEditorSectionCollapse", "fas fa-compress-alt", "Start collapsed").attr("aria-pressed", section.collapsed ? "true" : "false"));
+        //In the sidebar a section is folded to this line, with how many links it has, until it is opened
+        head.append('<span class="sidebarEditorSectionCount" aria-hidden="true"></span>');
+        head.append(iconButton("sidebarEditorSectionFold", "fas fa-angle-down", "Show this section's links").attr("aria-expanded", "true"));
+        var tools = $('<span class="sidebarEditorSectionTools"></span>');
+        tools.append(iconButton("sidebarEditorSectionCollapse", "fas fa-compress-alt", "Start collapsed").attr("aria-pressed", section.collapsed ? "true" : "false"));
         //Side by side, the section before is to the left
-        head.append(iconButton("sidebarEditorSectionUp", wide ? "fas fa-arrow-left" : "fas fa-arrow-up", wide ? "Move section left" : "Move section up"));
-        head.append(iconButton("sidebarEditorSectionDown", wide ? "fas fa-arrow-right" : "fas fa-arrow-down", wide ? "Move section right" : "Move section down"));
-        head.append(iconButton("sidebarEditorSectionRemove", "fas fa-times", "Remove section"));
+        tools.append(iconButton("sidebarEditorSectionUp", wide ? "fas fa-arrow-left" : "fas fa-arrow-up", wide ? "Move section left" : "Move section up"));
+        tools.append(iconButton("sidebarEditorSectionDown", wide ? "fas fa-arrow-right" : "fas fa-arrow-down", wide ? "Move section right" : "Move section down"));
+        tools.append(iconButton("sidebarEditorSectionRemove", "fas fa-times", "Remove section"));
+        head.append(tools);
         var items = $('<ul class="sidebarEditorItems list-unstyled"></ul>');
         (section.items || []).forEach(function (item) { items.append(itemRow(item)); });
         return block.append(head).append(items);
+    }
+
+    function foldSection(block, folded) {
+        block.toggleClass("sidebarEditorFolded", folded).find(".sidebarEditorSectionFold").attr("aria-expanded", folded ? "false" : "true");
+    }
+    /** In the sidebar, shows a section's links and folds the others. With the whole window every section is open */
+    function openSection(block) {
+        if (wide || block.length < 1) return;
+        $("#sidebarEditorSections .sidebarEditorSection").not(block).each(function () { foldSection($(this), true); });
+        foldSection(block, false);
+    }
+
+    /** A heading with what is under it. In the sidebar it starts folded and its heading opens it */
+    function group(id, title, body) {
+        var block = $('<div class="sidebarEditorGroup"></div>').attr("id", id);
+        var name = $('<span class="sidebarEditorGroupName"></span>').text(title);
+        if (wide) block.append($('<div class="sidebarEditorTitle"></div>').append(name));
+        else block.addClass("sidebarEditorFolded").append($('<button type="button" class="sidebarEditorTitle sidebarEditorGroupToggle" aria-expanded="false"></button>').append(name).append('<i class="fas fa-angle-down" aria-hidden="true"></i>'));
+        return block.append($('<div class="sidebarEditorGroupBody"></div>').append(body));
     }
 
     function makeSortable(list, hidden) {
@@ -114,7 +139,13 @@
             handle: ".sidebarEditorHandle",
             draggable: ".sidebarEditorItem",
             animation: 150,
-            onEnd: refresh,
+            //While a link is dragged, a folded section and what is hidden can be dropped on (see the styles)
+            onStart: function () { $("#sidebarEditor").addClass("sidebarEditorDragging"); },
+            onEnd: function (event) {
+                $("#sidebarEditor").removeClass("sidebarEditorDragging");
+                openSection($(event.item).closest(".sidebarEditorSection"));
+                refresh();
+            },
         }));
     }
 
@@ -130,7 +161,10 @@
         rows.find(".sidebarEditorItemUp, .sidebarEditorItemDown").prop("disabled", false);
         rows.first().find(".sidebarEditorItemUp").prop("disabled", true);
         rows.last().find(".sidebarEditorItemDown").prop("disabled", true);
-        $("#sidebarEditorHiddenNone").toggle($("#sidebarEditorHidden .sidebarEditorItem:not(.d-none)").length === 0);
+        sections.each(function () { $(this).find(".sidebarEditorSectionCount").text($(this).find(".sidebarEditorItem:not(.d-none)").length); });
+        var hidden = $("#sidebarEditorHidden .sidebarEditorItem:not(.d-none)").length;
+        $("#sidebarEditorHiddenNone").toggle(hidden === 0);
+        $("#sidebarEditorHiddenGroup .sidebarEditorGroupName").text("Hidden" + (hidden > 0 ? " (" + hidden + ")" : ""));
         $("#sidebarEditorProjects").toggle($('#sidebarEditorSections [data-link="projectList"]:not(.d-none)').length > 0);
     }
 
@@ -267,19 +301,18 @@
         editor.append(board);
 
         var side = $('<div class="sidebarEditorSide"></div>');
-        side.append('<div class="sidebarEditorTitle">Hidden</div>');
         var hidden = $('<ul class="sidebarEditorItems list-unstyled" id="sidebarEditorHidden"></ul>');
         data.layout.hidden.forEach(function (key) { hidden.append(itemRow({"link": key})); });
-        side.append(hidden).append('<p class="sidebarEditorHelp" id="sidebarEditorHiddenNone">Nothing is hidden.</p>');
+        side.append(group("sidebarEditorHiddenGroup", "Hidden", [hidden, $('<p class="sidebarEditorHelp" id="sidebarEditorHiddenNone">Nothing is hidden.</p>')]));
 
-        var projects = $('<div id="sidebarEditorProjects"><div class="sidebarEditorTitle">List of projects</div></div>');
+        var projects = $('<div></div>');
         projects.append('<div class="form-group mb-2"><label for="sidebarEditorProjectsShow">Show</label><select class="form-control form-control-sm" id="sidebarEditorProjectsShow"><option value="all">Every project</option><option value="mine">Only ones I manage or crew</option></select></div>');
         projects.append($('<div class="form-group mb-3"><label for="sidebarEditorProjectsLimit">At most</label><input type="number" class="form-control form-control-sm" id="sidebarEditorProjectsLimit" min="1" step="1" placeholder="All of them" inputmode="numeric"></div>'));
         projects.find("#sidebarEditorProjectsShow").val(data.layout.projects.show);
         projects.find("#sidebarEditorProjectsLimit").attr("max", data.maxProjectsLimit).val(data.layout.projects.limit > 0 ? data.layout.projects.limit : "");
-        side.append(projects);
+        side.append(group("sidebarEditorProjects", "List of projects", projects));
 
-        var bar = $('<div><div class="sidebarEditorTitle">Bottom bar on phones</div></div>');
+        var bar = $('<div></div>');
         for (var place = 0; place < data.bottomBarSize; place++) {
             var select = $('<select class="form-control form-control-sm mb-1 sidebarEditorBottomBar"></select>').attr("aria-label", "Bottom bar, place " + (place + 1));
             select.append('<option value="">Nothing</option>');
@@ -292,9 +325,9 @@
             bar.append(select);
         }
         bar.append('<p class="sidebarEditorHelp">More, which opens this menu, is always last.</p>');
-        side.append(bar);
+        side.append(group("sidebarEditorBottomBarGroup", "Bottom bar on phones", bar));
 
-        var foot = $('<div class="mb-4"></div>');
+        var foot = $('<div class="sidebarEditorFoot mb-4"></div>');
         if (data.source === "own") foot.append('<button type="button" class="btn btn-sm btn-block btn-outline-light" id="sidebarEditorReset">Reset to default</button>');
         if (data.canSetDefault) foot.append('<button type="button" class="btn btn-sm btn-block btn-outline-light" id="sidebarEditorDefault">Save as default for the business</button>');
         side.append(foot);
@@ -307,6 +340,7 @@
         makeSortable(document.getElementById("sidebarEditorHidden"), true);
         sections.find(".sidebarEditorItems").each(function () { makeSortable(this, false); });
         if (window.Sortable) sortables.push(Sortable.create(sections[0], {handle: ".sidebarEditorSectionHandle", draggable: ".sidebarEditorSection", animation: 150, onEnd: refresh}));
+        openSection(sections.children().first());
         refresh();
         $("#sidebarEditorSave").focus();
     }
@@ -337,12 +371,14 @@
         var block = sectionBlock({"id": null, "name": "", "collapsed": false, "items": []});
         $("#sidebarEditorSections").append(block);
         makeSortable(block.find(".sidebarEditorItems")[0], false);
+        openSection(block);
         refresh();
         block.find(".sidebarEditorSectionName").attr("placeholder", "New section").focus();
     }).on("click", "#sidebarEditorAddLink", function () {
         customLinkDialog(null, function (custom) {
             var row = itemRow({"custom": custom});
             $("#sidebarEditorSections .sidebarEditorItems").first().append(row);
+            openSection(row.closest(".sidebarEditorSection"));
             refresh();
             row.find(".sidebarEditorItemUp").focus();
         });
@@ -361,6 +397,7 @@
         var home = $('#sidebarEditorSections .sidebarEditorSection[data-id="' + row.attr("data-home") + '"]');
         if (home.length < 1) home = $("#sidebarEditorSections .sidebarEditorSection").last();
         home.find(".sidebarEditorItems").append(row);
+        openSection(home);
         refresh();
         row.find(".sidebarEditorItemHide").focus();
     }).on("click", ".sidebarEditorItemUp, .sidebarEditorItemDown", function () {
@@ -374,6 +411,7 @@
             var other = up ? section.prev(".sidebarEditorSection") : section.next(".sidebarEditorSection");
             if (other.length < 1) return;
             up ? other.find(".sidebarEditorItems").append(row) : other.find(".sidebarEditorItems").prepend(row);
+            openSection(other);
         }
         refresh();
         var again = row.find(up ? ".sidebarEditorItemUp" : ".sidebarEditorItemDown");
@@ -385,6 +423,12 @@
         refresh();
         var again = section.find(up ? ".sidebarEditorSectionUp" : ".sidebarEditorSectionDown");
         (again.prop("disabled") ? section.find(up ? ".sidebarEditorSectionDown" : ".sidebarEditorSectionUp") : again).focus();
+    }).on("click", ".sidebarEditorSectionFold", function () {
+        var section = $(this).closest(".sidebarEditorSection");
+        if (section.hasClass("sidebarEditorFolded")) openSection(section);
+        else foldSection(section, true);
+    }).on("click", ".sidebarEditorGroupToggle", function () {
+        $(this).attr("aria-expanded", $(this).closest(".sidebarEditorGroup").toggleClass("sidebarEditorFolded").hasClass("sidebarEditorFolded") ? "false" : "true");
     }).on("click", ".sidebarEditorSectionCollapse", function () {
         $(this).attr("aria-pressed", $(this).attr("aria-pressed") === "true" ? "false" : "true");
     }).on("click", ".sidebarEditorSectionRemove", function () {
