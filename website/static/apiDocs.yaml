@@ -9949,7 +9949,7 @@ paths:
       tags:
         - project_quote
       summary: 'Delete Quote Section'
-      description: "Remove a quote section. Its assets go back under their asset categories, and its note lines to the end of the quote\nRequires Instance Permission PROJECTS:PROJECT_ASSETS:EDIT:QUOTE_SECTIONS_AND_LINES\n"
+      description: "Remove a quote section. Its assets go back under their asset categories, its subrentals, sales and staff with others of their kind, and its note lines to the end of the quote\nRequires Instance Permission PROJECTS:PROJECT_ASSETS:EDIT:QUOTE_SECTIONS_AND_LINES\n"
       operationId: deleteQuoteSection
       parameters:
         -
@@ -10138,6 +10138,93 @@ paths:
           in: query
           description: 'Heading shown on the quote'
           required: 'true'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
+                type: object
+        '404':
+          description: 'Permission Error'
+  /projects/quote/orderSections.php:
+    post:
+      tags:
+        - project_quote
+      summary: 'Order Quote Sections'
+      description: "Set the order of a project's quote sections\nRequires Instance Permission PROJECTS:PROJECT_ASSETS:EDIT:QUOTE_SECTIONS_AND_LINES\n"
+      operationId: orderQuoteSections
+      parameters:
+        -
+          name: projects_id
+          in: query
+          description: 'Project ID'
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: order
+          in: query
+          description: 'Quote Section IDs in order, with commas between them'
+          required: 'true'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
+                type: object
+        '404':
+          description: 'Permission Error'
+  /projects/quote/place.php:
+    post:
+      tags:
+        - project_quote
+      summary: 'Place Lines Under a Quote Heading'
+      description: "Move equipment, subrental, sale, staff and note lines under one of a project's quote headings, or out of them, and set the order of the lines there. Only where they are printed changes, not what is charged\nRequires Instance Permission PROJECTS:PROJECT_ASSETS:EDIT:QUOTE_SECTIONS_AND_LINES\n"
+      operationId: placeQuoteLines
+      parameters:
+        -
+          name: projects_id
+          in: query
+          description: 'Project ID'
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: projectsQuoteSections_id
+          in: query
+          description: 'Heading to place them under, or -1 to print them with others of their kind'
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: items
+          in: query
+          description: 'The lines, with commas between them: asset:(assignment ID), asset:(assignment ID):(ID of the heading its units are under, or 0), note:(note line ID), payment:(payment ID) or crew:(crew assignment ID)'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: quantity
+          in: query
+          description: 'Move only this many of their units'
+          required: 'false'
+          schema:
+            type: number
+        -
+          name: order
+          in: query
+          description: 'The rows under the heading, in the order to print them: rows with | between them, each a list of lines as for items'
+          required: 'false'
           schema:
             type: string
       responses:
