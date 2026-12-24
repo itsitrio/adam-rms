@@ -40,11 +40,19 @@ $newTabAllowed = [
 ];
 $phpFiles = array_merge(files($src, "php"), files("$root/db", "php"));
 
-foreach ($phpFiles as $file) {
-    exec(escapeshellarg(PHP_BINARY) . " -l " . escapeshellarg($file) . " 2>&1", $output, $status);
-    if ($status !== 0) $problems["php"][] = relative($file) . ": " . trim(implode(" ", array_filter($output, fn($line) => !str_starts_with($line, "Errors parsing"))));
+// Many files to each `php -l`, as starting PHP takes far longer than checking a file. It names each file that passes,
+// so one it says nothing about (if it stopped part way) counts as a problem too
+foreach (array_chunk($phpFiles, 100) as $batch) {
     $output = [];
+    exec(escapeshellarg(PHP_BINARY) . " -l " . implode(" ", array_map("escapeshellarg", $batch)) . " 2>&1", $output);
+    foreach ($batch as $file) {
+        if (in_array("No syntax errors detected in $file", $output, true)) continue;
+        $errors = array_filter($output, fn($line) => str_contains($line, $file) && !str_starts_with($line, "Errors parsing"));
+        $problems["php"][] = relative($file) . ": " . (trim(implode(" ", $errors)) ?: "not checked, as php -l stopped before it");
+    }
+}
 
+foreach ($phpFiles as $file) {
     $code = file_get_contents($file);
     preg_match_all("/(?:require|include)(?:_once)?\s*\(?\s*__DIR__\s*\.\s*['\"]([^'\"]+)['\"]\s*\)?\s*;/", $code, $matches);
     foreach ($matches[1] as $path) {

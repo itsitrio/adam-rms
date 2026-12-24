@@ -9,9 +9,11 @@ import { migrationClashes } from "../migrations";
  * Checks on the source that need no server or database (see setup/lint.php). They catch a broken
  * file wherever it is, including pages and templates no other test happens to load.
  */
-const problems: Record<string, string[]> = JSON.parse(
-  execFileSync(PHP_BINARY, [path.join(__dirname, "..", "setup", "lint.php")], { encoding: "utf8", maxBuffer: 16 * 1024 * 1024 }),
-);
+let problems: Record<string, string[]>;
+// Not while the file loads: Playwright loads it once to list the tests and again to run them
+test.beforeAll(() => {
+  problems = JSON.parse(execFileSync(PHP_BINARY, [path.join(__dirname, "..", "setup", "lint.php")], { encoding: "utf8", maxBuffer: 16 * 1024 * 1024 }));
+});
 
 test("every PHP file parses", () => {
   expect(problems.php).toEqual([]);

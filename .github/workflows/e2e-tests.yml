@@ -75,6 +75,7 @@ jobs:
           php-version: "8.3"
           extensions: mysqli, pdo_mysql, intl, zip, gd, mbstring
           tools: composer
+          coverage: none
 
       - name: Install PHP dependencies
         working-directory: .

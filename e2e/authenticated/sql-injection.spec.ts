@@ -14,7 +14,8 @@ import { dbQuery, expect, newSession, type Params, seedTenants, Session, test, t
  * (the array most endpoints build from the formData they're sent). Each is sent both on its own and inside
  * formData, alongside real IDs from business A for the endpoint's other parameters, so the request gets past
  * the "not found" checks to the queries that use the value. Requests change A's data, so A and B are re-seeded
- * after each endpoint; each endpoint gets a fresh login, in case one ended the last session.
+ * after each endpoint; each endpoint gets a fresh login, in case one ended the last session. They are POSTed, and
+ * sent again as a GET where that could make a difference (see readsGet).
  *
  * Some endpoints save whatever fields they're sent, using the field names as column names, which $DBLIB wraps in
  * backticks but doesn't escape. So each endpoint is also sent an extra field whose name contains a backtick.
@@ -33,8 +34,32 @@ const apiDir = path.join(__dirname, "..", "..", "src", "api");
 /** Included by endpoints rather than requested */
 const NOT_ENDPOINTS = new Set(["apiHead.php", "apiHeadSecure.php", "openApiYAMLHeaders.php", "login/loginAjaxHead.php", "notifications/main.php", "notifications/notificationTypes.php", "notifications/email/email.php"]);
 
+/**
+ * Whether an endpoint can tell a GET from a POST. apiHead.php copies $_GET into $_POST, so to an endpoint that includes
+ * it and reads only $_POST, a GET is the same request again. True if the endpoint, or a file it includes, mentions $_GET,
+ * $_REQUEST or the request's method, or if nothing includes apiHead.php (which isn't searched, as every endpoint shares it).
+ */
+function readsGet(endpoint: string) {
+  const seen = new Set<string>();
+  let hasHead = false;
+  const search = (file: string): boolean => {
+    if (seen.has(file)) return false;
+    seen.add(file);
+    if (file === path.join(apiDir, "apiHead.php")) {
+      hasHead = true;
+      return false;
+    }
+    const code = fs.readFileSync(file, "utf8");
+    const included = [...code.matchAll(/(?:require|include)(?:_once)?[\s(]*(?:__DIR__\s*\.\s*)?['"]([^'"]+\.php)['"]/g)]
+      .map((match) => path.join(path.dirname(file), match[1])).filter((f) => fs.existsSync(f));
+    // Searches every file, even once one has matched, so that apiHead.php is found
+    return [/\$_(GET|REQUEST)\b|REQUEST_METHOD/.test(code), ...included.map(search)].includes(true);
+  };
+  return search(endpoint) || !hasHead;
+}
+
 function endpoints() {
-  const found: { file: string; params: string[] }[] = [];
+  const found: { file: string; params: string[]; readsGet: boolean }[] = [];
   const walk = (dir: string) => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
       const full = path.join(dir, entry.name);
@@ -46,7 +71,7 @@ function endpoints() {
         const params = new Set<string>();
         for (const match of code.matchAll(/\$(?:_POST|_GET|_REQUEST|array)\[['"](\w+)['"]\]/g)) params.add(match[1]);
         params.delete("formData"); // The payload goes inside it, as well as at the top level
-        found.push({ file, params: [...params].sort() });
+        found.push({ file, params: [...params].sort(), readsGet: readsGet(full) });
       }
     }
   };
@@ -71,9 +96,9 @@ function realValue(param: string, a: Tenant): string | number {
   return ids[param] ?? 1;
 }
 
-/** Every parameter set to a real value, except `injected`, which gets the payload — top level and in formData */
-function request(params: string[], injected: string, a: Tenant): Params {
-  const values = Object.fromEntries(params.map((p) => [p, p === injected ? PAYLOAD : realValue(p, a)]));
+/** Every parameter set to a real value (from `real`, if it's there), except `injected`, which gets the payload — top level and in formData */
+function request(params: string[], injected: string, a: Tenant, real: Params = {}): Params {
+  const values = Object.fromEntries(params.map((p) => [p, p === injected ? PAYLOAD : ((real[p] as string) ?? realValue(p, a))]));
   // instances_id picks the business (Auth reads it from $_POST); only send it in formData if the endpoint reads it from there
   return { instances_id: a.instanceId, ...values, formData: Object.entries(values).map(([name, value]) => ({ name, value })) };
 }
@@ -129,21 +154,22 @@ test.describe("logged in as business A's full user", () => {
   test.afterEach(() => {
     seedTenants();
   });
-  for (const { file, params } of all.filter((e) => !e.file.startsWith("login/"))) {
+  for (const { file, params, readsGet } of all.filter((e) => !e.file.startsWith("login/"))) {
     test(`api/${file} doesn't paste its parameters into SQL`, async ({ playwright, seeded, tenants: { a } }) => {
-      // Waits 10 seconds after each code that isn't valid, which every probe of it is
-      if (file === "instances/addUserFromCode.php") test.slow();
+      // Waits 10 seconds after each code that isn't valid, as the payload never is, so the field name is sent with one that is
+      const takesCode = file === "instances/addUserFromCode.php";
+      if (takesCode) test.slow();
       if (file.startsWith("vendors/paperwork/")) dbQuery("UPDATE instances SET instances_config_documents = '{\"vendorPaperwork\":true}' WHERE instances_id = ?", [a.instanceId]);
       const context = await playwright.request.newContext({ baseURL: BASE_URL });
       const session = await newSession(context, seeded.a.users.full.email, seeded.password);
       const broken: string[] = [];
       for (const param of params) {
-        for (const method of ["POST", "GET"] as const) {
+        for (const method of readsGet ? (["POST", "GET"] as const) : (["POST"] as const)) {
           const response = await session.api(`/api/${file}`, request(params, param, a), method);
           if (SQL_ERROR.test(response.body)) broken.push(`${method} ${param}: ${response.body.match(/[^\n]*(SQL syntax|Unknown column)[^\n]*/)?.[0]}`);
         }
       }
-      const valid = request(params, "", a);
+      const valid = request(params, "", a, takesCode ? { signupCodes_name: "e2e-tenant-a-signup" } : {});
       const named = await session.api(`/api/${file}`, {
         ...valid, [PAYLOAD_NAME]: 1, formData: [...(valid.formData as Params[]), { name: PAYLOAD_NAME, value: 1 }],
       });
@@ -167,7 +193,8 @@ test("assets.php doesn't paste ?project= into SQL", async ({ playwright, seeded,
 });
 
 test.describe("pages", () => {
-  test.afterEach(() => {
+  // Opening pages leaves the seeded records as they were, so once is enough
+  test.afterAll(() => {
     seedTenants();
   });
   for (const c of firstOfEachPage(businessPages, (c) => c.url(placeholders))) {
