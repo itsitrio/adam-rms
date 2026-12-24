@@ -1,9 +1,11 @@
 <?php
 require_once __DIR__ . '/../../apiHeadSecure.php';
 
-if (!$AUTH->instancePermissionCheck("BUSINESS:BUSINESS_SETTINGS:EDIT") or !isset($_POST['statusName']) or !isset($_POST['statusId'])) finish(false);
+if (!$AUTH->instancePermissionCheck("BUSINESS:BUSINESS_SETTINGS:EDIT")) finish(false, ["code" => "AUTH-ERROR", "message" => "No auth for action"]);
+$statuses = array_column(assetStatuses($AUTH->data['instance']['instances_id']), "assetsAssignmentsStatus_id");
+if (!isset($_POST['statusId']) or !is_numeric($_POST['statusId']) or !in_array(intval($_POST['statusId']), $statuses)) finish(false, ["code" => "NOT-FOUND", "message" => "Status not found"]);
 
-$update = ["assetsAssignmentsStatus_name" => $_POST['statusName']];
+$update = ["assetsAssignmentsStatus_name" => assetStatusNameFromPost()];
 if (isset($_POST['statusEffect'])) { //Left out, the status keeps the effect it has
     if ($_POST['statusEffect'] !== '' and !array_key_exists($_POST['statusEffect'], ASSET_STATUS_EFFECTS)) finish(false, ["code" => "PARAM-ERROR", "message" => "Unknown status effect"]);
     $update["assetsAssignmentsStatus_effect"] = $_POST['statusEffect'] === '' ? null : $_POST['statusEffect'];
@@ -11,7 +13,7 @@ if (isset($_POST['statusEffect'])) { //Left out, the status keeps the effect it 
 }
 $DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
 $DBLIB->where("assetsAssignmentsStatus_deleted", 0);
-$DBLIB->where("assetsAssignmentsStatus_id", $_POST['statusId']);
+$DBLIB->where("assetsAssignmentsStatus_id", intval($_POST['statusId']));
 $updateQuery = $DBLIB->update("assetsAssignmentsStatus", $update);
 
 if (!$updateQuery) finish(false, ["code" => "UPDATE-STATUS-FAIL", "message"=> "Could not Update asset status"]);
@@ -71,7 +73,7 @@ Requires Instance Permission BUSINESS:BUSINESS_SETTINGS:EDIT
  *     @OA\Parameter(
  *         name="statusName",
  *         in="query",
- *         description="The status name",
+ *         description="The status name, up to 200 characters",
  *         required="true", 
  *         @OA\Schema(
  *             type="string"), 

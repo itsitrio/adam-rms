@@ -1,15 +1,18 @@
 <?php
 require_once __DIR__ . '/../../apiHeadSecure.php';
 
-if (!$AUTH->instancePermissionCheck("BUSINESS:BUSINESS_SETTINGS:EDIT")) die("Sorry - you can't access this page");
+if (!$AUTH->instancePermissionCheck("BUSINESS:BUSINESS_SETTINGS:EDIT")) finish(false, ["code" => "AUTH-ERROR", "message" => "No auth for action"]);
+if (!isset($_POST['order']) or !is_array($_POST['order'])) finish(false, ["code" => "PARAM-ERROR", "message" => "No order for the statuses"]);
 
-foreach ($_POST['order'] as $count=>$item) {
-    if ($item == "") continue;
-    $DBLIB->where("assetsAssignmentsStatus_id", $item);
-    $DBLIB->where("assetsAssignmentsStatus_deleted", 0);
-    $DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
-    if (!$DBLIB->update("assetsAssignmentsStatus", ["assetsAssignmentsStatus_order" => $count], 1)) finish(false);
+$statuses = array_column(assetStatuses($AUTH->data['instance']['instances_id']), "assetsAssignmentsStatus_id");
+$order = [];
+foreach ($_POST['order'] as $item) {
+    if ($item === "") continue;
+    if (!is_numeric($item) or !in_array(intval($item), $statuses)) finish(false, ["code" => "NOT-FOUND", "message" => "Status not found - reload the page and try again"]);
+    $order[] = intval($item);
 }
+if (count($order) < 1) finish(false, ["code" => "PARAM-ERROR", "message" => "No order for the statuses"]);
+if (!assetStatusesNumber($AUTH->data['instance']['instances_id'], $order)) finish(false, ["code" => "RANK-STATUS-FAIL", "message" => "Could not change the order of the statuses"]);
 $bCMS->auditLog("RANK-ASSETSTATUS", "assetStatuses", "Set the order of statuses", $AUTH->data['users_userid']);
 finish(true);
 
@@ -59,7 +62,7 @@ Requires Instance Permission BUSINESS:BUSINESS_SETTINGS:EDIT
  *     @OA\Parameter(
  *         name="order",
  *         in="query",
- *         description="The order of the statuses",
+ *         description="The ids of the business's statuses, in order. Any left out go after them",
  *         required="true", 
  *         @OA\Schema(
  *             type="array"), 

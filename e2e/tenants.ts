@@ -41,6 +41,8 @@ export type Tenant = {
   projectTypeId: number;
   projectStatusIds: { first: number; second: number };
   assignmentStatusId: number;
+  /** An asset status after `assignmentStatusId` that no asset has */
+  unusedAssignmentStatusId: number;
   projectId: number;
   subProjectId: number;
   assignmentId: number;

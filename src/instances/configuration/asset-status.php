@@ -1,14 +1,12 @@
 <?php
 require_once __DIR__ . '/../../common/headSecure.php';
 
-$PAGEDATA['pageConfig'] = ["TITLE" => "Business Asset Status Settings", "BREADCRUMB" => false];
+$PAGEDATA['pageConfig'] = ["TITLE" => "Asset Statuses", "BREADCRUMB" => false];
 
 if (!$AUTH->instancePermissionCheck("BUSINESS:BUSINESS_SETTINGS:VIEW")) die($TWIG->render('404.twig', $PAGEDATA));
 
-$DBLIB->orderBy("assetsAssignmentsStatus_order", "ASC");
-$DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
-$DBLIB->where("assetsAssignmentsStatus_deleted", 0);
-$PAGEDATA['USERDATA']['instance']['assetStatus'] = $DBLIB->get("assetsAssignmentsStatus");
+$PAGEDATA['USERDATA']['instance']['assetStatus'] = assetStatuses($AUTH->data['instance']['instances_id']);
+$PAGEDATA['assetStatusCounts'] = assetStatusCounts($AUTH->data['instance']['instances_id']);
 
 //The locations a status can move gear to - and any archived since a status was given one, so it still shows
 $statusLocations = array_filter(array_column($PAGEDATA['USERDATA']['instance']['assetStatus'], "assetsAssignmentsStatus_locations_id"));

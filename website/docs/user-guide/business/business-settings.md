@@ -93,20 +93,27 @@ Deleting a status stops it being chosen for projects; projects that already have
 
 ## Asset statuses {#asset-statuses}
 
-Asset statuses track each asset on a project as it's prepared, sent out and brought back, for example on a project's dispatch board. A new business starts with: Pending pick, Picked, Prepping, Tested, Packed, Dispatched, Awaiting Check-in, Case opened, Unpacked, Tested and Stored.
+Asset statuses are the steps a piece of equipment goes through on a project, in order, as it's prepared, sent out and brought back. They're the columns of a project's [dispatch board](../projects/dispatch), and the choices when you set the status of its assets or scan them. A new business starts with: Pending pick, Picked, Prepping, Tested, Packed, Dispatched, Awaiting Check-in, Case opened, Unpacked, Tested and Stored. None of these moves the equipment until you choose what it does.
 
-![The Asset statuses settings page, listing statuses in order, each with what it does to the asset's location](/img/screenshots/business-asset-statuses.png)
+You need permission to view the business settings to see this page, and to edit them to change anything on it.
 
-On **Settings > Asset statuses**:
+![The Asset statuses settings page, listing the steps in order under headings for where the equipment is, each with its name, how many assets have it and what it does to where the equipment is](/img/screenshots/business-asset-statuses.png)
 
-- Change a status's name by typing in its box; it's saved when you click away.
-- Drag a status by its handle to change the order.
+On **Settings > Asset statuses**, each change is saved as you make it, and the status says **Saved**:
+
+- Change a status's name by typing in its box, then press Enter or click away. A status has to have a name.
+- Drag a status by its handle to change the order. Assets just added to a project are in the first status, marked **Assets start here**, until they're given another.
 - Choose what each status does to where the equipment is:
-  - **No effect**
-  - **Leaves warehouse**: the asset is out on the project
-  - **Returns to warehouse**: the asset is back at its home location
-  - **Moves to a location**: the asset moves to the location you choose
-- **Add Row** adds a status, and the trash button deletes one.
+  - **Doesn't move the equipment**
+  - **Leaves the warehouse**: the asset is out on the project
+  - **Returns to the warehouse**: the asset is back at its home location
+  - **Moves to a location**: the asset moves to the location you choose. It's saved once you've chosen one.
+- To add a status at the end, type its name in **New status** and click **Add status**.
+- To delete a status, click its trash button. You can't delete one while any assets on projects have it, including past projects: give those assets another status first. Each status shows how many assets have it.
+
+The headings in the list, such as **In the warehouse** and **Out on the job**, show where the equipment is at each step. They come from what the statuses do, and change as you change them.
+
+A warning at the top points out two statuses with the same name, and when no status leaves the warehouse, or one leaves but none returns.
 
 Holds on an asset can stop it reaching a status that leaves the warehouse, or going past one, unless it ends on a status that returns it to the warehouse.
 

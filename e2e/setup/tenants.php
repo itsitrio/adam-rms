@@ -231,6 +231,10 @@ function tenant(string $letter): array {
     $t['assignmentStatusId'] = upsert("assetsAssignmentsStatus", "assetsAssignmentsStatus_id", ["instances_id" => $instance, "assetsAssignmentsStatus_name" => "$marker picked"], [
         "assetsAssignmentsStatus_order" => 0, "assetsAssignmentsStatus_deleted" => 0,
     ], $remembered['assignmentStatusId'] ?? null);
+    // One no asset has, so it can be deleted
+    $t['unusedAssignmentStatusId'] = upsert("assetsAssignmentsStatus", "assetsAssignmentsStatus_id", ["instances_id" => $instance, "assetsAssignmentsStatus_name" => "$marker unused"], [
+        "assetsAssignmentsStatus_order" => 1, "assetsAssignmentsStatus_deleted" => 0,
+    ], $remembered['unusedAssignmentStatusId'] ?? null);
     $project = [
         "projects_manager" => $manager, "projects_deleted" => 0, "projects_archived" => 0, "clients_id" => $t['clientId'], "clientsBrands_id" => $t['clientBrandId'], "locations_id" => $t['locationId'], "instancesAddresses_id" => null,
         "projectsStatuses_id" => $t['projectStatusIds']['first'], "projectsTypes_id" => $t['projectTypeId'], "projects_status_follow_parent" => 0,

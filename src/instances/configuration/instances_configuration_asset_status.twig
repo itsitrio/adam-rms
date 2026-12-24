@@ -2,136 +2,261 @@
 {% block htmlIncludes %}
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jqueryui/1.12.1/jquery-ui.min.js" integrity="sha256-KM512VNnjElC30ehFwehXjx1YCHPiQkOPmqnrWtpccM=" crossorigin="anonymous"></script>
 {% endblock %}
+{# One status's row. The script on this page makes the row of a status that's just been added from the same macro #}
+{% macro row(status, count, locations, canEdit) %}
+<div class="assetStatusRow border rounded" data-status="{{ status.assetsAssignmentsStatus_id }}" data-count="{{ count }}">
+    {% if canEdit %}<div class="assetStatusHandle handle text-muted" title="Drag to change the order"><i class="fas fa-ellipsis-v"></i> <i class="fas fa-ellipsis-v"></i></div>{% endif %}
+    <div class="assetStatusNumber text-muted text-right"></div>
+    <div class="assetStatusNameCell">
+        <input type="text" class="assetStatusName form-control" maxlength="200" aria-label="Status name" value="{{ status.assetsAssignmentsStatus_name }}" {% if not canEdit %}disabled{% endif %} />
+        <span class="assetStatusStart badge badge-info" style="display: none;">Assets start here</span>
+        <small class="assetStatusError text-danger" role="alert"></small>
+    </div>
+    <div class="assetStatusCountCell small">
+        <span class="assetStatusCount text-muted text-nowrap mr-1"></span>
+        <span class="assetStatusSaved text-success" role="status"></span>
+    </div>
+    <div class="assetStatusEffectCell">
+        <select class="assetStatusEffect form-control" aria-label="What this status does to where the equipment is" {% if not canEdit %}disabled{% endif %}>
+            <option value="">Doesn't move the equipment</option>
+            <option value="LEAVES_WAREHOUSE" {{ status.assetsAssignmentsStatus_effect == "LEAVES_WAREHOUSE" ? "selected" : "" }}>Leaves the warehouse</option>
+            <option value="RETURNS_TO_WAREHOUSE" {{ status.assetsAssignmentsStatus_effect == "RETURNS_TO_WAREHOUSE" ? "selected" : "" }}>Returns to the warehouse</option>
+            <option value="MOVES_TO_LOCATION" {{ status.assetsAssignmentsStatus_effect == "MOVES_TO_LOCATION" ? "selected" : "" }}>Moves to a location…</option>
+        </select>
+        <select class="assetStatusLocation form-control mt-1" aria-label="The location this status moves the equipment to" {% if status.assetsAssignmentsStatus_effect != "MOVES_TO_LOCATION" %}style="display: none;"{% endif %} {% if not canEdit %}disabled{% endif %}>
+            <option value="">Choose a location…</option>
+            {% for location in locations %}
+                <option value="{{ location.locations_id }}" data-name="{{ location.locations_name }}" {{ status.assetsAssignmentsStatus_locations_id == location.locations_id ? "selected" : "" }}>{{ location.locations_name }}{{ location.locations_archived == 1 ? " (archived)" : "" }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    {% if canEdit %}<div class="assetStatusDeleteCell"><button type="button" class="btn btn-danger assetStatusDelete" title="Delete"><i class="fa fa-trash"></i></button></div>{% endif %}
+</div>
+{% endmacro %}
 {% block settings %}
-<div class="row">
-    <div class="col-12" style="max-width: 60rem;">
-        <div class="card">
-            <style>
-    .assetStatusRow .assetStatusNameCell { flex: 1 1 12rem; min-width: 0; }
-    .assetStatusRow .assetStatusEffectCell { flex: 0 0 12rem; }
-    /* On a phone the name keeps the top line with the handle and delete button, and the effect goes underneath, full width */
+{% import _self as statuses %}
+{% set canEdit = "BUSINESS:BUSINESS_SETTINGS:EDIT"|instancePermissions %}
+<style>
+    .assetStatusRow { display: flex; align-items: center; gap: .5rem .75rem; padding: .5rem .75rem; margin-bottom: .5rem; }
+    .assetStatusHandle { cursor: move; white-space: nowrap; }
+    .assetStatusNumber { flex: 0 0 1.5rem; }
+    .assetStatusNameCell { flex: 1 1 0; min-width: 0; }
+    .assetStatusCountCell { flex: 0 0 5rem; }
+    .assetStatusEffectCell { flex: 0 0 15.5rem; }
+    .assetStatusGroup { font-size: .8rem; letter-spacing: .04em; }
+    /* On a phone the name keeps the top line with the handle and delete button, and the rest goes underneath */
     @media (max-width: 767.98px) {
-        .assetStatusRow .assetStatusHandleCell { order: 1; }
-        .assetStatusRow .assetStatusNameCell { order: 2; flex: 1 1 0; }
-        .assetStatusRow .assetStatusDeleteCell { order: 3; border-left: 0 !important; }
-        .assetStatusRow .assetStatusEffectCell { order: 4; flex: 1 1 100%; padding-top: 0; }
+        .assetStatusRow { flex-wrap: wrap; }
+        .assetStatusDeleteCell { order: 1; }
+        .assetStatusCountCell { order: 2; flex: 1 1 100%; }
+        .assetStatusEffectCell { order: 3; flex: 1 1 100%; }
     }
 </style>
-            <form id="asstStatuses">
-                <div class="card-header">
-                    <h3 class="card-title">Asset Status</h3>
-                </div>
-                <div class="card-body">
-                    <table class="table table-borderless" id="statusTable">
-                        {% for status in USERDATA.instance['assetStatus'] %}
-                            <tbody value="{{ status.assetsAssignmentsStatus_id }}">
-                                <tr class="row border align-items-center assetStatusRow">
-                                    {% if "BUSINESS:BUSINESS_SETTINGS:EDIT"|instancePermissions %}
-                                    <td class="border-right assetStatusHandleCell">
-                                        <span class="handle">
-                                            <i class="fas fa-ellipsis-v"></i>
-                                            <i class="fas fa-ellipsis-v"></i>
-                                        </span>
-                                    </td>
-                                    {% endif %}
-                                    <td class="assetStatusNameCell">
-                                        <input type="text" class="assetStatusName form-control" name="{{ status.assetsAssignmentsStatus_id }}" value="{{ status.assetsAssignmentsStatus_name }}" />
-                                    </td>
-                                    <td class="assetStatusEffectCell">
-                                        <select class="assetStatusEffect form-control" data-status="{{ status.assetsAssignmentsStatus_id }}" title="What this status means for where the gear is, which moves the gear when an asset is given it. Leaves warehouse has it out on the project; returns to warehouse puts it back in its home location; moves to a location puts it where you choose. Holds on an asset can stop it reaching a status that leaves the warehouse, or going past one - unless it ends on a status marked as returning it to the warehouse." {% if not ("BUSINESS:BUSINESS_SETTINGS:EDIT"|instancePermissions) %}disabled{% endif %}>
-                                            <option value="">No effect</option>
-                                            <option value="LEAVES_WAREHOUSE" {{ status.assetsAssignmentsStatus_effect == "LEAVES_WAREHOUSE" ? "selected" : "" }}>Leaves warehouse</option>
-                                            <option value="RETURNS_TO_WAREHOUSE" {{ status.assetsAssignmentsStatus_effect == "RETURNS_TO_WAREHOUSE" ? "selected" : "" }}>Returns to warehouse</option>
-                                            <option value="MOVES_TO_LOCATION" {{ status.assetsAssignmentsStatus_effect == "MOVES_TO_LOCATION" ? "selected" : "" }}>Moves to a location</option>
-                                        </select>
-                                        <select class="assetStatusLocation form-control mt-1" data-status="{{ status.assetsAssignmentsStatus_id }}" title="Where this status moves the gear to" {% if status.assetsAssignmentsStatus_effect != "MOVES_TO_LOCATION" %}style="display: none;"{% endif %} {% if not ("BUSINESS:BUSINESS_SETTINGS:EDIT"|instancePermissions) %}disabled{% endif %}>
-                                            <option value="">Choose a location...</option>
-                                            {% for location in locations %}
-                                                <option value="{{ location.locations_id }}" {{ status.assetsAssignmentsStatus_locations_id == location.locations_id ? "selected" : "" }}>{{ location.locations_name }}{{ location.locations_archived == 1 ? " (archived)" : "" }}</option>
-                                            {% endfor %}
-                                        </select>
-                                    </td>
-                                    <td class="text-right border-left assetStatusDeleteCell">
-                                        <button type="button" class="btn btn-danger" onclick="removeStatus({{ status.assetsAssignmentsStatus_id }})"><i class="fa fa-trash"></i></button>
-                                    </td>
-                                </tr>
-                            </tbody>
-                        {% endfor %}
-                    </table>
-                </div>
-                <div class="card-footer">
-                    {% if "BUSINESS:BUSINESS_SETTINGS:EDIT"|instancePermissions %}
-                        <button type="button" class="btn btn-default" id="newStatus">Add Row</button>
-                    {% endif %}
-                </div>
-            </form>
-            {% if "BUSINESS:BUSINESS_SETTINGS:EDIT"|instancePermissions %}
-            <script>
-                $(document).ready(function () {
-                    $("#statusTable").sortable({
-                        handle: ".handle",
-                        connectWith: "tr",
-                        update: function( event, ui ){
-                            ajaxcall("instances/assetAssignmentStatus/reorder.php", {
-                                "order": $("#statusTable").sortable('toArray', {attribute: 'value'})
-                            }, null, true);
-                        }
-                    });
-                    $("#newStatus").on("click", function () {
-                        bootbox.prompt({
-                            title: "Create New Asset Status",
-                            inputType: "text",
-                            callback: function (result) {
-                                ajaxcall(
-                                    "instances/assetAssignmentStatus/new.php",
-                                    {"statusName": result, "statusOrder": {{ (USERDATA.instance['assetStatus']|last).assetsAssignmentsStatus_order + 1 }}},
-                                    function (returned) {
-                                        if (returned['result']) {
-                                            window.location.reload();
-                                        }
-                                    },
-                                    true
-                                );
-                            }
-                        });
-                    });
-                    //A status that moves gear to a location is saved once it has a location to move it to
-                    $(".assetStatusEffect, .assetStatusLocation").on("change", function () {
-                        var id = $(this).data("status");
-                        var effect = $('.assetStatusEffect[data-status="' + id + '"]').val();
-                        var location = $('.assetStatusLocation[data-status="' + id + '"]');
-                        location.toggle(effect == "MOVES_TO_LOCATION");
-                        if (effect == "MOVES_TO_LOCATION" && !location.val()) return;
-                        ajaxcall(
-                            "instances/assetAssignmentStatus/edit.php",
-                            {"statusName": $('.assetStatusName[name="' + id + '"]').val(), "statusId": id, "statusEffect": effect, "statusLocation": location.val()},
-                            null,
-                            true
-                        );
-                    });
-                    $(".assetStatusName").on("focusout", function () {
-                        ajaxcall(
-                            "instances/assetAssignmentStatus/edit.php",
-                            {"statusName": $(this)[0].value, "statusId": $(this)[0].name},
-                            null,
-                            true
-                        );
-                    });
-                });
-                function removeStatus(statusID){
-                    ajaxcall("instances/assetAssignmentStatus/delete.php",
-                        {"statusId": statusID},
-                        function (returned) {
-                            if (returned['result']) {
-                                window.location.reload();
-                            }
-                        },
-                        true
-                    );
-                }
-            </script>
-            {% endif %}
+<div class="card" style="max-width: 65rem;">
+    <div class="card-header">
+        <h3 class="card-title">Asset Statuses</h3>
+    </div>
+    <div class="card-body">
+        <p>The steps a piece of equipment goes through on a project, in order. They are the columns of each project's dispatch board, and the choices when you set the status of its assets or scan them. A step can also move the equipment out of the warehouse, back in, or to a location, so {{ CONFIG.PROJECT_NAME }} knows where it is.</p>
+        <div id="assetStatusWarnings"></div>
+        {# The dispatch board puts assets that haven't been given a status in the first one #}
+        <div id="assetStatusList" data-unset="{{ assetStatusCounts.unset }}">
+            {% for status in USERDATA.instance['assetStatus'] %}
+                {{ statuses.row(status, assetStatusCounts[status.assetsAssignmentsStatus_id]|default(0), locations, canEdit) }}
+            {% endfor %}
         </div>
-   </div>
+        <p class="text-muted" id="assetStatusNone" style="display: none;">No statuses yet.</p>
+    </div>
+    {% if canEdit %}
+    <form class="card-footer" id="assetStatusAdd">
+        <div class="input-group" style="max-width: 30rem;">
+            <input type="text" class="form-control" id="assetStatusAddName" maxlength="200" placeholder="New status" aria-label="Name of the new status" autocomplete="off">
+            <div class="input-group-append"><button type="submit" class="btn btn-primary">Add status</button></div>
+        </div>
+        <small class="text-danger" id="assetStatusAddError" role="alert"></small>
+    </form>
+    <template id="assetStatusTemplate">{{ statuses.row({}, 0, locations|filter(l => l.locations_archived != 1), canEdit) }}</template>
+    {% endif %}
 </div>
+<script>
+    $(document).ready(function () {
+        var list = $("#assetStatusList");
+        function rows() {
+            return list.children(".assetStatusRow");
+        }
+        function quoted(name) {
+            return "“" + name + "”";
+        }
+        /** The heading for the rows from this one on, or null if it leaves the equipment where it was */
+        function place(row) {
+            var effect = row.find(".assetStatusEffect").val();
+            if (effect === "LEAVES_WAREHOUSE") return "Out on the job";
+            if (effect === "RETURNS_TO_WAREHOUSE") return "Back in the warehouse";
+            if (effect === "MOVES_TO_LOCATION") return "At " + (row.find(".assetStatusLocation option:selected").attr("data-name") || "a location");
+            return null;
+        }
+        function warnings() {
+            var found = [], names = {}, leaves = null, returns = false;
+            rows().each(function (i) {
+                var name = $(this).data("saved").name, key = "name " + name.toLowerCase(), effect = $(this).find(".assetStatusEffect").val();
+                (names[key] = names[key] || {name: name, steps: []}).steps.push(i + 1);
+                if (effect === "LEAVES_WAREHOUSE" && leaves === null) leaves = name;
+                if (effect === "RETURNS_TO_WAREHOUSE") returns = true;
+            });
+            $.each(names, function (key, same) {
+                if (same.steps.length < 2) return;
+                found.push("Steps " + same.steps.slice(0, -1).join(", ") + " and " + same.steps[same.steps.length - 1] + " are " + (same.steps.length === 2 ? "both" : "all") + " called " + quoted(same.name) + ". Give them different names, such as " + quoted(same.name + " before") + " and " + quoted(same.name + " after") + ", so people can tell them apart.");
+            });
+            if (rows().length > 0 && leaves === null) found.push("No status leaves the warehouse, so these steps never show equipment as out on a project. Choose “Leaves the warehouse” on the step where it goes out.");
+            if (leaves !== null && !returns) found.push(quoted(leaves) + " leaves the warehouse, but no status returns to it, so these steps never put equipment back in its home location. Choose “Returns to the warehouse” on the step where it comes back.");
+            $("#assetStatusWarnings").empty().append(found.map(function (text) {
+                return $('<div class="alert alert-warning py-2"></div>').text(text);
+            }));
+        }
+        /** Everything that depends on the order, the effects or the names */
+        function refresh() {
+            list.children(".assetStatusGroup").remove();
+            var heading = null;
+            rows().each(function (i) {
+                var row = $(this), now = place(row) || heading || "In the warehouse";
+                if (now !== heading) $('<div class="assetStatusGroup text-muted text-uppercase font-weight-bold mt-3 mb-1"></div>').text(now).insertBefore(row);
+                heading = now;
+                //Assets that haven't been given a status yet are in the first
+                var count = Number(row.attr("data-count")) + (i === 0 ? Number(list.attr("data-unset")) : 0);
+                row.find(".assetStatusNumber").text(i + 1);
+                row.find(".assetStatusStart").toggle(i === 0);
+                row.find(".assetStatusCount").text(count === 0 ? "No assets" : count === 1 ? "1 asset" : count + " assets");
+                row.find(".assetStatusDelete").prop("disabled", count > 0).attr("title", count > 0 ? (count === 1 ? "1 asset has this status. Move it" : count + " assets have this status. Move them") + " to another status to delete it" : "Delete");
+            });
+            $("#assetStatusNone").toggle(rows().length === 0);
+            warnings();
+        }
+        /** What's stored for a row: what its fields go back to if a change is refused */
+        function remember(row) {
+            row.data("saved", {name: row.find(".assetStatusName").val(), effect: row.find(".assetStatusEffect").val(), location: row.find(".assetStatusLocation").val()});
+        }
+        rows().each(function () { remember($(this)); });
+        refresh();
+        {% if canEdit %}
+        function saved(row) {
+            var message = row.find(".assetStatusSaved").text("Saved");
+            row.find(".assetStatusError").text("");
+            clearTimeout(message.data("timer"));
+            message.data("timer", setTimeout(function () { message.text(""); }, 4000));
+        }
+        function refused(row, message) {
+            row.find(".assetStatusSaved").text("");
+            row.find(".assetStatusError").text(message);
+        }
+        //Changes are sent one at a time, in the order they're made, so a slow one can't undo the one after it
+        var last = $.Deferred().resolve();
+        function send(endpoint, data, done, failed) {
+            function request() {
+                return $.ajax({url: "{{ CONFIG.ROOTURL }}/api/instances/assetAssignmentStatus/" + endpoint, type: "POST", data: data()}).then(function (result) {
+                    if (result && result.result) done(result.response);
+                    else failed((result && result.error && result.error.message) || "Something went wrong, so this wasn't saved");
+                }, function () {
+                    failed("Couldn't connect, so this wasn't saved");
+                });
+            }
+            last = last.then(request, request);
+        }
+
+        list.on("change", ".assetStatusName", function () {
+            var row = $(this).closest(".assetStatusRow"), input = $(this), name = $.trim(input.val());
+            function revert(message) {
+                input.val(row.data("saved").name);
+                refused(row, message);
+            }
+            if (name === "") return revert("A status needs a name");
+            input.val(name);
+            send("edit.php", function () { return {"statusId": row.attr("data-status"), "statusName": name}; }, function () {
+                row.data("saved").name = name;
+                saved(row);
+                refresh();
+            }, revert);
+        }).on("keydown", ".assetStatusName", function (event) {
+            if (event.key === "Enter") $(this).blur();
+        }).on("change", ".assetStatusEffect, .assetStatusLocation", function () {
+            var row = $(this).closest(".assetStatusRow"), effect = row.find(".assetStatusEffect").val(), location = row.find(".assetStatusLocation");
+            location.toggle(effect === "MOVES_TO_LOCATION");
+            refresh();
+            //A status that moves equipment to a location is saved once it has a location to move it to
+            if (effect === "MOVES_TO_LOCATION" && !location.val()) return refused(row, "Choose a location to save this");
+            var to = location.val();
+            send("edit.php", function () { return {"statusId": row.attr("data-status"), "statusName": row.data("saved").name, "statusEffect": effect, "statusLocation": to}; }, function () {
+                $.extend(row.data("saved"), {effect: effect, location: to});
+                saved(row);
+            }, function (message) {
+                var stored = row.data("saved");
+                row.find(".assetStatusEffect").val(stored.effect);
+                location.val(stored.location).toggle(stored.effect === "MOVES_TO_LOCATION");
+                refresh();
+                refused(row, message);
+            });
+        }).on("click", ".assetStatusDelete", function () {
+            var row = $(this).closest(".assetStatusRow");
+            bootbox.confirm({
+                message: $("<div>").text("Are you sure you wish to delete the status " + quoted(row.data("saved").name) + "?").html(),
+                buttons: {
+                    confirm: {label: "Delete", className: "btn-danger"},
+                    cancel: {label: "Cancel", className: "btn-default"}
+                },
+                callback: function (result) {
+                    if (result) send("delete.php", function () { return {"statusId": row.attr("data-status")}; }, function () {
+                        row.remove();
+                        order = ids();
+                        refresh();
+                    }, function (message) { refused(row, message); });
+                }
+            });
+        });
+
+        function ids() {
+            return rows().map(function () { return $(this).attr("data-status"); }).get();
+        }
+        var order = ids(); //As it's stored
+        list.sortable({
+            handle: ".handle",
+            items: "> .assetStatusRow",
+            axis: "y",
+            tolerance: "pointer",
+            update: function (event, ui) {
+                var changed = ids();
+                refresh();
+                send("reorder.php", function () { return {"order": changed}; }, function () {
+                    order = changed;
+                    saved(ui.item);
+                }, function (message) {
+                    order.forEach(function (id) { list.append(list.children('.assetStatusRow[data-status="' + id + '"]')); });
+                    refresh();
+                    refused(ui.item, message);
+                });
+            }
+        });
+
+        $("#assetStatusAdd").on("submit", function (event) {
+            event.preventDefault();
+            var input = $("#assetStatusAddName"), name = $.trim(input.val()), button = $(this).find("button");
+            $("#assetStatusAddError").text(name === "" ? "Type a name for the status" : "");
+            if (name === "") return input.focus();
+            button.prop("disabled", true);
+            send("new.php", function () { return {"statusName": name, "statusOrder": rows().length}; }, function (response) {
+                var row = $($.trim($("#assetStatusTemplate").html())).attr("data-status", response.assetsAssignmentsStatus_id);
+                row.find(".assetStatusName").val(name);
+                list.append(row);
+                remember(row);
+                order = ids();
+                refresh();
+                saved(row);
+                input.val("").focus();
+                button.prop("disabled", false);
+            }, function (message) {
+                $("#assetStatusAddError").text(message);
+                button.prop("disabled", false);
+            });
+        });
+        {% endif %}
+    });
+</script>
 {% endblock %}

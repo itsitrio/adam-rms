@@ -1,35 +1,30 @@
 <?php
 require_once __DIR__ . '/../../apiHeadSecure.php';
 
-if (!$AUTH->instancePermissionCheck("BUSINESS:BUSINESS_SETTINGS:EDIT") or !isset($_POST['statusId'])) finish(false,["message"=>"invalid status id or permission"]);
+if (!$AUTH->instancePermissionCheck("BUSINESS:BUSINESS_SETTINGS:EDIT")) finish(false, ["code" => "AUTH-ERROR", "message" => "No auth for action"]);
+$statuses = array_column(assetStatuses($AUTH->data['instance']['instances_id']), "assetsAssignmentsStatus_order", "assetsAssignmentsStatus_id");
+if (!isset($_POST['statusId']) or !is_numeric($_POST['statusId']) or !array_key_exists(intval($_POST['statusId']), $statuses)) finish(false, ["code" => "NOT-FOUND", "message" => "Status not found"]);
+$statusId = intval($_POST['statusId']);
+
+//Assets that haven't been given a status yet are in the first one
+$counts = assetStatusCounts($AUTH->data['instance']['instances_id']);
+$inUse = ($counts[$statusId] ?? 0) + ($statusId === array_key_first($statuses) ? $counts['unset'] : 0);
+if ($inUse > 0) finish(false, ["code" => "IN-USE", "message" => ($inUse == 1 ? "1 asset has this status. Move it" : $inUse . " assets have this status. Move them") . " to another status first"]);
 
 $DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
 $DBLIB->where("assetsAssignmentsStatus_deleted", 0);
-$DBLIB->where("assetsAssignmentsStatus_id", $_POST['statusId']);
+$DBLIB->where("assetsAssignmentsStatus_id", $statusId);
 $updateQuery = $DBLIB->update("assetsAssignmentsStatus", ["assetsAssignmentsStatus_deleted" => 1]);
 if (!$updateQuery) finish(false, ["code" => "REMOVE-STATUS-FAIL", "message"=> "Could not remove asset status from Business"]);
 
-// Re-sequence the remaining statuses to be contiguous from 0, so there's always an order-0 status to act as
-// the default for newly-assigned assets (which otherwise start with no status at all) as long as one remains
-$DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
-$DBLIB->where("assetsAssignmentsStatus_deleted", 0);
-$DBLIB->orderBy("assetsAssignmentsStatus_order", "ASC");
-$remainingStatuses = $DBLIB->get("assetsAssignmentsStatus", null, ["assetsAssignmentsStatus_id", "assetsAssignmentsStatus_order"]);
-foreach ($remainingStatuses as $index => $remainingStatus) {
-    if ((int)$remainingStatus['assetsAssignmentsStatus_order'] !== $index) {
-        $DBLIB->where("assetsAssignmentsStatus_id", $remainingStatus['assetsAssignmentsStatus_id']);
-        $DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
-        $DBLIB->where("assetsAssignmentsStatus_deleted", 0);
-        if (!$DBLIB->update("assetsAssignmentsStatus", ["assetsAssignmentsStatus_order" => $index], 1)) finish(false, ["code" => "REMOVE-STATUS-FAIL", "message"=> "Could not resequence remaining asset statuses"]);
-    }
-}
+if (!assetStatusesNumber($AUTH->data['instance']['instances_id'])) finish(false, ["code" => "REMOVE-STATUS-FAIL", "message"=> "Could not resequence remaining asset statuses"]);
 
 finish(true);
 
 /** @OA\Post(
  *     path="/instances/assetAssignmentStatus/delete.php", 
  *     summary="Delete Asset Assignment Status", 
- *     description="Delete an asset assignment status  
+ *     description="Delete an asset assignment status. Refused with the code IN-USE while any asset on a project has it (an asset that hasn't been given a status has the first one)  
 Requires Instance Permission BUSINESS:BUSINESS_SETTINGS:EDIT
 ", 
  *     operationId="deleteAssetAssignmentStatus", 
