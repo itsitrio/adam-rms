@@ -45,6 +45,28 @@ test("server/auditLog.php filters by user", async ({ tenants: { a } }) => {
   expect((await admin.page(`/server/auditLog.php?userby=${a.users.full.id}&userto=${a.users.full.id}&q=e2e`)).status).toBe(200);
 });
 
+test("server/auditLog.php shows 50 events a page, each once, and only as many pages as there are", async ({ tenants: { a } }) => {
+  const type = `E2E-PAGING-${Date.now()}`;
+  // All in the same second, as when one action logs many events
+  dbQuery(
+    `INSERT INTO auditLog (auditLog_actionType, auditLog_actionTable, auditLog_timestamp, users_userid)
+     WITH RECURSIVE n AS (SELECT 1 i UNION ALL SELECT i + 1 FROM n WHERE i < 120) SELECT ?, 'e2e', '2024-01-01 00:00:00', ? FROM n`,
+    [type, a.users.full.id],
+  );
+  const ids: string[][] = [];
+  for (const page of [1, 2, 3]) {
+    const { body } = await admin.page(`/server/auditLog.php?q=${type}&page=${page}`);
+    ids.push([...body.matchAll(/<td>(\d+)<\/td>\s*<td>E2E-PAGING/g)].map((match) => match[1]));
+    const links = [...body.matchAll(/class="page-link"\s+href="[^"]*page=(\d+)/g)].map((match) => Number(match[1]));
+    expect(Math.max(...links), `the last page linked from page ${page}`).toBe(3);
+  }
+  expect(ids.map((page) => page.length)).toEqual([50, 50, 20]);
+  expect(new Set(ids.flat()).size).toBe(120);
+  const total = dbQuery<{ n: number }>("SELECT COUNT(*) n FROM auditLog")[0].n;
+  const heading = (await admin.page("/server/auditLog.php")).body.match(/([\d,]+) Audit Log Events/)![1];
+  expect(Number(heading.replace(/,/g, "")), "the heading counts events, not pages").toBeGreaterThanOrEqual(total);
+});
+
 test("api/server/users.php lists users for server admins only", async ({ asA, tenants: { a } }) => {
   const refused = await asA.api("/api/server/users.php", { search: { value: a.users.full.email } });
   expect(refused.status).toBe(403);

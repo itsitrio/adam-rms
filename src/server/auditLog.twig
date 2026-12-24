@@ -13,7 +13,7 @@
                         {% elseif pageConfig.userto %}
                             Events filtered by target user (<a href="?">Clear</a>)
                         {% else %}
-                            {{ pagination.total|number_format }} Audit Log Events
+                            {{ pagination.count|number_format }} Audit Log Events
                         {% endif %}
                     </h3>
                     <div class="card-tools pull-right">
