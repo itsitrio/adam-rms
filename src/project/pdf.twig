@@ -12,6 +12,8 @@
         {% set printInvoice = INVOICE and (not INVOICE.plain or GET['projectAccount'] or GET['previouslyInvoiced'] or GET['notYetInvoiced']) %}
         {% if boxed or printInvoice %}{% include 'project/twigIncludes/pdfBlocks.twig' %}{% endif %}
         {% set projectTemplate = 'project/twigIncludes/' ~ ({changeOrder: 'pdfChangeOrder.twig', callSheet: 'pdfCallSheet.twig'}[documentType] ?? (boxed ? 'pdfProjectBoxed.twig' : 'pdfProject.twig')) %}
+        {# The column of prices after discounts: only if something printed has a discount, as otherwise it repeats the prices. It stays if the prices aren't printed, as it is then the only price on each line #}
+        {% set discountColumn = GET['discounts'] and (not GET['prices'] or (GET['assets'] and [{project: project, FINANCIALS: FINANCIALS}]|merge(CHILDREN)|filter(part => part.project.projectsTypes_config_assets == 1 and part.project.projectsTypes_config_finance == 1 and part.FINANCIALS.quote.discounted)|length > 0)) %}
         var docDefinition = {
             content: [
                 {% if GET['coverPage'] %}

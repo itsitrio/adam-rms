@@ -890,7 +890,7 @@ const DOCUMENT_LOGO_WIDTHS = ["small" => 120, "medium" => 200, "large" => 300];
 const DOCUMENT_LABELS = [
   "reference" => "Our Reference", "deliver" => "Deliver", "start" => "Start", "finish" => "Finish", "collect" => "Collect", "invoiceDate" => "Invoice Date", "paymentDue" => "Payment Due",
   "massEstimate" => "Mass Estimate", "valueEstimate" => "Value Estimate", "venue" => "Venue", "notes" => "Notes",
-  "equipment" => "Equipment", "item" => "Item", "mass" => "Mass", "price" => "Price", "discount" => "Disc", "otherItems" => "Other Items",
+  "equipment" => "Equipment", "item" => "Item", "mass" => "Mass", "price" => "Price", "discount" => "After Disc", "otherItems" => "Other Items",
   "shipTo" => "Ship to", "carrier" => "Carrier", "totalItems" => "Total Items", "additionalHires" => "Subrental Items", "sales" => "Sales", "staff" => "Staff", "summary" => "Summary",
   "grandTotal" => "Grand Total", "grandTotalOutstanding" => "Grand Total Outstanding", "signature" => "Signature", "date" => "Date", "preparedFor" => "Prepared for", "preparedBy" => "Prepared by",
   "stampPaid" => "Paid", "stampCredit" => "In Credit", "stampNoBalance" => "No Balance Due", "stampPartPaid" => "Part Paid", "stampOverdue" => "Overdue", "stampPaidOn" => "Paid on", "stampCreditOf" => "Credit of",

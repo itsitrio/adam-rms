@@ -4,7 +4,7 @@
 {% set isDelivery = documentType == 'deliveryNote' %}
 {% set hasFinance = project.projectsTypes_config_finance == 1 %}
 {% set showPrices = GET['prices'] and hasFinance and not isDelivery %}
-{% set showDiscounts = GET['discounts'] and hasFinance and not isDelivery %}
+{% set showDiscounts = discountColumn and hasFinance and not isDelivery %}
 {% set showTotals = GET['finance'] and (documentType == "quote" ? "PROJECTS:QUOTES:VIEW" : "PROJECTS:PROJECT_PAYMENTS:VIEW")|instancePermissions and hasFinance and not isDelivery %}
 {% set showEquipment = GET['assets'] and project.projectsTypes_config_assets == 1 %}
 {% set paymentStamp = (documentType == "invoice" and GET['paymentStamp'] and "PROJECTS:PROJECT_PAYMENTS:VIEW"|instancePermissions and hasFinance) ? (INVOICE and not INVOICE.plain ? INVOICE.stamp : invoicePaymentStamp(project, FINANCIALS)) : null %}

@@ -162,6 +162,10 @@ function reportProfitAndLoss(ReportContext $ctx)
         $columns[2]['label'] = "Previous year";
     }
 
+    $period = function ($start, $end) use ($ctx) {
+        $dateFormat = documentSettings($ctx->instance)['dateFormat'];
+        return date($dateFormat, strtotime($start)) . " – " . date($dateFormat, strtotime($end));
+    };
     $warnings = [];
     if ($now['uncostedLines'] > 0) $warnings[] = $now['uncostedLines'] . " sales, " . subrentalLabel("subrental") . " or staff line" . ($now['uncostedLines'] == 1 ? " has" : "s have") . " no cost recorded (" . $ctx->decimal($now['uncostedRevenue']) . " of revenue), so " . ($now['uncostedLines'] == 1 ? "its" : "their") . " cost counts as nothing. Record costs on each project's Finance tab.";
     if ($now['assetsWithoutCost'] > 0) $warnings[] = $now['assetsWithoutCost'] . " asset" . ($now['assetsWithoutCost'] == 1 ? " has" : "s have") . " no purchase cost and date, so " . ($now['assetsWithoutCost'] == 1 ? "isn't" : "aren't") . " depreciated.";
@@ -175,7 +179,7 @@ function reportProfitAndLoss(ReportContext $ctx)
             ["label" => "Net profit", "value" => $now['netProfit'], "type" => "money", "note" => reportPercentText(ReportContext::ratio($now['netProfit'], $now['revenue'])) . " of revenue"],
         ],
         "sections" => [["id" => "pnl", "title" => "Profit & loss account", "columns" => $columns, "rows" => $rows,
-            "note" => "Previous period: " . date("j M Y", strtotime($prevStart)) . " – " . date("j M Y", strtotime($prevEnd)) . "." . ($sameAsLastYear ? "" : " Same period last year: " . date("j M Y", strtotime($ctx->start . " -1 year")) . " – " . date("j M Y", strtotime($ctx->end . " -1 year")) . ".")]],
+            "note" => "Previous period: " . $period($prevStart, $prevEnd) . "." . ($sameAsLastYear ? "" : " Same period last year: " . $period($ctx->start . " -1 year", $ctx->end . " -1 year") . ".")]],
         "warnings" => $warnings,
         "notes" => [
             "Revenue is what won projects in project types with finances bill, counted in the period their delivery ends. Crew and staff includes what those projects' crew cost even if the client isn't charged for them. Equipment hire has no direct cost - the cost of owning it is its depreciation and repairs.",

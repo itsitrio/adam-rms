@@ -8,6 +8,6 @@
     {% if GET['masses'] %}'',{% endif %}
     {% if project.projectsTypes_config_finance == 1 %}
         {% if GET['prices'] %}'{{ line.price|moneyPositive ? line.price|money|escape("js") : "" }}',{% endif %}
-        {% if GET['discounts'] %}'{{ line.price|moneyPositive ? line.price|money|escape("js") : "" }}',{% endif %}
+        {% if discountColumn %}'{{ line.price|moneyPositive ? line.price|money|escape("js") : "" }}',{% endif %}
     {% endif %}
 ],
