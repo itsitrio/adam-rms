@@ -273,6 +273,13 @@ test.describe("in the browser", () => {
     await page.getByRole("button", { name: "Edit sidebar" }).click();
     await expect(page.locator("#sidebarEditor")).toBeVisible();
     await expect(page.locator(".main-sidebar nav")).toBeHidden();
+    // On a screen this wide it has the whole window: sections side by side, and what is hidden in view beside them
+    await expect(page.locator("body > #sidebarEditor.sidebarEditorWide")).toBeVisible();
+    const [first, second, hiddenList] = await Promise.all(['.sidebarEditorSection[data-id="main"]', '.sidebarEditorSection[data-id="assets"]', "#sidebarEditorHidden"].map(async (selector) => (await page.locator(selector).boundingBox())!));
+    expect(second.y).toBe(first.y);
+    expect(second.x).toBeGreaterThan(first.x + first.width);
+    expect(hiddenList.x).toBeGreaterThan(second.x + second.width);
+    expect(hiddenList.y + hiddenList.height).toBeLessThan(page.viewportSize()!.height);
 
     await page.getByRole("button", { name: "Hide Import Assets" }).click();
     await expect(page.locator('#sidebarEditorHidden [data-link="importAssets"]')).toBeVisible();
@@ -347,7 +354,7 @@ test.describe("in the browser", () => {
     await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
     await page.mouse.down();
     for (let step = 1; step <= 20; step++) {
-      await page.mouse.move(from.x + from.width / 2, from.y + ((to.y + 3 - from.y) * step) / 20);
+      await page.mouse.move(from.x + ((to.x + 20 - from.x) * step) / 20, from.y + ((to.y + 3 - from.y) * step) / 20);
       await page.waitForTimeout(20);
     }
     await page.waitForTimeout(200); // Let Sortable settle on the drop position
@@ -368,6 +375,45 @@ test.describe("in the browser", () => {
     expect(limited.slice(0, 3)).toEqual(["Groups", "Dashboard", "Calendar"]);
     expect(limited).not.toContain("TEAM");
     expect(dbQuery("SELECT users_userid, instancePositions_id FROM sidebarLayouts WHERE instances_id = ? AND sidebarLayouts_deleted = 0", [a.instanceId])).toEqual([{ users_userid: null, instancePositions_id: a.positions.limited }]);
+  });
+
+  test("where the sidebar slides in, the editor stays in it, folded to one section at a time", async ({ page, asA, tenants: { a, password } }) => {
+    await open(page, a.users.full.email, password);
+    await page.setViewportSize({ width: 900, height: 800 });
+    await page.reload();
+    await page.locator('[data-widget="pushmenu"]').first().click();
+    await page.getByRole("button", { name: "Edit sidebar" }).click();
+    await expect(page.locator(".main-sidebar #sidebarEditor:not(.sidebarEditorWide)")).toBeVisible();
+    const section = (id: string) => page.locator(`.sidebarEditorSection[data-id="${id}"]`);
+
+    // Only the first section shows its links; the others say how many they have
+    await expect(page.locator('.sidebarEditorItem[data-link="dashboard"]')).toBeVisible();
+    await expect(page.locator('.sidebarEditorItem[data-link="groups"]')).toBeHidden();
+    await expect(section("assets").locator(".sidebarEditorSectionCount")).toHaveText("7");
+    await section("assets").getByRole("button", { name: "Show this section's links" }).click();
+    await expect(page.locator('.sidebarEditorItem[data-link="groups"]')).toBeVisible();
+    await expect(page.locator('.sidebarEditorItem[data-link="dashboard"]')).toBeHidden();
+
+    // A link moved past the end of its section opens the one it went to
+    await page.getByRole("button", { name: "Move Barcode Scanner down" }).click();
+    await expect(section("business").locator(".sidebarEditorItem").first()).toHaveAttribute("data-link", "barcode");
+    await expect(page.locator('.sidebarEditorItem[data-link="clients"]')).toBeVisible();
+    await expect(page.locator('.sidebarEditorItem[data-link="groups"]')).toBeHidden();
+
+    // What is hidden and the other choices are under their headings
+    await page.getByRole("button", { name: "Hide Clients" }).click();
+    await expect(page.locator("#sidebarEditorHidden")).toBeHidden();
+    await page.getByRole("button", { name: "Hidden (1)" }).click();
+    await expect(page.locator('#sidebarEditorHidden [data-link="clients"]')).toBeVisible();
+    await expect(page.locator("#sidebarEditorProjectsLimit")).toBeHidden();
+    await page.getByRole("button", { name: "List of projects" }).click();
+    await page.locator("#sidebarEditorProjectsLimit").fill("5");
+
+    await saveAndWaitForReload(page);
+    const saved = (await asA.api("/api/account/sidebarLayout.php")).json.response.layout;
+    expect(saved.hidden).toEqual(["clients"]);
+    expect(saved.sections.find((item: Section) => item.id === "business").items[0]).toEqual({ link: "barcode" });
+    expect(saved.projects.limit).toBe(5);
   });
 
   test("the limited user edits only what they may see, and keeps the places of what they may not", async ({ page, asLimitedA, tenants: { a, password } }) => {

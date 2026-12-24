@@ -54,6 +54,19 @@ export const shots: Shot[] = [
   { name: "dashboard-edit", url: () => "/", before: async (page) => { await page.locator("#dashboardEditButton").click(); await page.waitForTimeout(300); } },
   // The sidebar turned into its editor, and the box that adds a link of your own to it
   { name: "sidebar-edit", url: () => "/", before: async (page) => { await page.locator("#sidebarEditButton").click(); await page.locator("#sidebarEditorSave").waitFor(); await page.waitForTimeout(300); } },
+  // The same in a narrow window, where it stays in the sidebar
+  {
+    name: "sidebar-edit-compact",
+    url: () => "/",
+    clip: ".main-sidebar",
+    before: async (page) => {
+      await page.setViewportSize({ width: 900, height: 800 });
+      await page.locator('[data-widget="pushmenu"]').first().click();
+      await page.locator("#sidebarEditButton").click();
+      await page.locator("#sidebarEditorSave").waitFor();
+      await page.waitForTimeout(500);
+    },
+  },
   {
     name: "sidebar-link",
     url: () => "/",
