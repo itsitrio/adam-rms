@@ -13,7 +13,7 @@ function reportPnlFigures(ReportContext $ctx, $start, $end)
     $projects = reportRevenueProjects($ctx, $start, $end);
     $z = $ctx->zero();
     $f = ["equipmentGross" => $z, "discounts" => $z, "equipment" => $z, "sales" => $z, "subHire" => $z, "staff" => $z, "revenue" => $z,
-        "salesCost" => $z, "subHireCost" => $z, "staffCost" => $z, "billCost" => $z, "directCosts" => $z, "uncostedLines" => 0, "uncostedRevenue" => $z,
+        "salesCost" => $z, "subHireCost" => $z, "staffCost" => $z, "billCost" => $z, "billCredits" => $z, "directCosts" => $z, "uncostedLines" => 0, "uncostedRevenue" => $z,
         "repairs" => $z, "depreciation" => $z, "disposals" => $z, "overheads" => [], "overheadsTotal" => $z, "projects" => 0];
     $calculated = [];
     foreach ($projects as $project) {
@@ -36,7 +36,8 @@ function reportPnlFigures(ReportContext $ctx, $start, $end)
     //Crew the business pays for but doesn't charge the client for
     foreach (reportUnchargedCrewCosts($ctx, $calculated) as $cost) $f['staffCost'] = $f['staffCost']->add($cost);
     foreach (reportVendorBillCosts($ctx, $calculated) as $cost) $f['billCost'] = $f['billCost']->add($cost);
-    $f['directCosts'] = $f['salesCost']->add($f['subHireCost'], $f['staffCost'], $f['billCost']);
+    foreach (reportVendorCredits($ctx, $calculated) as $credit) $f['billCredits'] = $f['billCredits']->add($credit);
+    $f['directCosts'] = $f['salesCost']->add($f['subHireCost'], $f['staffCost'], $f['billCost'])->subtract($f['billCredits']);
     $f['grossMargin'] = $f['revenue']->subtract($f['directCosts']);
 
     foreach (reportMaintenanceJobs($ctx) as $job) {
@@ -53,7 +54,7 @@ function reportPnlFigures(ReportContext $ctx, $start, $end)
         $f['disposals'] = $f['disposals']->add($depreciation['disposal']);
     }
     $f['expenseCount'] = 0;
-    foreach (reportExpenses($ctx, $start, $end) as $expense) {
+    foreach (reportOverheads($ctx, $start, $end) as $expense) {
         $category = $expense['expenses_category'];
         $f['overheads'][$category] = ($f['overheads'][$category] ?? $z)->add($expense['amount']);
         $f['overheadsTotal'] = $f['overheadsTotal']->add($expense['amount']);
@@ -126,6 +127,10 @@ function reportProfitAndLoss(ReportContext $ctx)
         $line("Project expenses on vendor bills", "billCost", null, 1);
         break;
     }
+    foreach ($periods as $figures) if (!$figures['billCredits']->isZero()) {
+        $line("Less credits from vendors", "billCredits", null, 1, true);
+        break;
+    }
     $line("Total direct costs", "directCosts", "subtotal");
     $line("Gross margin", "grossMargin", "total");
     $percent("Gross margin %", "grossMargin", "revenue");
@@ -174,6 +179,7 @@ function reportProfitAndLoss(ReportContext $ctx)
         "warnings" => $warnings,
         "notes" => [
             "Revenue is what won projects in project types with finances bill, counted in the period their delivery ends. Crew and staff includes what those projects' crew cost even if the client isn't charged for them. Equipment hire has no direct cost - the cost of owning it is its depreciation and repairs.",
+            REPORT_OVERHEAD_NOTE,
             "Interest and fees are the charges added to loans and finance, and the interest part of repayments. Repaying what was borrowed isn't a cost, as buying the assets it paid for wasn't one either.",
             "Depreciation is straight line over each asset's life (" . intval($ctx->instance['instances_config_depreciationMonths'] ?? 60) . " months unless the asset has its own), from its purchase date. Repairs count in the period their job was opened.",
         ],
@@ -206,6 +212,10 @@ function reportProjectProfitability(ReportContext $ctx)
         $costs[$id] = $costs[$id] ?? ["cost" => $ctx->zero(), "uncosted" => 0];
         $costs[$id]['cost'] = $costs[$id]['cost']->add($cost);
     }
+    foreach (reportVendorCredits($ctx, array_keys($calculated)) as $id => $credit) {
+        $costs[$id] = $costs[$id] ?? ["cost" => $ctx->zero(), "uncosted" => 0];
+        $costs[$id]['cost'] = $costs[$id]['cost']->subtract($credit);
+    }
     $rows = [];
     $losses = 0;
     foreach ($calculated as $project) {
@@ -232,7 +242,7 @@ function reportProjectProfitability(ReportContext $ctx)
         ],
         "sections" => [["id" => "projects", "title" => "Projects", "columns" => $columns, "rows" => $rows, "totals" => $totals]],
         "warnings" => $totals['uncosted'] > 0 ? [$totals['uncosted'] . " line" . ($totals['uncosted'] == 1 ? " has" : "s have") . " no cost recorded, so " . ($totals['uncosted'] == 1 ? "its" : "their") . " cost counts as nothing and those projects' margins are overstated."] : [],
-        "notes" => ["Margin is revenue less the cost of each project's sales, " . subrentalLabel("subrental") . " and staff lines, of crew who aren't charged for, and of expenses on vendor bills. Equipment you own has no direct cost - see the profit & loss for depreciation and repairs."],
+        "notes" => ["Margin is revenue less the cost of each project's sales, " . subrentalLabel("subrental") . " and staff lines, of crew who aren't charged for, and of expenses on vendor bills, with credits from vendors taken off. Equipment you own has no direct cost - see the profit & loss for depreciation and repairs."],
         "uncalculated" => reportUncalculated($projects),
     ];
 }
@@ -279,7 +289,7 @@ function reportRevenueTrend(ReportContext $ctx)
 function reportExpensesReport(ReportContext $ctx)
 {
     global $CONFIG;
-    $expenses = reportExpenses($ctx, $ctx->start, $ctx->end);
+    $expenses = reportOverheads($ctx, $ctx->start, $ctx->end);
     $total = $ctx->zero();
     $byCategory = [];
     $months = [];
@@ -313,7 +323,7 @@ function reportExpensesReport(ReportContext $ctx)
             ["id" => "months", "title" => "By month", "columns" => $monthColumns, "rows" => array_values($months), "totals" => reportSumColumns($ctx, $monthColumns, array_values($months))],
             ["id" => "detail", "title" => "Every expense", "columns" => $detailColumns, "rows" => $detail, "totals" => reportSumColumns($ctx, $detailColumns, $detail)],
         ],
-        "notes" => ["Overheads are recorded on the Overheads page (" . $CONFIG['ROOTURL'] . "/reports/expenses.php)."],
+        "notes" => ["Overheads are recorded on the Overheads page (" . $CONFIG['ROOTURL'] . "/reports/expenses.php).", REPORT_OVERHEAD_NOTE],
     ];
 }
 
