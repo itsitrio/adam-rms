@@ -290,7 +290,13 @@ test("a line can be moved with its menu, or by dragging it", async ({ page, asA,
   await page.mouse.down();
   const target = (await row("Tested on site").boundingBox())!;
   await page.mouse.move(target.x + 30, target.y + target.height - 4, { steps: 6 });
-  await page.mouse.move(target.x + 30, target.y + 4, { steps: 4 });
+  // The board ignores the pointer while a row it has just moved is still sliding into place, so keep nudging until the row
+  // is above the note line
+  let nudge = 0;
+  await expect(async () => {
+    await page.mouse.move(target.x + 30 + (nudge++ % 2), target.y + 4, { steps: 4 });
+    await expect(bucket("Audio").locator(".quoteRow").first()).toContainText("LED wall panels", { timeout: 500 });
+  }).toPass();
   const saved = page.waitForResponse((response) => response.url().includes("/api/projects/quote/place.php"));
   await page.mouse.up();
   expect(await (await saved).json()).toMatchObject({ result: true });
