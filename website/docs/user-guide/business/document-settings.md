@@ -20,7 +20,9 @@ One **Save** at the bottom saves every tab.
 
 ## Previewing
 
-**Preview**, next to **Save**, shows one of your projects' documents with the settings as they are on the page, saved or not. It sits beside the settings on a wide screen, and over the page on a smaller one. Choose **Quote**, **Invoice**, **Delivery note**, **Change order** or **Call sheet** at its top, and tick **Cover page** to include one. The preview appears once the business has a project. If the project has no accepted quote, the change order previews as if everything had been added. The preview doesn't show purchase orders: use **Preview** on a purchase order instead.
+**Preview**, next to **Save**, shows a document with the settings as they are on the page, saved or not, so you can try each [layout](#document-layout) before choosing one. It sits beside the settings on a wide screen, and over the page on a smaller one. Choose **Quote**, **Invoice**, **Delivery note**, **Change order**, **Call sheet** or **Purchase order** at its top; opening a document's tab chooses it for you. For a quote, invoice or delivery note, tick **Cover page** to include one.
+
+The preview uses your newest project, or your newest purchase order, and says which. It appears once the business has one. If the project has no accepted quote, the change order previews as if everything had been added. **Purchase order** is only there if you can view purchase orders, and shows its number with the prefix on the page, as a new one would have. If something on the page can't be saved, such as a percentage that's too high, the preview says so instead. A preview is never stored and doesn't use up a number.
 
 ## Look & layout
 
@@ -66,10 +68,20 @@ Each document's tab has:
 - **Number prefix**: what's printed before the document's [number](#numbers), such as "INV-". It can be empty, and up to 20 characters.
 - **Reference**: your own pattern to print as its reference. `{prefix}` and `{number}` are the document's own, `{project}` is the project's number and `{version}` counts up each time the document is generated, so `{prefix}{number}-{version}` gives "INV-1042-2". Leave it empty to print the version in the Current layout, and only the document's number in the others.
 - **Signature line**: a line to sign and date at the end, with the label you give it, such as "Accepted by". Leave it empty for none.
-- **Parties printed at the top**: which of **Bill to**, **Ship to** and **Carrier** are named at the top left. A project's client is who is billed; a project can also have a ship-to client and a carrier. If a project has no ship-to, the client is printed in its place.
+- **Parties printed at the top**: which of **Bill to**, **Ship to** and **Carrier** are named at the top. See [below](#parties) for what each prints.
 - **Opening text**: printed at the start of the document.
 - **Footer**: printed at the end. On quotes and invoices it's printed when payment terms are ticked while generating the document. The preview shows the quote and invoice footers as they were last saved.
 - **Cover page text**: printed on the cover page, when one is ticked while generating the document.
+
+### Parties printed at the top {#parties}
+
+What each box prints depends on the project, so ticking one can make no difference:
+
+- **Bill to**: the project's client.
+- **Ship to**: the project's ship-to client, or its venue if the project delivers there. If it has neither, the client is printed in its place. The client is never printed twice, so if **Bill to** is ticked as well, **Ship to** adds nothing.
+- **Carrier**: the project's carrier. Nothing is printed if it has none.
+
+The project's venue is printed separately, whatever is ticked here. On quotes, invoices and delivery notes, turn it on or off with **Venue** when you generate the document. In the Ruled, Accent and Soft layouts it has a box beside the parties, headed "Deliver To" on a delivery note without a ship-to. A change order always prints it.
 
 ### Change order and Call sheet {#change-order-and-call-sheet}
 

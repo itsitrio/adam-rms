@@ -12,5 +12,12 @@ $DBLIB->where("projects_deleted", 0);
 $DBLIB->orderBy("projects_id", "DESC");
 $PAGEDATA['previewProject'] = $AUTH->instancePermissionCheck("PROJECTS:VIEW") ? $DBLIB->getOne("projects", ["projects_id", "projects_name"]) : null;
 
+//The newest purchase order, for the same
+$PAGEDATA['previewPurchaseOrder'] = null;
+if ($AUTH->instancePermissionCheck("PURCHASE_ORDERS:VIEW")) {
+    require_once __DIR__ . '/../../common/libs/bCMS/purchaseOrders.php';
+    $PAGEDATA['previewPurchaseOrder'] = purchaseOrderRows("", [], 1)[0] ?? null;
+}
+
 echo $TWIG->render('instances/configuration/instances_configuration_invoices.twig', $PAGEDATA);
 ?>
