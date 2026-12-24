@@ -28,7 +28,8 @@ const CALL_SHEET_FILE_TYPE = 29;
  *
  * Its format, which is what is stored as JSON:
  *   version, type, currency, date (Y-m-d)
- *   projects: [{id, name, deliver, start, finish, collect}] (the dates, or null), the project first, then its sub-projects if they are on the document; subProjects: bool
+ *   projects: [{id, name, deliver, start, finish, collect, days, weeks}] (the dates, or null, and how long equipment is charged for), the project first, then its sub-projects if they are on the document; subProjects: bool
+ *                 Snapshots from before days and weeks were kept don't have them
  *   options: the names of the options ticked when it was made
  *   lines: [{key, group, project, item, description, quantity, unit, discount, total, hidden, estimate}]
  *     key          what the line is on the project, which stays the same however it is edited: asset:(assetsAssignments_id),
@@ -39,6 +40,7 @@ const CALL_SHEET_FILE_TYPE = 29;
  *     total        the price of them all, after the discount
  *     hidden       true if the client isn't shown the line, though it is charged for
  *     estimate     true if it is for crew whose time is an estimate, which the document says
+ *     rates        [a day's, a week's] for equipment whose price goes by how long it is charged for. Not on other lines, or in older snapshots
  *   totals: {equipment (with the notes), subHire, sales, staff, total, received (payments up to then)}
  *
  * @param array $project From projectDetails(), with its $financials from projectFinancials()
@@ -55,7 +57,8 @@ function documentSnapshot(array $project, array $financials, array $children = [
     ];
     foreach (array_merge([["project" => $project, "FINANCIALS" => $financials]], $children) as $part) {
         $id = (int) $part['project']['projects_id'];
-        $snapshot['projects'][] = ["id" => $id, "name" => $part['project']['projects_name']] + array_map(fn($column) => $part['project'][$column] ?? null, DOCUMENT_SNAPSHOT_DATES);
+        $snapshot['projects'][] = ["id" => $id, "name" => $part['project']['projects_name']] + array_map(fn($column) => $part['project'][$column] ?? null, DOCUMENT_SNAPSHOT_DATES)
+            + ["days" => (int) $part['FINANCIALS']['priceMaths']['days'], "weeks" => (int) $part['FINANCIALS']['priceMaths']['weeks']];
         array_push($snapshot['lines'], ...documentSnapshotLines($id, $part['FINANCIALS'], $context['publishedNames'] ?? true));
         $snapshot['totals']['equipment'] += (int) $part['FINANCIALS']['prices']['total']->getAmount();
         foreach (["subHire", "sales", "staff"] as $ledger) $snapshot['totals'][$ledger] += (int) $part['FINANCIALS']['payments'][$ledger]['total']->getAmount();
@@ -81,7 +84,7 @@ function documentSnapshotLines(int $projectId, array $financials, bool $publishe
                 "description" => ($publishedNames and $asset['publishedName'] !== null) ? $asset['publishedName'] : $name,
                 "quantity" => (int) $asset['assetsAssignments_quantity'], "unit" => (int) $asset['unitPrice']->getAmount(),
                 "discount" => round((float) $asset['assetsAssignments_discount'], 4), "total" => (int) $asset['discountPrice']->getAmount(), "hidden" => $asset['assetsAssignments_hidden'] == 1,
-            ]);
+            ] + (($asset['assetsAssignments_customPrice'] == null and $asset['assetsAssignments_excludedFromTotals'] != 1) ? ["rates" => [(int) projectFinance::assignmentRate($asset, "dayRate"), (int) projectFinance::assignmentRate($asset, "weekRate")]] : []));
         }
     }
     foreach (array_merge(...array_column($financials['quote']['sections'], "lines"), ...[$financials['quote']['lines']]) as $line) {
@@ -147,16 +150,40 @@ function documentChanges(array $from, array $to): array
     return $changes;
 }
 
-/** Whether two snapshots' projects have different dates: [{project, date (deliver, start, finish or collect), before, after}] */
+/** Whether two snapshots' projects have different dates: [{project, date (deliver, start, finish or collect), before, after}]. None for a snapshot that doesn't say what they were */
 function documentDateChanges(array $from, array $to): array
 {
     $changes = [];
     $before = array_column($from['projects'], null, "id");
     foreach ($to['projects'] as $project) foreach (array_keys(DOCUMENT_SNAPSHOT_DATES) as $date) {
-        if (!isset($before[$project['id']]) or $before[$project['id']][$date] === $project[$date]) continue;
+        if (!isset($before[$project['id']]) or !array_key_exists($date, $before[$project['id']]) or $before[$project['id']][$date] === $project[$date]) continue;
         $changes[] = ["project" => $project['name'], "date" => $date, "before" => $before[$project['id']][$date], "after" => $project[$date]];
     }
     return $changes;
+}
+
+/**
+ * How much of the difference between two snapshots is from equipment being charged for longer or shorter, which is already in
+ * documentChanges(): what the lines on both cost for $to's days and weeks, less what they would for $from's, at $to's rates,
+ * quantities and discounts. Lines with a price of their own don't go by the dates
+ */
+function documentDurationEffect(array $from, array $to): int
+{
+    $lengths = [];
+    foreach ([$from, $to] as $side => $snapshot) foreach ($snapshot['projects'] as $project) {
+        //An older snapshot only has the dates
+        if (!isset($project['days'], $project['weeks']) and !empty($project['deliver']) and !empty($project['collect'])) $project = (new projectFinance())->durationMathsByDates($project['deliver'], $project['collect']) + $project;
+        if (isset($project['days'], $project['weeks'])) $lengths[$project['id'] ?? 0][$side] = [(int) $project['days'], (int) $project['weeks']];
+    }
+    $before = array_column($from['lines'], null, "key");
+    $effect = 0;
+    foreach ($to['lines'] as $line) {
+        $length = $lengths[$line['project']] ?? [];
+        if (!isset($line['rates'], $before[$line['key']], $length[0], $length[1]) or $length[0] === $length[1]) continue;
+        $unit = $line['rates'][0] * $length[0][0] + $line['rates'][1] * $length[0][1];
+        $effect += $line['total'] - (int) (new Money\Money($unit * $line['quantity'], new Money\Currency($to['currency'])))->multiply(1 - $line['discount'] / 100)->getAmount();
+    }
+    return $effect;
 }
 
 /**
@@ -336,6 +363,8 @@ function quoteRemakeProblem(?array $quote, array $now): ?string
 /**
  * What the project's next change order says: a snapshot (documentSnapshot()) of the contract once it is accepted, with
  *   changes        from documentChanges(), against the contract as it is
+ *   dates          from documentDateChanges(), against the contract as it is
+ *   datesEffect    how much of the changes is from those dates (documentDurationEffect())
  *   previousTotal  what the contract comes to before it
  *   basis          the printed number of the quote or change order it changes, or "" for an example
  *   basedOn        that one's documents_id, or null
@@ -350,8 +379,9 @@ function changeOrderDraft(array $project, array $financials, array $contract, bo
     if (!$before and !$example) return $tip ? $tip['printed'] . " is from before quotes kept what they said, so there is nothing to compare with. Make a new revision of the quote and have that accepted" : "Mark a quote as accepted first. A change order changes what the client has agreed to";
     $now = projectSnapshotNow($project, $financials, $before['subProjects'] ?? false, null, "changeOrder");
     $changes = documentChanges($before ?? ["lines" => []], $now);
-    if (!documentChangesForDisplay($changes, true) and !$example) return "Nothing has changed since " . $tip['printed'];
-    return $now + ["changes" => $changes, "previousTotal" => $before['totals']['total'] ?? 0, "basis" => $before ? DocumentNumbers::printedForClient($tip) : "", "basedOn" => $before ? (int) $tip['documents_id'] : null];
+    $dates = $before ? documentDateChanges($before, $now) : [];
+    if (!documentChangesForDisplay($changes, true) and !$dates and !$example) return "Nothing has changed since " . $tip['printed'];
+    return $now + ["changes" => $changes, "dates" => $dates, "datesEffect" => $dates ? documentDurationEffect($before, $now) : 0, "previousTotal" => $before['totals']['total'] ?? 0, "basis" => $before ? DocumentNumbers::printedForClient($tip) : "", "basedOn" => $before ? (int) $tip['documents_id'] : null];
 }
 
 /** What a revision prints about the one it replaces ("Revision 2 - supersedes Revision 1 dated ..."), or "" if it is the first */
@@ -464,7 +494,7 @@ function moneyChange(int $amount): string
 /**
  * The contract as the project page's Documents tab shows it: projectContract() with
  *   remake   {problem, subProjects} for making the latest quote's revision again: why it can't be (or null), and whether it has the sub-projects
- *   unissued {count, delta} how the project differs from the contract, or null if there is none to compare with
+ *   unissued {count, delta, dates} how the project differs from the contract, with whether its dates do, or null if there is none to compare with
  *   canChange whether a change order can be made: there is something in it to show the client
  *
  * @param array $children From subProjectsWithFinancials()
@@ -480,9 +510,11 @@ function projectContractForPage(array $project, array $financials, array $childr
     }
     $agreed = $contract['tip'] ? documentSnapshotLoad((int) $contract['tip']['documents_id']) : null;
     if ($agreed) {
-        $changes = documentChanges($agreed, projectSnapshotNow($project, $financials, $agreed['subProjects'], $children));
-        $contract['unissued'] = ["count" => count($changes), "delta" => array_sum(array_column($changes, "delta"))];
-        $contract['canChange'] = count(documentChangesForDisplay($changes, true)) > 0;
+        $now = projectSnapshotNow($project, $financials, $agreed['subProjects'], $children);
+        $changes = documentChanges($agreed, $now);
+        $dates = documentDateChanges($agreed, $now);
+        $contract['unissued'] = ["count" => count($changes) + count($dates), "delta" => array_sum(array_column($changes, "delta")), "dates" => count($dates) > 0];
+        $contract['canChange'] = count(documentChangesForDisplay($changes, true)) > 0 or count($dates) > 0;
     }
     return $contract;
 }

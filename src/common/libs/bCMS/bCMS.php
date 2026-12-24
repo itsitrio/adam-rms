@@ -904,7 +904,7 @@ const DOCUMENT_LABELS = [
   "depositsReceived" => "Deposits Received", "creditUsed" => "Applied on This Invoice", "creditRemaining" => "Credit Remaining", "paymentsToDate" => "Payments Received to Date",
   "supersedes" => "Revision {revision} - supersedes Revision {previous} dated {date}",
   //Only on change orders
-  "changeTo" => "Changes to", "addedLines" => "Added", "removedLines" => "Removed", "changedLines" => "Changed", "otherAdjustments" => "Other adjustments", "wasPrice" => "Was", "nowPrice" => "Now", "change" => "Change",
+  "changeTo" => "Changes to", "addedLines" => "Added", "removedLines" => "Removed", "changedLines" => "Changed", "changedDates" => "Dates changed", "datesEffect" => "Price effect of the new dates: {amount} (included in the lines below)", "datesNoEffect" => "The new dates don't change the price", "otherAdjustments" => "Other adjustments", "wasPrice" => "Was", "nowPrice" => "Now", "change" => "Change",
   "netChange" => "Net Change", "previousTotal" => "Previous Contract Total", "revisedTotal" => "Revised Contract Total", "approvedBy" => "Approved by",
   //Only on call sheets
   "callTime" => "Call Time", "role" => "Role", "person" => "Name", "phone" => "Phone", "openRole" => "Open", "timeToConfirm" => "Time to be confirmed", "contacts" => "Contacts",
@@ -918,7 +918,7 @@ const DOCUMENT_LABELS = [
 ];
 //How long each label can be, where it isn't DOCUMENT_LABEL_LENGTH
 const DOCUMENT_LABEL_LENGTH = 50;
-const DOCUMENT_LABEL_LENGTHS = ["estimateNote" => 300, "supersedes" => 200, "notYetInvoicedNote" => 200];
+const DOCUMENT_LABEL_LENGTHS = ["estimateNote" => 300, "supersedes" => 200, "datesEffect" => 200, "datesNoEffect" => 200, "notYetInvoicedNote" => 200];
 //Tick box settings, and what they are unless the business chooses otherwise. The names are those printed on quotes and invoices (crewDocuments.php), and startMuted is for new crew and finance lines (purchaseOrderSources.php)
 const DOCUMENT_SWITCHES = ["firstPage" => false, "showCrewNames" => false, "showSupplierNames" => false, "startMuted" => false, "poConfirmLink" => false, "vendorPaperwork" => false,
   //For vendor bills (vendorBills.php)

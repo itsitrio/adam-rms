@@ -67,7 +67,7 @@
                 <input type="hidden" name="type" value="changeOrder">
                 <input type="hidden" name="id" value="{{ project.projects_id }}">
                 {% if USERDATA.instance.instances_logo %}<input type="hidden" name="instancelogo" value="on">{% endif %}
-                <p>This lists everything that has changed since {{ contract.tip.printed }} was accepted: {{ contract.unissued.delta|moneyChange }}. It becomes part of the contract once you mark it as accepted.</p>
+                <p>This lists everything that has changed since {{ contract.tip.printed }} was accepted: {{ contract.unissued.delta|moneyChange }}{{ contract.unissued.dates ? ", with new dates" }}. It becomes part of the contract once you mark it as accepted.</p>
                 <iframe class="w-100 border d-none d-lg-block" title="Preview" style="height: 65vh;"></iframe>
             </div>
             <div class="modal-footer justify-content-between">
