@@ -328,7 +328,7 @@
     {% if FINANCIALS.payments.subHire.unplaced|length > 0 and project.projectsTypes_config_finance == 1 and GET['subHires']  %}
         {# With a column for the price after discounts, and a row saying what each column is, if any of these lines has one #}
         {% set withDiscounts = GET['prices'] and discountColumn and FINANCIALS.payments.subHire.unplaced|filter(payment => payment.payments_discount > 0)|length > 0 %}
-        { text: {{ DOCUMENTS.labels.additionalHires|jsString }}, style: { fontSize: 20, bold: true }, pageBreak: 'before' },
+        { text: {{ (FINANCIALS.payments.subHire.asEquipment|default(false) ? DOCUMENTS.labels.otherItems : DOCUMENTS.labels.additionalHires)|jsString }}, style: { fontSize: 20, bold: true }, pageBreak: 'before' },
         { 
             table: {
                 widths: ['auto', '*'{% if GET['prices'] %},'auto','auto'{% endif %}{% if withDiscounts %},'auto'{% endif %}],
@@ -498,6 +498,14 @@
                         {% if GET['prices'] %}"", "",{% endif %}
                     ],
                     {% endif %}
+                    {% if GET['prices'] and GET['discounts'] and payment.payments_discount > 0 %}
+                    [
+                        "",
+                        { text: "After {{ payment.payments_discount + 0 }}% discount", fontSize: 9, margin: [ 10, 0, 0, 0 ] },
+                        "",
+                        { text: "{{ payment.payments_discountPrice|money|escape("js") }}", fontSize: 9, alignment: 'right' },
+                    ],
+                    {% endif %}
                     {# How a crew line with overtime, a minimum call or meal penalties is made up. The line above has the total #}
                     {% for line in payment.crewBreakdown|default([]) %}
                     [
@@ -526,7 +534,7 @@
                 },
                 {
                     width: 'auto',
-                    text: "{{ FINANCIALS.payments.staff.unplacedTotal|money|escape("js") }}",
+                    text: "{{ FINANCIALS.payments.staff[GET['discounts'] ? 'unplacedDiscountTotal' : 'unplacedTotal']|money|escape("js") }}",
                 },
                 
             ]
@@ -557,14 +565,35 @@
                 [
                     { text: "Equipment Total", style: { bold: true } },
                     { text: "{{ FINANCIALS.prices.total|money|escape("js") }}", style: { alignment: 'right' } },
+                    {# Nothing here if the client isn't to be told of subrentals: they are in the equipment's totals #}
+                    {% if FINANCIALS.payments.subHire.asEquipment|default(false) %}{ text: "" }, { text: "" },{% else %}
                     { text: {{ (subrentalLabel('Subrentals', DOCUMENTS) ~ (FINANCIALS.payments.subHire.discounts|moneyPositive ? ' (less ' ~ FINANCIALS.payments.subHire.discounts|money ~ ')'))|jsString }} },
                     { text: "{{ FINANCIALS.payments.subHire.total|money|escape("js") }}", style: { alignment: 'right' } },
+                    {% endif %}
                 ],
-                {% if showPayments %}
+                {# Discounts on the whole project: what everything comes to, then each by name #}
+                {% set projectDiscounts = FINANCIALS.payments.discount.ledger|filter(discount => discount.payments_discountPrice|moneyPositive) %}
+                {% if projectDiscounts|length > 0 %}
                 [
                     { text: "" },
                     { text: "" },
                     { text: "SubTotal", style: { bold: true } },
+                    { text: "{{ FINANCIALS.payments.beforeDiscount|money|escape("js") }}", style: { alignment: 'right' } },
+                ],
+                {% for discount in projectDiscounts %}
+                [
+                    { text: "" },
+                    { text: "" },
+                    { text: {{ discount.label|jsString }} },
+                    { text: "-{{ discount.payments_discountPrice|money|escape("js") }}", style: { alignment: 'right' } },
+                ],
+                {% endfor %}
+                {% endif %}
+                {% if showPayments %}
+                [
+                    { text: "" },
+                    { text: "" },
+                    { text: "{{ projectDiscounts|length > 0 ? 'Total' : 'SubTotal' }}", style: { bold: true } },
                     { text: "{{ FINANCIALS.payments.subTotal|money|escape("js") }}", style: { alignment: 'right' } },
                 ],
                 [

@@ -25,13 +25,16 @@ For a quote, [**Number**](#revisions) chooses whether it's a new revision. An in
 
 ### The options
 
+The options are in groups: **Header & contact details**, **Equipment list**, **Prices & totals**, **Subrentals, sales & staff** and **Footer & invoice extras**. Click a group's heading to fold it away while you work on another; folded options still apply. Groups that have nothing for the kind of document you're making aren't shown.
+
 - **Cover Page**, **Business Logo**.
 - **Client details** and **Our details**: which of the **Address**, **Email**, **Phone** and **Website** to print for the client (and the ship-to and carrier) and for your business.
 - **Our address on this document**: shown when your business has more than one address. It starts at the project's address and only changes this document.
 - **Project Manager**, **Venue**, **Total Mass**, **Total Value**, **Invoice Notes** (the project's invoice notes, set on the [Finance tab](./finance#invoice-and-delivery-notes)).
 - **Include Sub-Projects, with a Summary Page**: see [Quoting sub-projects together](#quoting-sub-projects-together).
 - The equipment: **Equipment List**, **Individual Items in Equipment List** (each asset rather than one line per type), **Flags & Blocks in Equipment List**, **Equipment Checkboxes** (boxes to tick when picking or checking), **Equipment Comments**, **Equipment Masses**, **Published Line Item Names** and **Merge Lines with the Same Published Name** (see [below](#published-line-item-names)).
-- The money (quotes and invoices only): **Financial Totals**, **Prices**, **Discounts** (what each line of equipment, subrental or sale comes to after its discount, in a column that is left out if nothing on the document has a discount), **Rate Breakdown** (how each line's price was worked out from the day and week rates), **Subrentals**, **Sales**, **Staff**.
+- The money (quotes and invoices only): **Financial Totals**, **Prices**, **Discounts** (what each line of equipment, subrental, sale or staff comes to after its discount, in a column that is left out if nothing on the document has a discount), **Rate Breakdown** (how each line's price was worked out from the day and week rates), **Subrentals**, **Sales**, **Staff**.
+- **Don't identify them as subrentals** (under **Subrentals**): for when the client shouldn't know that something was hired in. The lines are listed under **Other Items** without who supplies them, and what they come to is in the **Equipment** rows of the totals instead of a row of their own, so nothing on the document says "subrental". To leave the lines off altogether, untick **Subrentals** instead: they're still in the totals unless this is ticked too, which puts them with the equipment.
 - **Group Identical Crew** (quotes and invoices only): prints crew with the same role, time and rate as one line with how many there are. See [crew on the quote and invoice](./crew#client-documents).
 - **Crew names** and **Supplier names** (quotes and invoices only): **Show all** or **Hide all** for this document alone, whatever is set elsewhere. Otherwise crew names are as set for each person, and suppliers follow your business's [document settings](../business/document-settings#names). These two aren't kept when you save your options as a default.
 - **Footer Text**: your business's terms for that kind of document, set in [business settings](../business/business-settings).

@@ -98,6 +98,56 @@ test("recording a payment from the project's Finance tab", async ({ page, asA, t
   await expect(page.locator("#payments-view")).toContainText("£12.50");
 });
 
+test("a discount on the whole project, and a weighed subrental, from the project's Finance tab and its quote", async ({ page, asA, tenants: { a } }) => {
+  const project = await newProject(asA, a, a.users.full.id, { start: "2036-07-07 09:00:00", end: "2036-07-08 18:00:00" });
+  await asA.api("/api/projects/newPayment.php", { instances_id: a.instanceId, formData: formData({
+    projects_id: project, payments_type: 4, payments_quantity: 1, payments_amount: "200.00", payments_comment: "Sound engineer", payments_date: "2036-07-07",
+  }) });
+  await page.goto(`/project/?id=${project}`);
+  await page.locator('a[href="#payments-view"]').click();
+  const modal = page.locator("#newPaymentModal");
+
+  // A subrental: its form has a weight, which a discount's doesn't
+  await page.locator("#payments-view .dropdown-toggle.dropdown-icon").click();
+  await page.locator('#payments-view .newPayment[data-type="3"]').click();
+  await expect(modal).toBeVisible();
+  await modal.locator('input[name="payments_amount"]').fill("40.00");
+  await modal.locator('textarea[name="payments_comment"]').fill("Borrowed speaker");
+  await modal.locator('input[name="payments_mass"]').fill("12.5");
+  await page.locator("#newPaymentModal-button").click();
+  await page.waitForLoadState("load");
+  await page.locator('a[href="#payments-view"]').click();
+  await expect(page.locator("#payments-view .paymentMass")).toContainText("12.5");
+
+  await page.locator("#payments-view .dropdown-toggle.dropdown-icon").click();
+  await page.locator('#payments-view .newPayment[data-type="5"]').click();
+  await expect(modal).toBeVisible();
+  await expect(modal.locator(".modal-title")).toHaveText("Add Discount");
+  await expect(modal.locator('input[name="payments_mass"]')).toBeHidden();
+  await modal.locator('input[name="payments_discount"]').fill("25");
+  await modal.locator('textarea[name="payments_comment"]').fill("Returning customer");
+  await page.locator("#newPaymentModal-button").click();
+  await page.waitForLoadState("load");
+  await expect.poll(() => dbQuery("SELECT payments_amount, payments_discount, payments_comment FROM payments WHERE projects_id = ? AND payments_type = 5 AND payments_deleted = 0", [project]))
+    .toMatchObject([{ payments_amount: 0, payments_comment: "Returning customer" }]);
+  await page.locator('a[href="#payments-view"]').click();
+  // A quarter of £240.00
+  await expect(page.locator("#projectDiscounts")).toContainText("Returning customer");
+  await expect(page.locator("#projectDiscounts")).toContainText("£60.00");
+  await expect(page.locator("#projectDiscountsRow")).toContainText("£60.00");
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/finance.png`, fullPage: true });
+
+  // The quote's options are in groups, and one of them keeps the word subrental off it
+  await page.locator('a[href="#file-view"]').click();
+  await page.locator('#file-view [data-target="#pdfGenerateModal"][data-quote="true"]').first().click();
+  const generate = page.locator("#pdfGenerateModal");
+  await expect(generate).toBeVisible();
+  await expect(generate.locator(".pdfOptionGroup:visible > summary")).toHaveText([/Header/, /Equipment/, /Prices/, /sales & staff/, /Footer/]);
+  await generate.locator("#pdfSubHiresAsEquipment").check();
+  await expect(generate.locator("#pdfPreviewFrame")).toHaveAttribute("src", /subHiresAsEquipment=on/);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/generate.png` });
+});
+
 test("editing a staff line from the project's Finance tab", async ({ page, asA, tenants: { a } }) => {
   const project = await newProject(asA, a, a.users.full.id, { start: "2036-07-05 09:00:00", end: "2036-07-06 18:00:00" });
   await asA.api("/api/projects/newPayment.php", { instances_id: a.instanceId, formData: formData({

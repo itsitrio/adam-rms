@@ -91,7 +91,7 @@ function crewDocumentFinancials($project, $financials, $type, $options, $setting
             if ($staff['estimateNote'] === DOCUMENT_LABELS['estimateNote']) $staff['estimateNote'] = str_replace("marked " . DOCUMENT_LABELS['estimate'], "marked " . $settings['labels']['estimate'], $staff['estimateNote']);
         }
         $line['printNames'] = $name === "" ? [] : [$name];
-        $key = empty($options['groupCrew']) ? "line" . $line['payments_id'] : "crew" . json_encode([$line['payments_comment'], $line['payments_amountTotal']->getAmount(), $line['crewBreakdown'], $estimate, $name !== "", $line['quoteSection'] ?? null]);
+        $key = empty($options['groupCrew']) ? "line" . $line['payments_id'] : "crew" . json_encode([$line['payments_comment'], $line['payments_amountTotal']->getAmount(), $line['payments_discountPrice']->getAmount(), $line['crewBreakdown'], $estimate, $name !== "", $line['quoteSection'] ?? null]);
         if (!isset($printed[$key])) {
             $printed[$key] = $line;
             continue;

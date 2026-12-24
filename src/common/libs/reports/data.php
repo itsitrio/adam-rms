@@ -166,6 +166,7 @@ function reportProjects(ReportContext $ctx)
                 "sales" => $ctx->money($c['projectsFinanceCache_salesTotal']),
                 "subHire" => $ctx->money($c['projectsFinanceCache_externalHiresTotal']),
                 "staff" => $ctx->money($c['projectsFinanceCache_staffTotal']),
+                "projectDiscounts" => $ctx->money($c['projectsFinanceCache_projectDiscounts']), //Discounts on the whole project, which the grand total already has taken off
                 "received" => $ctx->money($c['projectsFinanceCache_paymentsReceived']),
                 "outstanding" => $ctx->money($c['projectsFinanceCache_grandTotal']), //Already has the payments taken off
             ];

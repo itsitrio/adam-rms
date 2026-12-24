@@ -16,6 +16,7 @@ use Money\Currencies\ISOCurrencies;
 use Money\Parser\DecimalMoneyParser;
 $currencies = new ISOCurrencies();
 $moneyParser = new DecimalMoneyParser($currencies);
+if (($array['payments_type'] ?? null) == projectFinance::PROJECT_DISCOUNT_TYPE and trim($array['payments_amount'] ?? "") === "") $array['payments_amount'] = "0"; //A percentage has no amount
 $array['payments_amount'] = $moneyParser->parse($array['payments_amount'], $AUTH->data['instance']['instances_config_currency'])->getAmount();
 //What one unit costs the business, for sales, subrental and staff lines - optional, and never for payments received
 if (isset($array['payments_cost']) and $array['payments_type'] != 1) {
@@ -29,6 +30,15 @@ $array['payments_muted'] = $isLine ? purchaseSourceStartsMuted($array['payments_
 //A percentage off what the client is charged, for sales and subrental lines
 $array['payments_discount'] = projectFinance::paymentDiscount($array['payments_discount'] ?? null, $array['payments_type'] ?? null);
 if ($array['payments_discount'] === false) finish(false, ["code" => "PARAM-ERROR", "message" => PAYMENT_DISCOUNT_ERROR]);
+//What one unit of a subrental line weighs
+$array['payments_mass'] = projectFinance::paymentMassInput($array['payments_mass'] ?? null, $array['payments_type'] ?? null, $array['massUnit'] ?? null);
+if ($array['payments_mass'] === false) finish(false, ["code" => "PARAM-ERROR", "message" => PAYMENT_MASS_ERROR]);
+unset($array['massUnit']);
+//A discount on the whole project is an amount or a percentage of its total, and is never more than one of anything or muted
+if (($array['payments_type'] ?? null) == projectFinance::PROJECT_DISCOUNT_TYPE) {
+    if (($array['payments_amount'] > 0) == ($array['payments_discount'] !== null)) finish(false, ["code" => "PARAM-ERROR", "message" => PROJECT_DISCOUNT_ERROR]);
+    $array = array_replace($array, ["payments_quantity" => 1, "payments_cost" => null]);
+}
 
 
 
@@ -50,7 +60,7 @@ else finish(false,["message"=>"Finance Cacher Save failed"]);
 /** @OA\Post(
  *     path="/projects/newPayment.php", 
  *     summary="New Payment", 
- *     description="Create a new project payment  
+ *     description="Create a new project payment, sales, subrental or staff line, or a discount on the whole project (payments_type 5: either payments_amount or payments_discount, a percentage of the project's total, with payments_comment as what documents call it). payments_mass is what one unit of a subrental line weighs (send massUnit=lb if it is in pounds, otherwise it is kg)  
 Requires Instance Permission PROJECTS:PROJECT_PAYMENTS:CREATE
 ", 
  *     operationId="newPayment", 

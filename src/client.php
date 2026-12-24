@@ -58,13 +58,13 @@ foreach ($projects as $project) {
     $DBLIB->where("projects_id", $project['projects_id']);
     $DBLIB->orderBy("projectsFinanceCache_timestamp", "DESC");
     $DBLIB->orderBy("projectsFinanceCache_id", "DESC");
-    $finance = $DBLIB->getOne("projectsFinanceCache", ["projectsFinanceCache_equiptmentTotal", "projectsFinanceCache_salesTotal", "projectsFinanceCache_staffTotal", "projectsFinanceCache_externalHiresTotal", "projectsFinanceCache_paymentsReceived", "projectsFinanceCache_grandTotal"]);
+    $finance = $DBLIB->getOne("projectsFinanceCache", ["projectsFinanceCache_equiptmentTotal", "projectsFinanceCache_salesTotal", "projectsFinanceCache_staffTotal", "projectsFinanceCache_externalHiresTotal", "projectsFinanceCache_projectDiscounts", "projectsFinanceCache_paymentsReceived", "projectsFinanceCache_grandTotal"]);
     $project['assets'] = $assetUnits[$project['projects_id']] ?? 0;
-    $project['total'] = new Money(0, $currency); //Equipment, sales, staff and sub-hires: what the client is charged
+    $project['total'] = new Money(0, $currency); //Equipment, sales, staff and sub-hires, less discounts on the whole project: what the client is charged
     $received = new Money(0, $currency);
     $outstanding = new Money(0, $currency);
     if ($finance) {
-        $project['total'] = $project['total']->add(new Money($finance['projectsFinanceCache_equiptmentTotal'], $currency), new Money($finance['projectsFinanceCache_salesTotal'], $currency), new Money($finance['projectsFinanceCache_staffTotal'], $currency), new Money($finance['projectsFinanceCache_externalHiresTotal'], $currency));
+        $project['total'] = $project['total']->add(new Money($finance['projectsFinanceCache_equiptmentTotal'], $currency), new Money($finance['projectsFinanceCache_salesTotal'], $currency), new Money($finance['projectsFinanceCache_staffTotal'], $currency), new Money($finance['projectsFinanceCache_externalHiresTotal'], $currency))->subtract(new Money($finance['projectsFinanceCache_projectDiscounts'], $currency));
         $received = new Money($finance['projectsFinanceCache_paymentsReceived'], $currency);
         $outstanding = new Money($finance['projectsFinanceCache_grandTotal'], $currency);
     }

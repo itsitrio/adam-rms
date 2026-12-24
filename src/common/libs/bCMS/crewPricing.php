@@ -28,6 +28,7 @@ const CREW_PRICE_FIELDS = ["crewAssignments_price", "crewAssignments_priceMode"]
 //The time really worked only changes what they cost, as the client pays for crewAssignments_quantity
 const CREW_COST_FIELDS = ["crewAssignments_cost", "crewAssignments_markupPercent", "crewAssignments_markupAmount", "crewAssignments_actualQuantity"];
 //The overtime rules the user can set, and those in force, which are only ever worked out here
+const CREW_DISCOUNT_FIELD = "crewAssignments_discount"; //A percentage off the price, which only someone who can set prices can give
 const CREW_RULE_FIELDS = ["crewAssignments_overtimeOverride", "crewAssignments_overtime"];
 //Worked out from the person's other shifts that week (crewWeeks.php), which can be on projects the user can't see
 const CREW_WEEKLY_FIELD = "crewAssignments_weeklyOvertime";
@@ -47,7 +48,7 @@ function crewMoneyAccess($financeEnabled)
 /** An assignment's row without the amounts the user can't see. Its overtime rules come back as arrays */
 function crewHideMoney($assignment, $access)
 {
-    if (!$access['seePrice']) $assignment = array_diff_key($assignment, array_flip([...CREW_PRICE_FIELDS, ...CREW_RULE_FIELDS]));
+    if (!$access['seePrice']) $assignment = array_diff_key($assignment, array_flip([...CREW_PRICE_FIELDS, ...CREW_RULE_FIELDS, CREW_DISCOUNT_FIELD]));
     if (!$access['seeCost']) $assignment = array_diff_key($assignment, array_flip([...CREW_COST_FIELDS, "crewAssignments_priceMode", CREW_WEEKLY_FIELD, CREW_ACTUAL_WEEKLY_FIELD]));
     foreach (CREW_RULE_FIELDS as $field) if (isset($assignment[$field])) $assignment[$field] = crewRulesVisible(crewRulesDecode($assignment[$field]), $access['seeCost']);
     return $assignment;
@@ -361,7 +362,7 @@ function crewPricingFromInput($input, $current, $access)
 {
     global $AUTH;
     $error = function ($message, $code = "PARAM-ERROR") { return ["error" => ["code" => $code, "message" => $message]]; };
-    $columns = [...CREW_TIME_FIELDS, ...CREW_PRICE_FIELDS, ...CREW_COST_FIELDS, ...CREW_RULE_FIELDS, CREW_WEEKLY_FIELD, CREW_ACTUAL_WEEKLY_FIELD];
+    $columns = [...CREW_TIME_FIELDS, ...CREW_PRICE_FIELDS, ...CREW_COST_FIELDS, ...CREW_RULE_FIELDS, CREW_WEEKLY_FIELD, CREW_ACTUAL_WEEKLY_FIELD, CREW_DISCOUNT_FIELD];
     $input = array_intersect_key($input, array_flip(array_diff($columns, ["crewAssignments_overtime", CREW_WEEKLY_FIELD, CREW_ACTUAL_WEEKLY_FIELD])));
     foreach ($input as $field => $value) if ($field != "crewAssignments_overtimeOverride" and $value !== null and !is_scalar($value)) return $error("Those crew details aren't valid");
     if (count($input) < 1) return ["update" => []];
@@ -497,6 +498,14 @@ function crewPricingFromInput($input, $current, $access)
         $new['crewAssignments_overtime'] = crewRulesEncode($rules ?: null);
     }
 
+    //A percentage off what the client is charged. Nothing else follows it, so it is only looked at if it was sent
+    if (array_key_exists(CREW_DISCOUNT_FIELD, $input)) {
+        $discount = projectFinance::paymentDiscount($input[CREW_DISCOUNT_FIELD], 4);
+        if ($discount === false) return $error("The discount must be a percentage from 0 to 100");
+        if (floatval($discount) != floatval($current[CREW_DISCOUNT_FIELD]) and !$access['setPrice']) return $error("You can't set crew prices on this project", "AUTH-ERROR");
+        $new[CREW_DISCOUNT_FIELD] = $discount === null ? null : number_format(floatval($discount), 2, ".", "");
+    }
+
     //The plain totals first, as overtime on one that's too high could be too big to work out
     foreach (["cost", "price"] as $amount) if (crewLineTotal($new['crewAssignments_' . $amount], max($new['crewAssignments_quantity'], $new['crewAssignments_actualQuantity'])) > CREW_AMOUNT_LIMIT) return $error("The total " . $amount . " is too high");
     $breakdown = crewAssignmentBreakdown($new);
@@ -539,7 +548,7 @@ function crewRateSummary($assignment)
  * deleted when the price or the assignment goes ($remove). Adjusts $cacher, which the caller saves.
  *
  * Quantities are whole numbers in payments, so the line is a single unit whose amount is the total. The person's name is
- * never put on the line, as it's printed on the client's documents. It is muted if the assignment is, and then isn't in
+ * never put on the line, as it's printed on the client's documents. It has the assignment's discount. It is muted if the assignment is, and then isn't in
  * the running totals. Returns whether it worked.
  */
 function crewPaymentSync($assignmentId, $cacher, $remove = false)
@@ -552,7 +561,7 @@ function crewPaymentSync($assignmentId, $cacher, $remove = false)
     if ($assignment['payments_id'] !== null) {
         $DBLIB->where("payments_id", $assignment['payments_id']);
         $DBLIB->where("payments_deleted", 0);
-        $line = $DBLIB->getOne("payments", ["payments_id", "payments_amount", "payments_cost", "payments_quantity", "payments_comment", "payments_date", "payments_muted"]);
+        $line = $DBLIB->getOne("payments", ["payments_id", "payments_amount", "payments_discount", "payments_cost", "payments_quantity", "payments_comment", "payments_date", "payments_muted"]);
     }
     $currency = new Currency($AUTH->data['instance']['instances_config_currency']);
 
@@ -560,7 +569,7 @@ function crewPaymentSync($assignmentId, $cacher, $remove = false)
         if ($line) {
             $DBLIB->where("payments_id", $line['payments_id']);
             if (!$DBLIB->update("payments", ["payments_deleted" => 1])) return false;
-            if (!$line['payments_muted']) $cacher->adjustPayment(4, (new Money($line['payments_amount'], $currency))->multiply($line['payments_quantity']), true);
+            if (!$line['payments_muted']) $cacher->adjustPayment(4, projectFinance::paymentPrice($line, $currency), true);
             $bCMS->auditLog("DELETE", "payments", $line['payments_id'], $AUTH->data['users_userid'], null, $assignment['projects_id'], $line['payments_id']);
         }
         if ($assignment['payments_id'] !== null) {
@@ -574,6 +583,7 @@ function crewPaymentSync($assignmentId, $cacher, $remove = false)
     $breakdown = crewAssignmentBreakdown($assignment);
     $data = [
         "payments_amount" => $breakdown['priceTotal'],
+        "payments_discount" => $assignment['crewAssignments_discount'] > 0 ? $assignment['crewAssignments_discount'] : null,
         "payments_cost" => $breakdown['costTotal'],
         "payments_quantity" => 1,
         "payments_muted" => $assignment['crewAssignments_muted'],
@@ -585,7 +595,7 @@ function crewPaymentSync($assignmentId, $cacher, $remove = false)
         if (count($changes) < 1) return true;
         $DBLIB->where("payments_id", $line['payments_id']);
         if (!$DBLIB->update("payments", $changes)) return false;
-        if (!$line['payments_muted']) $cacher->adjustPayment(4, (new Money($line['payments_amount'], $currency))->multiply($line['payments_quantity']), true);
+        if (!$line['payments_muted']) $cacher->adjustPayment(4, projectFinance::paymentPrice($line, $currency), true);
         $bCMS->auditLog("UPDATE", "payments", json_encode($changes), $AUTH->data['users_userid'], null, $assignment['projects_id'], $line['payments_id']);
     } else {
         $paymentId = $DBLIB->insert("payments", $data + ["payments_type" => 4, "projects_id" => $assignment['projects_id']]);
@@ -594,7 +604,7 @@ function crewPaymentSync($assignmentId, $cacher, $remove = false)
         if (!$DBLIB->update("crewAssignments", ["payments_id" => $paymentId])) return false;
         $bCMS->auditLog("INSERT", "payments", $paymentId, $AUTH->data['users_userid'], null, $assignment['projects_id'], $paymentId);
     }
-    if (!$data['payments_muted']) $cacher->adjustPayment(4, new Money($data['payments_amount'], $currency), false);
+    if (!$data['payments_muted']) $cacher->adjustPayment(4, projectFinance::paymentPrice($data, $currency), false);
     return true;
 }
 

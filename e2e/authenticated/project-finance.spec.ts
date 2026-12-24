@@ -240,12 +240,12 @@ test("a discount on a subrental and a sale comes off them everywhere, and the ru
   }
   await ok(edit(asA, rental, { payments_discount: "25" }), "setting it again");
 
-  // Not outside 0 to 100, not for staff or a payment, and not by those who can't edit the line
+  // Not outside 0 to 100, not for a payment, and not by those who can't edit the line
   for (const discount of ["-1", "100.01", "101", "1e1", "12.345", "ten"]) {
     expect((await edit(asA, rental, { payments_discount: discount })).json, discount).toMatchObject({ result: false });
     expect((await add(3, "1.00", 1, { payments_discount: discount })).json, discount).toMatchObject({ result: false });
   }
-  for (const type of [1, 4]) expect((await add(type, "1.00", 1, { payments_discount: "10" })).json).toMatchObject({ result: false });
+  expect((await add(1, "1.00", 1, { payments_discount: "10" })).json).toMatchObject({ result: false });
   expect((await edit(asLimitedA, rental, { payments_discount: "50" })).json?.result).not.toBe(true);
   const request = await playwright.request.newContext({ baseURL: BASE_URL });
   const asB = await newSession(request, b.users.full.email, password);
@@ -254,11 +254,165 @@ test("a discount on a subrental and a sale comes off them everywhere, and the ru
   await check(666, 22500);
   await ok(add(4, "5.00", 1, { payments_discount: "" }), "a staff line without one");
   const staff = last();
-  expect((await api("/api/projects/editPayment.php", { formData: formData({ payments_id: staff, payments_amount: "5.00", payments_discount: "10" }) })).json).toMatchObject({ result: false });
   await check(666, 22500, 500);
+  // Staff can have one too
+  await ok(api("/api/projects/editPayment.php", { formData: formData({ payments_id: staff, payments_amount: "5.00", payments_discount: "10" }) }), "discounting the staff line");
+  await check(666, 22500, 450);
 
   for (const id of [rental, sale]) await ok(api("/api/projects/deletePayment.php", { payments_id: id }), "deleting it");
-  await check(0, 0, 500);
+  await check(0, 0, 450);
+});
+
+test("discounts on crew and on the whole project, and a subrental's weight, come through everywhere and the running totals keep up", async ({ asA, asLimitedA, playwright, tenants: { a, b, password } }) => {
+  const api = (endpoint: string, params: Parameters<Session["api"]>[1]) => asA.api(endpoint, { instances_id: a.instanceId, ...params });
+  const project = await newProject(asA, a, a.users.full.id, { start: "2036-10-01 09:00:00", end: "2036-10-02 18:00:00" });
+  const none: Finances = { subTotal: 0, discounts: 0, total: 0, received: 0, sales: 0, subHire: 0, staff: 0, grandTotal: 0, value: 0, mass: 0 };
+  const check = (lines: Partial<Finances>, projectDiscounts = 0) => {
+    const charged = (lines.sales ?? 0) + (lines.subHire ?? 0) + (lines.staff ?? 0);
+    return expectFinances(asA, a, project, { ...none, ...lines, projectDiscounts, grandTotal: charged - projectDiscounts - (lines.received ?? 0) });
+  };
+  const line = (fields: Record<string, string | number>) => ({ formData: formData({ projects_id: project, payments_quantity: 1, payments_date: "2036-10-01", payments_comment: "Line", ...fields }) });
+  const add = (fields: Record<string, string | number>) => api("/api/projects/newPayment.php", line(fields));
+  const edit = (session: Session, id: number, fields: Record<string, string | number>) => session.api("/api/projects/editPayment.php", { instances_id: a.instanceId, formData: formData({ payments_id: id, ...fields }) });
+  const last = () => dbQuery<{ id: number }>("SELECT MAX(payments_id) id FROM payments WHERE projects_id = ?", [project])[0].id;
+  await check({});
+
+  await test.step("a subrental line's weight is for each of them, and counts while the line is charged", async () => {
+    await ok(add({ payments_type: 3, payments_amount: "100.00", payments_quantity: 3, payments_mass: "2.5" }), "a subrental that weighs 2.5kg each");
+    const rental = last();
+    await check({ subHire: 30000, mass: 7.5 });
+    const mute = (muted: number) => ok(api("/api/projects/setMuted.php", { projects_id: project, sources: JSON.stringify([`payment:${rental}`]), muted }), "muting it");
+    await mute(1);
+    await check({});
+    await mute(0);
+    await check({ subHire: 30000, mass: 7.5 });
+    await ok(edit(asA, rental, { payments_amount: "100.00", payments_quantity: 2, payments_comment: "Line", payments_mass: "4" }), "two of them at 4kg");
+    await check({ subHire: 20000, mass: 8 });
+    // Pounds are kept as kilograms
+    await ok(edit(asA, rental, { payments_amount: "100.00", payments_quantity: 2, payments_comment: "Line", payments_mass: "10", massUnit: "lb" }), "10lb each");
+    expect(Number(dbQuery<{ mass: string }>("SELECT payments_mass mass FROM payments WHERE payments_id = ?", [rental])[0].mass)).toBeCloseTo(4.53592, 4);
+    // Left alone by an app that doesn't send it, cleared by an empty one, and only for subrentals
+    await ok(edit(asA, rental, { payments_amount: "100.00", payments_quantity: 2, payments_comment: "Line", payments_mass: "1.5" }), "1.5kg each");
+    await ok(edit(asA, rental, { payments_amount: "100.00", payments_quantity: 2, payments_comment: "Line" }), "editing without a weight");
+    await check({ subHire: 20000, mass: 3 });
+    for (const mass of ["-1", "heavy"]) expect((await edit(asA, rental, { payments_amount: "100.00", payments_mass: mass })).json, mass).toMatchObject({ result: false });
+    expect((await add({ payments_type: 2, payments_amount: "1.00", payments_mass: "1" })).json, "a weight on a sale").toMatchObject({ result: false });
+    const { subHire } = (await api("/api/projects/data.php", { id: project })).json.response.FINANCIALS.payments;
+    expect(subHire.ledger[0]).toMatchObject({ mass: 3 });
+    await ok(api("/api/projects/deletePayment.php", { payments_id: rental }), "deleting it");
+    await check({});
+  });
+
+  let crew: number;
+  await test.step("a discount on crew comes off their Staff line", async () => {
+    // £28.00 an hour plus 25% for 7.5 hours is £262.50; 20% off that is £210.00
+    const added = await api("/api/projects/crew/assign.php", { formData: formData({
+      projects_id: project, crewAssignments_role: "Rigger", crewAssignments_comment: "", crewAssignments_start: "2036-10-01T08:00", crewAssignments_quantity: "7.5", crewAssignments_rateUnit: "hour",
+      crewAssignments_cost: "28.00", crewAssignments_priceMode: "percent", crewAssignments_markupPercent: "25", crewAssignments_discount: "20",
+    }), users: ["Discounted Person"] });
+    expect(added.json, "adding crew").toMatchObject({ result: true });
+    [crew] = added.json.response.crewAssignments;
+    const owned = () => dbQuery<{ amount: number; discount: string | null }>(
+      "SELECT payments_amount amount, payments_discount discount FROM payments JOIN crewAssignments ON crewAssignments.payments_id = payments.payments_id WHERE crewAssignments_id = ? AND payments_deleted = 0", [crew])[0];
+    expect(owned()).toMatchObject({ amount: 26250 });
+    expect(Number(owned().discount)).toBe(20);
+    await check({ staff: 21000 });
+    await ok(api("/api/projects/crew/edit.php", { crewAssignments_id: crew, crewAssignments_discount: "50" }), "half off");
+    await check({ staff: 13125 });
+    for (const discount of ["101", "-5", "lots"]) expect((await api("/api/projects/crew/edit.php", { crewAssignments_id: crew, crewAssignments_discount: discount })).json, discount).toMatchObject({ result: false });
+    await ok(api("/api/projects/crew/edit.php", { crewAssignments_id: crew, crewAssignments_discount: "" }), "none");
+    expect(owned().discount).toBeNull();
+    await check({ staff: 26250 });
+    await ok(api("/api/projects/crew/edit.php", { crewAssignments_id: crew, crewAssignments_discount: "20" }), "20% again");
+    await check({ staff: 21000 });
+  });
+
+  await test.step("a discount on the whole project is an amount or a percentage of everything charged, and follows what is charged", async () => {
+    await ok(add({ payments_type: 5, payments_amount: "50.00", payments_comment: "Loyalty discount" }), "£50.00 off");
+    const fixed = last();
+    await check({ staff: 21000 }, 5000);
+    await ok(add({ payments_type: 5, payments_discount: "10", payments_comment: "Trade discount" }), "10% off");
+    const percent = last();
+    await check({ staff: 21000 }, 7100);
+    // Something else charged: the percentage is of it too
+    await ok(add({ payments_type: 2, payments_amount: "90.00" }), "a sale");
+    const sale = last();
+    await check({ staff: 21000, sales: 9000 }, 8000);
+    await ok(api("/api/projects/crew/edit.php", { crewAssignments_id: crew, crewAssignments_discount: "" }), "the crew's discount cleared");
+    await check({ staff: 26250, sales: 9000 }, 8525);
+    await ok(add({ payments_type: 1, payments_amount: "100.00", payments_method: "Cash" }), "a payment received");
+    const payment = last();
+    await check({ staff: 26250, sales: 9000, received: 10000 }, 8525);
+
+    // Listed apart from the lines, with what each takes off
+    const { payments } = (await api("/api/projects/data.php", { id: project })).json.response.FINANCIALS;
+    expect(payments).toMatchObject({ beforeDiscount: { amount: "35250" }, subTotal: { amount: "26725" }, total: { amount: "16725" } });
+    expect(payments.discount.ledger).toMatchObject([
+      { payments_id: fixed, label: "Loyalty discount", payments_discountPrice: { amount: "5000" } },
+      { payments_id: percent, label: "Trade discount (10%)", payments_discountPrice: { amount: "3525" } },
+    ]);
+    expect(payments.sales.ledger).toHaveLength(1);
+
+    // On the documents, between what everything comes to and the total
+    for (const type of ["invoice", "quote"] as const) {
+      const summary = await documentSummary(asA, project, type, "&staff=1&sales=1");
+      expect(summary, type).toMatchObject({ SubTotal: "£352.50", "Loyalty discount": "-£50.00", "Trade discount (10%)": "-£35.25" });
+      expect(summary[type == "invoice" ? "Total" : "Grand Total"], type).toBe("£267.25");
+    }
+
+    // Edited, and never more than there is to take off
+    await ok(edit(asA, fixed, { payments_amount: "20.00", payments_comment: "Loyalty discount" }), "£20.00 off instead");
+    await check({ staff: 26250, sales: 9000, received: 10000 }, 5525);
+    await ok(edit(asA, fixed, { payments_amount: "", payments_discount: "95", payments_comment: "Loyalty discount" }), "95% off instead");
+    await check({ staff: 26250, sales: 9000, received: 10000 }, 35250);
+    await ok(edit(asA, fixed, { payments_amount: "20.00", payments_discount: "", payments_comment: "Loyalty discount" }), "£20.00 off again");
+    await check({ staff: 26250, sales: 9000, received: 10000 }, 5525);
+
+    // One or the other, no cost, and not by those who can't add lines or from another business
+    expect((await add({ payments_type: 5, payments_amount: "5.00", payments_discount: "10" })).json, "both").toMatchObject({ result: false });
+    expect((await add({ payments_type: 5, payments_amount: "" })).json, "neither").toMatchObject({ result: false });
+    expect((await edit(asA, fixed, { payments_amount: "5.00", payments_discount: "10" })).json, "both").toMatchObject({ result: false });
+    expect((await api("/api/projects/changePaymentCost.php", { payments_id: fixed, payments_cost: "1.00" })).json, "a cost").toMatchObject({ result: false });
+    expect((await edit(asLimitedA, fixed, { payments_amount: "500.00" })).json?.result).not.toBe(true);
+    expect((await asLimitedA.api("/api/projects/newPayment.php", { instances_id: a.instanceId, ...line({ payments_type: 5, payments_amount: "5.00" }) })).json?.result).not.toBe(true);
+    const request = await playwright.request.newContext({ baseURL: BASE_URL });
+    const asB = await newSession(request, b.users.full.email, password);
+    expect((await asB.api("/api/projects/editPayment.php", { instances_id: b.instanceId, formData: formData({ payments_id: fixed, payments_amount: "500.00" }) })).json).toMatchObject({ result: false });
+    expect((await asB.api("/api/projects/deletePayment.php", { instances_id: b.instanceId, payments_id: fixed })).json).toMatchObject({ result: false });
+    await request.dispose();
+    await check({ staff: 26250, sales: 9000, received: 10000 }, 5525);
+
+    for (const id of [sale, percent, payment]) await ok(api("/api/projects/deletePayment.php", { payments_id: id }), "deleting it");
+    await check({ staff: 26250 }, 2000);
+    await ok(api("/api/projects/deletePayment.php", { payments_id: fixed }), "deleting the discount");
+    await check({ staff: 26250 });
+  });
+});
+
+test("a document can list subrentals without saying that they are", async ({ asA, tenants: { a } }) => {
+  const api = (endpoint: string, params: Parameters<Session["api"]>[1]) => asA.api(endpoint, { instances_id: a.instanceId, ...params });
+  const project = await newProject(asA, a, a.users.full.id, { start: "2036-11-01 09:00:00", end: "2036-11-02 18:00:00" });
+  await ok(assign(asA, a, project, await newAsset(asA, a)), "an asset: £20.00");
+  await ok(api("/api/projects/newPayment.php", { formData: formData({
+    projects_id: project, payments_type: 3, payments_amount: "100.00", payments_quantity: 2, payments_date: "2036-11-01", payments_comment: "Borrowed projector", payments_supplier: "Rival Rentals", payments_discount: "50",
+  }) }), "a subrental from a supplier, half off");
+  const document = async (options: string) => {
+    const page = await asA.page(`/project/projectInvoice.php?id=${project}&type=quote&finance=1&prices=1&discounts=1&assets=1&subHires=1&supplierNames=show${options}`);
+    expect(page.status).toBe(200);
+    // As it reads, rather than as the script that draws it spells it
+    return page.body.replace(/\\u([0-9A-Fa-f]{4})/g, (_, code) => String.fromCharCode(parseInt(code, 16)));
+  };
+  // As it was: under its own heading with who supplied it, and on its own row of the totals
+  const named = await document("");
+  for (const text of ["Subrental Items", "Rival Rentals", "Borrowed projector"]) expect(named).toContain(text);
+  expect(await documentSummary(asA, project, "quote", "&subHires=1")).toMatchObject({ "Equipment Total": "£20.00", "Subrentals (less £100.00)": "£100.00", "Grand Total": "£120.00" });
+  // Without saying so: the line is there, and what it comes to is with the equipment
+  const whiteLabel = await document("&subHiresAsEquipment=1");
+  expect(whiteLabel).toContain("Borrowed projector");
+  for (const text of ["Subrental", "Rival Rentals"]) expect(whiteLabel).not.toContain(text);
+  const summary = await documentSummary(asA, project, "quote", "&subHires=1&subHiresAsEquipment=1");
+  expect(summary).toMatchObject({ "Equipment SubTotal": "£220.00", Discounts: "-£100.00", "Equipment Total": "£120.00", "Grand Total": "£120.00" });
+  expect(Object.keys(summary).join()).not.toContain("Subrental");
 });
 
 test("setting a custom price of 0 puts an asset back to its rates in the running totals too", async ({ asA, tenants: { a } }) => {

@@ -4,7 +4,8 @@
 {% macro item(row, labels) %}{% set small = [row.project, row.adjustment ? labels.invoiceAdjustment : '']|filter(text => text != '') %}{ text: [ {{ (row.hidden ? labels.otherItems : row.description ~ (row.estimate ? " (" ~ labels.estimate ~ ")"))|jsString }}{% for text in small %}, { text: {{ ("\n" ~ text)|jsString }}, fontSize: 7.5, color: "#666666" }{% endfor %} ] }{% endmacro %}
 {% macro quantity(row) %}{{ (row.quantity is null ? '' : (row.quantity == row.of ? row.of : row.quantity ~ ' of ' ~ row.of))|jsString }}{% endmacro %}
 {% import _self as macros %}
-{% set groups = {equipment: labels.equipment, notes: labels.otherItems, subHire: labels.additionalHires, sales: labels.sales, staff: labels.staff} %}
+{# Subrentals a client isn't to be told of are listed with the other items #}
+{% set groups = {equipment: labels.equipment, notes: labels.otherItems, subHire: GET['subHiresAsEquipment'] ? (INVOICE.rows|filter(row => row.group == 'notes')|length > 0 ? null : labels.otherItems) : labels.additionalHires, sales: labels.sales, staff: labels.staff, discount: "Discounts"} %}
 {
 fontSize: 9,
 stack: [

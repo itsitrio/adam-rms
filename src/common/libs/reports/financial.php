@@ -12,7 +12,7 @@ function reportPnlFigures(ReportContext $ctx, $start, $end)
 {
     $projects = reportRevenueProjects($ctx, $start, $end);
     $z = $ctx->zero();
-    $f = ["equipmentGross" => $z, "discounts" => $z, "equipment" => $z, "sales" => $z, "subHire" => $z, "staff" => $z, "revenue" => $z,
+    $f = ["equipmentGross" => $z, "discounts" => $z, "equipment" => $z, "sales" => $z, "subHire" => $z, "staff" => $z, "projectDiscounts" => $z, "revenue" => $z,
         "salesCost" => $z, "subHireCost" => $z, "staffCost" => $z, "billCost" => $z, "billCredits" => $z, "directCosts" => $z, "uncostedLines" => 0, "uncostedRevenue" => $z,
         "repairs" => $z, "depreciation" => $z, "disposals" => $z, "overheads" => [], "overheadsTotal" => $z, "projects" => 0];
     $calculated = [];
@@ -20,7 +20,7 @@ function reportPnlFigures(ReportContext $ctx, $start, $end)
         if ($project['money'] === null) continue;
         $calculated[] = $project['projects_id'];
         $f['projects']++;
-        foreach (["equipmentGross", "discounts", "equipment", "sales", "subHire", "staff"] as $key) $f[$key] = $f[$key]->add($project['money'][$key]);
+        foreach (["equipmentGross", "discounts", "equipment", "sales", "subHire", "staff", "projectDiscounts"] as $key) $f[$key] = $f[$key]->add($project['money'][$key]);
         $f['revenue'] = $f['revenue']->add($project['money']['billed']);
     }
     //Direct costs - what the business paid for the lines it billed on those projects
@@ -118,6 +118,10 @@ function reportProfitAndLoss(ReportContext $ctx)
     $line("Sales", "sales", null, 1);
     $line(subrentalLabel(), "subHire", null, 1);
     $line("Staff", "staff", null, 1);
+    foreach ($periods as $figures) if (!$figures['projectDiscounts']->isZero()) {
+        $line("Less discounts on whole projects", "projectDiscounts", null, 1, true);
+        break;
+    }
     $line("Total revenue", "revenue", "subtotal");
     $heading("Direct costs");
     $line("Cost of sales", "salesCost", null, 1);
