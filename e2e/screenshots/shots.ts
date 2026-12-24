@@ -176,6 +176,7 @@ export const shots: Shot[] = [
     url: () => "/server/instances.php",
     clip: ".modal.show .modal-content",
     before: async (page) => {
+      await page.getByRole("button", { name: "More actions" }).first().click();
       await page.locator('[data-target^="#editModal"]').first().click();
       await page.locator(".modal.show .modal-content").waitFor();
       await page.waitForTimeout(500);
