@@ -25,28 +25,20 @@ $PAGEDATA['asset']['thumbnail'] = $bCMS->s3List(2, $PAGEDATA['asset']['assetType
 $PAGEDATA['asset']['files'] = $bCMS->s3List(3, $PAGEDATA['asset']['assetTypes_id']);
 $PAGEDATA['asset']['fields'] = explode(",", $PAGEDATA['asset']['assetTypes_definableFields']);
 
-$DBLIB->where("assets.instances_id", $PAGEDATA['ASSET_INSTANCE']['instances_id']);
-$DBLIB->where("assets.assetTypes_id", $PAGEDATA['asset']['assetTypes_id']);
-if (isset($_GET['asset'])) {
-    $PAGEDATA['asset']['oneasset'] = true;
-    $DBLIB->where("assets.assets_id", $_GET['asset']);
-} else {
-    $PAGEDATA['asset']['oneasset'] = false;
-    if (!isset($_GET['showArchived'])) $DBLIB->where("(assets.assets_endDate IS NULL OR assets.assets_endDate >= CURRENT_TIMESTAMP())");  //show only active assets by default
+$PAGEDATA['asset']['oneasset'] = isset($_GET['asset']);
+// Archived assets are left out unless the link asks for them (showArchived) or names one asset. A type whose assets
+// are all archived shows them anyway, as a link that left showArchived off would otherwise find nothing
+foreach ((isset($_GET['asset']) or isset($_GET['showArchived'])) ? [true] : [false, true] as $withArchived) {
+    $DBLIB->where("assets.instances_id", $PAGEDATA['ASSET_INSTANCE']['instances_id']);
+    $DBLIB->where("assets.assetTypes_id", $PAGEDATA['asset']['assetTypes_id']);
+    if (isset($_GET['asset'])) $DBLIB->where("assets.assets_id", $_GET['asset']);
+    if (!$withArchived) $DBLIB->where("(assets.assets_endDate IS NULL OR assets.assets_endDate >= CURRENT_TIMESTAMP())");
+    for ($field = 1; $field <= 10; $field++) $DBLIB->orderBy("assets.asset_definableFields_" . $field, "ASC");
+    $DBLIB->where("assets.assets_deleted", 0);
+    $DBLIB->orderBy("assets.assets_tag", "ASC");
+    $assets = $DBLIB->get("assets");
+    if ($assets) break;
 }
-$DBLIB->orderBy("assets.asset_definableFields_1", "ASC");
-$DBLIB->orderby("assets.asset_definableFields_2", "ASC");
-$DBLIB->orderby("assets.asset_definableFields_3", "ASC");
-$DBLIB->orderby("assets.asset_definableFields_4", "ASC");
-$DBLIB->orderby("assets.asset_definableFields_5", "ASC");
-$DBLIB->orderby("assets.asset_definableFields_6", "ASC");
-$DBLIB->orderby("assets.asset_definableFields_7", "ASC");
-$DBLIB->orderby("assets.asset_definableFields_8", "ASC");
-$DBLIB->orderby("assets.asset_definableFields_9", "ASC");
-$DBLIB->orderby("assets.asset_definableFields_10", "ASC");
-$DBLIB->where("assets.assets_deleted", 0);
-$DBLIB->orderBy("assets.assets_tag", "ASC");
-$assets = $DBLIB->get("assets");
 if (!$assets) die($TWIG->render('404.twig', $PAGEDATA));
 $PAGEDATA['assets'] = [];
 $projectBalances = [];
