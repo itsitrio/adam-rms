@@ -47,7 +47,7 @@
                         {% for type, name in types %}
                         <li class="nav-item"><a class="nav-link" id="documentsTab_{{ type }}" data-toggle="tab" data-hash="{{ type }}" data-type="{{ type }}" href="#documentsPane_{{ type }}" role="tab" aria-controls="documentsPane_{{ type }}" aria-selected="false">{{ name }}</a></li>
                         {% endfor %}
-                        <li class="nav-item"><a class="nav-link" id="documentsTab_purchaseOrder" data-toggle="tab" data-hash="purchaseOrder" href="#documentsPane_purchaseOrder" role="tab" aria-controls="documentsPane_purchaseOrder" aria-selected="false">Purchase orders</a></li>
+                        <li class="nav-item"><a class="nav-link" id="documentsTab_purchaseOrder" data-toggle="tab" data-hash="purchaseOrder" data-type="purchaseOrder" href="#documentsPane_purchaseOrder" role="tab" aria-controls="documentsPane_purchaseOrder" aria-selected="false">Purchase orders</a></li>
                         <li class="nav-item"><a class="nav-link" id="documentsTab_wording" data-toggle="tab" data-hash="wording" href="#documentsPane_wording" role="tab" aria-controls="documentsPane_wording" aria-selected="false">Wording</a></li>
                     </ul>
                 </div>
@@ -64,6 +64,7 @@
                                     {% endfor %}
                                 </select>
                                 <small class="form-text text-muted"><b>Ruled</b>, <b>Accent</b> and <b>Soft</b> print the document's number, boxes for the client and venue, and everything in one table. Ruled has thin black lines and no fills, Accent fills the headings with your accent color, and Soft has gray headings and fewer lines. In these the logo is always at the top left. Purchase orders, change orders and call sheets use Ruled when this is Current.</small>
+                                <small class="form-text text-muted">Click <b>Preview</b> at the bottom of the page to see your documents in each layout before you save.</small>
                             </div>
                             <h6 class="documentsHeading text-muted text-uppercase font-weight-bold mt-2">Page</h6>
                             <div class="form-row">
@@ -211,7 +212,7 @@
                                 {% for party, partyName in documentParties() %}
                                     <div class="form-check form-check-inline"><input class="form-check-input documentParty" type="checkbox" id="party_{{ type }}_{{ party }}" data-type="{{ type }}" data-party="{{ party }}" {{ party in documents.parties[type] ? 'checked' }}><label class="form-check-label" for="party_{{ type }}_{{ party }}">{{ partyName }}</label></div>
                                 {% endfor %}
-                                <small class="form-text text-muted">Who is named at the top left of the document. A project's client is who is billed; it can also have a ship-to client and a carrier. If a project has no ship-to, the client is printed in its place.</small>
+                                <small class="form-text text-muted">Who is named at the top of the document. What prints depends on the project: <b>Bill to</b> is its client. <b>Ship to</b> is its ship-to client, or its venue if it delivers there; if it has neither, the client is printed in its place, but never twice, so with Bill to ticked as well nothing is added. <b>Carrier</b> prints only when the project has one. {% if type == "changeOrder" %}The project's venue also has a box of its own, whatever is ticked here.{% else %}The project's venue is printed separately, whatever is ticked here: turn it on or off with <b>Venue</b> when you generate the document.{% endif %}</small>
                             </div>
                             {% endif %}
                             <div class="form-group">
@@ -299,7 +300,7 @@
                                     <input type="text" class="form-control" name="poVendorSignature" id="documentsPoVendorSignature" maxlength="50" value="{{ stored.poVendorSignature }}" placeholder="e.g. Accepted by">
                                 </div>
                             </div>
-                            <small class="form-text text-muted mt-n2">Each adds a line to sign and date at the end of the purchase order; leave one empty for none. The preview doesn't show purchase orders: open one and choose Preview.</small>
+                            <small class="form-text text-muted mt-n2">Each adds a line to sign and date at the end of the purchase order; leave one empty for none.</small>
                             <hr/>
                             <h5>Emails</h5>
                             <p class="text-muted small">What the email says when you send a purchase order from its page, where you can still change it. <code>{number}</code>, <code>{document}</code>, <code>{vendor}</code>, <code>{contact}</code>, <code>{project}</code>, <code>{total}</code>, <code>{requiredBy}</code>, <code>{business}</code>, <code>{sender}</code>, <code>{manager}</code>, <code>{managerEmail}</code> and <code>{date}</code> are swapped for its details. A line whose details are all empty is left out. Leave a box empty to go back to the usual wording.</p>
@@ -358,8 +359,7 @@
             <div class="card-header">
                 <h3 class="card-title">Preview</h3>
                 <div class="card-tools form-inline">
-                    {% if previewProject %}
-                    <div class="form-check mr-3">
+                    <div class="form-check mr-3" id="documentPreviewCoverOption">
                         <input class="form-check-input" type="checkbox" id="documentPreviewCover">
                         <label class="form-check-label" for="documentPreviewCover">Cover page</label>
                     </div>
@@ -369,22 +369,17 @@
                         <option value="deliveryNote">Delivery note</option>
                         {% if "PROJECTS:PROJECT_PAYMENTS:VIEW"|instancePermissions %}<option value="changeOrder">Change order</option>{% endif %}
                         {% if "PROJECTS:PROJECT_CREW:VIEW"|instancePermissions %}<option value="callSheet">Call sheet</option>{% endif %}
+                        {% if "PURCHASE_ORDERS:VIEW"|instancePermissions %}<option value="purchaseOrder">Purchase order</option>{% endif %}
                     </select>
-                    {% endif %}
                     <button type="button" class="btn btn-tool ml-2" id="documentPreviewClose" aria-label="Close the preview" title="Close the preview"><i class="fas fa-times"></i></button>
                 </div>
             </div>
             <div class="card-body p-0">
-                {% if previewProject %}
-                    <iframe name="documentPreview" id="documentPreview" title="Preview"></iframe>
-                    <form id="documentPreviewForm" method="POST" target="documentPreview" class="d-none"></form>
-                {% else %}
-                    <p class="p-3 mb-0">Once the business has a project, a preview of its documents with these settings is shown here.</p>
-                {% endif %}
+                <iframe name="documentPreview" id="documentPreview" title="Preview"></iframe>
+                <form id="documentPreviewForm" method="POST" target="documentPreview" class="d-none"></form>
+                <p class="p-3 mb-0" id="documentPreviewNone" style="display: none;"></p>
             </div>
-            {% if previewProject %}
-            <div class="card-footer text-muted small">Using {{ previewProject.projects_name }}, with these settings as they are now - saved or not.</div>
-            {% endif %}
+            <div class="card-footer text-muted small" id="documentPreviewUsing">Using <span></span>, with these settings as they are now - saved or not.</div>
         </div>
     </div>
 </div>
@@ -423,17 +418,22 @@
             history.replaceState(null, "", location.pathname + location.search + (hash ? "#" + hash : ""));
         });
 
-        {% if canEdit %}
-        //One Save for the page: the generated document settings, then the quote and invoice footers, which are
-        //kept with the business's details
-        $("#documentSettings").on("submit", function(e) {
-            e.preventDefault();
+        //The settings as they are on the page, for Save and the preview alike
+        function documentSettingsData() {
             var data = {};
             $.each($("#documentSettings").serializeArray(), function (i, field) { data[field.name] = field.value; });
             $.each(["invoice", "quote", "deliveryNote", "changeOrder"], function (i, type) {
                 data["parties_" + type] = $(".documentParty[data-type=" + type + "]:checked").map(function () { return $(this).data("party"); }).get().join(",");
             });
-            ajaxcall("instances/editInstanceDocuments.php", data, function () {
+            return data;
+        }
+
+        {% if canEdit %}
+        //One Save for the page: the generated document settings, then the quote and invoice footers, which are
+        //kept with the business's details
+        $("#documentSettings").on("submit", function(e) {
+            e.preventDefault();
+            ajaxcall("instances/editInstanceDocuments.php", documentSettingsData(), function () {
                 ajaxcall("instances/editInstance.php", {
                     'formData': [
                         { 'name': 'instances_termsAndPayment','value':$('#instances_termsAndPayment').val() },
@@ -452,14 +452,16 @@
             previewOpen = open;
             $("#documentsLayout").toggleClass("previewOpen", open);
             $("#documentPreviewToggle").attr("aria-expanded", open ? "true" : "false").toggleClass("active", open);
-            if (open && typeof documentPreviewRefresh === "function") documentPreviewRefresh();
+            if (open) documentPreviewRefresh();
         }
         $("#documentPreviewToggle").on("click", function () { documentPreviewShow(!previewOpen); });
         $("#documentPreviewClose").on("click", function () { documentPreviewShow(false); });
         $(document).on("keydown", function (e) {
             if (e.key === "Escape" && previewOpen && !$(".modal.show").length) documentPreviewShow(false);
         });
-        {% if previewProject %}
+        //The newest project and purchase order, which the preview is made from: null where there is none
+        var previewProject = {{ (previewProject ? {id: previewProject.projects_id, name: previewProject.projects_name} : null)|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP'))|raw }};
+        var previewPurchaseOrder = {{ (previewPurchaseOrder ? {id: previewPurchaseOrder.purchaseOrders_id, name: (previewPurchaseOrder.numberPrinted ?: "a purchase order") ~ " for " ~ previewPurchaseOrder.purchaseOrders_payeeName} : null)|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP'))|raw }};
         //The options ticked when generating: the usual ones, then the business's saved defaults for the type
         var previewOptions = { instancelogo: true, clientAddress: true, clientEmail: true, clientPhone: true, clientWebsite: true, ourAddress: true, ourEmail: true, ourPhone: true, ourWebsite: true, pmdetails: true, totalmass: true, totalvalue: true, venue: true, invoiceNotes: true, assets: true, masses: true, publishedNames: true, finance: true, prices: true, discounts: true, subHires: true, sales: true, staff: true, groupCrew: true, paymentTerms: true, paymentStamp: true };
         var previewDefaults = {{ documents.defaults|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_FORCE_OBJECT'))|raw }};
@@ -469,20 +471,25 @@
             clearTimeout(previewTimer);
             if (!previewOpen) return;
             previewTimer = setTimeout(function () {
-                var type = $("#documentPreviewType").val();
+                var type = $("#documentPreviewType").val(), isPurchaseOrder = type == "purchaseOrder";
+                var shown = isPurchaseOrder ? previewPurchaseOrder : previewProject;
+                $("#documentPreview, #documentPreviewUsing").toggle(shown !== null);
+                $("#documentPreviewCoverOption").toggle($.inArray(type, ["quote", "invoice", "deliveryNote"]) !== -1);
+                $("#documentPreviewNone").toggle(shown === null).text(isPurchaseOrder ? "Once the business has a purchase order, a preview of it with these settings is shown here." : "Once the business has a project, a preview of its documents with these settings is shown here.");
+                if (shown === null) return;
+                $("#documentPreviewUsing span").text(shown.name);
                 //As the generate form does: a delivery note in a boxed layout starts with its tags, notes and tick boxes
                 var boxedDelivery = type == "deliveryNote" && $("#documentsLayoutStyle").val() != "current" ? { showAll: true, comments: true, checkboxes: true } : {};
                 var options = $.extend({}, previewOptions, boxedDelivery, previewDefaults[type]);
                 if (type == "deliveryNote") options = $.extend(options, { finance: false, prices: false, discounts: false, groupCrew: false });
                 if (type == "changeOrder" || type == "callSheet") options = { instancelogo: true, vacancies: true };
                 else options.coverPage = $("#documentPreviewCover").prop("checked");
-                var query = "id={{ previewProject.projects_id }}&type=" + type + "&preview=1";
+                var query = "project/projectInvoice.php?id=" + shown.id + "&type=" + type + "&preview=1";
                 $.each(options, function (name, on) { if (on) query += "&" + name + "=on"; });
-                var form = $("#documentPreviewForm").empty().attr("action", "{{ CONFIG.ROOTURL }}/project/projectInvoice.php?" + query);
-                $.each($("#documentSettings").serializeArray(), function (i, field) {
-                    //Last one wins, as when saving: the tick box comes after the hidden field that says it is off
-                    form.find('input[name="' + field.name + '"]').remove();
-                    form.append($('<input type="hidden">').attr("name", field.name).val(field.value));
+                if (isPurchaseOrder) query = "purchaseOrderPdf.php?id=" + shown.id + "&preview=1";
+                var form = $("#documentPreviewForm").empty().attr("action", "{{ CONFIG.ROOTURL }}/" + query);
+                $.each(documentSettingsData(), function (name, value) {
+                    form.append($('<input type="hidden">').attr("name", name).val(value));
                 });
                 form.submit();
             }, 500);
@@ -496,7 +503,7 @@
         tabs.on("shown.bs.tab", function () {
             if ($(this).data("type")) documentPreviewType($(this).data("type"));
         });
-        if (tabs.filter(".active").data("type")) $("#documentPreviewType").val(tabs.filter(".active").data("type"));
+        if (tabs.filter(".active").data("type")) documentPreviewType(tabs.filter(".active").data("type"));
         //Show an invoice while choosing where it says to mail payments
         $('#documentSettings select[name="mailPaymentsTo"]').on("change", function () { $("#documentPreviewType").val("invoice"); });
         //The quote and invoice footers aren't part of these settings: the preview shows them as saved
@@ -508,7 +515,6 @@
             $("#documentPreviewCover").prop("checked", true);
             documentPreviewRefresh();
         });
-        {% endif %}
     });
 </script>
 {% endblock %}
