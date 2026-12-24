@@ -15,7 +15,7 @@ help_for: [reports/index.php, reports/report.php, reports/expenses.php, reports/
 The page lists only the reports your role allows:
 
 - **Financial reports** (everything in Profit & loss, Cash & debtors and Sales & clients, and Asset return) need permission to view financial reports, which also needs permission to view the payments ledger.
-- **1099 candidates** shows whether a W-9 is on file only to people who can also view vendor paperwork.
+- **1099 candidates** (or **Vendor payments report**) shows whether a W-9 is on file only to people who can also view vendor paperwork.
 - **Accounting export** needs permission to view financial reports. Vendor bills and payments are only in it for people who can also view vendor bills.
 - **Utilisation, Dead stock, Asset register, Maintenance** and **Crew workload** need permission to view reports.
 - **Overheads** needs permission to view expenses, and adding, changing or deleting them needs permission to edit expenses.
@@ -47,7 +47,7 @@ The page lists only the reports your role allows:
 | | Billed against collected | What was earned each month next to what was paid |
 | | Collections & write-offs | Projects in collections or written off, and how much is at risk or lost |
 | | Vendor spend by year | What each vendor, and everyone else you pay, was paid and billed in a year, by type of purchase order |
-| | 1099 candidates | For US businesses: who was paid enough for labor and services to look at for a 1099 |
+| | 1099 candidates, or Vendor payments report | Who was paid enough for labor and services in a year to look at for a tax form, such as a 1099 in the US. Your business can give it another name |
 | Sales & clients | Client statement | A statement of account for one client (billed, paid and owed) to send them |
 | | Client league table | Revenue by client, share of the total, average job size, how long they take to pay and what they owe |
 | | Pipeline & forecast | Won work, opportunities and leads by month for the months ahead |
@@ -96,7 +96,9 @@ Each cost counts once. **Committed**, **Received**, **Billed** and **Paid** are 
 
 **Vendor spend by year** goes by the date of each payment, so one on December 31 and one on January 1 are in different years. Choose a calendar year, or a financial year if yours doesn't start in January. It includes team members and names typed in without a vendor. What was paid is split by the type of purchase order each bill was for. **Not on a purchase order** has expenses, and payments that haven't been put to a bill.
 
-**1099 candidates** lists who was paid at least the amount in **Paid at least** in a calendar year for labor and services, and for anything that isn't on a purchase order, as that could be either. It says how much was paid by card, whether there's an address, and, if your business tracks [vendor paperwork](./vendors#paperwork), whether their W-9 is **On file**, **Expired** or **Missing**.
+**1099 candidates** lists who was paid at least the amount in **Paid at least** in a year for labor and services, and for anything that isn't on a purchase order, as that could be either. Outside the United States it's called **Vendor payments report**, for similar rules elsewhere. It says how much was paid by card, whether there's an address, and, if your business tracks [vendor paperwork](./vendors#paperwork), whether their W-9 is **On file**, **Expired** or **Missing**.
+
+Your business can change the report's name, the amount it starts with, which types of purchase order count, and the month its years start in, under [Settings > Finance](./business-settings#vendor-payments). If its years don't start in January, **Year** offers them by their first and last months, such as "Apr 2026 – Mar 2027". You can still type another amount in **Paid at least** when you run it.
 
 :::note
 It's a list to start from, not tax advice. The amount that has to be reported has changed for recent years, so check it with your accountant and change **Paid at least** to match. The app never stores or shows tax IDs. They're on the W-9 itself.

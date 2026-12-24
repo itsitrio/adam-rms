@@ -111,7 +111,7 @@ Turning sync on or off needs permission to edit both clients and vendors.
 
 ## What you paid in a year {#year-end}
 
-Two [reports](./reports#vendor-spend) help at the end of the year: **Vendor spend by year** has what each vendor was paid and billed, and **1099 candidates** lists who to look at for a 1099, with whether their W-9 is on file.
+Two [reports](./reports#vendor-spend) help at the end of the year: **Vendor spend by year** has what each vendor was paid and billed, and **1099 candidates** (**Vendor payments report** outside the US, unless your business [named it](./business-settings#vendor-payments) something else) lists who to look at for a 1099 or a similar tax form, with whether their W-9 is on file.
 
 ## Related pages
 

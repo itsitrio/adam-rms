@@ -26,6 +26,7 @@ require_once __DIR__ . '/assets.php';
 require_once __DIR__ . '/operations.php';
 require_once __DIR__ . '/liabilities.php';
 require_once __DIR__ . '/purchasing.php';
+require_once __DIR__ . '/vendorReport.php';
 
 const REPORT_GROUPS = [
     "finance" => ["name" => "Profit & loss", "icon" => "fas fa-balance-scale"],
@@ -39,10 +40,11 @@ const REPORT_GROUPS = [
  * Every report. params: the options it takes - period, asAt, client, horizon (months ahead), inactive (months
  * without a booking), detail (list every asset), manager, status (won projects, all of them, or one status), project
  * (only it, whatever its dates), year (a calendar year), financialYear (a financial year can be chosen as the year too),
- * threshold (an amount)
+ * vendorReportYear (years start in the month the business chose for its report of vendor payments), threshold (an amount)
  */
 function reportDefinitions()
 {
+    $vendorReport = vendorReportSettings();
     return [
         "close-pack" => ["title" => "Period close pack", "group" => "finance", "permission" => "FINANCE:REPORTS:VIEW", "params" => ["period"], "defaultPeriod" => "last-month", "builder" => "reportClosePack",
             "description" => "Profit and loss, cash received, billed against collected, aged debtors and the pipeline - everything for a month or quarter end, in one document."],
@@ -62,8 +64,8 @@ function reportDefinitions()
             "description" => "What the business owes on loans, finance and credit - borrowed, paid off, interest and fees, what's still owed, and the repayments due over the next year."],
         "vendor-spend" => ["title" => "Vendor spend by year", "group" => "cash", "permission" => "FINANCE:REPORTS:VIEW", "params" => ["year", "financialYear"], "builder" => "reportVendorSpend",
             "description" => "What each vendor, and everyone else you pay through purchase orders and bills, was paid and billed in a year, by type of purchase order."],
-        "1099-candidates" => ["title" => "1099 candidates", "group" => "cash", "permission" => "FINANCE:REPORTS:VIEW", "params" => ["year", "threshold"], "builder" => "report1099Candidates",
-            "description" => "For US businesses: who was paid enough for labor and services in a calendar year to look at for a 1099, and whether their W-9 is on file."],
+        "1099-candidates" => ["title" => $vendorReport['name'], "group" => "cash", "permission" => "FINANCE:REPORTS:VIEW", "params" => ["year", "vendorReportYear", "threshold"], "builder" => "report1099Candidates",
+            "description" => "Who was paid enough for " . vendorReportTypeNames($vendorReport['types']) . " in a year to look at for a tax form, such as a 1099 in the US, and whether their W-9 is on file."],
         "cash-receipts" => ["title" => "Cash received", "group" => "cash", "permission" => "FINANCE:REPORTS:VIEW", "params" => ["period"], "defaultPeriod" => "last-month", "builder" => "reportCashReceipts",
             "description" => "Payments received by month, payment method and client, and every payment in the period."],
         "aged-debtors" => ["title" => "Aged debtors", "group" => "cash", "permission" => "FINANCE:REPORTS:VIEW", "params" => [], "builder" => "reportAgedDebtors",
@@ -214,20 +216,23 @@ function reportReadParams(ReportContext $ctx, $definition, $input)
         //"2026" is a calendar year and "fy2026" the financial year that starts in 2026
         $firstMonth = max(1, min(12, intval($ctx->instance['instances_config_financialYearStart'] ?? 1)));
         $financial = (in_array("financialYear", $definition['params']) and $firstMonth > 1);
-        $thisYear = intval(substr($ctx->today, 0, 4));
+        $yearStart = in_array("vendorReportYear", $definition['params']) ? vendorReportSettings($ctx->instance)['yearStart'] : 1;
+        //The year that today is in, by the year it started in
+        $thisYear = intval(substr($ctx->today, 0, 4)) - (intval(substr($ctx->today, 5, 2)) < $yearStart ? 1 : 0);
+        $yearName = fn($choice) => $yearStart == 1 ? (string) $choice : date("M Y", mktime(0, 0, 0, $yearStart, 1, $choice)) . " – " . date("M Y", mktime(0, 0, 0, $yearStart + 11, 1, $choice));
         $year = preg_match('/^(fy)?(20\d\d)$/D', $chosen("year"), $match) ? $chosen("year") : (string) $thisYear;
         $isFinancial = ($financial and ($match[1] ?? "") === "fy");
         if (!$isFinancial) $year = substr($year, -4);
         $form['years'] = [];
-        foreach (array_unique([...range($thisYear, $thisYear - 6), intval(substr($year, -4))]) as $choice) $form['years'][(string) $choice] = (string) $choice;
+        foreach (array_unique([...range($thisYear, $thisYear - 6), intval(substr($year, -4))]) as $choice) $form['years'][(string) $choice] = $yearName($choice);
         if ($financial) foreach (array_unique([...range($thisYear, $thisYear - 6), intval(substr($year, -4))]) as $choice) $form['years']["fy" . $choice] = "Financial year " . $choice . "/" . substr((string) ($choice + 1), 2);
         $form['year'] = $year;
-        $ctx->start = sprintf("%s-%02d-01", substr($year, -4), $isFinancial ? $firstMonth : 1);
+        $ctx->start = sprintf("%s-%02d-01", substr($year, -4), $isFinancial ? $firstMonth : $yearStart);
         $ctx->end = date("Y-m-d", strtotime($ctx->start . " +1 year -1 day"));
     }
     if (in_array("threshold", $definition['params'])) {
-        $threshold = moneyInputParse($chosen("threshold") !== "" ? $chosen("threshold") : "600", $ctx->currency->getCode());
-        $ctx->params['threshold'] = $ctx->money(($threshold === false or $threshold === null) ? moneyInputParse("600", $ctx->currency->getCode()) : $threshold);
+        $threshold = moneyInputParse($chosen("threshold"), $ctx->currency->getCode());
+        $ctx->params['threshold'] = $ctx->money(($threshold === false or $threshold === null) ? vendorReportSettings($ctx->instance)['threshold'] : $threshold);
         $form['threshold'] = $ctx->decimal($ctx->params['threshold']);
     }
     return $form;

@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../apiHeadSecure.php';
 require_once __DIR__ . '/../../common/libs/bCMS/crewPricing.php';
+require_once __DIR__ . '/../../common/libs/reports/vendorReport.php';
 
 if (!$AUTH->instancePermissionCheck("BUSINESS:BUSINESS_SETTINGS:EDIT")) die("Sorry - you can't access this page");
 $array = [];
@@ -49,9 +50,32 @@ if (array_key_exists('instances_config_laborMarkupPercent', $array)) {
     $array['instances_config_laborMarkupPercent'] = crewDecimalParse($array['instances_config_laborMarkupPercent'], 10000);
     if ($array['instances_config_laborMarkupPercent'] === false) finish(false, ["code" => "PARAM-ERROR", "message" => "The labor markup must be a percentage between 0 and 10,000"]);
 }
+if (isset($array['instances_config_vendorReportName'])) {
+    //What the report of who may need a 1099, or a form like it, is called - empty for the region's usual name
+    $name = is_string($array['instances_config_vendorReportName']) ? trim($array['instances_config_vendorReportName']) : false;
+    if ($name === false or mb_strlen($name) > VENDOR_REPORT_NAME_LENGTH) finish(false, ["code" => "PARAM-ERROR", "message" => "The report's name can be up to " . VENDOR_REPORT_NAME_LENGTH . " characters"]);
+    $array['instances_config_vendorReportName'] = $name === "" ? null : $name;
+}
+if (array_key_exists('instances_config_vendorReportThreshold', $array)) {
+    //The least someone was paid to be on it - empty for the usual amount
+    $threshold = moneyInputParse($array['instances_config_vendorReportThreshold'], $AUTH->data['instance']['instances_config_currency']);
+    if ($threshold === false or $threshold > VENDOR_REPORT_THRESHOLD_MAX) finish(false, ["code" => "PARAM-ERROR", "message" => "The least someone was paid to be on the report isn't an amount"]);
+    $array['instances_config_vendorReportThreshold'] = $threshold;
+}
+if (array_key_exists('instances_config_vendorReportTypes', $array)) {
+    //The types of purchase order that count
+    $types = vendorReportTypes($array['instances_config_vendorReportTypes']);
+    if (!$types) finish(false, ["code" => "PARAM-ERROR", "message" => "Choose at least one type of purchase order for the report to count"]);
+    $array['instances_config_vendorReportTypes'] = implode(",", $types);
+}
+if (array_key_exists('instances_config_vendorReportYearStart', $array)) {
+    //The month its years start in
+    if (!is_string($array['instances_config_vendorReportYearStart']) or !preg_match('/^([1-9]|1[0-2])$/D', $array['instances_config_vendorReportYearStart'])) finish(false, ["code" => "PARAM-ERROR", "message" => "The report's year must start in a month from 1 to 12"]);
+    $array['instances_config_vendorReportYearStart'] = intval($array['instances_config_vendorReportYearStart']);
+}
 
 $DBLIB->where("instances_id",$AUTH->data['instance']["instances_id"]);
-$result = $DBLIB->update("instances", (isset($documentsUpdate) ? ["instances_config_documents" => $documentsUpdate] : []) + array_intersect_key( $array, array_flip( ["instances_config_massUnit","instances_config_region","instances_config_clock","instances_config_paymentDueDays","instances_config_financialYearStart","instances_config_depreciationMonths","instances_config_laborMarkupPercent","instances_name","instances_address","instances_phone","instances_email","instances_website","instances_weekStartDates","instances_logo","instances_emailHeader","instances_termsAndPayment", "instances_quoteTerms", "instances_cableColours"] ) ));
+$result = $DBLIB->update("instances", (isset($documentsUpdate) ? ["instances_config_documents" => $documentsUpdate] : []) + array_intersect_key( $array, array_flip( ["instances_config_massUnit","instances_config_region","instances_config_clock","instances_config_paymentDueDays","instances_config_financialYearStart","instances_config_depreciationMonths","instances_config_laborMarkupPercent","instances_config_vendorReportName","instances_config_vendorReportThreshold","instances_config_vendorReportTypes","instances_config_vendorReportYearStart","instances_name","instances_address","instances_phone","instances_email","instances_website","instances_weekStartDates","instances_logo","instances_emailHeader","instances_termsAndPayment", "instances_quoteTerms", "instances_cableColours"] ) ));
 echo $DBLIB->getLastError();
 if (!$result) finish(false, ["code" => "UPDATE-FAIL", "message"=> "Could not update instance"]);
 else {
@@ -123,6 +147,26 @@ Requires Instance Permission BUSINESS:BUSINESS_SETTINGS:EDIT
  *                 property="instances_config_clock", 
  *                 type="string", 
  *                 description="The clock the business writes times on: 12 or 24, or empty for its region's usual one",
+ *             ),
+ *             @OA\Property(
+ *                 property="instances_config_vendorReportName", 
+ *                 type="string", 
+ *                 description="What the report of who may need a 1099, or a form like it, is called, or empty for the region's usual name",
+ *             ),
+ *             @OA\Property(
+ *                 property="instances_config_vendorReportThreshold", 
+ *                 type="string", 
+ *                 description="The least someone was paid in a year to be on that report, or empty for 600",
+ *             ),
+ *             @OA\Property(
+ *                 property="instances_config_vendorReportTypes", 
+ *                 type="string", 
+ *                 description="The types of purchase order that report counts, separated by commas: labor, service, subrental, goods",
+ *             ),
+ *             @OA\Property(
+ *                 property="instances_config_vendorReportYearStart", 
+ *                 type="number", 
+ *                 description="The month that report's years start in, from 1 to 12",
  *             ),
  *             @OA\Property(
  *                 property="instances_address", 

@@ -4396,6 +4396,18 @@ paths:
               instances_config_clock:
                 description: "The clock the business writes times on: 12 or 24, or empty for its region's usual one"
                 type: string
+              instances_config_vendorReportName:
+                description: "What the report of who may need a 1099, or a form like it, is called, or empty for the region's usual name"
+                type: string
+              instances_config_vendorReportThreshold:
+                description: 'The least someone was paid in a year to be on that report, or empty for 600'
+                type: string
+              instances_config_vendorReportTypes:
+                description: 'The types of purchase order that report counts, separated by commas: labor, service, subrental, goods'
+                type: string
+              instances_config_vendorReportYearStart:
+                description: "The month that report's years start in, from 1 to 12"
+                type: number
               instances_address:
                 description: 'The instance address'
                 type: string

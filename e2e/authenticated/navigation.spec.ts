@@ -139,7 +139,8 @@ test("Finance and Documents each save only their own settings", async ({ asA, te
     const script = page.body.slice(from, page.body.indexOf("location.reload", from));
     return [...script.matchAll(/'name': '([^']+)'/g)].map((match) => match[1]);
   };
-  const finance = ["instances_config_paymentDueDays", "instances_config_financialYearStart", "instances_config_depreciationMonths", "instances_config_laborMarkupPercent"];
+  const finance = ["instances_config_paymentDueDays", "instances_config_financialYearStart", "instances_config_depreciationMonths", "instances_config_laborMarkupPercent",
+    "instances_config_vendorReportName", "instances_config_vendorReportThreshold", "instances_config_vendorReportTypes", "instances_config_vendorReportYearStart"];
   const footers = ["instances_termsAndPayment", "instances_quoteTerms"];
   const financePage = await asA.page("/instances/configuration/finance.php");
   const documentsPage = await asA.page("/instances/configuration/invoices.php");
