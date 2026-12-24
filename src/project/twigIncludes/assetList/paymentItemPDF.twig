@@ -10,7 +10,7 @@
     {% for i in range(2, GET['comments'] ? 3 : 2) %}{},{% endfor %}
     {% if GET['masses'] %}'',{% endif %}
     {% if withPrices %}{{ payment.payments_amountTotal|money|jsString }},{% endif %}
-    {% if withDiscounts %}{{ payment.payments_amountTotal|money|jsString }},{% endif %}
+    {% if withDiscounts %}{{ payment.payments_discountPrice|money|jsString }},{% endif %}
 ],
 {# Who it is, then how a crew line with overtime, a minimum call or meal penalties is made up. The line above has the total #}
 {% set details = payment.printNames|default([]) ? [{text: payment.printNames|join(", "), total: null}] : [] %}

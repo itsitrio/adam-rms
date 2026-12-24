@@ -150,7 +150,7 @@ stack: [
                     {% include 'project/twigIncludes/assetList/paymentRowsBoxedPDF.twig' with {counted: not byDate} %}
                     {% if not byDate %}{% set units = units + payment.payments_quantity %}{% endif %}
                 {% endfor %}
-                {% if showPrices %}{ total: {{ (option[1] ~ " Total")|jsString }}, cells: { price: {{ FINANCIALS.payments[ledger].unplacedTotal|money|jsString }},{% if showDiscounts %} discount: {{ FINANCIALS.payments[ledger].unplacedTotal|money|jsString }},{% endif %} } },{% endif %}
+                {% if showPrices %}{ total: {{ (option[1] ~ " Total")|jsString }}, cells: { price: {{ FINANCIALS.payments[ledger].unplacedTotal|money|jsString }},{% if showDiscounts %} discount: {{ FINANCIALS.payments[ledger].unplacedDiscountTotal|money|jsString }},{% endif %} } },{% endif %}
             {% endif %}
         {% endfor %}
     ]),
@@ -169,7 +169,11 @@ stack: [
                 { label: "Equipment Total", value: {{ FINANCIALS.prices.total|money|jsString }} },
             {% endif %}
             {% for ledger, name in {subHire: labels.additionalHires, sales: labels.sales, staff: labels.staff} %}
-                {% if not FINANCIALS.payments[ledger].total.isZero %}{ label: {{ name|jsString }}, value: {{ FINANCIALS.payments[ledger].total|money|jsString }} },{% endif %}
+                {% if FINANCIALS.payments[ledger].discounts|moneyPositive %}
+                    { label: {{ (name ~ " Subtotal")|jsString }}, value: {{ FINANCIALS.payments[ledger].total.add(FINANCIALS.payments[ledger].discounts)|money|jsString }} },
+                    { label: {{ (name ~ " Discounts")|jsString }}, value: {{ ("-" ~ FINANCIALS.payments[ledger].discounts|money)|jsString }} },
+                    { label: {{ (name ~ " Total")|jsString }}, value: {{ FINANCIALS.payments[ledger].total|money|jsString }} },
+                {% elseif not FINANCIALS.payments[ledger].total.isZero %}{ label: {{ name|jsString }}, value: {{ FINANCIALS.payments[ledger].total|money|jsString }} },{% endif %}
             {% endfor %}
             {% if showPayments %}
                 { label: "Subtotal", value: {{ FINANCIALS.payments.subTotal|money|jsString }} },

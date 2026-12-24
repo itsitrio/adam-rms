@@ -190,6 +190,86 @@ test("the board hides crew prices, shows what isn't printed and can only be chan
   expect(card).not.toMatch(/Stagehand|£45.00|£400.00|quoteRowGrip|quoteMove/);
 });
 
+test("a discounted subrental prints its price before and after, wherever it is placed", async ({ asA, tenants: { a } }) => {
+  const { project, audio, wall, crew, place } = await show(asA, a);
+  await ok(asA, "/api/projects/crew/edit.php", { crewAssignments_id: crew[1], crewAssignments_price: "" });
+  const discount = (percent: string) => ok(asA, "/api/projects/editPayment.php", { formData: formData({ payments_id: wall, payments_amount: "400.00", payments_comment: "LED wall panels", payments_discount: percent }) });
+  const options = `${ALL}&discounts=on`;
+  const plain: Record<string, string[]> = {};
+  for (const layout of ["current", "ruled"]) {
+    await ok(asA, "/api/instances/editInstanceDocuments.php", { layout });
+    plain[layout] = (await printed(asA, project, "quote", options)).rows;
+    expect(plain[layout].join("\n")).not.toMatch(/After Disc|less £|Subrental.* Discounts/);
+  }
+  await discount("25");
+  // £100.00 of equipment, the £5.00 note, £20.00 of tape, £450.00 of crew and £300.00 of the £400.00 subrental
+  for (const layout of ["current", "ruled"]) {
+    await ok(asA, "/api/instances/editInstanceDocuments.php", { layout });
+    const { rows, text } = await printed(asA, project, "quote", options);
+    expect(text).toContain("After Disc");
+    expect(rows).toContainEqual(expect.stringMatching(/LED wall panels .*£400.00 \| £300.00$/));
+    expect(text).toContain("£875.00");
+    expect(text).toMatch(layout == "current" ? /Subrentals \(less £100.00\) £300.00/ : /Subtotal £400.00 .*Discounts -£100.00 .*Total £300.00/);
+    if (layout == "current") expect(text).toMatch(/Total: +£300.00/);
+  }
+  expect((await place({ projectsQuoteSections_id: audio, items: `payment:${wall}` })).json).toMatchObject({ result: true });
+  for (const layout of ["current", "ruled"]) {
+    await ok(asA, "/api/instances/editInstanceDocuments.php", { layout });
+    expect(under((await printed(asA, project, "quote", options)).rows, "Audio")).toMatch(/LED wall panels.*£400.00 \| £300.00[^]*Audio Total \| £405.00 \| £305.00/);
+  }
+  // Nothing of it is left once the discount is taken off
+  await discount("");
+  expect((await place({ projectsQuoteSections_id: -1, items: `payment:${wall}` })).json).toMatchObject({ result: true });
+  for (const layout of ["current", "ruled"]) {
+    await ok(asA, "/api/instances/editInstanceDocuments.php", { layout });
+    expect((await printed(asA, project, "quote", options)).rows).toEqual(plain[layout]);
+  }
+});
+
+test("a line's discount and names are edited on the board", async ({ page, asA, asLimitedA, tenants: { a, password } }) => {
+  const { project, assignment, audio, wall, place } = await show(asA, a);
+  dbQuery("UPDATE assets SET assets_publishedName = 'Stage light' WHERE assets_id = (SELECT assets_id FROM assetsAssignments WHERE assetsAssignments_id = ?)", [assignment]);
+  expect((await place({ projectsQuoteSections_id: audio, items: `asset:${assignment}:0,payment:${wall}` })).json).toMatchObject({ result: true });
+  await cacheCdn(page.context());
+  await login(page as Page, a.users.full.email, password);
+  await page.goto(`/project/?id=${project}`);
+  await openTab(page, "#quote-layout");
+  const row = (items: string) => page.locator(`#quoteBoard .quoteRow[data-items="${items}"]`);
+  const total = page.locator("#quoteBoard .quoteSection", { hasText: "Audio" });
+  const save = async () => {
+    await page.locator(".quoteEditForm").getByRole("button", { name: "Save" }).click();
+    await expect(page.locator(".quoteEditForm")).toHaveCount(0);
+    await expect(page.locator("#quoteLayoutCard")).not.toHaveClass(/quoteBusy/);
+  };
+
+  await row(`payment:${wall}`).getByRole("button", { name: "Edit LED wall panels" }).click();
+  await page.getByLabel("Discount (%)").fill("25");
+  await page.getByLabel("Printed name").fill("LED wall");
+  await save();
+  await expect(row(`payment:${wall}`)).toContainText(/LED wall\s+25% off\s+£300.00/);
+  await expect(total).toContainText("£405.00");
+
+  const asset = row(`asset:${assignment}:${audio}`);
+  await asset.locator(".quoteRowEdit").click();
+  await page.getByLabel("Name to print").selectOption("1");
+  await page.getByLabel("Set price each").fill("20");
+  await page.getByLabel("Discount (%)").fill("10");
+  await save();
+  await expect(asset).toContainText(/10x Stage light/);
+  await expect(asset).toContainText("£180.00");
+  await expect(total).toContainText("£485.00");
+  expect(dbQuery("SELECT assetsAssignments_discount d, assetsAssignments_customPrice p, assetsAssignments_publishedName n, assetsAssignments_hidden h FROM assetsAssignments WHERE assetsAssignments_id = ?", [assignment])).toEqual([{ d: 10, p: 2000, n: 1, h: 0 }]);
+
+  await page.locator("label", { hasText: "Use published names for every asset" }).click();
+  await expect.poll(() => dbQuery("SELECT projects_publishedNames n FROM projects WHERE projects_id = ?", [project])[0].n).toBe(1);
+
+  // Someone who can't change anything sees what is set, without the controls
+  const { body } = await asLimitedA.page(`/project/?id=${project}`);
+  const card = body.slice(body.indexOf('id="quoteLayoutCard"'), body.indexOf("</table>", body.indexOf('id="quoteLayoutCard"')));
+  expect(card).toContain("Stage light");
+  expect(card).not.toMatch(/quoteRowEdit"|data-edit|quotePublishedNames|£300.00|25% off/);
+});
+
 test("a line can be moved with its menu, or by dragging it", async ({ page, asA, tenants: { a, password } }) => {
   const { project } = await show(asA, a);
   await cacheCdn(page.context());

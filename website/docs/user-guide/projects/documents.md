@@ -31,7 +31,7 @@ For a quote, [**Number**](#revisions) chooses whether it's a new revision. An in
 - **Project Manager**, **Venue**, **Total Mass**, **Total Value**, **Invoice Notes** (the project's invoice notes, set on the [Finance tab](./finance#invoice-and-delivery-notes)).
 - **Include Sub-Projects, with a Summary Page**: see [Quoting sub-projects together](#quoting-sub-projects-together).
 - The equipment: **Equipment List**, **Individual Items in Equipment List** (each asset rather than one line per type), **Flags & Blocks in Equipment List**, **Equipment Checkboxes** (boxes to tick when picking or checking), **Equipment Comments**, **Equipment Masses**, **Published Line Item Names** and **Merge Lines with the Same Published Name** (see [below](#published-line-item-names)).
-- The money (quotes and invoices only): **Financial Totals**, **Prices**, **Equipment Discounts** (what each line comes to after its discount, in a column that is left out if nothing on the document has a discount), **Rate Breakdown** (how each line's price was worked out from the day and week rates), **Subrentals**, **Sales**, **Staff**.
+- The money (quotes and invoices only): **Financial Totals**, **Prices**, **Discounts** (what each line of equipment, subrental or sale comes to after its discount, in a column that is left out if nothing on the document has a discount), **Rate Breakdown** (how each line's price was worked out from the day and week rates), **Subrentals**, **Sales**, **Staff**.
 - **Group Identical Crew** (quotes and invoices only): prints crew with the same role, time and rate as one line with how many there are. See [crew on the quote and invoice](./crew#client-documents).
 - **Crew names** and **Supplier names** (quotes and invoices only): **Show all** or **Hide all** for this document alone, whatever is set elsewhere. Otherwise crew names are as set for each person, and suppliers follow your business's [document settings](../business/document-settings#names). These two aren't kept when you save your options as a default.
 - **Footer Text**: your business's terms for that kind of document, set in [business settings](../business/business-settings).
@@ -230,7 +230,26 @@ The tab shows every line of the project's documents in the order they're printed
 - Use the filter box to find a line by name, and click a group under **Unplaced** to close it.
 - Click **+ Note Line** to add a line that isn't on the project any other way, such as transport. A note line can have a quantity and a price; its price is added to the project's equipment total. Leave the price empty for a plain note.
 
-Only where a line is printed changes, never what is charged. A subrental under Lighting is in that heading's total on the document, and still counts as a subrental in the project's totals and reports. The **Subrentals**, **Sales** and **Staff** options for each document still decide whether those lines are printed at all, wherever they are.
+### Editing lines on the board {#edit-lines}
+
+Click the pencil on a line to change it without leaving the tab. You only see the controls you have the permission for.
+
+| Line | What you can change |
+| --- | --- |
+| Equipment | Its **Discount**, a **Set price each** in place of the normal rates (leave it empty to go back to them), whether to charge for it, whether to show it on quotes and invoices, and, if the asset has a [published name](#published-line-item-names), which name to print |
+| Subrentals and sales | Their **Printed name** and [**Discount**](./finance#line-discounts) |
+| Note lines | Their **Printed name**, **Quantity** and **Price each** |
+| Labor | Nothing here: the arrow button opens the tab the line comes from, Crew or Finance |
+
+These are the same settings as on the Assets List and the Finance tab, so a change in one place shows in the others. A change to a row applies to every asset in it. If its assets differ, the box says **Mixed**, and they keep what each has unless you enter something. If some of an asset's units are under another heading, they change too.
+
+**Use published names for every asset**, above the lines, does it for the whole project.
+
+Under a line's name is what is set for it, such as "10% off" or "Not charged for". The price is what's charged after any discount.
+
+### Moving a line and what is charged
+
+Moving a line only changes where it's printed, never what is charged. A subrental under Lighting is in that heading's total on the document, and still counts as a subrental in the project's totals and reports. The **Subrentals**, **Sales** and **Staff** options for each document still decide whether those lines are printed at all, wherever they are.
 
 Lines marked **Hidden** aren't printed: equipment that is [hidden from quotes](#hiding-lines-from-quotes-and-invoices), and crew and finance lines that are [muted](./finance#muted). You can place them ready for when they are shown again. If you can't see what crew are charged at, their lines aren't listed.
 

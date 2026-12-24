@@ -107,6 +107,27 @@ test("one invoice for everything is made as it always was", async ({ asA, tenant
   await expectAllInvoiced(asA, id, 4400);
 });
 
+test("a discounted line is billed at its discounted price, in part and in full", async ({ asA, tenants: { a } }) => {
+  const { id } = await project(asA, a);
+  const tape = await sale(asA, id, "Gaffer tape", "10.00", 4);
+  await ok(asA, "/api/projects/editPayment.php", { formData: formData({ payments_id: tape.slice(8), payments_amount: "10.00", payments_quantity: 4, payments_comment: "Gaffer tape", payments_discount: "15" }) });
+  // £40.00 less 15% is £34.00: half of them, then the other half with the £30.00 asset
+  const part = await generate(asA, id, "invoice", `&invoiceKind=lines&invoiceLines=${tape}=q2`);
+  expect(row(part.id)).toMatchObject({ documents_kind: "partial", documents_total: 1700 });
+  expect(billed(part.id)[0].line).toMatchObject({ discount: 15, total: 3400 });
+  const rest = await generate(asA, id, "invoice", "&finance=1&prices=on&assets=on&sales=on&discounts=on");
+  expect(row(rest.id)).toMatchObject({ documents_total: 4700 });
+  await expectAllInvoiced(asA, id, 6400);
+
+  const { id: whole } = await project(asA, a);
+  await sale(asA, whole, "Gaffer tape", "10.00", 4);
+  await ok(asA, "/api/projects/editPayment.php", { formData: formData({ payments_id: lastPayment(whole), payments_amount: "10.00", payments_quantity: 4, payments_comment: "Gaffer tape", payments_discount: "15" }) });
+  const full = await generate(asA, whole, "invoice", "&finance=1&prices=on&assets=on&sales=on&discounts=on");
+  expect(row(full.id)).toMatchObject({ documents_kind: "full", documents_total: 6400 });
+  expect(printedPage(full.body).text).toMatch(/Sales \(less £6.00\) £34.00/);
+  await expectFinances(asA, a, whole, { ...finances(3000, 3400, 0), value: 10000, mass: 1 });
+});
+
 test("partial invoices and a final one add up to the project, to the penny", async ({ asA, tenants: { a } }) => {
   const { id, assignments } = await project(asA, a, 3);
   const tape = await sale(asA, id, "Gaffer tape", "3.33", 3);

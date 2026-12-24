@@ -4,7 +4,6 @@ require_once __DIR__ . '/../../common/libs/bCMS/projectFinance.php';
 require_once __DIR__ . '/../../common/libs/bCMS/purchaseOrderSources.php';
 require_once __DIR__ . '/../../common/libs/reports/moneyInput.php';
 use Money\Currency;
-use Money\Money;
 if (!$AUTH->instancePermissionCheck("PROJECTS:PROJECT_PAYMENTS:CREATE")) die("404");
 
 $array = [];
@@ -28,6 +27,9 @@ if (isset($array['payments_cost']) and $array['payments_type'] != 1) {
 $isLine = isset(PURCHASE_SOURCE_PAYMENT_TYPES[$array['payments_type'] ?? ""]);
 $array['vendors_id'] = $isLine ? purchaseSourceVendor($array['vendors_id'] ?? "", null) : null;
 $array['payments_muted'] = $isLine ? purchaseSourceStartsMuted($array['payments_muted'] ?? null) : 0;
+//A percentage off what the client is charged, for sales and subrental lines
+$array['payments_discount'] = projectFinance::paymentDiscount($array['payments_discount'] ?? null, $array['payments_type'] ?? null);
+if ($array['payments_discount'] === false) finish(false, ["code" => "PARAM-ERROR", "message" => PAYMENT_DISCOUNT_ERROR]);
 
 
 
@@ -44,8 +46,7 @@ $projectFinanceCacher = new projectFinanceCacher($project['projects_id']);
 $insert = $DBLIB->insert("payments", $array);
 if (!$insert) finish(false);
 
-$paymentAmount = new Money($array['payments_amount'], new Currency($AUTH->data['instance']['instances_config_currency']));
-$paymentAmount = $paymentAmount->multiply($array['payments_quantity']);
+$paymentAmount = projectFinance::paymentPrice($array, new Currency($AUTH->data['instance']['instances_config_currency']));
 if (!$array['payments_muted']) $projectFinanceCacher->adjustPayment($array['payments_type'],$paymentAmount,false);
 
 $bCMS->auditLog("INSERT", "payments", $insert, $AUTH->data['users_userid'],null, $project['projects_id']);
@@ -101,6 +102,11 @@ Requires Instance Permission PROJECTS:PROJECT_PAYMENTS:CREATE
  *                 property="payments_amount", 
  *                 type="string", 
  *                 description="Payment Amount",
+ *             ),
+ *             @OA\Property(
+ *                 property="payments_discount", 
+ *                 type="string", 
+ *                 description="For a sales item or subrental, a percentage from 0 to 100 off what the client is charged",
  *             ),
  *             @OA\Property(
  *                 property="payments_type", 

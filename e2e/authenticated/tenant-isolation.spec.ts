@@ -30,6 +30,8 @@ type ReadCase = {
 
 type WriteCase = {
   endpoint: string;
+  /** Tells apart cases for the same endpoint */
+  label?: string;
   /** `target` owns the record being changed; `self` is the caller's own business (always A) */
   params: (target: Tenant, self: Tenant) => Params;
   /** false when the request is a no-op on A's seeded state (e.g. un-archiving something not archived) */
@@ -200,6 +202,7 @@ const writeCases: WriteCase[] = [
   { endpoint: "/api/projects/newNote.php", params: (t) => ({ projects_id: t.projectId, projectsNotes_title: "Note by e2e" }) },
   { endpoint: "/api/projects/editNote.php", params: (t) => ({ projects_id: t.projectId, projectsNotes_id: t.noteId, projectsNotes_text: "Changed by e2e" }) },
   { endpoint: "/api/projects/newPayment.php", params: (t) => ({ formData: formData({ projects_id: t.projectId, payments_amount: "1.00", payments_type: 1, payments_date: "2024-02-01" }) }) },
+  { endpoint: "/api/projects/newPayment.php", label: "discount", params: (t) => ({ formData: formData({ projects_id: t.projectId, payments_amount: "1.00", payments_type: 3, payments_date: "2024-02-01", payments_discount: "10" }) }) },
   { endpoint: "/api/projects/deletePayment.php", params: (t) => ({ payments_id: t.paymentId }) },
   { endpoint: "/api/projects/editPayment.php", params: (t) => ({ formData: formData({ payments_id: t.paymentId, payments_amount: "99.00" }) }) },
   { endpoint: "/api/reports/expenses/save.php", params: (t) => ({ expenses_id: t.expenseId, expenses_date: "2024-02-01", expenses_category: "Changed by e2e", expenses_amount: "1.00" }) },
@@ -504,7 +507,7 @@ test.describe("reading another business's records", () => {
 
 test.describe("changing another business's records", () => {
   for (const c of [...writeCases, ...moveCases.map((m) => ({ ...m, move: true }))]) {
-    const name = "move" in c ? `${c.endpoint} can't move A's record into B` : `${c.endpoint} leaves B's records alone`;
+    const name = "move" in c ? `${c.endpoint} can't move A's record into B` : `${c.endpoint} leaves B's records alone${c.label ? ` (${c.label})` : ""}`;
     maybeFixme(c.fixme)(name, async ({ asA, tenants: { a, b } }) => {
       const before = snapshot(b.instanceId);
       await asA.api(c.endpoint, c.params(b, a));

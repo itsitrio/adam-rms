@@ -12,9 +12,9 @@ The **Finance** tab adds up what the project costs the client, records what they
 ## The overview
 
 - **Equipment SubTotal**: the assets' prices before discounts (see [Assets on a Project](./assets#prices-and-rates)), plus any priced note lines on the [quote layout](./documents#quote-layout).
-- **Discounts**: what the discounts take off.
+- **Discounts**: what the discounts on equipment take off.
 - **Equipment Total**: the equipment after discounts.
-- **Sales**, **Staffing** and **Subrentals**: the other lines you've added (see below).
+- **Sales**, **Staffing** and **Subrentals**: the other lines you've added (see below), after any [discounts on them](#line-discounts).
 - **SubTotal**: what the project costs the client.
 - **Payments Received to Date**, and the **Grand Total Outstanding** still to pay.
 
@@ -41,6 +41,14 @@ Quotes and invoices list Staff together, without the supplier's name.
 **Vendor** is who you're buying the line from, chosen from your [vendors](../business/vendors). It's optional, and the client doesn't see it. Tick lines to [make purchase orders from them](../business/purchase-orders#from-lines); each line then shows its purchase order's number and status.
 
 If you can see costs, what all these lines and the crew cost you is under the overview. It includes expenses for the project on approved [vendor bills](../business/vendor-bills#project-costs). If you can view vendor bills too, it also says how much the project's purchase orders come to, and what vendors have billed and been paid for them.
+
+### Discounts on sales and subrentals {#line-discounts}
+
+Enter a **Discount %** from 0 to 100 when you add or edit a sales item or subrental, or on the [Quote Layout tab](./documents#edit-lines). Leave it empty for none. Staff lines can't have one. You need the same permission as for changing the line's price, **Projects - Project Payments: Create**.
+
+The discount is taken off the line's total, and what's left is what counts everywhere: the project's totals, quotes, change orders, invoices, what the client owes and the reports. It never changes **Our cost** or a purchase order, so the line's margin is smaller.
+
+Quotes and invoices print the line's full price and, in the column for prices after discounts, what it comes to. The totals say how much has been taken off the subrentals or sales, apart from the equipment's **Discounts**.
 
 ### Muted lines {#muted}
 
