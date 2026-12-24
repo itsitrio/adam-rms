@@ -732,14 +732,21 @@ paths:
       tags:
         - account
       summary: Region
-      description: "Set the region the current user sees dates, times and numbers in on their own screens, instead of their business's. Documents and emails always use the business's region."
+      description: "Set the region the current user sees dates, times and numbers in on their own screens, instead of their business's, the clock they see times on, or both. Documents and emails always use the business's region and clock."
       operationId: setRegion
       parameters:
         -
           name: region
           in: query
           description: "A region: US, CA, GB, IE, AU, NZ, DE, FR, NL or ISO, or empty to follow the business's region"
-          required: 'true'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: clock
+          in: query
+          description: "12 or 24 for a 12-hour or 24-hour clock, or empty for the usual one (the user's own region's, or else the business's choice)"
+          required: 'false'
           schema:
             type: string
       responses:
@@ -4385,6 +4392,9 @@ paths:
                 type: string
               instances_config_region:
                 description: 'The region the business writes dates, times and numbers in: US, CA, GB, IE, AU, NZ, DE, FR, NL or ISO'
+                type: string
+              instances_config_clock:
+                description: "The clock the business writes times on: 12 or 24, or empty for its region's usual one"
                 type: string
               instances_address:
                 description: 'The instance address'
