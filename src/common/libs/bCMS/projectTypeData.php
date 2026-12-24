@@ -8,8 +8,8 @@ const PROJECT_TYPE_LACKS = [
     "client" => "a client", "venue" => "a venue", "delivery" => "delivery or shipping", "assets" => "rental assets", "subrentals" => "subrentals", "sales" => "sales", "crew" => "crew",
     "vacancies" => "crew vacancies", "finance" => "finances", "purchasing" => "purchase orders", "files" => "files", "notes" => "notes", "subprojects" => "sub-projects",
 ];
-//The feature each type of finance line belongs to (payments_type): payments received, sales, subrentals and staff
-const PROJECT_TYPE_PAYMENTS = [1 => "finance", 2 => "sales", 3 => "subrentals", 4 => "finance"];
+//The feature each type of finance line belongs to (payments_type): payments received, sales, subrentals, staff and discounts on the project
+const PROJECT_TYPE_PAYMENTS = [1 => "finance", 2 => "sales", 3 => "subrentals", 4 => "finance", 5 => "finance"];
 //Data that affects money or bookings, so a type can't just hide it
 const PROJECT_TYPE_BLOCKING = ["assets", "subrentals", "sales", "crew", "purchasing", "finance"];
 

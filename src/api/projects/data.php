@@ -224,7 +224,14 @@ function projectFinancials($project) {
     $seeCosts = $AUTH->instancePermissionCheck("FINANCE:PAYMENTS_LEDGER:VIEW");
     //What the discounts on each kind's lines come to (discounts) has already been taken off its total
     $return['payments'] = array_map(fn() => ["ledger" => [], "total" => new Money(null, new Currency($AUTH->data['instance']['instances_config_currency'])), "discounts" => new Money(null, new Currency($AUTH->data['instance']['instances_config_currency']))], array_flip(["received", "sales", "subHire", "staff"]));
+    //Discounts on the whole project, which come off everything it charges. They are worked out once that is known, below
+    $projectDiscounts = [];
+    $paymentsMass = 0.0; //What the subrental lines the client is charged for weigh
     foreach ($payments as $payment) {
+        if ($payment['payments_type'] == projectFinance::PROJECT_DISCOUNT_TYPE) {
+            $projectDiscounts[] = $payment;
+            continue;
+        }
         $payment['files'] = $bCMS->s3List(14, $payment['payments_id']);
         $payment['crewAssignments_id'] = $crewPayments[$payment['payments_id']]['crewAssignments_id'] ?? null;
         if ($payment['crewAssignments_id'] !== null) {
@@ -254,12 +261,16 @@ function projectFinancials($project) {
             $payment['payments_amount'] = new Money($payment['payments_amount'], new Currency($AUTH->data['instance']['instances_config_currency']));
             $payment['payments_amountTotal'] = $payment['payments_amount']->multiply($payment['payments_quantity']);
             if ($payment['payments_muted'] == 1) {
+                $payment['formattedMass'] = projectFinance::paymentMass($payment) > 0 ? formatMass(projectFinance::paymentMass($payment)) : null;
                 //Not in the ledger or the total, so it isn't on any document or in anything the client is charged
                 $return['payments'][$key]['muted'][] = $payment;
                 continue;
             }
             $return['payments'][$key]['total'] = $payment['payments_discountPrice']->add($return['payments'][$key]['total']);
             $return['payments'][$key]['discounts'] = $payment['payments_amountTotal']->subtract($payment['payments_discountPrice'])->add($return['payments'][$key]['discounts']);
+            $payment['mass'] = projectFinance::paymentMass($payment);
+            $payment['formattedMass'] = $payment['mass'] > 0 ? formatMass($payment['mass']) : null;
+            $paymentsMass += $payment['mass'];
             $return['payments'][$key]['ledger'][] = $payment;
         } else throw new Exception("Unknown payment type found");
     }
@@ -283,7 +294,7 @@ function projectFinancials($project) {
     $return['assetsAssigned'] = [];
     $return['assetsAssignedSUB'] = [];
     $return['assetsAssignedQuantity'] = 0; //Units assigned, which isn't the number of assignments once unserialized assets are involved
-    $return['mass'] = 0.0; //TODO evaluate whether using floats for mass is a good idea....
+    $return['mass'] = $paymentsMass; //TODO evaluate whether using floats for mass is a good idea....
     $return['value'] = new Money(null, new Currency($AUTH->data['instance']['instances_config_currency']));
     $return['prices'] = ["subTotal" => new Money(null, new Currency($AUTH->data['instance']['instances_config_currency'])), "discounts" => new Money(null, new Currency($AUTH->data['instance']['instances_config_currency'])), "total" => new Money(null, new Currency($AUTH->data['instance']['instances_config_currency']))];
 
@@ -412,7 +423,21 @@ function projectFinancials($project) {
     $return['prices']['subTotal'] = $return['prices']['subTotal']->add($return['quote']['linesTotal']);
     $return['prices']['total'] = $return['prices']['total']->add($return['quote']['linesTotal']);
 
-    $return['payments']['subTotal'] = $return['prices']['total']->add($return['payments']['sales']['total'],$return['payments']['subHire']['total'],$return['payments']['staff']['total']);
+    //Everything the project charges, then what its discounts take off that. subTotal is what the client is charged, as it always was
+    $return['payments']['beforeDiscount'] = $return['prices']['total']->add($return['payments']['sales']['total'],$return['payments']['subHire']['total'],$return['payments']['staff']['total']);
+    $discounts = projectFinance::projectDiscounts($projectDiscounts, $return['payments']['beforeDiscount']);
+    $return['payments']['discount'] = ["ledger" => [], "total" => $discounts['total']];
+    foreach ($projectDiscounts as $payment) {
+        $payment['files'] = [];
+        $payment['crewAssignments_id'] = null;
+        unset($payment['payments_cost']);
+        $payment['payments_amount'] = new Money($payment['payments_amount'], new Currency($AUTH->data['instance']['instances_config_currency']));
+        $payment['payments_discountPrice'] = $discounts['amounts'][$payment['payments_id']]; //What it takes off
+        $payment['formattedDiscountPrice'] = $moneyFormatter->format($payment['payments_discountPrice']);
+        $payment['label'] = projectFinance::projectDiscountLabel($payment);
+        $return['payments']['discount']['ledger'][] = $payment;
+    }
+    $return['payments']['subTotal'] = $return['payments']['beforeDiscount']->subtract($discounts['total']);
     $return['payments']['total'] = $return['payments']['subTotal']->subtract($return['payments']['received']['total']);
 
     //add formatted values to everything
@@ -421,7 +446,9 @@ function projectFinancials($project) {
     $return['formattedMass'] = formatMass($return['mass']);
     //format payments
     foreach ($return['payments'] as $key => $value) {
-        if ($key == "subTotal") {
+        if ($key == "beforeDiscount") {
+            $return['payments']['formattedBeforeDiscount'] = $moneyFormatter->format($return['payments']["beforeDiscount"]);
+        } elseif ($key == "subTotal") {
             $return['payments']['formattedSubTotal'] = $moneyFormatter->format($return['payments']["subTotal"]);
         } elseif ($key == "total"){
             $return['payments']['formattedTotal'] = $moneyFormatter->format($return['payments']["total"]);
@@ -497,6 +524,7 @@ if (!$projectFinanceCache) {
         "projectsFinanceCache_externalHiresTotal" => $PAGEDATA['FINANCIALS']['payments']['subHire']['total']->getAmount(),
         "projectsFinanceCache_paymentsReceived" =>$PAGEDATA['FINANCIALS']['payments']['received']['total']->getAmount(),
         "projectsFinanceCache_grandTotal" =>$PAGEDATA['FINANCIALS']['payments']['total']->getAmount(),
+        "projectsFinanceCache_projectDiscounts" =>$PAGEDATA['FINANCIALS']['payments']['discount']['total']->getAmount(),
         "projectsFinanceCache_mass"=>$PAGEDATA['FINANCIALS']['mass'],
         "projectsFinanceCache_value"=>$PAGEDATA['FINANCIALS']['value']->getAmount(),
     ];
@@ -510,6 +538,7 @@ elseif ($projectFinanceCache["projectsFinanceCache_staffTotal"] != $PAGEDATA['FI
 elseif ($projectFinanceCache["projectsFinanceCache_externalHiresTotal"] !=  $PAGEDATA['FINANCIALS']['payments']['subHire']['total']->getAmount()) $projectFinancesCacheMismatch = true;
 elseif ($projectFinanceCache["projectsFinanceCache_paymentsReceived"] != $PAGEDATA['FINANCIALS']['payments']['received']['total']->getAmount()) $projectFinancesCacheMismatch = true;
 elseif ($projectFinanceCache["projectsFinanceCache_grandTotal"] != $PAGEDATA['FINANCIALS']['payments']['total']->getAmount()) $projectFinancesCacheMismatch = true;
+elseif ($projectFinanceCache["projectsFinanceCache_projectDiscounts"] != $PAGEDATA['FINANCIALS']['payments']['discount']['total']->getAmount()) $projectFinancesCacheMismatch = true;
 elseif ($projectFinanceCache["projectsFinanceCache_value"] != $PAGEDATA['FINANCIALS']['value']->getAmount()) $projectFinancesCacheMismatch = true;
 elseif (round($projectFinanceCache["projectsFinanceCache_mass"]*100000) != round($PAGEDATA['FINANCIALS']['mass']*100000)) $projectFinancesCacheMismatch = true;
 
@@ -526,6 +555,7 @@ if ($projectFinancesCacheMismatch) {
         "projectsFinanceCache_externalHiresTotal" => $PAGEDATA['FINANCIALS']['payments']['subHire']['total']->getAmount(),
         "projectsFinanceCache_paymentsReceived" =>$PAGEDATA['FINANCIALS']['payments']['received']['total']->getAmount(),
         "projectsFinanceCache_grandTotal" =>$PAGEDATA['FINANCIALS']['payments']['total']->getAmount(),
+        "projectsFinanceCache_projectDiscounts" =>$PAGEDATA['FINANCIALS']['payments']['discount']['total']->getAmount(),
         "projectsFinanceCache_mass"=>$PAGEDATA['FINANCIALS']['mass'],
         "projectsFinanceCache_value"=>$PAGEDATA['FINANCIALS']['value']->getAmount(),
     ];
@@ -572,7 +602,8 @@ foreach ($PAGEDATA['FINANCIALS']['payments'] as $payments) if (is_array($payment
 $notPurchased = array_diff($notPurchased, purchaseOrderSourcesPurchased($notPurchased));
 foreach ($PAGEDATA['project']['crewAssignments'] as $key => $crew) {
     $breakdown = crewAssignmentBreakdown($crew);
-    $price = $breakdown['priceTotal'];
+    //What the client is charged for them is after any discount, as on their Staff line
+    $price = ($breakdown['priceTotal'] === null or !($crew['crewAssignments_discount'] > 0)) ? $breakdown['priceTotal'] : (int) projectFinance::paymentPrice(["payments_amount" => $breakdown['priceTotal'], "payments_quantity" => 1, "payments_discount" => $crew['crewAssignments_discount']], new Currency($AUTH->data['instance']['instances_config_currency']))->getAmount();
     $cost = $breakdown['costTotal'];
     $isMuted = $crew['crewAssignments_muted'] == 1;
     if (!$isMuted) $crewTotals['price'] += $price ?? 0;

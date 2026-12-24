@@ -34,12 +34,13 @@ if (count($ids['payment']) > 0) {
     $DBLIB->where("payments_id", $ids['payment'], "IN");
     $DBLIB->where("payments_deleted", 0);
     $DBLIB->where("payments_muted", $muted, "!=");
-    $payments = $DBLIB->setQueryOption("FOR UPDATE")->get("payments", null, ["payments_id", "payments_type", "payments_amount", "payments_discount", "payments_quantity"]);
+    $payments = $DBLIB->setQueryOption("FOR UPDATE")->get("payments", null, ["payments_id", "payments_type", "payments_amount", "payments_discount", "payments_quantity", "payments_mass"]);
     $cacher = new projectFinanceCacher($projectId);
     foreach ($payments as $payment) {
         $DBLIB->where("payments_id", $payment['payments_id']);
         if (!$DBLIB->update("payments", ["payments_muted" => $muted])) finish(false, $fail);
         $cacher->adjustPayment($payment['payments_type'], projectFinance::paymentPrice($payment, new Currency($AUTH->data['instance']['instances_config_currency'])), $muted == 1);
+        $cacher->adjust('projectsFinanceCache_mass', projectFinance::paymentMass($payment), $muted == 1);
         $bCMS->auditLog($muted ? "MUTE" : "UNMUTE", "payments", null, $AUTH->data['users_userid'], null, $projectId, $payment['payments_id']);
     }
     if (!$cacher->save()) finish(false, $fail);

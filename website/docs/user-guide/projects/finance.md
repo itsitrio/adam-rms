@@ -15,6 +15,7 @@ The **Finance** tab adds up what the project costs the client, records what they
 - **Discounts**: what the discounts on equipment take off.
 - **Equipment Total**: the equipment after discounts.
 - **Sales**, **Staffing** and **Subrentals**: the other lines you've added (see below), after any [discounts on them](#line-discounts).
+- **Discounts** (above SubTotal, only when there are any): what [discounts on the whole project](#project-discounts) take off.
 - **SubTotal**: what the project costs the client.
 - **Payments Received to Date**, and the **Grand Total Outstanding** still to pay.
 
@@ -30,6 +31,8 @@ AnthroRMS works out the equipment from the assets on the project. To charge for 
 
 Fill in the **Quantity**, the **Supplier**, a **Description** and the **Amount** for one unit, then click **Save changes**. The line's total is the quantity times the amount. You need the **Projects - Project Payments: Create** permission.
 
+A subrental can also have a **Weight each**, in your business's unit of weight. It's optional: use it when what you hire in matters for the truck or the rigging. The quantity times the weight counts toward the project's total weight while the line is charged (not while it's [muted](#muted)), and documents print it in the weight column.
+
 If you can see the payments ledger (the **Finance - Payments Ledger: View** permission), you can also enter **Our cost**: what one unit costs your business, such as the supplier's price or the crew's pay. It's used by the profit reports and the client never sees it. You can set it later with the **change** link beside the line.
 
 Lines are listed by kind under the overview, grouped by supplier.
@@ -42,13 +45,24 @@ Quotes and invoices list Staff together, without the supplier's name.
 
 If you can see costs, what all these lines and the crew cost you is under the overview. It includes expenses for the project on approved [vendor bills](../business/vendor-bills#project-costs). If you can view vendor bills too, it also says how much the project's purchase orders come to, and what vendors have billed and been paid for them.
 
-### Discounts on sales and subrentals {#line-discounts}
+### Discounts on sales, subrentals and staff {#line-discounts}
 
-Enter a **Discount %** from 0 to 100 when you add or edit a sales item or subrental, or on the [Quote Layout tab](./documents#edit-lines). Leave it empty for none. Staff lines can't have one. You need the same permission as for changing the line's price, **Projects - Project Payments: Create**.
+Enter a **Discount %** from 0 to 100 when you add or edit a sales item, subrental or staff cost, or on the [Quote Layout tab](./documents#edit-lines). Leave it empty for none. For people on the Crew tab, [set their discount there](./crew#pricing). You need the same permission as for changing the line's price, **Projects - Project Payments: Create**.
 
 The discount is taken off the line's total, and what's left is what counts everywhere: the project's totals, quotes, change orders, invoices, what the client owes and the reports. It never changes **Our cost** or a purchase order, so the line's margin is smaller.
 
-Quotes and invoices print the line's full price and, in the column for prices after discounts, what it comes to. The totals say how much has been taken off the subrentals or sales, apart from the equipment's **Discounts**.
+Quotes and invoices print the line's full price and, in the column for prices after discounts, what it comes to. The totals say how much has been taken off the subrentals, sales or staff, apart from the equipment's **Discounts**.
+
+### A discount on the whole project {#project-discounts}
+
+To take something off the whole job rather than one line, click the arrow beside **Add Payment Received** and choose **Add Discount**. Give it a **Description**, which is what the client sees, such as "Returning customer discount", and either:
+
+- an **Amount**, such as 50.00, or
+- a **Discount %** of everything the project charges: equipment, sales, subrentals and staff, after their own discounts. A percentage follows the project, so it's worked out again whenever a line or a price changes.
+
+Fill in one or the other, not both. A project can have several discounts; they're listed in the **Discounts** card with what each takes off, and you can edit or delete them there. Together they never take off more than the project charges.
+
+A discount isn't a payment: it lowers what the client owes without any money being received, so it isn't in the payments ledger or on a receipt. Quotes and invoices print the subtotal, each discount by name, then the total. Reports count it as less revenue. You need the **Projects - Project Payments: Create** permission to add or change one, and **Projects - Project Payments: Delete** to delete one.
 
 ### Muted lines {#muted}
 

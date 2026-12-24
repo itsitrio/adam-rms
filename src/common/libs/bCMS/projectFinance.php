@@ -3,7 +3,9 @@
 use Money\Money;
 use Money\Currency;
 
-const PAYMENT_DISCOUNT_ERROR = "The discount must be a percentage from 0 to 100, on a sales or subrental line";
+const PAYMENT_DISCOUNT_ERROR = "The discount must be a percentage from 0 to 100, on a sales, subrental or staff line or a project discount";
+const PROJECT_DISCOUNT_ERROR = "A discount is either an amount or a percentage of the project's total, not both";
+const PAYMENT_MASS_ERROR = "The weight must be a number, on a subrental line";
 
 /**
  * Adds a line to a project's finances, and to its running totals unless it's muted. The caller has checked the project and
@@ -18,15 +20,20 @@ function projectPaymentInsert(array $payment, projectFinanceCacher $cacher)
   $insert = $DBLIB->insert("payments", $payment);
   if (!$insert) return false;
   $amount = projectFinance::paymentPrice($payment + ['payments_discount' => null], new Currency($AUTH->data['instance']['instances_config_currency']));
-  if (!$payment['payments_muted']) $cacher->adjustPayment($payment['payments_type'], $amount, false);
+  if (!$payment['payments_muted']) {
+    $cacher->adjustPayment($payment['payments_type'], $amount, false);
+    $cacher->adjust('projectsFinanceCache_mass', projectFinance::paymentMass($payment), false);
+  }
   $bCMS->auditLog("INSERT", "payments", $insert, $AUTH->data['users_userid'], null, $payment['projects_id']);
   return $insert;
 }
 
 class projectFinance
 {
-  /** The types of payments row that can have a discount: sales and subrentals */
-  const DISCOUNT_PAYMENT_TYPES = [2, 3];
+  /** The type of payments row that is a discount on the whole project, which is never a line the client is charged for */
+  const PROJECT_DISCOUNT_TYPE = 5;
+  /** The types of payments row that can have a percentage: sales, subrentals and staff as a discount on the line, and a discount on the whole project as how much it is */
+  const DISCOUNT_PAYMENT_TYPES = [2, 3, 4, self::PROJECT_DISCOUNT_TYPE];
   /**
    * What the client is charged for a finance line, from its row: its price times its quantity, less its discount. Everything that
    * works out a line's price has to round it here, so that the running totals, documents and reports agree
@@ -47,6 +54,74 @@ class projectFinance
     if (!preg_match('/^\d{1,3}(\.\d{1,2})?$/D', $value) or floatval($value) > 100) return false;
     if (floatval($value) == 0) return null;
     return in_array($type, self::DISCOUNT_PAYMENT_TYPES) ? $value : false;
+  }
+  /**
+   * What a project's discounts (payments rows of type 5) take off it, given everything it charges ($gross: equipment after its
+   * own discounts, sales, subrentals and staff). A percentage is of $gross whatever the other discounts are, and they are taken
+   * in the order they were added, each one only as far as there is anything left to take off. The running totals, the
+   * project's pages and its documents all work it out here
+   *
+   * @return array ["amounts" => [payments_id => Money], "total" => Money]
+   */
+  public static function projectDiscounts(array $rows, Money $gross): array
+  {
+    usort($rows, fn($a, $b) => [$a['payments_date'], $a['payments_id']] <=> [$b['payments_date'], $b['payments_id']]);
+    $zero = new Money(0, $gross->getCurrency());
+    $left = $gross->isNegative() ? $zero : $gross;
+    $amounts = [];
+    foreach ($rows as $row) {
+      $amount = $row['payments_discount'] > 0 ? $gross->multiply($row['payments_discount'] / 100) : new Money($row['payments_amount'], $gross->getCurrency());
+      if ($amount->isNegative()) $amount = $zero;
+      if ($amount->greaterThan($left)) $amount = $left;
+      $left = $left->subtract($amount);
+      $amounts[$row['payments_id']] = $amount;
+    }
+    return ["amounts" => $amounts, "total" => $zero->add(...array_values($amounts))];
+  }
+  /** What a discount on the whole project is called where it is listed: its own description, with its percentage if it is one */
+  public static function projectDiscountLabel(array $row): string
+  {
+    $label = trim((string) $row['payments_comment']);
+    return ($label === "" ? "Discount" : $label) . ($row['payments_discount'] > 0 ? " (" . ((float) $row['payments_discount']) . "%)" : "");
+  }
+  /**
+   * Makes a project's running totals take its discounts into account, after anything it charges or a discount has changed:
+   * what they come to is kept, and comes off the grand total
+   */
+  public static function applyProjectDiscounts($projectId): bool
+  {
+    global $DBLIB, $AUTH;
+    $DBLIB->where("projects_id", $projectId);
+    $DBLIB->orderBy("projectsFinanceCache_timestamp", "DESC");
+    $cache = $DBLIB->getOne("projectsFinanceCache");
+    if (!$cache) return true;
+    $DBLIB->where("projects_id", $projectId);
+    $DBLIB->where("payments_deleted", 0);
+    $DBLIB->where("payments_type", self::PROJECT_DISCOUNT_TYPE);
+    $rows = $DBLIB->get("payments", null, ["payments_id", "payments_date", "payments_amount", "payments_discount"]) ?: [];
+    if (!$rows and $cache['projectsFinanceCache_projectDiscounts'] == 0) return true;
+    $gross = new Money($cache['projectsFinanceCache_equiptmentTotal'] + $cache['projectsFinanceCache_salesTotal'] + $cache['projectsFinanceCache_staffTotal'] + $cache['projectsFinanceCache_externalHiresTotal'], new Currency($AUTH->data['instance']['instances_config_currency']));
+    $discount = (int) self::projectDiscounts($rows, $gross)['total']->getAmount();
+    $DBLIB->where("projectsFinanceCache_id", $cache['projectsFinanceCache_id']);
+    return (bool) $DBLIB->update("projectsFinanceCache", ["projectsFinanceCache_projectDiscounts" => $discount, "projectsFinanceCache_grandTotal" => (int) $gross->getAmount() - $discount - $cache['projectsFinanceCache_paymentsReceived']]);
+  }
+  /**
+   * What one unit of a subrental line weighs, in kg, from what was entered ($unit is the massUnit the form sent, as for massFieldsToKg()): null for none (empty or 0),
+   * or false if it isn't a weight or this type of line can't have one
+   */
+  public static function paymentMassInput($value, $type, $unit = null)
+  {
+    $value = is_scalar($value) ? trim((string) $value) : ($value === null ? "" : "invalid");
+    if ($value === "") return null;
+    if (!preg_match('/^\d{1,9}(\.\d{1,5})?$/D', $value)) return false;
+    if (floatval($value) == 0) return null;
+    if ($type != 3) return false;
+    return massFieldsToKg(["mass" => $value, "massUnit" => $unit], ["mass"])["mass"];
+  }
+  /** What a finance line weighs altogether, in kg: only subrental lines can weigh anything */
+  public static function paymentMass($row): float
+  {
+    return ($row['payments_type'] == 3 and ($row['payments_mass'] ?? null) > 0) ? floatval($row['payments_mass']) * max(1, intval($row['payments_quantity'])) : 0.0;
   }
   /**
    * The day or week rate an asset assignment is charged at ($rate is "dayRate" or "weekRate"): the rate saved on
@@ -143,7 +218,8 @@ class projectFinanceCacher
       $dataToUpload['projectsFinanceCache_grandTotal'] = $DBLIB->inc((($this->data["projectsFinanceCache_equipmentSubTotal"]->subtract($this->data['projectsFinanceCache_equiptmentDiscounts']))->add($this->data['projectsFinanceCache_salesTotal'], $this->data['projectsFinanceCache_staffTotal'], $this->data["projectsFinanceCache_externalHiresTotal"])->subtract($this->data['projectsFinanceCache_paymentsReceived']))->getAmount());
       $DBLIB->where("projects_id", $this->projectid);
       $DBLIB->orderBy("projectsFinanceCache_timestamp", "DESC");
-      return $DBLIB->update("projectsFinanceCache", $dataToUpload, 1); //Update the most recent cache datapoint
+      if (!$DBLIB->update("projectsFinanceCache", $dataToUpload, 1)) return false; //Update the most recent cache datapoint
+      return projectFinance::applyProjectDiscounts($this->projectid); //What its discounts take off follows what has changed
     } else return true;
   }
   public function adjust($key, $value, $subtract = false)
@@ -181,6 +257,9 @@ class projectFinanceCacher
       case 4:
         $key = 'projectsFinanceCache_staffTotal';
         break;
+      case projectFinance::PROJECT_DISCOUNT_TYPE:
+        $this->changesMade = true; //save() works out what the project's discounts come to
+        return;
       default:
         return false;
     }

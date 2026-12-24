@@ -70,6 +70,8 @@ export type Finances = {
   /** equipment total + sales + sub-hire + staff - received: what's left to pay */
   grandTotal: number;
   value: number; mass: number;
+  /** What discounts on the whole project take off: 0 unless given. grandTotal is after them */
+  projectDiscounts?: number;
 };
 
 type Cache = Record<string, number>;
@@ -78,7 +80,8 @@ function latestCache(projectId: number): Cache {
     `SELECT projectsFinanceCache_equipmentSubTotal subTotal, projectsFinanceCache_equiptmentDiscounts discounts,
        projectsFinanceCache_equiptmentTotal total, projectsFinanceCache_salesTotal sales, projectsFinanceCache_staffTotal staff,
        projectsFinanceCache_externalHiresTotal subHire, projectsFinanceCache_paymentsReceived received,
-       projectsFinanceCache_grandTotal grandTotal, projectsFinanceCache_value value, projectsFinanceCache_mass mass
+       projectsFinanceCache_grandTotal grandTotal, projectsFinanceCache_value value, projectsFinanceCache_mass mass,
+       projectsFinanceCache_projectDiscounts projectDiscounts
      FROM projectsFinanceCache WHERE projects_id = ? ORDER BY projectsFinanceCache_timestamp DESC, projectsFinanceCache_id DESC LIMIT 1`,
     [projectId],
   );
@@ -93,7 +96,8 @@ function cacheRows(projectId: number) {
  * Checks the finances projects/data.php works out for the project, and that the running totals in projectsFinanceCache
  * (which endpoints adjust by the difference each change makes) already agreed with them before data.php looked.
  */
-export async function expectFinances(session: Session, t: Tenant, projectId: number, expected: Finances) {
+export async function expectFinances(session: Session, t: Tenant, projectId: number, given: Finances) {
+  const expected = { projectDiscounts: 0, ...given };
   const cacheBefore = latestCache(projectId);
   const rowsBefore = cacheRows(projectId);
 
@@ -105,7 +109,7 @@ export async function expectFinances(session: Session, t: Tenant, projectId: num
     subTotal: amount(f.prices.subTotal), discounts: amount(f.prices.discounts), total: amount(f.prices.total),
     received: amount(f.payments.received.total), sales: amount(f.payments.sales.total),
     subHire: amount(f.payments.subHire.total), staff: amount(f.payments.staff.total),
-    grandTotal: amount(f.payments.total), value: amount(f.value), mass: Number(f.mass),
+    grandTotal: amount(f.payments.total), value: amount(f.value), mass: Number(f.mass), projectDiscounts: amount(f.payments.discount.total),
   };
   expect(worked, "the finances projects/data.php works out").toEqual(expected);
   if (rowsBefore === 0) {

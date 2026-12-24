@@ -107,6 +107,11 @@ function documentSnapshotLines(int $projectId, array $financials, bool $publishe
             "unit" => (int) $payment['payments_amount']->getAmount(), "total" => (int) $payment['payments_discountPrice']->getAmount(), "estimate" => in_array($payment['crewAssignments_id'], $estimates),
         ]);
     }
+    //Discounts on the whole project, as lines that take off what they come to, so that the lines add up to the total
+    foreach ($financials['payments']['discount']['ledger'] ?? [] as $payment) {
+        $amount = 0 - (int) $payment['payments_discountPrice']->getAmount();
+        $add(["key" => "payment:" . $payment['payments_id'], "group" => "discount", "description" => projectFinance::projectDiscountLabel($payment), "unit" => $amount, "total" => $amount]);
+    }
     return $lines;
 }
 

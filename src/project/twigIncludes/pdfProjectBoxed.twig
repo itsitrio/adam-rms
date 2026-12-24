@@ -139,16 +139,19 @@ stack: [
         {% for ledger, option in {subHire: ['subHires', labels.additionalHires], sales: ['sales', labels.sales], staff: ['staff', labels.staff]} %}
             {% set lines = FINANCIALS.payments[ledger].unplaced %}
             {% if hasFinance and GET[option[0]] and lines|length > 0 %}
-                {% set byDate = ledger == 'staff' %}
+                {# Subrentals a client isn't to be told of carry on as other items, without who supplies them #}
+                {% set whiteLabel = ledger == 'subHire' and FINANCIALS.payments.subHire.asEquipment|default(false) %}
+                {% set byDate = ledger == 'staff' or whiteLabel %}
                 {% set currentSupplier = "" %}
-                { section: {{ option[1]|jsString }} },
+                {% if whiteLabel %}{% set option = [option[0], labels.otherItems] %}{% endif %}
+                {% if not (whiteLabel and showEquipment and FINANCIALS.quote.lines|length > 0) %}{ section: {{ option[1]|jsString }} },{% endif %}
                 {% for payment in lines %}
                     {% if not byDate and currentSupplier != payment.payments_supplier %}
                         {% set currentSupplier = payment.payments_supplier %}
                         { section: {{ currentSupplier|jsString }}, level: 2 },
                     {% endif %}
-                    {% include 'project/twigIncludes/assetList/paymentRowsBoxedPDF.twig' with {counted: not byDate} %}
-                    {% if not byDate %}{% set units = units + payment.payments_quantity %}{% endif %}
+                    {% include 'project/twigIncludes/assetList/paymentRowsBoxedPDF.twig' with {counted: ledger != 'staff'} %}
+                    {% if ledger != 'staff' %}{% set units = units + payment.payments_quantity %}{% endif %}
                 {% endfor %}
                 {% if showPrices %}{ total: {{ (option[1] ~ " Total")|jsString }}, cells: { price: {{ FINANCIALS.payments[ledger].unplacedTotal|money|jsString }},{% if showDiscounts %} discount: {{ FINANCIALS.payments[ledger].unplacedDiscountTotal|money|jsString }},{% endif %} } },{% endif %}
             {% endif %}
@@ -175,8 +178,14 @@ stack: [
                     { label: {{ (name ~ " Total")|jsString }}, value: {{ FINANCIALS.payments[ledger].total|money|jsString }} },
                 {% elseif not FINANCIALS.payments[ledger].total.isZero %}{ label: {{ name|jsString }}, value: {{ FINANCIALS.payments[ledger].total|money|jsString }} },{% endif %}
             {% endfor %}
+            {# Discounts on the whole project: what everything comes to, then each by name #}
+            {% set projectDiscounts = FINANCIALS.payments.discount.ledger|filter(discount => discount.payments_discountPrice|moneyPositive) %}
+            {% if projectDiscounts|length > 0 %}
+                { label: "Subtotal", value: {{ FINANCIALS.payments.beforeDiscount|money|jsString }} },
+                {% for discount in projectDiscounts %}{ label: {{ discount.label|jsString }}, value: {{ ("-" ~ discount.payments_discountPrice|money)|jsString }} },{% endfor %}
+            {% endif %}
             {% if showPayments %}
-                { label: "Subtotal", value: {{ FINANCIALS.payments.subTotal|money|jsString }} },
+                { label: {{ projectDiscounts|length > 0 ? '"Total"' : '"Subtotal"' }}, value: {{ FINANCIALS.payments.subTotal|money|jsString }} },
                 { label: "Payments Received to Date", value: {{ ("-" ~ FINANCIALS.payments.received.total|money)|jsString }} },
             {% endif %}
             { label: {{ (documentType == 'quote' and not showPayments ? labels.grandTotal : labels.grandTotalOutstanding)|jsString }}, value: {{ (documentType == 'quote' and not showPayments ? FINANCIALS.payments.subTotal : FINANCIALS.payments.total)|money|jsString }}, grand: true },

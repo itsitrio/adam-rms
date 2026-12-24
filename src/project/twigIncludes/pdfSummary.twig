@@ -88,7 +88,7 @@
     margin: [ 0, 20, 0, 10 ]
 }{% if boxed %}){% endif %},
 {% if showMoney %}
-    { text: "Other covers sales, staffing and {{ subrentalLabel('subrentals', DOCUMENTS)|escape("js") }}. Each project's {{ GET['fileType']|lower|escape("js") }} follows.", style: { fontSize: 9, italics: true } },
+    { text: "Other covers sales, staffing and {{ GET['subHiresAsEquipment'] ? 'other items' : subrentalLabel('subrentals', DOCUMENTS)|escape("js") }}. Each project's {{ GET['fileType']|lower|escape("js") }} follows.", style: { fontSize: 9, italics: true } },
 {% else %}
     { text: "Each project's {{ GET['fileType']|lower|escape("js") }} follows.", style: { fontSize: 9, italics: true } },
 {% endif %}

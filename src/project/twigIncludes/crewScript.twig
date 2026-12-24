@@ -168,7 +168,11 @@ function crewCalculate(form) {
     var actual = unit === "flat" ? null : crewNumber(form.find(".crewActual").val());
     var total = crewBreakdownActual(unit, quantity || 0, actual === null ? quantity || 0 : actual, cost, crewAmount(price.val()), crewNumber(form.find(".crewMeals").val()), rules, before, before === null ? null : crewNumber(form.data("week").worked));
     var parts = [];
-    if (quantity !== null && total.price !== null) parts.push("Client pays " + crewMoney(total.price));
+    // A discount comes off everything the client pays for them, and never off what they cost
+    var discount = crewNumber(form.find(".crewDiscount").val());
+    if (total.price !== null && discount > 0 && discount <= 100) total.price = Math.round(total.price * (1 - discount / 100));
+    else discount = 0;
+    if (quantity !== null && total.price !== null) parts.push("Client pays " + crewMoney(total.price) + (discount ? " after " + discount + "% off" : ""));
     if (quantity !== null && total.cost !== null) parts.push("costs you " + crewMoney(total.cost));
     if (parts.length === 2) {
         var margin = total.price - total.cost;
@@ -226,7 +230,7 @@ $(".editCrewAssignment").click(function () {
     form.removeData("weekAsked");
     $("#editCrewModal-name").text(crew.name);
     form.find("[name=crewAssignments_id]").val(crew.id);
-    $.each(["role", "comment", "start", "end", "cost", "price"], function (i, field) {
+    $.each(["role", "comment", "start", "end", "cost", "price", "discount"], function (i, field) {
         form.find("[name=crewAssignments_" + field + "]").val(crew[field] === undefined || crew[field] === null ? "" : crew[field]);
     });
     form.find(".crewActual").val(crew.actual === undefined || crew.actual === null ? "" : crew.actual);

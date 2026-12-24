@@ -125,6 +125,7 @@ Only the parameters sent are changed; an empty one is cleared. A price adds a St
  *     @OA\Parameter(name="crewAssignments_actualQuantity", in="query", description="How many hours or days they really worked, if the client pays for the time quoted: only the cost goes by it. Empty for the same as quoted", required="false", @OA\Schema(type="string")),
  *     @OA\Parameter(name="crewAssignments_priceMode", in="query", description="direct, percent or amount", required="false", @OA\Schema(type="string")),
  *     @OA\Parameter(name="crewAssignments_price", in="query", description="What the client is charged for one unit, as a decimal, when the mode is direct", required="false", @OA\Schema(type="string")),
+ *     @OA\Parameter(name="crewAssignments_discount", in="query", description="A percentage from 0 to 100 off what the client is charged, for those who can set prices", required="false", @OA\Schema(type="string")),
  *     @OA\Parameter(name="crewAssignments_markupPercent", in="query", description="Percentage over the cost, when the mode is percent", required="false", @OA\Schema(type="string")),
  *     @OA\Parameter(name="crewAssignments_markupAmount", in="query", description="Amount over the cost of one unit, when the mode is amount", required="false", @OA\Schema(type="string")),
  *     @OA\Parameter(name="crewAssignments_showName", in="query", description="Whether quotes and invoices print their name: 1, 0, or empty for the business's default", required="false", @OA\Schema(type="string")),

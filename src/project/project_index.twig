@@ -767,6 +767,14 @@
                         </div>
                         <input class="form-control" type="number" step="0.01" min="0" max="100" name="payments_discount" placeholder="None" aria-label="Discount percentage off what the client is charged">
                     </div>
+                    <small class="form-text text-muted mb-3" id="newPaymentModal-discountHint">Give an amount, or a percentage of everything the project charges - not both. It comes off the project's total, and quotes and invoices show it under the description above.</small>
+                    <div class="input-group mb-3" id="newPaymentModal-mass">
+                        <div class="input-group-prepend">
+                            <span class="input-group-text">Weight {{ massUnit() }}</span>
+                        </div>
+                        <input class="form-control" type="number" step="0.01" min="0" name="payments_mass" placeholder="Optional - per unit" aria-label="What one unit weighs">
+                        <input type="hidden" name="massUnit" value="{{ massUnit() }}">
+                    </div>
                     {% if "FINANCE:PAYMENTS_LEDGER:VIEW"|instancePermissions %}
                     <div class="input-group mb-1 newPaymentModal-nonPaymentOnly">
                         <div class="input-group-prepend">
@@ -1025,6 +1033,10 @@
                             </div>
                         {% endif %}
                         <div class="form-group">
+                            {# The options in groups that fold away, so the ones wanted are easier to find. Folded ones are still sent #}
+                            <details class="pdfOptionGroup mb-2" open>
+                                <summary class="font-weight-bold">Header &amp; contact details</summary>
+                                <div class="pl-2 pt-1">
                             <div class="form-check">
                                 <input class="form-check-input" type="checkbox" name="coverPage">
                                 <label class="form-check-label">Cover Page</label>
@@ -1072,16 +1084,6 @@
                                     <label class="form-check-label">Include Sub-Projects ({{ project.subProjects|length }}), with a Summary Page</label>
                                 </div>
                             {% endif %}
-                            {% if project.projectsTypes_config_assets == 1 %}
-                                <div class="form-check">
-                                    <input class="form-check-input" type="checkbox" name="totalmass" checked>
-                                    <label class="form-check-label">Total Mass</label>
-                                </div>
-                                <div class="form-check">
-                                    <input class="form-check-input" type="checkbox" name="totalvalue" checked>
-                                    <label class="form-check-label">Total Value</label>
-                                </div>
-                            {% endif %}
                             {% if project.features.venue %}
                             <div class="form-check">
                                 <input class="form-check-input" type="checkbox" name="venue" checked>
@@ -1094,7 +1096,12 @@
                                 <label class="form-check-label">Invoice Notes</label>
                             </div>
                             {% endif %}
+                                </div>
+                            </details>
                             {% if project.projectsTypes_config_assets == 1 %}
+                            <details class="pdfOptionGroup mb-2" open>
+                                <summary class="font-weight-bold">Equipment list</summary>
+                                <div class="pl-2 pt-1">
                                 <div class="form-check">
                                     <input class="form-check-input" type="checkbox" name="assets" checked>
                                     <label class="form-check-label">Equipment List</label>
@@ -1107,8 +1114,6 @@
                                     <input class="form-check-input" type="checkbox" name="flagsBlocks" checked>
                                     <label class="form-check-label">Flags &amp; Blocks in Equipment List</label>
                                 </div>
-
-
                                 <div class="form-check">
                                     <input class="form-check-input" type="checkbox" name="checkboxes">
                                     <label class="form-check-label">Equipment Checkboxes</label>
@@ -1129,11 +1134,23 @@
                                     <input class="form-check-input" type="checkbox" name="mergePublishedNames">
                                     <label class="form-check-label" title="Lines with the same published name are shown together as one line">Merge Lines with the Same Published Name</label>
                                 </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="totalmass" checked>
+                                    <label class="form-check-label">Total Mass</label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="totalvalue" checked>
+                                    <label class="form-check-label">Total Value</label>
+                                </div>
+                                </div>
+                            </details>
                             {% endif %}
                             {# The money on a quote is for those who can see quotes, and on the others for those who can see payments: pdfGenerateModal turns these off for a document it isn't for #}
                             {% if (contract or "PROJECTS:PROJECT_PAYMENTS:VIEW"|instancePermissions) and project.projectsTypes_config_finance == 1  %}
                                 <div id="pdfMoneyOptions">
-                                <hr/>
+                            <details class="pdfOptionGroup mb-2" open>
+                                <summary class="font-weight-bold">Prices &amp; totals</summary>
+                                <div class="pl-2 pt-1">
                                 <div class="form-check">
                                     <input class="form-check-input" type="checkbox" name="finance" checked>
                                     <label class="form-check-label">Financial Totals</label>
@@ -1154,10 +1171,39 @@
                                         <label class="form-check-label" title="Shows how each line's price was worked out from the project's duration and the item's week and day rates, e.g. 1 wk × £50.00 + 3 days × £10.00">Rate Breakdown</label>
                                     </div>
                                 {% endif %}
+                                {% if "PROJECTS:PROJECT_PAYMENTS:VIEW"|instancePermissions %}
+                                <div class="form-check" id="pdfPaymentsReceivedOptions">
+                                    <input class="form-check-input" type="checkbox" name="paymentsReceived">
+                                    <label class="form-check-label" title="Takes payments already received off the quote's total and lists them above it, as an invoice does. Otherwise the total is for everything quoted">Show Payments Received</label>
+                                </div>
+                                {% endif %}
+                                <div class="form-check" id="pdfPaymentStampOptions">
+                                    <input class="form-check-input" type="checkbox" name="paymentStamp">
+                                    <label class="form-check-label" title="Shows Paid, Part Paid, Overdue, No Balance Due or In Credit by the title, worked out from the payments received. Nothing is shown when nothing has been paid and it isn't due yet">Payment Status Stamp</label>
+                                </div>
+                                <div class="form-check" id="pdfDueDateOptions">
+                                    <input class="form-check-input" type="checkbox" name="dueDate" checked>
+                                    <label class="form-check-label">Invoice &amp; Payment Due Dates</label>
+                                </div>
+                                {% if "PROJECTS:EDIT:PAYMENT_COLLECTION"|instancePermissions and "PROJECTS:PROJECT_PAYMENTS:VIEW"|instancePermissions %}
+                                    <div class="form-check" id="pdfLockDueDate">
+                                        <input class="form-check-input" type="checkbox" name="lockDueDate" {% if project.projects_invoiceDueDate %}checked disabled{% endif %}>
+                                        <label class="form-check-label" title="Keeps the invoice date and due date on the project, so later changes to the project's dates or the payment terms don't move them. Applies when you generate the PDF, not for a draft printout">{% if project.projects_invoiceDueDate %}Due date locked in ({{ project.projects_invoiceDueDate|localDate("date") }}){% else %}Lock in the due date when generating the PDF{% endif %}</label>
+                                    </div>
+                                {% endif %}
+                                </div>
+                            </details>
+                            <details class="pdfOptionGroup mb-2" open>
+                                <summary class="font-weight-bold">{{ subrentalLabel('Subrentals') }}, sales &amp; staff</summary>
+                                <div class="pl-2 pt-1">
                                 {% if project.features.subrentals %}
                                 <div class="form-check">
                                     <input class="form-check-input" type="checkbox" name="subHires" checked>
                                     <label class="form-check-label">{{ subrentalLabel('Subrentals') }}</label>
+                                </div>
+                                <div class="form-check ml-3">
+                                    <input class="form-check-input" type="checkbox" name="subHiresAsEquipment" id="pdfSubHiresAsEquipment">
+                                    <label class="form-check-label" for="pdfSubHiresAsEquipment" title="Lists them under Other Items without who supplies them, and counts them in the equipment's totals, so nothing on the document says they were subrented">Don't identify them as {{ subrentalLabel('subrentals') }}</label>
                                 </div>
                                 {% endif %}
                                 {% if project.features.sales %}
@@ -1189,23 +1235,14 @@
                                     </div>
                                     {% endfor %}
                                 </div>
+                                </div>
+                            </details>
+                            <details class="pdfOptionGroup mb-2" open>
+                                <summary class="font-weight-bold">Footer &amp; invoice extras</summary>
+                                <div class="pl-2 pt-1">
                                 <div class="form-check">
                                     <input class="form-check-input" type="checkbox" name="paymentTerms" checked>
                                     <label class="form-check-label">Footer Text</label>
-                                </div>
-                                <div class="form-check" id="pdfDueDateOptions">
-                                    <input class="form-check-input" type="checkbox" name="dueDate" checked>
-                                    <label class="form-check-label">Invoice &amp; Payment Due Dates</label>
-                                </div>
-                                {% if "PROJECTS:PROJECT_PAYMENTS:VIEW"|instancePermissions %}
-                                <div class="form-check" id="pdfPaymentsReceivedOptions">
-                                    <input class="form-check-input" type="checkbox" name="paymentsReceived">
-                                    <label class="form-check-label" title="Takes payments already received off the quote's total and lists them above it, as an invoice does. Otherwise the total is for everything quoted">Show Payments Received</label>
-                                </div>
-                                {% endif %}
-                                <div class="form-check" id="pdfPaymentStampOptions">
-                                    <input class="form-check-input" type="checkbox" name="paymentStamp">
-                                    <label class="form-check-label" title="Shows Paid, Part Paid, Overdue, No Balance Due or In Credit by the title, worked out from the payments received. Nothing is shown when nothing has been paid and it isn't due yet">Payment Status Stamp</label>
                                 </div>
                                 {# What an invoice prints about the project's other invoices, for information #}
                                 <div id="pdfInvoiceSections">
@@ -1216,12 +1253,8 @@
                                     </div>
                                     {% endfor %}
                                 </div>
-                                {% if "PROJECTS:EDIT:PAYMENT_COLLECTION"|instancePermissions and "PROJECTS:PROJECT_PAYMENTS:VIEW"|instancePermissions %}
-                                    <div class="form-check" id="pdfLockDueDate">
-                                        <input class="form-check-input" type="checkbox" name="lockDueDate" {% if project.projects_invoiceDueDate %}checked disabled{% endif %}>
-                                        <label class="form-check-label" title="Keeps the invoice date and due date on the project, so later changes to the project's dates or the payment terms don't move them. Applies when you generate the PDF, not for a draft printout">{% if project.projects_invoiceDueDate %}Due date locked in ({{ project.projects_invoiceDueDate|localDate("date") }}){% else %}Lock in the due date when generating the PDF{% endif %}</label>
-                                    </div>
-                                {% endif %}
+                                </div>
+                            </details>
                                 </div>
                             {% endif %}
                         </div>
@@ -1321,6 +1354,11 @@
                 //In the boxed layouts a delivery note has columns for its tags and notes and boxes to tick them out and in, unless they are turned off
                 $('#pdfGenerateModal').find('input[name="showAll"], input[name="comments"], input[name="checkboxes"]').prop('checked', $('#pdfGenerateModal input[name="type"]').val() == "deliveryNote");
                 {% endif %}
+                $("#pdfSubHiresAsEquipment").prop("checked", false);
+                //A group with nothing to offer this type of document isn't shown, and they all start unfolded
+                $("#pdfGenerateModal .pdfOptionGroup").each(function () {
+                    $(this).prop("open", true).toggle($(this).find(".form-check, .form-row, .form-group").filter(function () { return this.style.display !== "none"; }).length > 0);
+                });
                 //The saved defaults for this type of document - not for options this type doesn't offer
                 var type = $('#pdfGenerateModal input[name="type"]').val();
                 $.each($.extend({}, pdfGenerateDefaults.business[type], pdfGenerateDefaults.mine[type]), function (name, checked) {
@@ -1954,7 +1992,9 @@
                 $("#newPaymentModal").modal('show');
                 $(".newPaymentModal-paymentOnly").hide();
                 $(".newPaymentModal-nonPaymentOnly").show();
-                $("#newPaymentModal-discount").toggle(type === 2 || type === 3); //Only sales and subrentals can have one
+                $("#newPaymentModal-discount").toggle(type !== 1); //A payment received never has one
+                $("#newPaymentModal-discountHint").toggle(type === 5);
+                $("#newPaymentModal-mass").toggle(type === 3); //Only subrented equipment weighs anything
                 switch(type) {
                     case 1:
                         $("#newPaymentModal-title").html("Add payment received");
@@ -1969,6 +2009,10 @@
                         break;
                     case 4:
                         $("#newPaymentModal-title").html("Add Staff cost");
+                        break;
+                    case 5:
+                        $("#newPaymentModal-title").html("Add Discount");
+                        $(".newPaymentModal-nonPaymentOnly").hide();
                         break;
                 }
             }
@@ -1988,8 +2032,8 @@
                 var form = $("#newPaymentModal-form");
                 form[0].reset();
                 $("#newPaymentModal-form-id").val(payment.payments_id).prop("disabled", false);
-                $.each(["payments_quantity", "payments_supplier", "payments_comment", "payments_amount", "payments_discount", "payments_cost", "payments_reference", "payments_method"], function (i, field) {
-                    form.find("[name=" + field + "]").val(payment[field] === null ? "" : payment[field]);
+                $.each(["payments_quantity", "payments_supplier", "payments_comment", "payments_amount", "payments_discount", "payments_mass", "payments_cost", "payments_reference", "payments_method"], function (i, field) {
+                    form.find("[name=" + field + "]").val(payment[field] === null || payment[field] === undefined ? "" : payment[field]);
                 });
                 //The invoice it is for, whichever of its revisions it was recorded against. One that is void can be kept
                 var invoice = $("#newPaymentModal-form-invoice");
@@ -2001,7 +2045,7 @@
                 }
                 if (payment.payments_date) $("#newPaymentModal-form-date").data("daterangepicker").setStartDate(regionFromServer(payment.payments_date));
                 showPaymentModal(parseInt(payment.payments_type));
-                $("#newPaymentModal-title").html(parseInt(payment.payments_type) === 1 ? "Edit payment received" : "Edit line");
+                $("#newPaymentModal-title").html({1: "Edit payment received", 5: "Edit discount"}[parseInt(payment.payments_type)] || "Edit line");
             });
             $("#newPaymentModal-button").click(function () {
                 var formData = $("#newPaymentModal-form").serializeArray();
