@@ -126,7 +126,7 @@
                 row.find(".assetStatusNumber").text(i + 1);
                 row.find(".assetStatusStart").toggle(i === 0);
                 row.find(".assetStatusCount").text(count === 0 ? "No assets" : count === 1 ? "1 asset" : count + " assets");
-                row.find(".assetStatusDelete").prop("disabled", count > 0).attr("title", count > 0 ? (count === 1 ? "1 asset has this status. Move it" : count + " assets have this status. Move them") + " to another status to delete it" : "Delete");
+                row.find(".assetStatusDelete").prop("disabled", count > 0 && rows().length < 2).attr("title", count > 0 && rows().length < 2 ? (count === 1 ? "1 asset has" : count + " assets have") + " this status, and there's no other to move " + (count === 1 ? "it" : "them") + " to. Add another status to delete this one" : "Delete");
             });
             $("#assetStatusNone").toggle(rows().length === 0);
             warnings();
@@ -154,7 +154,7 @@
             function request() {
                 return $.ajax({url: "{{ CONFIG.ROOTURL }}/api/instances/assetAssignmentStatus/" + endpoint, type: "POST", data: data()}).then(function (result) {
                     if (result && result.result) done(result.response);
-                    else failed((result && result.error && result.error.message) || "Something went wrong, so this wasn't saved");
+                    else failed((result && result.error && result.error.message) || "Something went wrong, so this wasn't saved", result && result.error);
                 }, function () {
                     failed("Couldn't connect, so this wasn't saved");
                 });
@@ -196,18 +196,42 @@
             });
         }).on("click", ".assetStatusDelete", function () {
             var row = $(this).closest(".assetStatusRow");
+            var count = Number(row.attr("data-count")), all = rows(), step = all.index(row), first = step === 0 && all.length > 1;
+            var next = step + 1 < all.length ? step + 1 : step - 1; //Where its assets go unless another is chosen
+            var message = $("<div>").append($("<p>").text("Are you sure you wish to delete the status " + quoted(row.data("saved").name) + "?"));
+            if (count > 0) {
+                var select = $('<select class="form-control" id="assetStatusMoveTo"></select>');
+                all.each(function (i) {
+                    if (i !== step) $("<option>").val($(this).attr("data-status")).text((i + 1) + ". " + $(this).data("saved").name).attr("selected", i === next).appendTo(select);
+                });
+                $('<div class="form-group"></div>').append($('<label for="assetStatusMoveTo"></label>').text(count === 1 ? "1 asset has this status. Move it to:" : count + " assets have this status. Move them to:"), select,
+                    $('<small class="form-text text-muted"></small>').text("Assets on archived projects are moved too. This doesn't change where the equipment is recorded as being.")).appendTo(message);
+            }
+            if (first) $("<p>").text("Assets that haven't been given a status yet will be in " + quoted($(all[1]).data("saved").name) + ", which becomes the first.").appendTo(message);
             bootbox.confirm({
-                message: $("<div>").text("Are you sure you wish to delete the status " + quoted(row.data("saved").name) + "?").html(),
+                message: message.html(),
                 buttons: {
-                    confirm: {label: "Delete", className: "btn-danger"},
+                    confirm: {label: count > 0 ? "Move and delete" : "Delete", className: "btn-danger"},
                     cancel: {label: "Cancel", className: "btn-default"}
                 },
                 callback: function (result) {
-                    if (result) send("delete.php", function () { return {"statusId": row.attr("data-status")}; }, function () {
+                    if (!result) return;
+                    //Assets with no status aren't moved, but a status they're in is only deleted when it's said where to
+                    var moveTo = count > 0 ? $("#assetStatusMoveTo").val() : first && Number(list.attr("data-unset")) > 0 ? $(all[1]).attr("data-status") : null;
+                    send("delete.php", function () { return $.extend({"statusId": row.attr("data-status")}, moveTo ? {"moveTo": moveTo} : {}); }, function (response) {
                         row.remove();
+                        if (moveTo) list.children('.assetStatusRow[data-status="' + moveTo + '"]').attr("data-count", response.assets);
                         order = ids();
                         refresh();
-                    }, function (message) { refused(row, message); });
+                    }, function (message, error) {
+                        //Assets given it since the page was opened: the next try offers to move them
+                        if (error && error.code === "IN-USE") {
+                            row.attr("data-count", error.assets);
+                            list.attr("data-unset", error.unset);
+                            refresh();
+                        }
+                        refused(row, message);
+                    });
                 }
             });
         });
