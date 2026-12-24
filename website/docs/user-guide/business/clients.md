@@ -10,7 +10,7 @@ Clients are the people and organizations you hire equipment to. Each project can
 
 You need permission to view clients to see the list. Adding a client and editing or archiving one each need their own permission.
 
-![The Clients list, with columns for each client's name, address, phone, email, website, notes, total paid and amount to pay](/img/screenshots/clients-list.png)
+![The Clients list, with columns for each client's name, address, phone, email, website, notes, total paid and amount to pay, a Vendor badge on one that is also a vendor, and buttons to link, edit and archive them](/img/screenshots/clients-list.png)
 
 ## The client list
 
@@ -63,7 +63,7 @@ A linked client and vendor can be kept in sync, so that changing those details o
 
 Click the chart button next to a client's name to open their page. It shows their contact details and totals across all their projects: **Projects**, **Assets supplied**, **Total** (what they were charged for equipment, sales, staff and subrentals), **Total paid** and **To pay**. **Projects** at the top right lists their projects.
 
-![A client's page, showing contact details, totals for the client's projects and an Event brands table](/img/screenshots/client.png)
+![A client's page, showing contact details, the vendor they're linked to, totals for the client's projects and an Event brands table](/img/screenshots/client.png)
 
 ### Event brands
 

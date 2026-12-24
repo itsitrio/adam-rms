@@ -10,6 +10,8 @@ Vendors are the companies and people you buy from, rent from or hire labor throu
 
 Open the list from **Vendors**, under **BUSINESS** in the side menu. You need permission to view vendors to see it. Adding a vendor and editing or archiving one each need their own permission.
 
+![The Vendors list, with columns for each vendor's name, address, contact, phone, email, website, terms, linked client and notes, and buttons to edit them](/img/screenshots/vendors-list.png)
+
 ## The vendor list
 
 The list is in alphabetical order, 20 vendors to a page.
@@ -39,6 +41,8 @@ The button with an arrow beside the pencil has everything else you can do with a
 ## A vendor's page {#vendor-page}
 
 Click a vendor's name to open their page. It shows their details, the client or team member they're linked to, their [paperwork](#paperwork) if your business keeps it, and their latest [purchase orders](./purchase-orders) with the status and total of each. Above them is how many you still have [to receive](./purchase-orders#receiving), or have rented gear to return. Their latest [bills](./vendor-bills) and payments are listed too, with what you owe them and any credit you have with them. **New PO** starts a purchase order for them. You need permission to view purchase orders, and vendor bills, to see those.
+
+![A vendor's page, showing contact details and terms, a table of purchase orders, and their bills with the amount owed](/img/screenshots/vendor.png)
 
 The buttons at the top edit or archive the vendor, and link them to a client or a team member.
 

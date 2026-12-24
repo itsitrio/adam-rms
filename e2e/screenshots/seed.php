@@ -1,7 +1,7 @@
 <?php
 /*
  * Demo data for the documentation screenshots: a made-up rental company in Chicago, Wrenfold Stage Rentals, Inc., with its staff,
- * clients, venues, kit, projects, crew, maintenance and training. Run by e2e/screenshots/globalSetup.ts on a database
+ * clients, vendors, venues, kit, projects, crew, maintenance and training. Run by e2e/screenshots/globalSetup.ts on a database
  * that has just been migrated and seeded by Phinx (so it holds only the default super admin, the shared asset
  * categories and the manufacturers). Never run this against a real database: it takes over user 1.
  *
@@ -268,6 +268,35 @@ foreach ($clientList as $key => [$name, $email, $phone, $website, $address, $not
     $clients[$key] = insert("clients", ["clients_name" => $name, "instances_id" => $instance, "clients_email" => $email, "clients_phone" => $phone,
         "clients_website" => $website, "clients_address" => $address, "clients_notes" => $notes, "clients_isCarrier" => $key === "dalesway" ? 1 : 0]);
 }
+
+// Vendors: who it buys and rents from, some of them the suppliers of the expenses below. One that is also a client is linked
+// to it, and synced has the client's own details
+$vendorList = [
+    // key => [name, contact, email, phone, website, address, terms, notes]
+    "bridgeport" => ["Bridgeport Stage Supply", "Nadia Okafor", "orders@bridgeportstagesupply.com", "(773) 555-0136", "https://www.bridgeportstagesupply.com", "3380 S Tilden Street, Chicago, IL 60609", "Net 30", "Tape, batteries, gel and hardware. Will-call orders are ready by noon."],
+    "halvering" => ["Halvering Industrial Properties LLC", "Peter Lang", "leasing@halveringproperties.com", "(312) 555-0143", null, "2700 S Halvering Avenue, Suite 5, Chicago, IL 60608", "Due on the 1st", "Our landlord at the Chicago warehouse."],
+    "kessler" => ["Kessler Lane AV Rentals", "Marcus Bell", "rentals@kesslerlaneav.com", "(847) 555-0176", "https://www.kesslerlaneav.com", "1190 Kessler Lane, Elk Grove Village, IL 60007", "Net 30", "First call for displays and LED wall. Order by 2pm for next-day pickup."],
+    "lindqvist" => ["Lindqvist Insurance Agency", "Karin Lindqvist", "service@lindqvistinsurance.com", "(630) 555-0109", "https://www.lindqvistinsurance.com", "77 E Garnet Street, Naperville, IL 60540", "Due on receipt", null],
+    "westside" => ["Westside Fleet Service", "Luis Romero", "service@westsidefleet.com", "(708) 555-0164", null, "4815 W Harlow Street, Cicero, IL 60804", "Net 15", "Services both box trucks. Drop off before 8am."],
+];
+$linkedVendorList = [
+    // The client's key => [contact, terms, notes, synced]
+    "ashworth" => ["Eleanor Pike", "Net 30", "Our attorneys: rental terms and contracts.", false],
+    "dalesway" => ["Ray Halloran", "Net 15", "Long-distance trucking.", true],
+    "harbourside" => ["Hannah Reyes", "Net 30", "We rent their dance floor and drapes between their shows.", false],
+];
+$vendors = [];
+foreach ($vendorList as $key => [$name, $contact, $email, $phone, $website, $address, $terms, $notes]) {
+    $vendors[$key] = insert("vendors", ["instances_id" => $instance, "vendors_name" => $name, "vendors_contactName" => $contact, "vendors_email" => $email, "vendors_phone" => $phone,
+        "vendors_website" => $website, "vendors_address" => $address, "vendors_terms" => $terms, "vendors_notes" => $notes]);
+}
+foreach ($linkedVendorList as $key => [$contact, $terms, $notes, $synced]) {
+    [$name, $email, $phone, $website, $address] = $clientList[$key];
+    $vendors[$key] = insert("vendors", ["instances_id" => $instance, "vendors_name" => $name, "vendors_contactName" => $contact, "vendors_email" => $email, "vendors_phone" => $phone,
+        "vendors_website" => $website, "vendors_address" => $address, "vendors_terms" => $terms, "vendors_notes" => $notes,
+        "clients_id" => $clients[$key], "vendors_syncWithClient" => $synced, "vendors_isCarrier" => $key === "dalesway"]);
+}
+
 insert("clientsBrands", ["clients_id" => $clients['pennine'], "instances_id" => $instance, "clientsBrands_name" => "Midwest Business Awards", "clientsBrands_notes" => "Prairie Line's awards brand"]);
 insert("clientsBrands", ["clients_id" => $clients['meridian'], "instances_id" => $instance, "clientsBrands_name" => "Kitchen Table", "clientsBrands_notes" => "Cookery format in development"]);
 
@@ -759,12 +788,46 @@ foreach ($projectList as $key => $p) {
 }
 $db->prepare("UPDATE projects SET carrierClients_id = ?, projects_trackingReference = ? WHERE projects_id = ?")->execute([$clients['dalesway'], "HFL-204187", $projects['tour']]);
 
+// Two subrentals from Kessler Lane: the summit's displays, which came, went back and have been billed, and an LED wall that is booked
+// for the holiday party
+$kesslerOrders = [
+    // [number, project, status, ordered, line, quantity, rate, [picked up, due back]]
+    [1001, "summit", "closed", -20, "65\" display with floor stand", 4, p(120), [-12, -9]],
+    [1002, "party", "confirmed", -4, "LED wall panel, 2.6 mm pitch, 500 x 500 mm", 24, p(38), [5, 8]],
+];
+[$kesslerName, $kesslerContact, $kesslerEmail, $kesslerPhone, , $kesslerAddress, $kesslerTerms] = $vendorList['kessler'];
+foreach ($kesslerOrders as [$number, $project, $status, $ordered, $description, $quantity, $rate, [$from, $until]]) {
+    $came = $status === "closed";
+    $order = insert("purchaseOrders", ["instances_id" => $instance, "purchaseOrders_type" => "subrental", "purchaseOrders_status" => $status, "purchaseOrders_statusBefore" => $came ? "received" : null,
+        "projects_id" => $projects[$project], "vendors_id" => $vendors['kessler'], "purchaseOrders_payeeName" => $kesslerName, "purchaseOrders_payeeContact" => $kesslerContact,
+        "purchaseOrders_payeeAddress" => $kesslerAddress, "purchaseOrders_payeeEmail" => $kesslerEmail, "purchaseOrders_payeePhone" => $kesslerPhone, "locations_id" => $warehouse,
+        "purchaseOrders_orderDate" => dateOnly($ordered), "purchaseOrders_requiredDate" => dateOnly($from), "purchaseOrders_terms" => $kesslerTerms, "users_userid" => $users['daniel'],
+        "purchaseOrders_accountManager" => $users['daniel'], "purchaseOrders_created" => day($ordered, "11:20")]);
+    $line = insert("purchaseOrderLines", ["purchaseOrders_id" => $order, "purchaseOrderLines_quantity" => $quantity, "purchaseOrderLines_description" => $description, "purchaseOrderLines_unit" => "each",
+        "purchaseOrderLines_rate" => $rate, "purchaseOrderLines_start" => day($from), "purchaseOrderLines_end" => day($until, "17:00"),
+        "purchaseOrderLines_receivedQuantity" => $came ? $quantity : 0, "purchaseOrderLines_returnedQuantity" => $came ? $quantity : 0]);
+    $document = insert("documents", ["instances_id" => $instance, "documents_type" => "poSubrental", "documents_prefix" => "SPO-", "documents_number" => $number, "documents_revision" => 1,
+        "projects_id" => $projects[$project], "purchaseOrders_id" => $order, "users_userid" => $users['daniel'], "documents_created" => day($ordered, "11:20"), "documents_reserved" => 0, "documents_total" => $quantity * $rate]);
+    $db->prepare("UPDATE purchaseOrders SET documents_id = ? WHERE purchaseOrders_id = ?")->execute([$document, $order]);
+    if (!$came) continue;
+    foreach (["receipt" => $from, "return" => $until] as $type => $date) {
+        $receipt = insert("purchaseOrderReceipts", ["purchaseOrders_id" => $order, "purchaseOrderReceipts_type" => $type, "purchaseOrderReceipts_date" => dateOnly($date), "users_userid" => $users['priya'], "purchaseOrderReceipts_created" => day($date, "15:10")]);
+        insert("purchaseOrderReceiptLines", ["purchaseOrderReceipts_id" => $receipt, "purchaseOrderLines_id" => $line, "purchaseOrderReceiptLines_quantity" => $quantity]);
+    }
+    $bill = insert("vendorBills", ["instances_id" => $instance, "vendors_id" => $vendors['kessler'], "vendorBills_payeeName" => $kesslerName, "vendorBills_status" => "approved", "vendorBills_number" => "KL-20418",
+        "vendorBills_date" => dateOnly($until), "vendorBills_dueDate" => dateOnly($until + 30), "vendorBills_terms" => $kesslerTerms, "vendorBills_amount" => $quantity * $rate, "users_userid" => $users['james'],
+        "vendorBills_changedBy" => $users['james'], "vendorBills_approved" => day($until + 2, "10:30"), "vendorBills_approvedBy" => $users['rachel'], "vendorBills_created" => day($until + 1, "09:40")]);
+    insert("vendorBillLines", ["vendorBills_id" => $bill, "purchaseOrders_id" => $order, "vendorBillLines_description" => $description, "vendorBillLines_amount" => $quantity * $rate, "vendorBillLines_total" => $quantity * $rate]);
+}
+$db->prepare("UPDATE instances SET instances_documentCounter = ? WHERE instances_id = ?")->execute([max(array_column($kesslerOrders, 0)), $instance]);
+
 echo json_encode([
     "instanceId" => $instance, "projectTypes" => $projectTypes, "statuses" => $statuses,
     "users" => $users,
     "password" => "password!",
     "projects" => $projects,
     "clients" => $clients,
+    "vendors" => $vendors,
     "assetTypes" => $assetTypes,
     "assets" => array_map(fn($list) => array_column($list, 'id'), $assets),
     "locations" => ["warehouse" => $warehouse] + $venues,
