@@ -60,7 +60,7 @@ Purchase orders from before this page was added have no total against their earl
 
 Quotes, invoices and delivery notes from before documents had numbers aren't listed until the people who run your server import them for your business. Ask them if you'd like that. Imported documents are marked **Imported**, and **Not locked** until someone has checked them. If they were imported without numbers, they're listed as "Imported" with their date, and can't be found by number.
 
-Click **Edit** under one to enter what its PDF says, and **Confirm and lock** when it's right. Until then it counts nowhere. See [Old documents that were imported](../projects/documents#imported).
+Click **Edit** under one to enter what its PDF says, and **Confirm and lock** when it's right. Until then it counts nowhere. If you'd rather make it again, click **Delete**: its PDF stays on the project. See [Old documents that were imported](../projects/documents#imported).
 
 ## Download the list
 

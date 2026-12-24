@@ -73,6 +73,8 @@ The accepted quote is your **contract** with the client. If you accept more than
 
 Once a quote is accepted, you can send the client later changes as a change order instead of another whole quote. It lists only what's different: lines added, lines removed and lines changed, with the price before and after, then the previous contract total, the net change and the revised contract total, and a line to sign.
 
+If the project's dates have changed, **Dates changed** comes first, with each date before and after. Under it is what the new dates do to the price of the equipment that was already on the project. That amount is for information: it's already in the prices of the lines below it, so it isn't added again. Equipment with a price of its own, and projects whose length of hire was typed in, don't go by the dates. You can send a change order for new dates alone, even if the price stays the same.
+
 The top of the **Quotes** card shows the contract so far, such as "Q-18 R2 accepted ($4,200.00) → CO-21 accepted (+$450.00)", and the **Current contract total**. When the project has changed since, it shows **Unissued changes** with the difference.
 
 1. Click **What changed** to check the changes, then **Create change order**.
@@ -182,11 +184,22 @@ When it's right, click **Confirm and lock**. A quote needs a total and status fi
 - An invoice changes the project's invoiced and outstanding figures and is in your reports, and later invoices bill only what's left. What it billed is spread over the project's lines, and anything more is an extra line
 - A quote the client accepted becomes the project's contract, unless another was accepted later
 
-You can't unlock one yourself. If it was wrong, ask the people who run your server.
+You can't unlock one yourself. If it was wrong, ask the people who run your server, or delete it.
+
+### Delete one {#delete-imported}
+
+If you'd rather make an old invoice again in AnthroRMS, or don't want the record, click **Delete** under it, on the **Documents** tab or the [Documents page](../business/documents#imported). You can delete imported quotes and delivery notes the same way.
+
+- It's no longer listed or searched for, and counts nowhere. If it was a locked invoice, it leaves your reports and the project's invoiced amount, and what it billed can be invoiced again
+- Its PDF stays on the project as a plain file, and isn't brought back if your server's documents are imported again. Its number isn't used again
+- An invoice with payments recorded for it can't be deleted. Move them to another invoice or to the project as a whole first, or delete them, on the [Finance tab](./finance)
+- A quote can't be deleted while an accepted change order is based on it
+
+It can't be undone in the app. Documents made in AnthroRMS can't be deleted: void an invoice instead.
 
 ### Who can do this
 
-Quotes and invoices need the **Projects - Project Payments: View** and **Create** permissions, and marking an invoice as void needs **Delete**. Delivery notes only need permission to view projects.
+Quotes and invoices need the **Projects - Project Payments: View** and **Create** permissions, and marking an invoice as void needs **Delete**. Delivery notes only need permission to view projects. Deleting an imported document of any type needs **Projects - Project Payments: Delete**.
 
 ## Call sheets {#call-sheets}
 

@@ -22,7 +22,8 @@ use Money\Money;
  *
  * What a bill costs a project: a line for a purchase order never adds anything, as the project's own lines already have what
  * that costs. An expense line for a project does (vendorBillsProjectCosts()) once the bill is approved, unless it is marked
- * as something the project's lines already have.
+ * as something the project's lines already have. A credit from the vendor that is used on a bill lowers what its projects
+ * cost, shared out as the bill is (projectVendorCredits() in projectBudget.php).
  *
  * vendorBillSave() and vendorBillSetStatus() are the only things that should write to the bills, besides
  * vendorBillsRecount(), which sets Approved, Part paid or Paid from the payments. They don't check permissions.
@@ -101,6 +102,7 @@ function vendorBillById($id): ?array
 /**
  * Bills of the business, newest first. Each has:
  *   paid, discount  what has been paid on it, and taken off for paying early
+ *   credited        how much of what was paid was with credits the vendor gave, rather than money
  *   balance         what is still owed
  *   status          from VENDOR_BILL_STATUSES, and "payee", its vendorPayeeKey()
  *   daysOverdue     how many days past its due date it is, if anything is owed on it, or else 0
@@ -113,12 +115,13 @@ function vendorBillRows(string $where = "1=1", array $params = [], string $order
     global $DBLIB, $AUTH;
     $allocated = fn($column) => "(SELECT COALESCE(SUM(vendorPaymentAllocations_" . $column . "), 0) FROM vendorPaymentAllocations WHERE vendorPaymentAllocations.vendorBills_id = vendorBills.vendorBills_id AND vendorPaymentAllocations_deleted = 0)";
     $bills = $DBLIB->rawQuery("SELECT vendorBills.*, " . $allocated("amount") . " AS paid, " . $allocated("discount") . " AS discount,
+            (SELECT COALESCE(SUM(vendorPaymentAllocations_amount), 0) FROM vendorPaymentAllocations JOIN vendorPayments USING (vendorPayments_id) WHERE vendorPaymentAllocations.vendorBills_id = vendorBills.vendorBills_id AND vendorPaymentAllocations_deleted = 0 AND vendorPayments_type = 'credit') AS credited,
             TRIM(CONCAT(COALESCE(entered.users_name1, ''), ' ', COALESCE(entered.users_name2, ''))) AS enteredByName, TRIM(CONCAT(COALESCE(approver.users_name1, ''), ' ', COALESCE(approver.users_name2, ''))) AS approvedByName
         FROM vendorBills LEFT JOIN users entered ON vendorBills.users_userid = entered.users_userid LEFT JOIN users approver ON vendorBills.vendorBills_approvedBy = approver.users_userid
         WHERE vendorBills.instances_id = ? AND vendorBills.vendorBills_deleted = 0 AND (" . $where . ") ORDER BY " . $order . ($limit ? " LIMIT " . intval($limit[0]) . ", " . intval($limit[1]) : ""),
         [$AUTH->data['instance']['instances_id'], ...$params]) ?: [];
     foreach ($bills as &$bill) {
-        foreach (["vendorBills_amount", "paid", "discount"] as $amount) $bill[$amount] = intval($bill[$amount]);
+        foreach (["vendorBills_amount", "paid", "discount", "credited"] as $amount) $bill[$amount] = intval($bill[$amount]);
         $bill['status'] = VENDOR_BILL_STATUSES[$bill['vendorBills_status']];
         $bill['payee'] = vendorPayeeKey($bill, "vendorBills");
         $bill['balance'] = $bill['vendorBills_status'] == "void" ? 0 : max(0, $bill['vendorBills_amount'] - $bill['paid'] - $bill['discount']);
@@ -181,6 +184,7 @@ function vendorBillTolerance(int $value): int
  * What has been ordered, received, billed and paid on purchase orders, by their ID:
  *   ordered, received  as purchaseOrderTotals() gives them
  *   billed, paid       amounts, by bills that aren't drafts or void. Paid has discounts for paying early in it
+ *   credited           how much of what was paid was with credits from the vendor, which lower what it cost
  *   unpaid             how many of those bills still have something owing
  *   receiptLines       what each line of its receipts comes to, by ID: "description", "date", "quantity", "amount", and what is "billed" and "billedQuantity" against it alone
  *
@@ -203,7 +207,7 @@ function vendorBillsOfOrders(array $purchaseOrders, ?int $exceptBill = null): ar
     foreach ($purchaseOrders as $purchaseOrder) {
         $id = $purchaseOrder['purchaseOrders_id'];
         $received = purchaseOrderReceivedTotals($purchaseOrder, [["purchaseOrderReceipts_type" => "receipt", "purchaseOrderReceipts_deleted" => 0, "lines" => $receipts[$id]]]);
-        $figures[$id] = ["ordered" => purchaseOrderTotalsFor($purchaseOrder, $lines[$id]), "received" => $received, "billed" => 0, "paid" => 0, "unpaid" => 0, "receiptLines" => []];
+        $figures[$id] = ["ordered" => purchaseOrderTotalsFor($purchaseOrder, $lines[$id]), "received" => $received, "billed" => 0, "paid" => 0, "credited" => 0, "unpaid" => 0, "receiptLines" => []];
         foreach ($receipts[$id] as $line) {
             $lineId = $line['purchaseOrderReceiptLines_id'];
             $figures[$id]['receiptLines'][$lineId] = ["description" => $line['purchaseOrderReceiptLines_description'] ?? $line['purchaseOrderLines_description'], "date" => $line['purchaseOrderReceipts_date'],
@@ -213,11 +217,13 @@ function vendorBillsOfOrders(array $purchaseOrders, ?int $exceptBill = null): ar
     $bills = array_column(vendorBillRows("vendorBills_status NOT IN ('draft', 'void') AND vendorBills.vendorBills_id != ? AND EXISTS (SELECT 1 FROM vendorBillLines WHERE vendorBillLines.vendorBills_id = vendorBills.vendorBills_id AND vendorBillLines_deleted = 0 AND purchaseOrders_id IN ($in))", [$exceptBill ?? 0]), null, "vendorBills_id");
     foreach (vendorBillLinesOf(array_keys($bills)) as $billId => $billLines) {
         $counted = [];
-        foreach ($billLines as $line) {
+        $credits = vendorBillSplit($billLines, $bills[$billId]['credited']);
+        foreach ($billLines as $i => $line) {
             $id = $line['purchaseOrders_id'];
             if (!isset($figures[$id])) continue;
             $figures[$id]['billed'] += intval($line['vendorBillLines_total']);
             $figures[$id]['paid'] += vendorBillLinePaid($bills[$billId], $line);
+            $figures[$id]['credited'] += $credits[$i];
             if ($bills[$billId]['balance'] > 0 and !isset($counted[$id])) $figures[$id]['unpaid']++;
             $counted[$id] = true;
             $receiptLine = $line['purchaseOrderReceiptLines_id'];
@@ -244,6 +250,14 @@ function vendorBillLinePaid(array $bill, array $line): int
     $settled = min($bill['vendorBills_amount'], $bill['paid'] + $bill['discount']);
     if ($settled <= 0) return 0;
     return intval(round(intval($line['vendorBillLines_total']) * ($settled / $bill['vendorBills_amount'])));
+}
+
+/** An amount of a bill shared out over its lines by what each comes to, such as a credit used on it. By the same keys, and it always adds up to the amount */
+function vendorBillSplit(array $lines, int $amount): array
+{
+    if ($amount == 0 or count($lines) == 0) return array_fill_keys(array_keys($lines), 0);
+    $shares = (new Money($amount, new Currency("USD")))->allocate(array_map("intval", array_values(array_column($lines, "vendorBillLines_total")))); //The currency makes no difference to the sum
+    return array_combine(array_keys($lines), array_map(fn($share) => intval($share->getAmount()), $shares));
 }
 
 /**

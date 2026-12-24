@@ -1,5 +1,5 @@
 {# The dialog that edits an imported document until it is locked, and what the buttons of one do: .importedEdit and .importedLock, each with
-   data-imported (its documents_id), data-type and data-name. Used by the Documents tab and the Documents page #}
+   data-imported (its documents_id), data-type and data-name, and .importedDelete (importedDelete.twig). Used by the Documents tab and the Documents page #}
 <div class="modal fade" id="importedModal">
     <div class="modal-dialog modal-lg">
         <form class="modal-content" id="importedForm" autocomplete="off">
@@ -129,6 +129,22 @@
                 }
             });
         }
+        $(".importedDelete").on("click", function () {
+            var id = $(this).attr("data-id"), type = $(this).attr("data-type"), name = $(this).attr("data-name"), locked = $(this).attr("data-locked") === "1";
+            var counts = {
+                quote: "It's locked, so it's part of the project's record. If it's the quote the client accepted, the project will no longer have it as its contract.",
+                invoice: "It's locked, so it counts now. Deleting it takes it out of your reports and the project's invoiced amount, and what it billed can be invoiced again.",
+                deliveryNote: "It's locked, so it's part of the project's record."
+            };
+            bootbox.confirm({
+                title: locked ? "Delete this locked document?" : "Delete this document?",
+                message: $("<div>").append(locked ? $('<p class="font-weight-bold">').text(counts[type]) : "", $('<p class="mb-0">').text(name + " will no longer be listed as a document. Its PDF stays on the project as a plain file. This can't be undone.")).html(),
+                buttons: { confirm: { label: "Delete", className: "btn-danger" }, cancel: { label: "Cancel", className: "btn-default" } },
+                callback: function (result) {
+                    if (result) ajaxcall("projects/documents/deleteImported.php", { documents_id: id }, function () { location.reload(); }, false);
+                }
+            });
+        });
         $(".importedLock").on("click", function () { lock($(this).attr("data-imported"), $(this).attr("data-type"), $(this).attr("data-name")); });
         $(".importedEdit").on("click", function () {
             ajaxcall("projects/documents/imported.php", { documents_id: $(this).attr("data-imported") }, function (data) {

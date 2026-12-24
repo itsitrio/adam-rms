@@ -14,10 +14,20 @@ $PAGEDATA['lines'] = purchaseOrderLinesPrinted(purchaseOrderLines($purchaseOrder
 $PAGEDATA['totals'] = purchaseOrderTotalsFor($purchaseOrder, $PAGEDATA['lines']);
 
 $PAGEDATA['DOCUMENTS'] = documentSettings();
+$PAGEDATA['PREVIEW'] = isset($_GET['preview']);
+//The settings page previews settings before they are saved by posting them, as projectInvoice.php does: they change nothing,
+//and go through the same checks as saving them does
+if ($PAGEDATA['PREVIEW'] and count($_POST) > 0) {
+    $previewSettings = documentSettingsFromInput(documentSettingsStored(), $_POST);
+    if (!is_array($previewSettings)) die($TWIG->render('project/pdfProblem.twig', ["message" => $previewSettings]));
+    $PAGEDATA['DOCUMENTS'] = documentSettingsForDisplay($previewSettings);
+    //As one made with these settings would be numbered
+    if ($purchaseOrder['documents_number'] !== null) $purchaseOrder['numberPrinted'] = DocumentNumbers::printed(array_merge($purchaseOrder, ["documents_prefix" => DocumentNumbers::prefix($purchaseOrder['type']['document'], $previewSettings)]));
+    $PAGEDATA['purchaseOrder'] = $purchaseOrder;
+}
 //Purchase orders came with the boxed layouts, so there is no older one for "Current" to keep
 if ($PAGEDATA['DOCUMENTS']['layout'] == "current") $PAGEDATA['DOCUMENTS']['layout'] = "ruled";
 
-$PAGEDATA['PREVIEW'] = isset($_GET['preview']);
 //Shown in a hidden frame by the purchase order's page, which emails the PDF
 $PAGEDATA['SEND'] = isset($_GET['send']);
 $PAGEDATA['STOREDOCUMENT'] = (!$PAGEDATA['PREVIEW'] and $CONFIG['FILES_ENABLED'] == "Enabled" and $AUTH->data['instance']['instances_storageEnabled'] == 1 and $AUTH->instancePermissionCheck("PURCHASE_ORDERS:EDIT"));

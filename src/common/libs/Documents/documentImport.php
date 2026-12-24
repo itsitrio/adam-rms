@@ -9,6 +9,8 @@
  *     (DocumentNumbers::isUnlocked()): not in the contract, what has been invoiced or is owed, nor any report.
  *  3. Locking one (documentImportLock()) makes it like any other document, for good. Only a server administrator can undo
  *     that (documentImportUnlock()).
+ *  4. The business can delete one instead (documentImportDelete()), locked or not, such as to make it again here. Its row is
+ *     kept, with documents_deleted, so that its number isn't used again and its PDF isn't imported again.
  *
  * documents_imported is when it was imported, and never changes. What a document says is never read from its PDF or guessed:
  * it is blank until somebody enters it, or copies the lines of the project as it is now.
@@ -31,6 +33,14 @@ function documentImportMayEdit(string $type, bool $finance): bool
     return $type == "deliveryNote" or ($finance and $AUTH->instancePermissionCheck("PROJECTS:PROJECT_PAYMENTS:VIEW") and $AUTH->instancePermissionCheck("PROJECTS:PROJECT_PAYMENTS:CREATE"));
 }
 
+/** Whether the user can delete imported documents of this type: as for voiding an invoice, and for quotes and invoices seeing what clients are charged. $finance as above */
+function documentImportMayDelete(string $type, bool $finance): bool
+{
+    global $AUTH;
+    if (!$AUTH->instancePermissionCheck("PROJECTS:VIEW") or !$AUTH->instancePermissionCheck("PROJECTS:PROJECT_PAYMENTS:DELETE")) return false;
+    return $type == "deliveryNote" or ($finance and $AUTH->instancePermissionCheck("PROJECTS:PROJECT_PAYMENTS:VIEW"));
+}
+
 /* THE IMPORT, FOR SERVER ADMINISTRATORS */
 
 /** The business with this ID, or null if there is none or it has been deleted */
@@ -45,7 +55,7 @@ function documentImportBusiness($id): ?array
 
 /**
  * The PDFs of a business that can be imported, oldest first: those that still exist, are of a project that does too, and
- * have never been given a row in documents. When a document is generated again as the same revision, its row has the new
+ * have never been given a row in documents, even one that has been deleted since. When a document is generated again as the same revision, its row has the new
  * PDF and the one before is left without. Those aren't documents of their own: they are only counted, as "copies".
  *
  * @return array ["files" => [s3files_id, users_userid, date, projects_id, type], "copies" => int]
@@ -75,7 +85,7 @@ function documentImportFiles(int $instanceId): array
     return ["files" => $files, "copies" => $copies];
 }
 
-/** What importing a business's documents would do, and what it has already: [types => [type => [count, from, to]], total, copies, numbered, locked, unlocked] */
+/** What importing a business's documents would do, and what it has already: [types => [type => [count, from, to]], total, copies, deleted, numbered, locked, unlocked] */
 function documentImportPreview(int $instanceId): array
 {
     global $DBLIB;
@@ -87,7 +97,8 @@ function documentImportPreview(int $instanceId): array
         FROM documents WHERE instances_id = ? AND documents_reserved = 0 AND documents_deleted = 0",
         [$instanceId]
     );
-    return ["types" => $types, "total" => count($found['files']), "copies" => $found['copies']] + array_map("intval", $has);
+    $deleted = $DBLIB->rawQueryOne("SELECT COUNT(*) AS deleted FROM documents WHERE instances_id = ? AND documents_imported IS NOT NULL AND documents_deleted = 1", [$instanceId]);
+    return ["types" => $types, "total" => count($found['files']), "copies" => $found['copies']] + array_map("intval", $has + $deleted);
 }
 
 /**
@@ -125,6 +136,14 @@ function documentImportRun(array $instance, string $numbering): array
     return $counts;
 }
 
+/** Why nothing can be taken away from under a quote: the change order that was accepted on top of it, or null if there is none */
+function documentImportAcceptedOn(int $instanceId, int $documentId): ?string
+{
+    global $DBLIB;
+    $on = $DBLIB->rawQueryOne("SELECT * FROM documents WHERE documents_basedOn = ? AND instances_id = ? AND documents_status = 'accepted' AND documents_deleted = 0", [$documentId, $instanceId]);
+    return $on ? DocumentNumbers::printed($on) . " was accepted on top of this. Its acceptance has to be taken back first" : null;
+}
+
 /**
  * Lets an imported document be edited again, so that it counts nowhere until it is locked once more
  *
@@ -139,10 +158,7 @@ function documentImportUnlock(int $instanceId, $documentId): ?string
         DocumentNumbers::hold($instanceId);
         $document = $DBLIB->rawQueryOne("SELECT * FROM documents WHERE documents_id = ? AND instances_id = ? AND documents_imported IS NOT NULL AND documents_locked IS NOT NULL AND documents_deleted = 0 FOR UPDATE", [$documentId, $instanceId]);
         $error = $document ? null : "Document not found";
-        if ($document) {
-            $on = $DBLIB->rawQueryOne("SELECT * FROM documents WHERE documents_basedOn = ? AND instances_id = ? AND documents_status = 'accepted' AND documents_deleted = 0", [$documentId, $instanceId]);
-            if ($on) $error = DocumentNumbers::printed($on) . " was accepted on top of this. Its acceptance has to be taken back first";
-        }
+        if ($document) $error = documentImportAcceptedOn($instanceId, (int) $documentId);
         if ($error) {
             $DBLIB->rollback();
             return $error;
@@ -257,9 +273,13 @@ function documentImportGroup(int $projectId, int $id, array $with): ?string
     $rows = [];
     foreach ($groups as $group) {
         $revision = 0;
-        foreach ($group['quotes'] as $quote) $rows[$quote['documents_id']] = [
-            "documents_number" => $group['number'], "documents_revision" => ++$revision, "documents_importGroup" => ($group['number'] === null and count($group['quotes']) > 1) ? min(array_keys($group['quotes'])) : null,
-        ];
+        $deleted = $group['number'] === null ? [] : array_column($DBLIB->rawQuery("SELECT documents_revision FROM documents WHERE instances_id = ? AND documents_type = 'quote' AND documents_number = ? AND documents_deleted = 1", [$AUTH->data['instance']['instances_id'], $group['number']]) ?: [], "documents_revision");
+        foreach ($group['quotes'] as $quote) {
+            do $revision++; while (in_array($revision, $deleted)); //One that was deleted keeps its number and revision
+            $rows[$quote['documents_id']] = [
+                "documents_number" => $group['number'], "documents_revision" => $revision, "documents_importGroup" => ($group['number'] === null and count($group['quotes']) > 1) ? min(array_keys($group['quotes'])) : null,
+            ];
+        }
     }
     $changed = array_filter($rows, fn($row, $quote) => $row != array_intersect_key($quotes[$quote], $row), ARRAY_FILTER_USE_BOTH);
     if (!$changed) return null;
@@ -481,4 +501,38 @@ function documentImportLock(array $document, ?array $now): ?string
         $bCMS->auditLog("DOCUMENT-STATUS", "projects", "Confirmed and locked " . DocumentNumbers::printed($current) . ", which was imported" . ($current['documents_total'] === null ? "" : ", at " . invoiceMoney((int) $current['documents_total'])), $AUTH->data['users_userid'], null, $current['projects_id'], $current['documents_id']);
         return null;
     });
+}
+
+/**
+ * Deletes an imported document, locked or not, so that it is listed and counts nowhere, and what an invoice billed can be invoiced
+ * again. Its PDF stays on the project. Its row is kept, so its number isn't used again and importing again leaves the PDF alone.
+ *
+ * @param array $document From documentImportById()
+ * @return string|null What is wrong, or null if it was deleted
+ */
+function documentImportDelete(array $document): ?string
+{
+    global $DBLIB, $AUTH, $bCMS;
+    $instanceId = (int) $AUTH->data['instance']['instances_id'];
+    $DBLIB->startTransaction();
+    try {
+        DocumentNumbers::hold($instanceId);
+        invoiceLock(array_filter([$document['projects_id'], ...explode(",", (string) $document['documents_billsProjects'])]));
+        $current = documentImportById($document['documents_id']);
+        $error = $current ? documentImportAcceptedOn($instanceId, (int) $current['documents_id']) : "Document not found";
+        if ($error === null and $DBLIB->rawQueryOne("SELECT payments_id FROM payments WHERE documents_id = ? AND payments_deleted = 0 LIMIT 1", [$current['documents_id']])) $error = "Payments have been recorded for " . DocumentNumbers::printed($current) . ". Move them to another invoice or to the project as a whole, or delete them, on the project's Finance tab first";
+        if ($error !== null) {
+            $DBLIB->rollback();
+            return $error;
+        }
+        $DBLIB->where("documents_id", $current['documents_id']);
+        $DBLIB->where("instances_id", $instanceId);
+        if (!$DBLIB->update("documents", ["documents_deleted" => 1])) throw new Exception("Could not delete the document");
+        $bCMS->auditLog("DOCUMENT-STATUS", "projects", "Deleted " . DocumentNumbers::printed($current) . ", which was imported" . (DocumentNumbers::isUnlocked($current) ? " and wasn't locked" : " and locked") . ($current['documents_total'] === null ? "" : ", at " . invoiceMoney((int) $current['documents_total'])) . ". Its PDF is still on the project", $AUTH->data['users_userid'], null, $current['projects_id'], $current['documents_id']);
+        $DBLIB->commit();
+    } catch (Throwable $e) {
+        $DBLIB->rollback();
+        throw $e;
+    }
+    return null;
 }

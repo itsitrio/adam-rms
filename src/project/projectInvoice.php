@@ -76,11 +76,11 @@ $PAGEDATA['DOCUMENTS'] = documentSettings();
 $PAGEDATA['PREVIEW'] = isset($_GET['preview']);
 if ($PAGEDATA['PREVIEW'] and count($_POST) > 0) {
     $previewSettings = documentSettingsFromInput(documentSettingsStored(), $_POST);
-    if (is_array($previewSettings)) {
-        $PAGEDATA['DOCUMENTS'] = documentSettingsForDisplay($previewSettings);
-        foreach (DOCUMENT_NAMES as $type => $name) {
-            if ($type == $PAGEDATA['documentType']) $PAGEDATA['GET']['fileType'] = $previewSettings['names'][$type] !== "" ? $previewSettings['names'][$type] : $name;
-        }
+    //Saving these would be refused, so say why rather than show the saved ones as if they were these
+    if (!is_array($previewSettings)) die($TWIG->render('project/pdfProblem.twig', ["message" => $previewSettings]));
+    $PAGEDATA['DOCUMENTS'] = documentSettingsForDisplay($previewSettings);
+    foreach (DOCUMENT_NAMES as $type => $name) {
+        if ($type == $PAGEDATA['documentType']) $PAGEDATA['GET']['fileType'] = $previewSettings['names'][$type] !== "" ? $previewSettings['names'][$type] : $name;
     }
 }
 

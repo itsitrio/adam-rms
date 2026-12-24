@@ -19,7 +19,7 @@ const ACCOUNTING_KINDS = [
     "clientCredits" => ["name" => "Deposits and credit used", "permission" => "FINANCE:PAYMENTS_LEDGER:VIEW", "description" => "How much of an invoice was to be paid from a deposit or other money the client had already paid."],
     "vendorBills" => ["name" => "Vendor bills", "permission" => "VENDOR_BILLS:VIEW", "description" => "Each line of the bills that have been approved, then their sales tax and shipping."],
     "vendorPayments" => ["name" => "Payments to vendors", "permission" => "VENDOR_BILLS:VIEW", "description" => "A row for each bill a payment went to, and one for what hasn't been put to a bill. Discounts for paying early are documents of their own."],
-    "vendorCredits" => ["name" => "Vendor credits", "permission" => "VENDOR_BILLS:VIEW", "description" => "Credits from vendors, with a row for each bill they went to."],
+    "vendorCredits" => ["name" => "Vendor credits", "permission" => "VENDOR_BILLS:VIEW", "description" => "Credits from vendors, with a row for each bill they went to. One used on a bill for several projects has a row for each project, shared out as the bill is."],
 ];
 
 /** The kinds the user can export */
@@ -47,6 +47,7 @@ function accountingRows(ReportContext $ctx, array $kinds): array
         $DBLIB->where("instances_id", $ctx->instanceId);
         $DBLIB->where("documents_type", "invoice");
         $DBLIB->where("documents_kind", null, "IS NOT");
+        $DBLIB->where("documents_deleted", 0);
         $DBLIB->where("documents_created", $between, "BETWEEN");
         $with = array_column($DBLIB->get("documents", null, ["DISTINCT projects_id"]) ?: [], "projects_id");
         $invoices = array_filter(invoicesOf($with), fn($invoice) => $invoice['inForce'] and $ctx->inPeriod($invoice['documents_created']) and isset($projects[$invoice['projects_id']]));
@@ -89,12 +90,20 @@ function accountingRows(ReportContext $ctx, array $kinds): array
         }
     }
     if (array_intersect($kinds, ["vendorPayments", "vendorCredits"])) {
-        foreach (array_reverse(vendorPaymentRows("vendorPayments_deleted = 0 AND vendorPayments_date BETWEEN ? AND ?", [$ctx->start, $ctx->end])) as $payment) {
+        $payments = array_reverse(vendorPaymentRows("vendorPayments_deleted = 0 AND vendorPayments_date BETWEEN ? AND ?", [$ctx->start, $ctx->end]));
+        $lines = vendorBillLinesOf(array_merge([], ...array_map(fn($payment) => array_column($payment['bills'], "vendorBills_id"), $payments)));
+        foreach ($payments as $payment) {
             $isCredit = $payment['vendorPayments_type'] == "credit";
             if (!in_array($isCredit ? "vendorCredits" : "vendorPayments", $kinds)) continue;
             $about = ["Name" => $payment['vendorPayments_payeeName'], "Description" => (string) $payment['vendorPayments_note'], "Method" => (string) $payment['vendorPayments_method'], "Reference" => (string) $payment['vendorPayments_reference']];
-            $row = fn($bill, $amount) => $add($isCredit ? "Vendor credit" : "Vendor payment", ($isCredit ? "vendor-credit-" : "vendor-payment-") . $payment['vendorPayments_id'], $payment['vendorPayments_date'], $isCredit ? "vendorCredits" : "vendorPayments", $amount, ["Applies to" => $bill] + $about);
-            foreach ($payment['bills'] as $bill) if (intval($bill['vendorPaymentAllocations_amount']) != 0) $row($bill['vendorBills_number'], $bill['vendorPaymentAllocations_amount']);
+            $row = fn($bill, $amount, $project = "") => $add($isCredit ? "Vendor credit" : "Vendor payment", ($isCredit ? "vendor-credit-" : "vendor-payment-") . $payment['vendorPayments_id'], $payment['vendorPayments_date'], $isCredit ? "vendorCredits" : "vendorPayments", $amount, ["Applies to" => $bill, "Project" => $project] + $about);
+            foreach ($payment['bills'] as $bill) {
+                $amount = intval($bill['vendorPaymentAllocations_amount']);
+                //A credit lowers what the projects on the bill cost, so says which they are
+                $byProject = $isCredit ? [] : ["" => $amount];
+                if ($isCredit) foreach (vendorBillSplit($lines[$bill['vendorBills_id']], $amount) as $i => $share) $byProject[$lines[$bill['vendorBills_id']][$i]['project'] ?? ""][] = $share;
+                foreach ($byProject as $id => $share) if (($share = array_sum((array) $share)) != 0) $row($bill['vendorBills_number'], $share, $projects[$id]['projects_name'] ?? "");
+            }
             if ($payment['unapplied'] != 0) $row("", $payment['unapplied']);
             foreach ($payment['bills'] as $bill) if (intval($bill['vendorPaymentAllocations_discount']) != 0) $add("Vendor discount", "vendor-discount-" . $payment['vendorPayments_id'], $payment['vendorPayments_date'], "vendorDiscounts", $bill['vendorPaymentAllocations_discount'], ["Applies to" => $bill['vendorBills_number'], "Description" => "Discount for paying early"] + $about);
         }

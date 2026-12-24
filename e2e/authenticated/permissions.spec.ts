@@ -22,6 +22,7 @@ const writeCases: ApiCase[] = [
   { endpoint: "/api/projects/documents/setStatus.php", permission: "PROJECTS:PROJECT_PAYMENTS:CREATE", params: (a) => ({ documents_id: a.quoteDocumentId, status: "accepted", date: "2030-01-05", name: "Accepted by e2e" }) },
   { endpoint: "/api/projects/documents/saveImported.php", permission: "PROJECTS:PROJECT_PAYMENTS:CREATE", params: (a) => ({ documents_id: a.importedQuoteId, date: "2020-02-01" }) },
   { endpoint: "/api/projects/documents/lockImported.php", permission: "PROJECTS:PROJECT_PAYMENTS:VIEW", params: (a) => ({ documents_id: a.importedQuoteId }) },
+  { endpoint: "/api/projects/documents/deleteImported.php", permission: "PROJECTS:PROJECT_PAYMENTS:DELETE", params: (a) => ({ documents_id: a.importedQuoteId }) },
   { endpoint: "/api/projects/documents/setInvoiceStatus.php", permission: "PROJECTS:PROJECT_PAYMENTS:CREATE", params: (a) => ({ documents_id: a.invoiceDocumentId, status: "draft" }) },
   { endpoint: "/api/projects/documents/setInvoiceStatus.php", permission: "PROJECTS:PROJECT_PAYMENTS:DELETE", params: (a) => ({ documents_id: a.invoiceDocumentId, status: "void", reason: "Voided by e2e" }) },
   { endpoint: "/api/projects/changePublishedNames.php", permission: "PROJECTS:PROJECT_ASSETS:EDIT:QUOTE_SECTIONS_AND_LINES", params: (a) => ({ projects_id: a.projectId, projects_publishedNames: 1 }) },
