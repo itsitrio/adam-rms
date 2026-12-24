@@ -8316,7 +8316,7 @@ paths:
       tags:
         - projects
       summary: 'Change Project Type'
-      description: "Change the project type of a project  \nRequires Instance Permission PROJECTS:EDIT:PROJECT_TYPE\n"
+      description: "Change the project type of a project. Retired types can't be chosen. If the project has equipment, sales, subrentals, crew, purchasing or payments that the type doesn't include, it is refused (TYPE-ERROR). If it has anything else the type doesn't show, it has to be sent again with confirmed (TYPE-CONFIRM)\nRequires Instance Permission PROJECTS:EDIT:PROJECT_TYPE\n"
       operationId: changeProjectType
       parameters:
         -
@@ -8331,6 +8331,13 @@ paths:
           in: query
           description: 'Project Type id'
           required: 'true'
+          schema:
+            type: number
+        -
+          name: confirmed
+          in: query
+          description: '1 to change it although some of what the project has will be hidden'
+          required: 'false'
           schema:
             type: number
       responses:
