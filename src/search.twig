@@ -75,7 +75,7 @@
                                     {% set total_pages =  (results['total']/limit)|round(0, 'ceil') %}
 
                                     {% if page > 1 %}
-                                        <li class="page-item"><a class="page-link" href="{{ CONFIG.ROOTURL }}/search.php?offset={{ (page-1) * limit }}&limit={{ limit }}&term={{ term }}">&laquo;</a></li>
+                                        <li class="page-item"><a class="page-link" href="{{ CONFIG.ROOTURL }}/search.php?offset={{ (page-2) * limit }}&limit={{ limit }}&term={{ term }}">&laquo;</a></li>
                                     {% endif %}
                                     {% for i in range((page> 3 ? page-2 : 1), (total_pages > 5 and page +2 < total_pages ? page+2 : total_pages)) %}
                                         <li class="page-item">
@@ -89,7 +89,7 @@
                                         </li>
                                     {% endfor %}
                                     {% if page < total_pages %}
-                                        <li class="page-item"><a class="page-link" href="{{ CONFIG.ROOTURL }}/search.php?offset={{ (page+1) * limit }}&limit={{ limit }}&term={{ term }}">&raquo;</a></li>
+                                        <li class="page-item"><a class="page-link" href="{{ CONFIG.ROOTURL }}/search.php?offset={{ page * limit }}&limit={{ limit }}&term={{ term }}">&raquo;</a></li>
                                     {% endif %}
                                 </ul>
                             {% endif %}
