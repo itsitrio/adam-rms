@@ -170,6 +170,12 @@ Choose the asset type or create a new one, how many to add, and whether to add *
 
 Leave it unticked for things you don't track, such as tape and batteries.
 
+If the purchase order is for a project, you can also tick **Assign to** followed by the project's name. Each new asset then goes on the project's **Assets List**, just as if you had [added it from the project](../projects/assets), and counts in the project's totals. With **One asset with a quantity**, all the units you add are assigned.
+
+- The price comes from the asset type's day and week rates, not from what you paid. An asset type you create while receiving has no rates yet, so its assets are assigned at zero. Set its rates, then update the rates on the project.
+- You need permission to assign assets to projects. The option isn't shown if you don't have it, if the project is archived, or if its project type doesn't use assets.
+- If something can't be assigned, for example because the project has no dates, the receipt and the new assets are still saved. You're told which assets weren't assigned and why, so you can assign them from the project later.
+
 ### Returning rented gear {#returning}
 
 On a subrental, receiving records that the gear has arrived. When it goes back, click **Return to vendor** and enter how much, the date and a note.
@@ -181,7 +187,7 @@ Each line shows how much is out and when it's **Due back**, and is marked **Over
 If something was recorded by mistake, click **Reverse** beside the receipt or return and say why. It stays in the list, crossed out, but no longer counts.
 
 - A crew entry the receipt changed gets its earlier time back, unless someone has changed the time since. You're told if it couldn't be put back.
-- Assets added from the receipt are **not** deleted. They're listed so you can archive them yourself.
+- Assets added from the receipt are **not** deleted. They're listed so you can archive them yourself. If they were assigned to the project, they stay on it until you remove them there.
 - If the gear has been returned to the vendor, reverse the return first.
 
 Reopen a closed purchase order to receive, return or reverse anything on it.

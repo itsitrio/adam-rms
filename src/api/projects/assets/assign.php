@@ -1,24 +1,11 @@
 <?php
 require_once __DIR__ . '/../../apiHeadSecure.php';
-require_once __DIR__ . '/../../../common/libs/bCMS/projectFinance.php';
-use Money\Currency;
-use Money\Money;
+require_once __DIR__ . '/../../../common/libs/bCMS/projectAssets.php';
 
 if (!$AUTH->instancePermissionCheck("PROJECTS:PROJECT_ASSETS:CREATE:ASSIGN_AND_UNASSIGN") or !isset($_POST['projects_id'])) die("404");
 
-$DBLIB->where("projects.instances_id", $AUTH->data['instance']['instances_id']);
-$DBLIB->where("projects.projects_deleted", 0);
-$DBLIB->where("projects.projects_id", $_POST['projects_id']);
-$project = $DBLIB->getone("projects", ["projects_id","projects_dates_deliver_start","projects_dates_deliver_end","projects_defaultDiscount","projects_name"]);
-if (!$project) finish(false,["message"=>"Project not found"]);
-
-if ($project["projects_dates_deliver_start"] == null or $project["projects_dates_deliver_end"] == null or (strtotime($project["projects_dates_deliver_start"]) >= strtotime($project["projects_dates_deliver_end"]))) finish(false,["message"=>"Please set the dates for the project before attempting to assign assets"]);
-
-$projectFinanceHelper = new projectFinance();
-$projectFinanceCacher = new projectFinanceCacher($project['projects_id']);
-$priceMaths = $projectFinanceHelper->durationMaths($project['projects_id']);
-
-$assetRequiredFields = ["assetTypes_name","assets_tag","assets_id","assets_dayRate","assets_weekRate","assetTypes_dayRate","assetTypes_weekRate","assetTypes_mass","assetTypes_value","assets_value","assets_mass","assets_assetGroups","assets_unserialized","assets_quantity"];
+$project = projectForAssigning($_POST['projects_id']);
+if (is_string($project)) finish(false,["message"=>$project]);
 
 //How many units of each asset to take. Only unserialized assets can give more than one
 $quantityWanted = (isset($_POST['assetsAssignments_quantity']) ? intval($_POST['assetsAssignments_quantity']) : 1);
@@ -52,102 +39,11 @@ if (isset($_POST['assets_ids'])) {
     $DBLIB->where("assets.assets_id", $onlyAssetIds, "IN");
 }
 $DBLIB->join("assetTypes","assets.assetTypes_id=assetTypes.assetTypes_id", "LEFT");
-$assetIDs = $DBLIB->get("assets", null, $assetRequiredFields);
+$assetIDs = $DBLIB->get("assets", null, PROJECT_ASSIGN_ASSET_FIELDS);
 
-function linkedAssets($assetId,$linkCount) {
-    global $DBLIB,$assetsToProcess,$assetRequiredFields,$project,$assetsLinked;
-    array_push($assetsLinked,$assetId);
-    $DBLIB->where("assets.assets_linkedTo", $assetId);
-    $DBLIB->where("assets.assets_id", $assetsLinked, "NOT IN"); // Make sure an asset is not double counted
-    $DBLIB->where("assets.assets_deleted", 0);
-    $DBLIB->where("(assets.assets_endDate IS NULL OR assets.assets_endDate >= '" . $project["projects_dates_deliver_end"] . "')");
-    $DBLIB->join("assetTypes","assets.assetTypes_id=assetTypes.assetTypes_id", "LEFT");
-    $assets = $DBLIB->get("assets",null,$assetRequiredFields);
-    foreach ($assets as $asset) {
-        $asset['linkedto'] = $linkCount;
-        $assetsToProcess[] = $asset;
-        linkedAssets($asset['assets_id'],(count($assetsToProcess)-1));
-    }
-}
-$assetsToProcess = [];
-$assetsLinked = [];
-foreach ($assetIDs as $asset) {
-    $asset['linkedto'] = false;
-    $assetsToProcess[] = $asset;
-    linkedAssets($asset['assets_id'],(count($assetsToProcess)-1));
-}
-$assetsFailed = [];
-$assetsProcessing = [];
-foreach ($assetsToProcess as $asset) {
-    //Linked assets come along one unit at a time however many units of the asset they hang off were taken
-    $quantity = ((isset($_POST['assets_id']) and $_POST['assets_id'] == $asset['assets_id']) ? $quantityWanted : 1);
-    if ($quantity > 1 and $asset['assets_unserialized'] != 1) finish(false,["message"=>"Only unserialized assets can be assigned in quantities - assign another asset of this type instead"]);
-    $availability = assetAvailableQuantity($asset, $project["projects_dates_deliver_start"], $project["projects_dates_deliver_end"], $project['projects_id']);
-    //An asset gets one assignment per project, so more units of something the project already has are a change to that assignment rather than a new one
-    $alreadyOnProject = false;
-    foreach ($availability['assignments'] as $clashingAssignment) {
-        if ($clashingAssignment['projects_id'] == $project['projects_id']) $alreadyOnProject = true;
-    }
-    if ($alreadyOnProject) {
-        if (isset($_POST['assets_id']) and $_POST['assets_id'] == $asset['assets_id']) finish(false,["message"=>($asset['assets_unserialized'] == 1 ? "This asset is already assigned to this project - change the quantity on that assignment instead" : "Asset wanted not available")]);
-        $assetsFailed[] = ["assets_id" => $asset['assets_id']];
-        $assetsProcessing[] = $asset;
-        continue;
-    }
-    $flagsBlocks = assetFlagsAndBlocks($asset['assets_id']); //Can't assign anything with a block on it, however many units it holds
-    if ($flagsBlocks['COUNT']['BLOCK'] > 0 or $availability['available'] < $quantity) {
-        if (isset($_POST['assets_id']) and $_POST['assets_id'] == $asset['assets_id']) finish(false,["message"=>(($flagsBlocks['COUNT']['BLOCK'] == 0 and $availability['quantity'] > 1) ? "Only " . $availability['available'] . " of the " . $availability['quantity'] . " units held are available" : "Asset wanted not available")]); //Fail because the one we were supposed to assign hasn't worked
-        $assetsFailed[] = ["assets_id" => $asset['assets_id']];
-    } else {
-        $insertData = [
-            "projects_id" => $project['projects_id'],
-            "assets_id" => $asset['assets_id'],
-            "assetsAssignments_deleted" => 0,
-            "assetsAssignments_timestamp" => date('Y-m-d H:i:s'),
-            "assetsAssignments_quantity" => $quantity,
-            //The project keeps the rates in effect now, so a later change to the asset's or its type's rates doesn't reprice it
-            "assetsAssignments_dayRate" => projectFinance::currentRate($asset, 'dayRate'),
-            "assetsAssignments_weekRate" => projectFinance::currentRate($asset, 'weekRate'),
-            "assetsAssignments_linkedTo" => ($asset['linkedto'] !== false ? $assetsProcessing[$asset['linkedto']]['insertedid'] : null),
-            "assetsAssignments_discount" => ($asset['linkedto'] !== false ? $AUTH->data['instance']['instances_config_linkedDefaultDiscount'] : $project['projects_defaultDiscount'])
-        ];
-        $insert = $DBLIB->insert("assetsAssignments", $insertData);
-        if ($insert) {
-            //Calculate the maths changes needed for this assignment and add it to the project
-            $projectFinanceCacher->adjust('projectsFinanceCache_mass',($asset['assets_mass'] !== null ? $asset['assets_mass'] : $asset['assetTypes_mass']) * $quantity);
-            $projectFinanceCacher->adjust('projectsFinanceCache_value',(new Money(($asset['assets_value'] !== null ? $asset['assets_value'] : $asset['assetTypes_value']), new Currency($AUTH->data['instance']['instances_config_currency'])))->multiply($quantity));
-
-            $price = new Money(null, new Currency($AUTH->data['instance']['instances_config_currency']));
-            $price = $price->add((new Money(projectFinance::currentRate($asset, 'dayRate'), new Currency($AUTH->data['instance']['instances_config_currency'])))->multiply($priceMaths['days']));
-            $price = $price->add((new Money(projectFinance::currentRate($asset, 'weekRate'), new Currency($AUTH->data['instance']['instances_config_currency'])))->multiply($priceMaths['weeks']));
-            $price = $price->multiply($quantity);
-            $projectFinanceCacher->adjust('projectsFinanceCache_equipmentSubTotal', $price,false);
-
-            //Thought a discount can't be set, there might be a default one from the project
-            if ($insertData['assetsAssignments_discount'] > 0) $projectFinanceCacher->adjust('projectsFinanceCache_equiptmentDiscounts', $price->subtract($price->multiply(1 - ($insertData['assetsAssignments_discount'] / 100))));
-
-            $asset['insertedid'] = $insert;
-
-            $usersNotified = []; //If user follows multiple groups which this asset is in they'll be notified multiple times otherwise
-            foreach (explode(",",$asset['assets_assetGroups']) as $group) {
-                if (is_numeric($group)) {
-                    foreach ($bCMS->usersWatchingGroup($group) as $user) {
-                        if ($user != $AUTH->data['users_userid'] and !in_array($user,$usersNotified)) {
-                            array_push($usersNotified,$user);
-                            notify(18,$user, $AUTH->data['instance']['instances_id'], "Asset " . $bCMS->aTag($asset['assets_tag']) . " assigned to project", ($quantity > 1 ? $quantity . " units of asset " : "Asset ") . $bCMS->aTag($asset['assets_tag']) . " (" . $asset["assetTypes_name"] . ") ha" . ($quantity > 1 ? "ve" : "s") . " been added to the project " . $project['projects_name'] . " by " . $AUTH->data['users_name1'] . " " . $AUTH->data['users_name2']);
-                        }
-                    }
-                }
-            }
-
-            $bCMS->auditLog("ASSIGN-ASSET", "assetsAssignments", $insert, $AUTH->data['users_userid'], null, $project['projects_id']);
-        } elseif (isset($_POST['assets_id']) and $_POST['assets_id'] == $asset['assets_id']) finish(false,["message"=>"Cannot insert assignment"]); //Fail because the one we were supposed to assign hasn't worked
-        else $assetsFailed[] = $asset;
-    }
-    $assetsProcessing[] = $asset;
-}
-if ($projectFinanceCacher->save()) finish(true, null, ["failed" => $assetsFailed]);
-else finish(false,["message"=>"Finance Cacher Save failed"]);
+$assigned = assignAssetsToProject($project, $assetIDs, isset($_POST['assets_id']) ? $_POST['assets_id'] : null, $quantityWanted);
+if (is_string($assigned)) finish(false,["message"=>$assigned]);
+finish(true, null, ["failed" => $assigned['failed']]);
 
 /** @OA\Post(
  *     path="/projects/assets/assign.php", 
