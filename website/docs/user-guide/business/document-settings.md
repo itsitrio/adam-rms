@@ -22,7 +22,19 @@ One **Save** at the bottom saves every tab.
 
 **Preview**, next to **Save**, shows a document with the settings as they are on the page, saved or not, so you can try each [layout](#document-layout) before choosing one. It sits beside the settings on a wide screen, and over the page on a smaller one. Choose **Quote**, **Invoice**, **Delivery note**, **Change order**, **Call sheet** or **Purchase order** at its top; opening a document's tab chooses it for you. For a quote, invoice or delivery note, tick **Cover page** to include one.
 
-The preview starts with your newest project, or your newest purchase order, and says which at the bottom. To see the settings on another, such as a project with a ship-to, a carrier, crew or subrentals, choose it from the box at the top of the preview: search for a project by its name or client, or for a purchase order by its number or who it's for. Archived projects aren't listed. Your choice is remembered in this browser. The preview appears once the business has a project or purchase order to show. If the project has no accepted quote, the change order previews as if everything had been added. **Purchase order** is only there if you can view purchase orders, and shows its number with the prefix on the page, as a new one would have. If something on the page can't be saved, such as a percentage that's too high, the preview says so instead. A preview is never stored and doesn't use up a number.
+The preview starts with your newest project, or your newest purchase order, and says which at the bottom. If the business has none yet, it starts with a sample. To see the settings on another, such as a project with a ship-to, a carrier, crew or subrentals, choose it from the box at the top of the preview: search for a project by its name or client, or for a purchase order by its number or who it's for. Archived projects aren't listed. Your choice is remembered in this browser. If the project has no accepted quote, the change order previews as if everything had been added. **Purchase order** is only there if you can view purchase orders, and shows its number with the prefix on the page, as a new one would have. If something on the page can't be saved, such as a percentage that's too high, the preview says so instead. A preview is never stored and doesn't use up a number.
+
+### The sample project {#sample-project}
+
+**Sample project** is first in the list of projects, and a sample purchase order of each type is first in the list of purchase orders. They are made up, with something in every part of each document, so you can see parts that your own projects may not have yet:
+
+- A client, a ship-to, a carrier and a venue
+- Equipment under more than one heading, with a discount, and a subrental, sales and a service
+- Crew in several roles, one of them an estimate and one not filled yet
+- On the invoice, which is for half of what is left: a deposit, a payment, what was invoiced before and what isn't invoiced yet. If you don't have permission to add project payments, it's for all that is left, and if you can't view them, those parts are left out
+- On the change order: lines added, removed and repriced, and a changed date
+
+They use your business's currency, region and wording. They are only for the preview: they aren't saved, and don't appear in your projects, purchase orders, searches or reports.
 
 ## Look & layout
 

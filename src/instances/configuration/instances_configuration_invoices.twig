@@ -471,14 +471,27 @@
         $(document).on("keydown", function (e) {
             if (e.key === "Escape" && !e.isDefaultPrevented() && previewOpen && !$(".modal.show").length) documentPreviewShow(false);
         });
-        //The project and purchase order that the preview is made from: the newest until another is picked, and null where there is none
+        //Made-up ones with something in every part of a document, listed before the real ones
+        var previewSamples = {{ previewSamples|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP'))|raw }};
+        //The project and purchase order that the preview is made from: the newest until another is picked, a sample if there is none, and null for those who can't see any
         var previewFrom = {
             project: {{ (previewProject ? {id: previewProject.projects_id, name: previewProject.projects_name} : null)|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP'))|raw }},
             purchaseOrder: {{ (previewPurchaseOrder ? {id: previewPurchaseOrder.purchaseOrders_id, name: (previewPurchaseOrder.numberPrinted ?: "a purchase order") ~ " for " ~ previewPurchaseOrder.purchaseOrders_payeeName} : null)|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP'))|raw }}
         };
         //The one last picked in this browser, by ID. It is only used once the server says that it is still there to be seen
         var previewStorage = "documentPreview-{{ USERDATA.instance.instances_id }}-", previewRemembered = {};
-        $.each(previewFrom, function (kind) { previewRemembered[kind] = localStorage.getItem(previewStorage + kind); });
+        $.each(previewFrom, function (kind) {
+            previewRemembered[kind] = localStorage.getItem(previewStorage + kind);
+            var sample = $.grep(previewSamples[kind], function (item) { return item.id === previewRemembered[kind]; })[0];
+            if (sample) previewRemembered[kind] = null;
+            previewFrom[kind] = sample || previewFrom[kind] || previewSamples[kind][0] || null;
+        });
+        //The samples to list first in a picker, on its first page of results
+        function previewSampleItems(kind, params) {
+            if ((params.page || 1) > 1) return [];
+            var term = $.trim(params.term || "").toLowerCase();
+            return $.map($.grep(previewSamples[kind], function (item) { return item.name.toLowerCase().indexOf(term) !== -1; }), function (item) { return { id: item.id, name: item.name, text: item.name }; });
+        }
         function previewProjectItem(project) { return { id: project.projects_id, name: project.projects_name, text: project.projects_name + (project.clients_name ? " (" + project.clients_name + ")" : "") }; }
         function previewPurchaseOrderItem(order) {
             var name = (order.numberPrinted || "a purchase order") + " for " + order.purchaseOrders_payeeName;
@@ -515,7 +528,7 @@
                     var term = $.trim(params.term || "").toLowerCase(), end = (params.page || 1) * 50;
                     var found = $.grep($.map((data && data.result && data.response) || [], previewProjectItem), function (item) { return item.text.toLowerCase().indexOf(term) !== -1; });
                     found.sort(function (a, b) { return b.id - a.id; });
-                    return { results: found.slice(end - 50, end), pagination: { more: found.length > end } };
+                    return { results: previewSampleItems("project", params).concat(found.slice(end - 50, end)), pagination: { more: found.length > end } };
                 }
             }
         });
@@ -524,9 +537,9 @@
             ajax: {
                 url: "{{ CONFIG.ROOTURL }}/api/purchaseOrders/list.php", dataType: "json", type: "POST", delay: 250,
                 data: function (params) { return { q: params.term || "", page: params.page || 1 }; },
-                processResults: function (data) {
-                    if (!data || !data.result) return { results: [] };
-                    return { results: $.map(data.response.purchaseOrders, previewPurchaseOrderItem), pagination: { more: data.response.pagination.page < data.response.pagination.total } };
+                processResults: function (data, params) {
+                    if (!data || !data.result) return { results: previewSampleItems("purchaseOrder", params) };
+                    return { results: previewSampleItems("purchaseOrder", params).concat($.map(data.response.purchaseOrders, previewPurchaseOrderItem)), pagination: { more: data.response.pagination.page < data.response.pagination.total } };
                 }
             }
         });
@@ -555,7 +568,7 @@
                 if (shown !== null && previewRemembered[kind]) return documentPreviewRestore(kind);
                 $("#documentPreview, #documentPreviewUsing, #documentPreviewPick").toggle(shown !== null);
                 $("#documentPreviewCoverOption").toggle($.inArray(type, ["quote", "invoice", "deliveryNote"]) !== -1);
-                $("#documentPreviewNone").toggle(shown === null).text(isPurchaseOrder ? "Once the business has a purchase order, a preview of it with these settings is shown here." : "Once the business has a project, a preview of its documents with these settings is shown here.");
+                $("#documentPreviewNone").toggle(shown === null).text("You need permission to view " + (isPurchaseOrder ? "purchase orders" : "projects") + " to see a preview of these settings.");
                 if (shown === null) return;
                 $("#documentPreviewUsing span").text(shown.name);
                 //As the generate form does: a delivery note in a boxed layout starts with its tags, notes and tick boxes

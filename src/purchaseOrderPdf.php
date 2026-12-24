@@ -4,13 +4,19 @@ require_once __DIR__ . '/common/libs/bCMS/purchaseOrders.php';
 //A purchase order as a PDF. With preview it is only shown; otherwise it is stored with the purchase order, where files are
 //kept and the user may edit it, and downloaded
 if (!$AUTH->instancePermissionCheck("PURCHASE_ORDERS:VIEW")) die($TWIG->render('404.twig', $PAGEDATA));
-$purchaseOrder = purchaseOrderById($_GET['id'] ?? null);
+//The document settings page can preview made-up ones
+$sample = null;
+if (isset($_GET['preview']) and $AUTH->instancePermissionCheck("BUSINESS:BUSINESS_SETTINGS:VIEW")) {
+    require_once __DIR__ . '/common/libs/Documents/sampleDocuments.php';
+    $sample = samplePurchaseOrder($_GET['id'] ?? null);
+}
+$purchaseOrder = $sample ?? purchaseOrderById($_GET['id'] ?? null);
 if (!$purchaseOrder) die($TWIG->render('404.twig', $PAGEDATA));
 
 $PAGEDATA['purchaseOrder'] = $purchaseOrder;
 //One that only asks for a quote mustn't look like an order
 $PAGEDATA['TITLE'] = $purchaseOrder['purchaseOrders_status'] == "quoteRequested" ? "Request for Quote" : $purchaseOrder['type']['title'];
-$PAGEDATA['lines'] = purchaseOrderLinesPrinted(purchaseOrderLines($purchaseOrder['purchaseOrders_id']));
+$PAGEDATA['lines'] = purchaseOrderLinesPrinted($sample['lines'] ?? purchaseOrderLines($purchaseOrder['purchaseOrders_id']));
 $PAGEDATA['totals'] = purchaseOrderTotalsFor($purchaseOrder, $PAGEDATA['lines']);
 
 $PAGEDATA['DOCUMENTS'] = documentSettings();

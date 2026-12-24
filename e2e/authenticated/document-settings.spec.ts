@@ -627,16 +627,13 @@ test.describe("previewing the settings", () => {
     await expect(page.frameLocator("#documentPreview").locator("body")).toHaveAttribute("data-preview-bytes", /^[1-9]\d{3,}$/);
     await made("Signed unsaved").toBe(true);
 
-    // With none to show it says so
+    // With none to show it uses a sample
     dbQuery("UPDATE purchaseOrders SET purchaseOrders_deleted = purchaseOrders_deleted + 2 WHERE instances_id = ?", [a.instanceId]);
     try {
       await page.reload({ waitUntil: "domcontentloaded" });
       await page.locator("#documentPreviewToggle").click();
-      await expect(page.locator("#documentPreviewNone")).toHaveText(/^Once the business has a purchase order/);
-      await expect(page.locator("#documentPreview")).toBeHidden();
-      await type.selectOption("quote");
-      await expect(page.locator("#documentPreview")).toBeVisible();
-      await expect(page.locator("#documentPreviewNone")).toBeHidden();
+      await expect(using).toContainText("Using Sample labor purchase order,");
+      await made("Sample Vendor").toBe(true);
     } finally {
       dbQuery("UPDATE purchaseOrders SET purchaseOrders_deleted = purchaseOrders_deleted - 2 WHERE instances_id = ? AND purchaseOrders_deleted > 1", [a.instanceId]);
     }

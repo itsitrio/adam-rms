@@ -1,10 +1,19 @@
 <?php
 require_once __DIR__ . '/../common/headSecure.php';
 if (!$AUTH->instancePermissionCheck("PROJECTS:VIEW") or !isset($_GET['id'])) die($TWIG->render('404.twig', $PAGEDATA));
+//The document settings page can preview a made-up project, which is only in the database until this page has been made
+$isSample = $_GET['id'] === "sample";
+if ($isSample) {
+    if (!isset($_GET['preview']) or !$AUTH->instancePermissionCheck("BUSINESS:BUSINESS_SETTINGS:VIEW")) die($TWIG->render('404.twig', $PAGEDATA));
+    require_once __DIR__ . '/../common/libs/Documents/sampleDocuments.php';
+    unset($_POST['id'], $_POST['formData']); //data.php would take these over the ID
+    $_GET = array_replace($_GET, sampleOptions($_GET['type'] ?? ""), ["id" => sampleProject()]);
+}
 $QUOTE_OMIT_HIDDEN_ASSIGNMENTS = (!isset($_GET['type']) or $_GET['type'] != "deliveryNote"); //Hidden assignments are left off quotes and invoices, but delivery notes list everything
 //Lines the project shows by their published name are, unless the document is asked for with what they really are
 $QUOTE_PUBLISHED_NAMES = (!empty($_GET['publishedNames']) ? (!empty($_GET['mergePublishedNames']) ? "merge" : "show") : false);
 require_once __DIR__ . '/../api/projects/data.php'; //Where most of the data comes from
+if ($isSample) sampleProjectDocuments($PAGEDATA['project'], $PAGEDATA['FINANCIALS']);
 require_once __DIR__ . '/../common/libs/bCMS/quoteLayout.php';
 
 $PAGEDATA['GET'] = $_GET;
@@ -114,8 +123,8 @@ if ($PAGEDATA['documentType'] == "quote") {
     $PAGEDATA['CHANGEORDER'] = $snapshot;
     $PAGEDATA['CHANGEORDER']['changes'] = documentChangesForDisplay($snapshot['changes'], true, $PAGEDATA['DOCUMENTS']['labels']['otherAdjustments']);
     $revise = $contract['open'] ? (int) $contract['open']['documents_number'] : false;
-} elseif ($PAGEDATA['documentType'] == "invoice" and $PAGEDATA['project']['projectsTypes_config_finance'] == 1 and $CONFIG['FILES_ENABLED'] == "Enabled" and $AUTH->data['instance']['instances_storageEnabled'] == 1) {
-    //What it bills and which number it gets. Where files aren't stored there are no other invoices to take into account
+} elseif ($PAGEDATA['documentType'] == "invoice" and $PAGEDATA['project']['projectsTypes_config_finance'] == 1 and ($isSample or ($CONFIG['FILES_ENABLED'] == "Enabled" and $AUTH->data['instance']['instances_storageEnabled'] == 1))) {
+    //What it bills and which number it gets. Where files aren't stored there are no other invoices to take into account, but for the sample's
     $previewingSettings = ($PAGEDATA['PREVIEW'] and count($_POST) > 0);
     $invoice = invoiceDraft($PAGEDATA['project'], $PAGEDATA['FINANCIALS'], $PAGEDATA['CHILDREN'], $_GET, ["subProjects" => !empty($_GET['subProjects']), "options" => array_values(array_filter(DOCUMENT_OPTIONS, fn($option) => !empty($_GET[$option]))), "publishedNames" => $QUOTE_PUBLISHED_NAMES !== false]);
     if (is_string($invoice)) {
@@ -158,6 +167,8 @@ $PAGEDATA['DOCUMENTNUMBERPRINTED'] = DocumentNumbers::printed($PAGEDATA['DOCUMEN
 if ($sameRevision) $PAGEDATA['SNAPSHOTHASH'] = documentSnapshotHash((int) $sameRevision['documents_id']);
 $PAGEDATA['SAMEREVISION'] = $sameRevision !== null;
 $PAGEDATA['SUPERSEDES'] = ($PAGEDATA['documentType'] == "changeOrder" or ($PAGEDATA['documentType'] == "quote" and !empty($_GET['revisionNote']))) ? documentSupersedes($PAGEDATA['DOCUMENTNUMBER'] ?? ["documents_revision" => 1], $PAGEDATA['documentType'], (int) $PAGEDATA['project']['projects_id'], $PAGEDATA['DOCUMENTS']) : "";
+
+if ($isSample) $PAGEDATA['project']['projects_id'] = "####"; //Its number, as it is printed. Nothing after this looks it up
 
 //Which of the business's addresses the document prints as ours: the one chosen when generating it ("main" or one of the
 //business's other addresses), otherwise the project's. A project whose address has since been removed uses the main one
@@ -216,3 +227,4 @@ foreach ($PAGEDATA['CHILDREN'] as $key => $child) $PAGEDATA['CHILDREN'][$key]['p
 if ($PAGEDATA['documentType'] == "changeOrder" and !$PAGEDATA['project']['features']['delivery']) $PAGEDATA['CHANGEORDER']['dates'] = array_values(array_filter($PAGEDATA['CHANGEORDER']['dates'], fn($change) => !in_array($change['date'], ["deliver", "collect"])));
 
 echo $TWIG->render('project/pdf.twig', $PAGEDATA);
+if ($isSample) $DBLIB->rollback();
