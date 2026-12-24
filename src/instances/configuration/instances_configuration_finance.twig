@@ -38,6 +38,38 @@
                         </div>
                         <small class="form-text text-muted">New crew on a project start with this markup, so entering what someone costs prices them for the client. It can be changed for each person, and changing it here leaves crew already on projects as they are. Leave it empty for no default.</small>
                     </div>
+                    <h5 class="mt-4">Vendor payments for taxes</h5>
+                    <p class="text-muted">The <a href="{{ CONFIG.ROOTURL }}/reports/report.php?report=1099-candidates">{{ vendorReport.name }}</a> report lists who you paid enough in a year to look at for a tax form, such as a 1099 in the US. Ask your accountant what applies where you are.</p>
+                    <div class="form-group">
+                        <label for="instances_config_vendorReportName">Report name</label>
+                        <input type="text" maxlength="100" class="form-control" id="instances_config_vendorReportName" value="{{ USERDATA.instance.instances_config_vendorReportName }}" placeholder="{{ vendorReport.defaultName }}" style="max-width: 320px;">
+                        <small class="form-text text-muted">Leave it empty to call it {{ vendorReport.defaultName }}.</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="instances_config_vendorReportThreshold">List who was paid at least</label>
+                        <div class="input-group" style="max-width: 320px;">
+                            <input type="text" inputmode="decimal" autocomplete="off" class="form-control" id="instances_config_vendorReportThreshold" value="{{ vendorReport.thresholdSet }}" placeholder="{{ vendorReport.thresholdDefault }}">
+                            <div class="input-group-append"><span class="input-group-text">{{ USERDATA.instance.instances_config_currency }} in a year</span></div>
+                        </div>
+                        <small class="form-text text-muted">What the report starts with. Whoever runs it can type another amount. Leave it empty for {{ vendorReport.thresholdDefault }}.</small>
+                    </div>
+                    <div class="form-group" id="instances_config_vendorReportTypes">
+                        <label>Purchase orders that count</label>
+                        {% for type, name in vendorReport.typeNames %}
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" value="{{ type }}" id="vendorReportType_{{ type }}" {{ type in vendorReport.types ? "checked" }}>
+                                <label class="form-check-label" for="vendorReportType_{{ type }}">{{ name }}</label>
+                            </div>
+                        {% endfor %}
+                        <small class="form-text text-muted">Payments that aren't for a purchase order always count, as they could be for any of these.</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="instances_config_vendorReportYearStart">Reporting year starts in</label>
+                        <select class="form-control" id="instances_config_vendorReportYearStart" style="max-width: 320px;">
+                            {% for month in 1..12 %}<option value="{{ month }}" {{ vendorReport.yearStart == month ? "selected" }}>{{ ("2000-" ~ month ~ "-01")|date("F") }}</option>{% endfor %}
+                        </select>
+                        <small class="form-text text-muted">The report's years start on the first of this month, whichever month your financial year starts in.</small>
+                    </div>
                 </div>
                 <div class="card-footer">
                     {% if "BUSINESS:BUSINESS_SETTINGS:EDIT"|instancePermissions %}
@@ -53,7 +85,11 @@
                                 { 'name': 'instances_config_paymentDueDays','value':$('#instances_config_paymentDueDays').val() },
                                 { 'name': 'instances_config_financialYearStart','value':$('#instances_config_financialYearStart').val() },
                                 { 'name': 'instances_config_depreciationMonths','value':$('#instances_config_depreciationMonths').val() },
-                                { 'name': 'instances_config_laborMarkupPercent','value':$('#instances_config_laborMarkupPercent').val() }
+                                { 'name': 'instances_config_laborMarkupPercent','value':$('#instances_config_laborMarkupPercent').val() },
+                                { 'name': 'instances_config_vendorReportName','value':$('#instances_config_vendorReportName').val() },
+                                { 'name': 'instances_config_vendorReportThreshold','value':$('#instances_config_vendorReportThreshold').val() },
+                                { 'name': 'instances_config_vendorReportTypes','value':$('#instances_config_vendorReportTypes input:checked').map(function () { return this.value; }).get().join(",") },
+                                { 'name': 'instances_config_vendorReportYearStart','value':$('#instances_config_vendorReportYearStart').val() }
                             ]
                         }, function (data) {
                             location.reload();

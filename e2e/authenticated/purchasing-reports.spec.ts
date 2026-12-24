@@ -225,6 +225,83 @@ test("vendor spend goes by the day of each payment, and 1099 candidates by what 
   await context.dispose();
 });
 
+test("the report of who may need a 1099 follows the business's own settings", async ({ asA, asLimitedA, playwright, seeded, tenants: { a, b } }) => {
+  const save = (session: Session, fields: Record<string, string>) => session.api("/api/instances/editInstance.php", { formData: formData(fields) });
+  const set = async (session: Session, fields: Record<string, string>) => expect((await save(session, fields)).json, JSON.stringify(fields)).toMatchObject({ result: true });
+  const stored = (id: number) => dbQuery<Row>("SELECT instances_config_vendorReportName name, instances_config_vendorReportThreshold threshold, instances_config_vendorReportTypes types, instances_config_vendorReportYearStart yearStart FROM instances WHERE instances_id = ?", [id])[0];
+  const unset = { name: null, threshold: null, types: null, yearStart: 1 };
+  const names = async (query: string) => (await report(asA, `1099-candidates&${query}`, "Paid to")).map((row) => row["Paid to"]).filter((name) => name !== "Total").sort();
+  const title = async () => (await asA.page("/reports/report.php?report=1099-candidates&year=2017&format=csv")).body.replace(/^\uFEFF/, "").split(/\r?\n/)[0].replace(/"/g, "");
+  const [{ region }] = dbQuery<Row>("SELECT instances_config_region region FROM instances WHERE instances_id = ?", [a.instanceId]);
+  const context = await playwright.request.newContext({ baseURL: BASE_URL });
+  try {
+    // One payee for each type of purchase order, and one paid in February 2018, which is in the year from April 2017
+    for (const [type, amount, date] of [["labor", 700, "2017-06-01"], ["service", 650, "2017-06-01"], ["subrental", 800, "2017-06-01"], ["goods", 900, "2017-06-01"], ["labor", 1000, "2018-02-01"]] as [string, number, string][]) {
+      const name = date.startsWith("2018") ? "Later labor" : `Only ${type}`;
+      const id = await order(asA, type, { purchaseOrders_payeeName: name }, 1, amount, { purchaseOrders_orderDate: date });
+      await pay(asA, date, amount, [{ bill: await bill(asA, { payeeName: name }, date, amount, [{ purchaseOrder: id }]), amount: String(amount) }]);
+    }
+
+    // B's settings are its own
+    const asB = await newSession(context, seeded.b.users.full.email, seeded.password);
+    await set(asB, { instances_config_vendorReportName: "B's own report", instances_config_vendorReportThreshold: "1", instances_config_vendorReportTypes: "goods", instances_config_vendorReportYearStart: "4" });
+    expect(stored(b.instanceId)).toEqual({ name: "B's own report", threshold: 100, types: "goods", yearStart: 4 });
+    expect((await asB.page("/reports/report.php?report=1099-candidates")).body).toContain("B&#039;s own report");
+    expect(stored(a.instanceId)).toEqual(unset);
+
+    // Without any, it is as it was: at least 600 for labor and services in a calendar year
+    const page = (await asA.page("/reports/report.php?report=1099-candidates&year=2017")).body;
+    expect(page).toContain('id="reportThreshold" class="form-control form-control-sm mr-3 mb-2" style="width: 100px;" value="600.00"');
+    expect(page).toMatch(/<option value="2017" selected>2017<\/option>/);
+    expect(await names("year=2017")).toEqual(["Only labor", "Only service"]);
+    expect(Object.keys((await report(asA, "1099-candidates&year=2017", "Paid to"))[0])).toEqual(["Paid to", "Kind", "Paid, to look at", "Address on file", "Labor", "Services", "Not on a purchase order", "Note", "Paid by card", "Subrentals (not counted)"]);
+    for (const [key, name] of [["US", "1099 candidates"], ["DE", "Vendor payments report"]]) {
+      dbQuery("UPDATE instances SET instances_config_region = ? WHERE instances_id = ?", [key, a.instanceId]);
+      expect(await title(), key).toBe(name);
+    }
+
+    // The amount, which whoever runs it can still change
+    await set(asA, { instances_config_vendorReportThreshold: "700" });
+    expect(await names("year=2017")).toEqual(["Only labor"]);
+    expect(await names("year=2017&threshold=650")).toEqual(["Only labor", "Only service"]);
+    // The types that count
+    await set(asA, { instances_config_vendorReportTypes: "goods,subrental" });
+    expect(await names("year=2017")).toEqual(["Only goods", "Only subrental"]);
+    expect((await report(asA, "1099-candidates&year=2017", "Paid to")).find((row) => row["Paid to"] === "Only goods")).toMatchObject({ "Paid, to look at": "900.00", Goods: "900.00", Subrentals: "0.00", "Labor (not counted)": "0.00", Note: "" });
+    // The month its years start in
+    await set(asA, { instances_config_vendorReportTypes: "labor", instances_config_vendorReportYearStart: "4" });
+    expect(await names("year=2017")).toEqual(["Later labor", "Only labor"]);
+    expect(await names("year=2018")).toEqual([]);
+    expect((await asA.page("/reports/report.php?report=1099-candidates&year=2017")).body).toMatch(/<option value="2017" selected>Apr 2017 – Mar 2018<\/option>/);
+    // The year that today is in is the one it opens on
+    const now = new Date();
+    const current = now.getUTCFullYear() - (now.getUTCMonth() < 3 ? 1 : 0);
+    expect((await asA.page("/reports/report.php?report=1099-candidates")).body).toContain(`<option value="${current}" selected>`);
+    // Its name, in the list of reports too
+    await set(asA, { instances_config_vendorReportName: "  T4A <b>list</b> " });
+    expect(await title()).toBe("T4A <b>list</b>");
+    for (const url of ["/reports/", "/reports/report.php?report=1099-candidates", "/instances/configuration/finance.php"]) {
+      const { body } = await asA.page(url);
+      expect(body, url).toContain("T4A &lt;b&gt;list&lt;/b&gt;");
+      expect(body, url).not.toContain("T4A <b>");
+    }
+
+    // What isn't valid, or isn't theirs to change, isn't saved
+    const before = stored(a.instanceId);
+    for (const bad of [{ instances_config_vendorReportName: "x".repeat(101) }, { instances_config_vendorReportThreshold: "lots" }, { instances_config_vendorReportThreshold: "-1" }, { instances_config_vendorReportTypes: "labor,rent" }, { instances_config_vendorReportTypes: "" }, { instances_config_vendorReportYearStart: "13" }, { instances_config_vendorReportYearStart: "" }] as Record<string, string>[])
+      expect((await save(asA, bad)).json, JSON.stringify(bad)).toMatchObject({ result: false });
+    expect(succeeded(await save(asLimitedA, { instances_config_vendorReportName: "Not allowed", instances_config_vendorReportThreshold: "5", instances_config_vendorReportTypes: "goods", instances_config_vendorReportYearStart: "7" }))).toBe(false);
+    expect(stored(a.instanceId)).toEqual(before);
+    // Left empty, the name and amount are the usual ones again
+    await set(asA, { instances_config_vendorReportName: "", instances_config_vendorReportThreshold: "" });
+    expect(stored(a.instanceId)).toMatchObject({ name: null, threshold: null });
+  } finally {
+    dbQuery("UPDATE instances SET instances_config_vendorReportName = NULL, instances_config_vendorReportThreshold = NULL, instances_config_vendorReportTypes = NULL, instances_config_vendorReportYearStart = 1 WHERE instances_id IN (?, ?)", [a.instanceId, b.instanceId]);
+    dbQuery("UPDATE instances SET instances_config_region = ? WHERE instances_id = ?", [region, a.instanceId]);
+    await context.dispose();
+  }
+});
+
 test("the accounting export has a row for each line, that add up to each document", async ({ asA, asLimitedA, playwright, seeded, tenants: { a } }) => {
   test.slow();
   const { id, labor } = await scenario(asA, a);

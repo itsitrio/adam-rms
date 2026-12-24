@@ -4,6 +4,7 @@
  */
 
 require_once __DIR__ . '/../bCMS/projectBudget.php';
+require_once __DIR__ . '/vendorReport.php';
 
 /**
  * Projects' plans next to what was ordered, received, billed and paid. How each figure is worked out is in bCMS/projectBudget.php.
@@ -180,19 +181,24 @@ function reportVendorSpend(ReportContext $ctx)
 }
 
 /**
- * Who may need a 1099: what they were paid for labor, services and things that aren't on a purchase order, as those could be either, comes to
- * the threshold. It never has tax IDs, which the app doesn't store: they are on the W-9 itself.
+ * Who may need a 1099, or a form like it elsewhere: what they were paid for the types of purchase order the business counts (labor and services
+ * unless it chose others), and things that aren't on a purchase order, as those could be any of them, comes to the threshold.
+ * It never has tax IDs, which the app doesn't store: they are on the W-9 itself.
  */
 function report1099Candidates(ReportContext $ctx)
 {
     global $AUTH;
-    $payees = array_filter(vendorSpend($ctx), fn($payee) => $payee['paid']['labor'] + $payee['paid']['service'] + $payee['paid']['other'] >= max(1, intval($ctx->params['threshold']->getAmount())));
+    $settings = vendorReportSettings($ctx->instance);
+    $types = $settings['types'];
+    $notCounted = array_values(array_diff(["labor", "service", "subrental", "goods"], $types));
+    $counted = fn($payee) => array_sum(array_intersect_key($payee['paid'], array_flip($types)));
+    $payees = array_filter(vendorSpend($ctx), fn($payee) => $counted($payee) + $payee['paid']['other'] >= max(1, intval($ctx->params['threshold']->getAmount())));
     $seePaperwork = ($AUTH->instancePermissionCheck("VENDORS:PAPERWORK:VIEW") and vendorPaperworkOn());
     $paperwork = $seePaperwork ? vendorPaperworkOf(array_values(array_filter(array_column($payees, "vendors_id")))) : [];
     $rows = [];
     $missing = 0;
     foreach ($payees as $payee) {
-        $known = $payee['paid']['labor'] + $payee['paid']['service'];
+        $known = $counted($payee);
         $row = ["payee" => reportPayeeLink($payee), "kind" => $payee['kind'], "counted" => $ctx->money($known + $payee['paid']['other'])] + array_map(fn($amount) => $ctx->money($amount), $payee['paid'])
             + ["card" => $ctx->money($payee['card']), "address" => $payee['address'] ? "Yes" : "No", "check" => $known < intval($ctx->params['threshold']->getAmount()) ? "Check what it was for" : ""];
         if ($seePaperwork) {
@@ -206,19 +212,21 @@ function report1099Candidates(ReportContext $ctx)
         }
         $rows[] = $row;
     }
+    $labels = ["labor" => "Labor", "service" => "Services", "subrental" => subrentalLabel("Subrentals"), "goods" => "Goods"];
     //Whether they can be reported comes first, as the table is wider than most screens
     $columns = [reportColumn("payee", "Paid to", "link"), reportColumn("kind", "Kind"), reportColumn("counted", "Paid, to look at", "money", true), ...($seePaperwork ? [reportColumn("w9", "W-9"), reportColumn("taxId", "Tax ID")] : []), reportColumn("address", "Address on file"),
-        reportColumn("labor", "Labor", "money", true), reportColumn("service", "Services", "money", true), reportColumn("other", "Not on a purchase order", "money", true), reportColumn("check", "Note"), reportColumn("card", "Paid by card", "money", true), reportColumn("subrental", subrentalLabel("Subrentals") . " (not counted)", "money", true)];
+        ...array_map(fn($type) => reportColumn($type, $labels[$type], "money", true), $types), reportColumn("other", "Not on a purchase order", "money", true), reportColumn("check", "Note"), reportColumn("card", "Paid by card", "money", true), ...array_map(fn($type) => reportColumn($type, $labels[$type] . " (not counted)", "money", true), array_values(array_diff($notCounted, ["goods"])))];
     $totals = reportSumColumns($ctx, $columns, $rows);
     $kpis = [["label" => "To look at", "value" => count($rows), "type" => "number"], ["label" => "Paid to them", "value" => $totals['counted'], "type" => "money"]];
     if ($seePaperwork) $kpis[] = ["label" => "W-9 missing or expired", "value" => $missing, "type" => "number"];
     return [
         "kpis" => $kpis,
-        "sections" => [["id" => "candidates", "title" => "Paid at least the threshold", "columns" => $columns, "rows" => $rows, "totals" => $totals, "empty" => "Nobody was paid that much for labor or services in this year."]],
+        "sections" => [["id" => "candidates", "title" => "Paid at least the threshold", "columns" => $columns, "rows" => $rows, "totals" => $totals, "empty" => "Nobody was paid that much for " . vendorReportTypeNames($types, "or") . " in this year."]],
         "notes" => array_values(array_filter([
-            "This is a list to start from, not tax advice. The amount that has to be reported has changed for recent years, so check the threshold for the year with your accountant or the IRS, and change it above.",
-            "Counted: payments made in the calendar year for labor and services, and for anything that isn't on a purchase order, as that could be either. Goods aren't counted. Nor are " . subrentalLabel("subrentals") . ", but rent for equipment can have to be reported too.",
-            "Payments by card are usually reported by the card company instead. Corporations often don't need a 1099, but the app doesn't know who is one: the W-9 says.",
+            "This is a list to start from, not tax advice. The amount that has to be reported has changed for recent years, so check the threshold for the year with your accountant or tax authority (the IRS in the US), and change it above. What it starts at, and what is counted, are in the finance settings.",
+            "Counted: payments made in the " . ($settings['yearStart'] == 1 ? "calendar year" : "year") . " for " . vendorReportTypeNames($types) . ", and for anything that isn't on a purchase order, as that could be for " . (count($types) == 1 ? "that" : "any of them") . " too."
+                . ($notCounted ? " Not counted: " . vendorReportTypeNames($notCounted) . "." : "") . (in_array("subrental", $notCounted) ? " Rent for equipment can have to be reported too." : ""),
+            "In the US, payments by card are usually reported by the card company instead, and corporations often don't need a 1099, but the app doesn't know who is one: the W-9 says.",
             "Tax IDs are never kept or shown here. They are on the W-9.",
             $seePaperwork ? null : "Whether each W-9 is on file is shown to people who can see vendor paperwork, once the business tracks it.",
         ])),

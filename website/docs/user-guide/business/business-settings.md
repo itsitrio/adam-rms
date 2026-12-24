@@ -138,6 +138,15 @@ Calendars number weeks by the week of the year. To label them yourself, for exam
 - **Depreciate assets over**: how many months an asset with a purchase cost takes to depreciate to nothing in the profit & loss, unless the asset has its own period. See [Reports](./reports#how-the-figures-are-worked-out).
 - **Default labor markup**: the percentage over cost that new crew on a project start with. Entering what someone costs then [prices them for the client](../projects/crew#pricing). Leave it empty for none. Changing it doesn't change crew already on projects.
 
+### Vendor payments for taxes {#vendor-payments}
+
+Many countries ask businesses to report who they paid over a certain amount, as the US does with the 1099. These set up the [report that lists them](./reports#vendor-spend). Ask your accountant what applies to you.
+
+- **Report name**: what the report is called. Left empty, it's "1099 candidates" if your business's [region](#basic-settings) is the United States, and "Vendor payments report" otherwise.
+- **List who was paid at least**: the amount the report starts with, in your business's currency. Left empty, it's 600. Whoever runs the report can type another amount.
+- **Purchase orders that count**: labor and services to start with. You can add subrentals and goods, or leave any out, but at least one has to count. Payments that aren't for a purchase order always count.
+- **Reporting year starts in**: the first month of the report's years, January to start with. It's separate from your financial year. Choose April for years from April to March.
+
 Click **Save**.
 
 ## Rate card {#rate-card}
