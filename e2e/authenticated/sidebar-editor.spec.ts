@@ -200,15 +200,16 @@ test("a link added since a sidebar was saved joins its section, which comes back
 
 test("the list of projects can be only one's own, and capped", async ({ asA, asLimitedA, tenants: { a } }) => {
   const mine = await newProject(asA, a, a.users.limited.id, { start: "2031-03-01 09:00:00", end: "2031-03-02 09:00:00" });
+  const theirs = await newProject(asA, a, a.users.full.id, { start: "2031-03-05 09:00:00", end: "2031-03-06 09:00:00" });
   const projectLinks = async (session: Session) => sidebar(await session.page("/")).filter(([, href]) => href.startsWith("/project/?id=")).map(([, href]) => Number(href.split("=")[1]));
   const all = await projectLinks(asLimitedA);
   expect(all).toContain(mine);
-  expect(all).toContain(a.projectId);
+  expect(all).toContain(theirs);
 
   await save(asLimitedA, [{ id: "projects", name: "Shows", items: links("allProjects", "projectList") }], { ...hideRest("allProjects", "projectList"), projects: { show: "mine", limit: 0 } });
-  // Only what they manage or crew: not the business's seeded project, which the full-access user manages
+  // Only what they manage or crew: not the one the full-access user manages, which has no crew
   expect(await projectLinks(asLimitedA)).toContain(mine);
-  expect(await projectLinks(asLimitedA)).not.toContain(a.projectId);
+  expect(await projectLinks(asLimitedA)).not.toContain(theirs);
 
   await save(asLimitedA, [{ id: "projects", name: "Shows", items: links("allProjects", "projectList") }], { ...hideRest("allProjects", "projectList"), projects: { show: "all", limit: 1 } });
   const capped = await asLimitedA.page("/");
