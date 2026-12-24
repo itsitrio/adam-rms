@@ -244,6 +244,11 @@ $TWIG->addFilter(new \Twig\TwigFilter('localDate', function ($value, $style = "d
 $TWIG->addFilter(new \Twig\TwigFilter('businessDate', function ($value, $style = "date") {
     return regionDate($value, $style, regionForBusiness(), clockForBusiness());
 }));
+// How the browser uploads a file of this kind (an s3files_meta_type) to the current business: see FileStorage::uploadRoute
+$TWIG->addFunction(new \Twig\TwigFunction('fileUploadRoute', function ($kind = null) {
+    global $AUTH;
+    return FileStorage::uploadRoute($kind, (isset($AUTH) and $AUTH->login and $AUTH->data['instance']) ? $AUTH->data['instance']['instances_id'] : null);
+}));
 $TWIG->addFunction(new \Twig\TwigFunction('regionChoices', function () {
     return regionChoices();
 }));

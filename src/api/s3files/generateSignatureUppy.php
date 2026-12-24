@@ -3,12 +3,15 @@ require_once __DIR__ . '/../apiHeadSecure.php';
 if ($CONFIG['FILES_ENABLED'] !== "Enabled") {
     finish(false, ["code" => null, "message" => "File uploads are disabled"]);
 }
-if ($CONFIG['FILES_STORAGE_DRIVER'] !== "S3") {
-    //Browsers upload straight to the bucket only with S3. With the Local driver they upload through appUploader.php, which records the file itself
-    finish(false, ["code" => null, "message" => "Uploads go through appUploader.php with this storage driver"]);
-}
 // Files go through the server (api/s3files/upload.php) instead, and the browser is never told where the bucket is
 if ($bCMS->s3ServerTransfer()) finish(false, ["code" => null, "message" => "Files are uploaded through the server on this installation"]);
+//Browsers ask here only when files of this kind can go straight to the bucket. Otherwise they upload through appUploader.php, which records the file itself
+$kind = $_POST['typeid'] ?? null;
+if (FileStorage::uploadRoute($kind, $AUTH->data['instance']['instances_id']) !== "direct") {
+    finish(false, ["code" => null, "message" => "Uploads go through appUploader.php with this storage driver"]);
+}
+//Where this file goes can depend on its size (FileStorage::nameFor), which the browser says here and uploadSuccess.php checks
+$driver = FileStorage::nameFor($kind, $AUTH->data['instance']['instances_id'], is_numeric($_POST['size'] ?? null) ? (int) $_POST['size'] : null);
 
 $DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
 $storageCapacity = $DBLIB->getvalue("instances", "instances_storageLimit");
@@ -46,7 +49,20 @@ $_SESSION['s3UploadKeys'] = array_filter(is_array($_SESSION['s3UploadKeys'] ?? n
     return $pending['expires'] > time();
 });
 $_SESSION['s3UploadKeys'] = array_slice($_SESSION['s3UploadKeys'], -100, null, true);
-$_SESSION['s3UploadKeys'][$filename] = ["users_userid" => $AUTH->data['users_userid'], "instances_id" => $AUTH->data['instance']['instances_id'], "expires" => time() + 3600];
+$_SESSION['s3UploadKeys'][$filename] = ["users_userid" => $AUTH->data['users_userid'], "instances_id" => $AUTH->data['instance']['instances_id'], "expires" => time() + 3600, "driver" => $driver];
+
+if ($driver === "Local") {
+    //This one is kept on the server: the browser posts it to localUpload.php, which stores it under the key, and then calls uploadSuccess.php as for the bucket
+    header('content-type: application/json');
+    echo json_encode([
+        'method' => 'POST',
+        'url' => $CONFIG['ROOTURL'] . '/api/s3files/localUpload.php',
+        'key' => $filename,
+        'fields' => ['key' => $filename],
+        'headers' => (object) [],
+    ]);
+    exit;
+}
 
 // Prepare a PutObject command.
 $command = $s3->getCommand('putObject', [
@@ -74,7 +90,7 @@ echo json_encode([
 /** @OA\Post(
  *     path="/s3files/generateSignatureUppy.php", 
  *     summary="Generate Signature Uppy", 
- *     description="Generate a signature for uploading a file to S3
+ *     description="Where to upload a file: a signed request to S3, or for a file that is kept on the server, a form to post to localUpload.php. Then call uploadSuccess.php with the key
 ", 
  *     operationId="generateSignatureUppy", 
  *     tags={"s3files"}, 
@@ -115,6 +131,22 @@ echo json_encode([
  *         required="true", 
  *         @OA\Schema(
  *             type="string"), 
+ *         ), 
+ *     @OA\Parameter(
+ *         name="typeid",
+ *         in="query",
+ *         description="File Type ID, which can decide where the file is kept",
+ *         required="false", 
+ *         @OA\Schema(
+ *             type="number"), 
+ *         ), 
+ *     @OA\Parameter(
+ *         name="size",
+ *         in="query",
+ *         description="The file's size in bytes, which can decide where the file is kept",
+ *         required="false", 
+ *         @OA\Schema(
+ *             type="number"), 
  *         ), 
  *     @OA\Parameter(
  *         name="contentType",

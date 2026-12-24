@@ -119,7 +119,7 @@ function vendorPaperworkStoreFile(array $upload, int $paperworkId, string $name)
     $extension = strtolower(pathinfo($upload['name'], PATHINFO_EXTENSION));
     $path = "uploads/VENDOR_PAPERWORK";
     $filename = time() . "-" . random_int(1000000000, 9999999999);
-    $storage = FileStorage::configured();
+    $storage = FileStorage::forUpload(VENDOR_PAPERWORK_FILE_TYPE, $AUTH->data['instance']['instances_id'], $upload['size']);
     if (!$storage->put($path . "/" . $filename . "." . $extension, $upload['tmp_name'], $bCMS->s3ContentType($extension)['type'])) finish(false, ["code" => null, "message" => "Could not store the file"]);
     $id = $DBLIB->insert("s3files", [
         "s3files_extension" => $extension,

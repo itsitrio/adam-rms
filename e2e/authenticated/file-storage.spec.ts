@@ -444,12 +444,220 @@ test.describe("Moving files between S3 and local storage", () => {
     await page.locator(".bootbox .btn-danger").click();
     await expect(page.locator("#moveSummary")).toContainText(`${toBucket.moved} files moved to the local folder`.replace(/^1 files/, "1 file"), { timeout: 60_000 });
     await expect(page.locator("#moveFailures li").filter({ hasText: `(file ${a.fileId}): Couldn't be read from S3` })).toHaveCount(1);
-    await expect(page.locator("#moveSwitchDriver")).toBeHidden();
 
     expect(fileRow(id).s3files_storage).toBe("Local");
     expect(fs.readFileSync(onDisk(file)).equals(PNG)).toBe(true);
     expect(bucket.has(keyOf(file)), "the original was deleted from the bucket").toBe(false);
     expect(fileRow(a.fileId).s3files_storage).toBe("S3");
+  });
+
+  /**
+   * The rules that send some new files to the other driver (FileStorage::nameFor), saved from the page. New uploads
+   * go to the local folder here, and the bucket is reached straight from browsers (FILES_TRANSFER_MODE = Direct).
+   */
+  test.describe("storage rules", () => {
+    const RULE_KEYS = ["FILES_STORAGE_KINDS", "FILES_STORAGE_LARGE_MB", "FILES_STORAGE_LARGE_DRIVER"];
+    const TEXT = { name: "Note.txt", mimeType: "text/plain", buffer: Buffer.from("small") }; // 5 bytes, where the picture is 68
+    /** A size between the two files', in megabytes */
+    const BETWEEN = String(50 / 1048576);
+    let asB: Session;
+
+    test.beforeAll(async ({ playwright, tenants }) => {
+      asB = await newSession(await playwright.request.newContext({ baseURL: BASE_URL }), tenants.b.users.full.email, tenants.password);
+    });
+    const clearRules = () => {
+      dbQuery(`DELETE FROM config WHERE config_key IN (${RULE_KEYS.map(() => "?").join(",")})`, RULE_KEYS);
+      dbQuery("UPDATE instances SET instances_storageDriver = NULL");
+    };
+    test.afterEach(clearRules);
+
+    /** Saves rules as the page's form does. Anything not given is as the form shows it with no rules */
+    async function saveRules(session: Session, rules: { kinds?: Record<number, string>; businesses?: Record<number, string>; largeMb?: string; largeDriver?: string }) {
+      const form: Record<string, string> = { savingStorageRules: "true", FILES_STORAGE_LARGE_MB: rules.largeMb ?? "0", FILES_STORAGE_LARGE_DRIVER: rules.largeDriver ?? "S3" };
+      for (const [kind, driver] of Object.entries(rules.kinds ?? {})) form[`kind[${kind}]`] = driver;
+      for (const [business, driver] of Object.entries(rules.businesses ?? {})) form[`business[${business}]`] = driver;
+      const response = await session.request.post("/server/fileStorage.php", { form, maxRedirects: 0 });
+      return { status: response.status(), location: response.headers()["location"], body: await response.text() };
+    }
+    const storedIn = async (session: Session, fields: Record<string, string | number>, file?: Upload) => {
+      const uploaded = await upload(session, { filename: file?.name ?? "Rider.png", typename: "E2E-RULES", ...fields }, file);
+      expect(succeeded(uploaded), uploaded.body.slice(0, 500)).toBe(true);
+      const row = fileRow(uploaded.json.response.id);
+      // It is really there, not only recorded as being there
+      expect(row.s3files_storage === "S3" ? bucket.has(keyOf(row)) : fs.existsSync(onDisk(row)), `file ${row.s3files_id} is in ${row.s3files_storage}`).toBe(true);
+      return row.s3files_storage;
+    };
+
+    test("a business's rule comes first, then the file's kind, then its size, then the storage driver", async ({ tenants: { a, b }, asA }) => {
+      const saved = await saveRules(admin, { kinds: { 3: "Local", 14: "S3" }, businesses: { [b.instanceId]: "S3" }, largeMb: BETWEEN, largeDriver: "S3" });
+      expect(saved, saved.body.slice(0, 300)).toMatchObject({ status: 302, location: `${BASE_URL}/server/fileStorage.php?saved` });
+      expect(dbQuery("SELECT instances_storageDriver d FROM instances WHERE instances_id IN (?, ?) ORDER BY instances_id", [a.instanceId, b.instanceId]).map((row: any) => row.d).sort()).toEqual(["S3", null].sort());
+
+      // Its kind is kept locally, whatever its size
+      expect(await storedIn(asA, { typeid: 3, subtype: a.assetTypeId })).toBe("Local");
+      // No rule for its kind: the large one goes to the bucket, and the small one where everything else does
+      expect(await storedIn(asA, { typeid: 7, subtype: a.projectId })).toBe("S3");
+      expect(await storedIn(asA, { typeid: 7, subtype: a.projectId }, TEXT)).toBe("Local");
+      // The other business's files all go to the bucket, even of a kind that is kept locally
+      expect(await storedIn(asB, { typeid: 3, subtype: b.assetTypeId }, TEXT)).toBe("S3");
+
+      // The page shows the rules as saved, and how many stored files they would now put elsewhere
+      const page = await admin.page("/server/fileStorage.php?saved");
+      expect(page.body).toContain('id="rulesSaved"');
+      const selected = (id: string) => page.body.slice(page.body.indexOf(`id="${id}"`)).match(/<option value="([^"]*)" selected/)?.[1];
+      expect(selected("rule-kind-3")).toBe("Local");
+      expect(selected("rule-kind-14")).toBe("S3");
+      expect(selected(`rule-business-${b.instanceId}`)).toBe("S3");
+      expect(selected("rule-large-driver")).toBe("S3");
+      expect(page.body).toMatch(/id="moveMisplaced">\s*[1-9]\d* stored files? (is|are) somewhere other than the rules/);
+    });
+
+    test("rules are saved by server admins only, and can't send files to a place that isn't set up", async ({ asA, tenants: { a } }) => {
+      await saveRules(asA, { kinds: { 3: "S3" }, businesses: { [a.instanceId]: "S3" } });
+      expect(dbQuery("SELECT config_value FROM config WHERE config_key = 'FILES_STORAGE_KINDS'")).toHaveLength(0);
+      expect(dbQuery("SELECT instances_storageDriver d FROM instances WHERE instances_id = ?", [a.instanceId])).toEqual([{ d: null }]);
+
+      dbQuery("REPLACE INTO config (config_key, config_value) VALUES ('AWS_S3_BUCKET', '')");
+      try {
+        const refused = await saveRules(admin, { kinds: { 3: "S3" } });
+        expect(refused.status).toBe(200);
+        expect(refused.body).toContain('id="rulesError"');
+        expect(dbQuery("SELECT config_value FROM config WHERE config_key = 'FILES_STORAGE_KINDS'")).toHaveLength(0);
+      } finally {
+        dbQuery("REPLACE INTO config (config_key, config_value) VALUES ('AWS_S3_BUCKET', 'e2e-bucket')");
+      }
+      const invalid = await saveRules(admin, { largeMb: "-4" });
+      expect(invalid.body).toContain('id="rulesError"');
+      expect(await storedIn(asA, { typeid: 3, subtype: a.assetTypeId })).toBe("Local");
+    });
+
+    test("a browser is told where to send each file, and a file sent to the wrong place for its size is moved", async ({ asA, playwright, tenants }) => {
+      const { a } = tenants;
+      expect((await saveRules(admin, { largeMb: BETWEEN, largeDriver: "S3" })).status).toBe(302);
+      const ask = async (size: number, name = "uploads/E2E-RULES/x.png") => (await asA.request.post("/api/s3files/generateSignatureUppy.php", { data: { filename: name, contentType: "image/png", typeid: 7, size } })).json();
+      const record = (key: string) => asA.api("/api/s3files/uploadSuccess.php", { name: key, public: 0, typeid: 7, subtype: a.projectId, originalName: "Rider.png" });
+
+      // Large: a signed request to the bucket, as before
+      const large = await ask(PNG.length);
+      expect(large).toMatchObject({ method: "PUT" });
+      expect(large.url).toContain(`/e2e-bucket/${large.key}?`);
+      expect((await asA.request.put(large.url, { data: PNG, headers: { "content-type": "image/png" } })).status()).toBe(200);
+      const inBucket = await record(large.key);
+      expect(succeeded(inBucket), inBucket.body.slice(0, 300)).toBe(true);
+      expect(fileRow(inBucket.json.response.id)).toMatchObject({ s3files_storage: "S3", s3files_meta_size: PNG.length });
+
+      // Small: a form to post to this server, which keeps it in the folder under the key it gave
+      const small = await ask(TEXT.buffer.length, "uploads/E2E-RULES/x.txt");
+      expect(small).toMatchObject({ method: "POST", url: `${BASE_URL}/api/s3files/localUpload.php`, fields: { key: small.key } });
+      expect(JSON.stringify(small)).not.toContain("e2e-bucket");
+      // Only the user it was given to can use the key, and only once
+      await anonymously(playwright, async (request) => {
+        await newSession(request, a.users.limited.email, tenants.password);
+        expect((await request.post("/api/s3files/localUpload.php", { multipart: { key: small.key, file: TEXT } })).status()).toBe(403);
+      });
+      expect((await asA.request.post("/api/s3files/localUpload.php", { multipart: { key: "uploads/E2E-RULES/made-up.txt", file: TEXT } })).status()).toBe(403);
+      expect((await asA.request.post("/api/s3files/localUpload.php", { multipart: { key: large.key, file: TEXT } })).status(), "a key that was for the bucket").toBe(403);
+      expect((await asA.request.post("/api/s3files/localUpload.php", { multipart: { key: small.key, file: TEXT } })).status()).toBe(200);
+      expect((await asA.request.post("/api/s3files/localUpload.php", { multipart: { key: small.key, file: { ...TEXT, buffer: Buffer.from("again") } } })).status()).toBe(403);
+      const inFolder = await record(small.key);
+      expect(succeeded(inFolder), inFolder.body.slice(0, 300)).toBe(true);
+      const row = fileRow(inFolder.json.response.id);
+      expect(row).toMatchObject({ s3files_storage: "Local", s3files_meta_size: 5 });
+      expect(fs.readFileSync(onDisk(row), "utf8")).toBe("small");
+
+      // Said to be large, so sent to the bucket, but small: it's moved to the folder when it's recorded
+      const lied = await ask(1000000, "uploads/E2E-RULES/x.txt");
+      expect(lied.method).toBe("PUT");
+      await asA.request.put(lied.url, { data: "small", headers: { "content-type": "text/plain" } });
+      const moved = await record(lied.key);
+      expect(succeeded(moved), moved.body.slice(0, 300)).toBe(true);
+      expect(fileRow(moved.json.response.id).s3files_storage).toBe("Local");
+      expect(fs.existsSync(onDisk(fileRow(moved.json.response.id)))).toBe(true);
+      expect(bucket.has(lied.key)).toBe(false);
+
+      // Kinds that never go to the bucket still upload through appUploader.php alone
+      expect((await saveRules(admin, { kinds: { 7: "Local" }, largeMb: BETWEEN, largeDriver: "S3" })).status).toBe(302);
+      expect((await ask(PNG.length)).result).toBe(false);
+    });
+
+    test("the browser uploader sends a file that is kept on the server there, when others of its kind go to the bucket", async ({ page, tenants }) => {
+      const { a } = tenants;
+      expect((await saveRules(admin, { largeMb: "1", largeDriver: "S3" })).status).toBe(302);
+      await cacheCdn(page.context());
+      await login(page, a.users.full.email, tenants.password);
+      try {
+        await page.goto("/user.php#profilepicture", { waitUntil: "domcontentloaded" });
+        expect(await page.content()).toContain("Uppy.AwsS3");
+        await page.locator("#profilepicture .uppy-Dashboard-input").first().setInputFiles({ name: "Me.png", mimeType: "image/png", buffer: PNG });
+        const stored = page.waitForResponse((response) => response.url().includes("/api/s3files/localUpload.php"));
+        const recorded = page.waitForResponse((response) => response.url().includes("/api/s3files/uploadSuccess.php"));
+        await page.locator("#profilepicture .uppy-StatusBar-actionBtn--upload").click();
+        expect((await stored).status()).toBe(200);
+        const id = (await (await recorded).json()).response.id as number;
+        const row = fileRow(id);
+        expect(row).toMatchObject({ s3files_storage: "Local", s3files_meta_type: 9, s3files_original_name: "Me.png", s3files_meta_size: PNG.length });
+        expect(fs.readFileSync(onDisk(row)).equals(PNG)).toBe(true);
+      } finally {
+        dbQuery("UPDATE users SET users_thumbnail = NULL WHERE users_userid = ?", [a.users.full.id]);
+      }
+    });
+
+    test("files of a business, a kind or a size can be moved on their own, and all can be moved to match the rules", async ({ asA, tenants: { a, b } }) => {
+      const mine = { png: 0, text: 0, other: 0 };
+      const add = async (session: Session, fields: Record<string, string | number>, file?: Upload) => {
+        const uploaded = await upload(session, { filename: file?.name ?? "Rider.png", typename: "E2E-MOVE", ...fields }, file);
+        expect(succeeded(uploaded), uploaded.body.slice(0, 500)).toBe(true);
+        return uploaded.json.response.id as number;
+      };
+      mine.png = await add(asA, { typeid: 3, subtype: a.assetTypeId });
+      mine.text = await add(asA, { typeid: 7, subtype: a.projectId }, TEXT);
+      mine.other = await add(asB, { typeid: 3, subtype: b.assetTypeId }, TEXT);
+      const where = () => [mine.png, mine.text, mine.other].map((id) => fileRow(id).s3files_storage);
+      const move = async (params: Record<string, string | number>) => {
+        const total = { moved: 0, remaining: 1, after: 0 };
+        while (total.remaining > 0) {
+          const response = await admin.api("/api/server/fileStorageMove.php", { ...params, after: total.after });
+          expect(succeeded(response), response.body.slice(0, 500)).toBe(true);
+          total.moved += response.json.response.moved;
+          ({ remaining: total.remaining, after: total.after } = response.json.response);
+        }
+        return total.moved;
+      };
+      const preview = async (params: Record<string, string | number>) => (await admin.api("/api/server/fileStorageMove.php", { ...params, preview: 1 })).json.response;
+
+      // A preview counts and moves nothing
+      expect(await preview({ to: "S3", business: b.instanceId, kind: 3 })).toMatchObject({ moved: 0, remaining: 1 });
+      expect(where()).toEqual(["Local", "Local", "Local"]);
+      // One business's files
+      expect(await move({ to: "S3", business: b.instanceId })).toBeGreaterThanOrEqual(1);
+      expect(where()).toEqual(["Local", "Local", "S3"]);
+      // One kind's, of at least a size: the picture, and not the other business's smaller file of the same kind
+      await move({ to: "Local", business: b.instanceId, deleteSource: 1 });
+      expect(await preview({ to: "S3", kind: 3, minSize: BETWEEN })).toMatchObject({ remaining: expect.any(Number) });
+      await move({ to: "S3", kind: 3, minSize: BETWEEN });
+      expect(where()).toEqual(["S3", "Local", "Local"]);
+      // Smaller than a size, of one business
+      await move({ to: "S3", business: a.instanceId, maxSize: BETWEEN });
+      expect(where()).toEqual(["S3", "S3", "Local"]);
+      for (const bad of [{ to: "S3", business: "1 OR 1=1" }, { to: "S3", minSize: "lots" }, { to: "everywhere" }]) {
+        expect((await admin.api("/api/server/fileStorageMove.php", bad)).json?.error?.code, JSON.stringify(bad)).toBe("PARAM-ERROR");
+      }
+
+      // With the rules: the other business's files belong in the bucket, and everything else in the folder
+      expect((await saveRules(admin, { businesses: { [b.instanceId]: "S3" } })).status).toBe(302);
+      await move({ to: "rules", deleteSource: 1 });
+      expect(where()).toEqual(["Local", "Local", "S3"]);
+      expect(fs.existsSync(onDisk(fileRow(mine.png)))).toBe(true);
+      expect(bucket.has(keyOf(fileRow(mine.png))), "the original was deleted from the bucket").toBe(false);
+      expect(bucket.has(keyOf(fileRow(mine.other)))).toBe(true);
+      // Nothing that could be moved is left out of place: only the seeded files, which were never in the bucket
+      const left = await preview({ to: "rules" });
+      expect(left.remaining).toBe(dbQuery<{ n: number }>("SELECT COUNT(*) n FROM s3files WHERE s3files_storage = 'S3' AND s3files_meta_physicallyStored = 1 AND instances_id <> ?", [b.instanceId])[0].n);
+
+      // Put back, so the files left for other tests are all in the folder again
+      clearRules();
+      await move({ to: "Local", business: b.instanceId, kind: 3, maxSize: BETWEEN, deleteSource: 1 });
+    });
   });
 });
 

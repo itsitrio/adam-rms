@@ -3,7 +3,7 @@ sidebar_position: 40
 title: Files
 ---
 
-AnthroRMS keeps files in S3-compatible storage or in a folder on the server (the "Local" driver), using the s3files table in the database to keep track of them. The drivers are in `src/common/libs/FileStorage/FileStorage.php`: use `FileStorage::forFile($file)` to read a file from whichever driver holds it, and `FileStorage::configured()` to store a new one. Links for browsers come from `bCMS::s3URL`, which checks the user may see the file. Most of the columns are fields related to the S3 specification for retrieving files, but some are added to make it easier to find files across the application.
+AnthroRMS keeps files in S3-compatible storage or in a folder on the server (the "Local" driver), using the s3files table in the database to keep track of them. The drivers are in `src/common/libs/FileStorage/FileStorage.php`: use `FileStorage::forFile($file)` to read a file from whichever driver holds it, and `FileStorage::forUpload($type, $instanceId, $size)` to store a new one, which follows the server's rules for where files of a business, a kind or a size are kept. A new file type needs a name in `FileStorage::KINDS` to be given a rule. Links for browsers come from `bCMS::s3URL`, which checks the user may see the file. Most of the columns are fields related to the S3 specification for retrieving files, but some are added to make it easier to find files across the application.
 
 | Column Name | Purpose |
 |-------------|---------|
