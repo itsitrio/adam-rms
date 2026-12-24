@@ -335,6 +335,10 @@ Files are stored by a storage driver (`src/common/libs/FileStorage/FileStorage.p
 
 The help inside the app (`src/help/`, `src/common/libs/Help/Help.php`) shows the same Markdown pages as the website: `website/docs/user-guide/` for everyone and `website/docs/hosting/` for users with a server permission. The **?** in the top bar opens the page whose `help_for` front matter names the app page being shown. When you add or change a page of the app, update its help page and `help_for`. The keys and what the app can display are in `website/docs/contributor/website/writing.md`, and `e2e/static/help.spec.ts` checks the pages' links, pictures and `help_for` paths
 
+### Sidebar
+
+The sidebar and the phone's bottom bar are drawn from `sidebarLayout` (`src/common/libs/Sidebar/Sidebar.php`): each person can arrange their own per business, and a business can set a default for everyone or for a role (`sidebarLayouts` table, edited in place by `src/static-assets/js/sidebarEditor.js`). To add a link, add it to `sidebarLayout::LINKS` with the permissions its page checks, not to `src/assets/template.twig`; it then shows in sidebars people have already arranged too
+
 ### Database Migrations
 
 Use Phinx with the `change()` method for reversible migrations. File naming: `YYYYMMDDHHmmss_description.php`.

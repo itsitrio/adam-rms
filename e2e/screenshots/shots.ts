@@ -43,6 +43,20 @@ export const shots: Shot[] = [
   { name: "dashboard", url: () => "/" },
   // The dashboard ready to rearrange: each widget gets its handle, arrows, width and remove buttons
   { name: "dashboard-edit", url: () => "/", before: async (page) => { await page.locator("#dashboardEditButton").click(); await page.waitForTimeout(300); } },
+  // The sidebar turned into its editor, and the box that adds a link of your own to it
+  { name: "sidebar-edit", url: () => "/", before: async (page) => { await page.locator("#sidebarEditButton").click(); await page.locator("#sidebarEditorSave").waitFor(); await page.waitForTimeout(300); } },
+  {
+    name: "sidebar-link",
+    url: () => "/",
+    before: async (page) => {
+      await page.locator("#sidebarEditButton").click();
+      await page.locator("#sidebarEditorAddLink").click();
+      await page.locator("#sidebarLinkName").fill("Truss in stock");
+      await page.locator("#sidebarLinkUrl").fill("/assets.php?q=truss");
+      await page.locator('.sidebarLinkIcon[data-icon="fas fa-search"]').click();
+      await page.waitForTimeout(400);
+    },
+  },
   { name: "search", url: () => "/search.php?term=Christmas" },
 
   // Assets

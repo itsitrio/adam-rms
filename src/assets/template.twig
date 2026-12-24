@@ -375,6 +375,34 @@ ignoreURLs: ['searchUser.php'] // Ignore user searches
 				opacity: .65;
 			}
 
+			/* Sidebar headings read the same whether built in or named by a user, and a collapsed section opens from its heading */
+			.nav-sidebar > .nav-header { text-transform: uppercase; }
+			.nav-sidebar > .nav-header.sidebarSectionToggle { cursor: pointer; }
+			.nav-sidebar > .nav-header.sidebarSectionToggle[aria-expanded="true"] > i { transform: rotate(-90deg); }
+			.nav-sidebar > .nav-item > .nav-sidebar { width: 100%; }
+
+			/* The sidebar's editor (static-assets/js/sidebarEditor.js). The sidebar is dark in every theme, so its colours are fixed */
+			#sidebarEditor { padding: .5rem .25rem 0; color: #fff; }
+			#sidebarEditor label, #sidebarEditor .sidebarEditorTitle { color: #fff; font-size: .8rem; font-weight: 600; margin-bottom: .25rem; }
+			#sidebarEditor .sidebarEditorTitle { text-transform: uppercase; margin-top: 1rem; }
+			#sidebarEditor .sidebarEditorHelp { color: #d6d8db; font-size: .8rem; line-height: 1.3; }
+			#sidebarEditor .sidebarEditorSection { margin-bottom: .75rem; }
+			#sidebarEditor .sidebarEditorSectionHead, #sidebarEditor .sidebarEditorItem { display: flex; align-items: center; }
+			#sidebarEditor .sidebarEditorSectionName { flex: 1 1 0; min-width: 0; margin: 0 .25rem; text-transform: uppercase; }
+			#sidebarEditor .sidebarEditorItems { min-height: 1.75rem; margin: .25rem 0 0; border-left: 2px solid rgba(255, 255, 255, .25); }
+			#sidebarEditor .sidebarEditorItem { padding: .15rem 0 .15rem .25rem; border-radius: .25rem; }
+			#sidebarEditor .sidebarEditorItem.sortable-ghost, #sidebarEditor .sidebarEditorSection.sortable-ghost { opacity: .4; }
+			#sidebarEditor .sidebarEditorHandle, #sidebarEditor .sidebarEditorSectionHandle { cursor: grab; padding: .25rem; color: #d6d8db; touch-action: none; }
+			#sidebarEditor .sidebarEditorItemIcon { width: 1.4rem; text-align: center; flex: none; }
+			#sidebarEditor .sidebarEditorItemName { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 0 .25rem; }
+			#sidebarEditor .sidebarEditorButton { color: #fff; flex: none; width: 1.6rem; padding: .15rem 0; }
+			#sidebarEditor .sidebarEditorButton:hover, #sidebarEditor .sidebarEditorButton:focus { background: rgba(255, 255, 255, .15); }
+			#sidebarEditor .sidebarEditorSectionCollapse[aria-pressed="true"] { background: #fff; color: #343a40; }
+			#sidebarEditorSections .sidebarEditorItemShow, #sidebarEditorHidden .sidebarEditorItemHide, #sidebarEditorHidden .sidebarEditorItemUp, #sidebarEditorHidden .sidebarEditorItemDown { display: none; }
+			.sidebarLinkIcon { width: 2.6rem; }
+			/* A phone shows the editor in the sidebar it slides in: its bottom bar would cover the editor's last buttons */
+			@media (max-width: 767.98px) { body.sidebarEditing .bottom-bar { display: none; } }
+
 			/*
             The sidebar's highlight, and the dark theme's fixes for Full Calendar, Select2 and the date range
             picker, are in static-assets/css/themes.css with the rest of the theme colours
@@ -415,6 +443,8 @@ ignoreURLs: ['searchUser.php'] // Ignore user searches
 		<div class="wrapper">
 			{# The top bar. Log out, the business switcher, the theme and help are in the account menu behind the user's picture, at the right: next to the menu button, a slightly-off tap logged people out. On phones the page's title sits in the bar and search is a button that opens a box over it #}
 			{% set fullMenu = USERDATA.instances|length > 0 and pageConfig.NOMENU != true %}
+			{# The sidebar and the phone's bottom bar, as this user or their business arranged them #}
+			{% set sidebar = USERDATA.instances|length > 0 ? sidebarMenu(projects|default([]), NAVIGATIONCMSPages|default([])) : {} %}
 			{% set avatar = CONFIG.FILES_ENABLED == "Enabled" and USERDATA.users_thumbnail ? USERDATA.users_thumbnail|s3URL("tiny") : CONFIG.ROOTURL ~ '/api/file/avatarGen.php?users_userid=' ~ USERDATA.users_userid %}
 			<nav class="main-header navbar navbar-expand {% if theme.scheme == "dark" %}navbar-dark{% else %}navbar-white navbar-light{% endif %}" id="top-bar">
 				<ul class="navbar-nav">
@@ -565,200 +595,21 @@ ignoreURLs: ['searchUser.php'] // Ignore user searches
 								<!-- Add icons to the links using the .nav-icon class
 																								                         with font-awesome or any other icon font library -->
 
-								{# What the business does day to day, by area. Anything set up once and then left lives under Settings, whose sections are settingsMenu() in common/libs/bCMS/bCMS.php #}
-								{% if USERDATA.instances|length > 0 %}
-									<li class="nav-item">
-										<a href="{{ CONFIG.ROOTURL }}/" class="nav-link">
-											<i class="nav-icon fas fa-tachometer-alt"></i>
-											<p>Dashboard</p>
-										</a>
-									</li>
-									{% if "PROJECTS:VIEW"|instancePermissions %}
-									<li class="nav-item">
-										<a href="{{ CONFIG.ROOTURL }}/instances/calendar.php" class="nav-link">
-											<i class="nav-icon far fa-calendar-alt"></i>
-											<p>Calendar</p>
-										</a>
-									</li>
-									{% endif %}
-									<li class="nav-header">ASSETS</li>
-									<li class="nav-item">
-										<a href="{{ CONFIG.ROOTURL }}/assets.php" class="nav-link">
-											<i class="nav-icon fas fa-warehouse"></i>
-											<p>Assets</p>
-										</a>
-									</li>
-									{% if "ASSETS:CREATE"|instancePermissions %}
-										<li class="nav-item">
-											<a href="{{ CONFIG.ROOTURL }}/newAsset.php" class="nav-link">
-												<i class="nav-icon fas fa-plus"></i>
-												<p>New Asset</p>
-											</a>
-										</li>
-									{% endif %}
-									{% if "ASSETS:IMPORT"|instancePermissions %}
-										<li class="nav-item">
-											<a href="{{ CONFIG.ROOTURL }}/instances/importAssets.php" class="nav-link">
-												<i class="nav-icon fas fa-upload"></i>
-												<p>Import Assets</p>
-											</a>
-										</li>
-									{% endif %}
-									<li class="nav-item">
-										<a href="{{ CONFIG.ROOTURL }}/instances/groups.php" class="nav-link">
-											<i class="nav-icon fas fa-layer-group"></i>
-											<p>Groups</p>
-										</a>
-									</li>
-									{% if "LOCATIONS:VIEW"|instancePermissions %}
-										<li class="nav-item">
-											<a href="{{ CONFIG.ROOTURL }}/location/" class="nav-link">
-												<i class="nav-icon fa fa-map-marked-alt"></i>
-												<p>Locations</p>
-											</a>
-										</li>
-									{% endif %}
-									{% if "MAINTENANCE_JOBS:VIEW"|instancePermissions %}
-										<li class="nav-item">
-											<a href="{{ CONFIG.ROOTURL }}/maintenance/" class="nav-link">
-												<i class="nav-icon fas fa-paint-roller"></i>
-												<p>Maintenance</p>
-											</a>
-										</li>
-									{% endif %}
-									{% if "ASSETS:ASSET_BARCODES:VIEW"|instancePermissions %}
-										<li class="nav-item">
-											<a href="{{ CONFIG.ROOTURL }}/maintenance/barcode.php" class="nav-link">
-												<i class="nav-icon fas fa-barcode"></i>
-												<p>Barcode Scanner</p>
-											</a>
-										</li>
-									{% endif %}
-									{% set settingsGroups = settingsMenu() %}
-									{% if "CLIENTS:VIEW"|instancePermissions or "PROJECTS:VIEW"|instancePermissions or "VENDORS:VIEW"|instancePermissions or "PURCHASE_ORDERS:VIEW"|instancePermissions or "VENDOR_BILLS:VIEW"|instancePermissions or "FINANCE:PAYMENTS_LEDGER:VIEW"|instancePermissions or "FINANCE:REPORTS:VIEW"|instancePermissions or "REPORTS:VIEW"|instancePermissions or "FINANCE:EXPENSES:VIEW"|instancePermissions or "FINANCE:LIABILITIES:VIEW"|instancePermissions or "BUSINESS:BUSINESS_STATS:VIEW"|instancePermissions or settingsGroups|length > 0 %}
-										<li class="nav-header">BUSINESS</li>
-									{% endif %}
-									{% if "CLIENTS:VIEW"|instancePermissions %}
-										<li class="nav-item">
-											<a href="{{ CONFIG.ROOTURL }}/clients.php" class="nav-link">
-												<i class="nav-icon fas fa-briefcase"></i>
-												<p>Clients</p>
-											</a>
-										</li>
-									{% endif %}
-									{% if "VENDORS:VIEW"|instancePermissions %}
-										<li class="nav-item">
-											<a href="{{ CONFIG.ROOTURL }}/vendors.php" class="nav-link">
-												<i class="nav-icon fas fa-store"></i>
-												<p>Vendors</p>
-											</a>
-										</li>
-									{% endif %}
-									{% if "PURCHASE_ORDERS:VIEW"|instancePermissions %}
-										<li class="nav-item">
-											<a href="{{ CONFIG.ROOTURL }}/purchaseOrders.php" class="nav-link">
-												<i class="nav-icon fas fa-file-invoice"></i>
-												<p>Purchase Orders</p>
-											</a>
-										</li>
-									{% endif %}
-									{% if "PROJECTS:VIEW"|instancePermissions or "PURCHASE_ORDERS:VIEW"|instancePermissions or "VENDOR_BILLS:VIEW"|instancePermissions %}
-										<li class="nav-item">
-											<a href="{{ CONFIG.ROOTURL }}/documents.php" class="nav-link">
-												<i class="nav-icon fas fa-folder-open"></i>
-												<p>Documents</p>
-											</a>
-										</li>
-									{% endif %}
-									{% if "VENDOR_BILLS:VIEW"|instancePermissions %}
-										<li class="nav-item">
-											<a href="{{ CONFIG.ROOTURL }}/vendorBills.php" class="nav-link">
-												<i class="nav-icon fas fa-receipt"></i>
-												<p>Vendor Bills</p>
-											</a>
-										</li>
-										<li class="nav-item">
-											<a href="{{ CONFIG.ROOTURL }}/payables.php" class="nav-link">
-												<i class="nav-icon fas fa-money-check-alt"></i>
-												<p>Payables</p>
-											</a>
-										</li>
-									{% endif %}
-									{% if "FINANCE:PAYMENTS_LEDGER:VIEW"|instancePermissions %}
-										<li class="nav-item">
-											<a href="{{ CONFIG.ROOTURL }}/ledger.php" class="nav-link">
-												<i class="nav-icon fas fa-coins"></i>
-												<p>Payments</p>
-											</a>
-										</li>
-										<li class="nav-item">
-											<a href="{{ CONFIG.ROOTURL }}/receivables.php" class="nav-link">
-												<i class="nav-icon fas fa-hand-holding-usd"></i>
-												<p>Receivables</p>
-											</a>
-										</li>
-									{% endif %}
-									{% if "FINANCE:REPORTS:VIEW"|instancePermissions or "REPORTS:VIEW"|instancePermissions or "FINANCE:EXPENSES:VIEW"|instancePermissions or "FINANCE:LIABILITIES:VIEW"|instancePermissions %}
-										<li class="nav-item">
-											<a href="{{ CONFIG.ROOTURL }}/reports/" class="nav-link">
-												<i class="nav-icon fas fa-file-invoice-dollar"></i>
-												<p>Reports</p>
-											</a>
-										</li>
-									{% endif %}
-									{% if "BUSINESS:BUSINESS_STATS:VIEW"|instancePermissions %}
-										<li class="nav-item">
-											<a href="{{ CONFIG.ROOTURL }}/instances/stats.php" class="nav-link">
-												<i class="nav-icon fas fa-chart-bar"></i>
-												<p>Stats</p>
-											</a>
-										</li>
-									{% endif %}
-									{% if settingsGroups|length > 0 %}
-										<li class="nav-item">
-											<a href="{{ settingsGroups[0].sections[0].url }}" class="nav-link{% if settingsGroups|filter(group => group.sections|filter(section => section.active)|length > 0)|length > 0 %} active{% endif %}" id="settingsLink">
-												<i class="nav-icon fas fa-cog"></i>
-												<p>Settings</p>
-											</a>
-										</li>
-									{% endif %}
-									{% if "PROJECTS:PROJECT_CREW:VIEW:VIEW_AND_APPLY_FOR_CREW_ROLES"|instancePermissions or "TRAINING:VIEW"|instancePermissions %}
-										<li class="nav-header">TEAM</li>
-									{% endif %}
-									{% if "PROJECTS:PROJECT_CREW:VIEW:VIEW_AND_APPLY_FOR_CREW_ROLES"|instancePermissions %}
-										<li class="nav-item">
-											<a href="{{ CONFIG.ROOTURL }}/project/crew/vacancies.php" class="nav-link">
-												<i class="nav-icon fas fa-notes-medical"></i>
-												<p>Crew Vacancies</p>
-											</a>
-										</li>
-									{% endif %}
-									{% if "TRAINING:VIEW"|instancePermissions %}
-										<li class="nav-item">
-											<a href="{{ CONFIG.ROOTURL }}/training/" class="nav-link">
-												<i class="nav-icon fas fa-graduation-cap"></i>
-												<p>Training</p>
-											</a>
-										</li>
-									{% endif %}
-									{% if "PROJECTS:VIEW"|instancePermissions %}
-										<li class="nav-header">PROJECTS</li>
-										{% if "PROJECTS:CREATE"|instancePermissions %}
-											<li class="nav-item">
-												<a href="{{ CONFIG.ROOTURL }}/project/new.php" class="nav-link">
-													<i class="nav-icon fas fa-plus"></i>
-													<p>New Project</p>
-												</a>
-											</li>
+								{# The sections and links as this user (or their business) arranged them: sidebarLayout in common/libs/Sidebar/Sidebar.php. Anything set up once and then left lives under Settings, whose sections are settingsMenu() in common/libs/bCMS/bCMS.php #}
+								{% for section in sidebar.sections %}
+									{% if section.name %}
+										{% if section.collapsed %}
+										<li class="nav-header sidebarSectionToggle" role="button" tabindex="0" aria-expanded="false" data-section="{{ loop.index }}">{{ section.name }}<i class="fas fa-angle-left float-right mt-1" aria-hidden="true"></i></li>
+										{% else %}
+										<li class="nav-header">{{ section.name }}</li>
 										{% endif %}
-										<li class="nav-item">
-											<a href="{{ CONFIG.ROOTURL }}/project/list.php" class="nav-link">
-												<i class="nav-icon fas fa-list-ol"></i>
-												<p>All Projects</p>
-											</a>
-										</li>
-										{% set archive = false %}
-										{% for project in projects %}
+									{% endif %}
+									{% set sectionClass = section.collapsed ? " sidebarSectionItem d-none" : "" %}
+									{% set sectionAttr = section.collapsed ? loop.index : "" %}
+									{% for item in section.items %}
+										{% if item.type == "projects" %}
+											{% if sectionAttr %}<li class="nav-item{{ sectionClass }}" data-in-section="{{ sectionAttr }}"><ul class="nav nav-pills nav-sidebar flex-column" data-widget="treeview" role="menu" data-accordion="false">{% endif %}
+										{% for project in sidebar.projects %}
 											{% if project.subProjects %}
 												<li class="nav-item has-treeview">
 													<a href="#" class="nav-link">
@@ -819,9 +670,17 @@ ignoreURLs: ['searchUser.php'] // Ignore user searches
 												</li>
 											{% endif %}
 										{% endfor %}
-									{% endif %}
-									{% if NAVIGATIONCMSPages %}
-										<li class="nav-header">PAGES</li>
+											{% if sidebar.projectsMore > 0 %}
+												<li class="nav-item">
+													<a href="{{ CONFIG.ROOTURL }}/project/list.php" class="nav-link" id="sidebarMoreProjects">
+														<i class="nav-icon fas fa-ellipsis-h"></i>
+														<p>{{ sidebar.projectsMore }} more</p>
+													</a>
+												</li>
+											{% endif %}
+											{% if sectionAttr %}</ul></li>{% endif %}
+										{% elseif item.type == "pages" %}
+											{% if sectionAttr %}<li class="nav-item{{ sectionClass }}" data-in-section="{{ sectionAttr }}"><ul class="nav nav-pills nav-sidebar flex-column" data-widget="treeview" role="menu" data-accordion="false">{% endif %}
 										{% for page in NAVIGATIONCMSPages %}
 											{% if page.SUBPAGES %}
 												<li class="nav-item has-treeview">
@@ -858,40 +717,27 @@ ignoreURLs: ['searchUser.php'] // Ignore user searches
 												</li>
 											{% endif %}
 										{% endfor %}
-									{% endif %}
-								{% endif %}
-								<li class="nav-header">HELP</li>
-								<li class="nav-item">
-									<a href="{{ CONFIG.ROOTURL }}/help/" class="nav-link{% if help.page is defined %} active{% endif %}" id="helpMenuLink">
-										<i class="nav-icon fas fa-book"></i>
-										<p>Help</p>
-									</a>
-								</li>
-								{% if CONFIG.LINKS_SUPPORTURL|length > 0 %}
-									<li class="nav-item">
-										<a href="{{ CONFIG.LINKS_SUPPORTURL }}" target="_blank" class="nav-link">
-											<i class="nav-icon fas fa-question-circle"></i>
-											<p>Support</p>
-										</a>
-									</li>
-								{% endif %}
-								{% if USERDATA.instances|length > 0 %}
-									{# The server-wide pages are behind one link, whose sections are serverMenu() in common/libs/bCMS/bCMS.php #}
-									{% set serverGroups = serverMenu() %}
-									{% if serverGroups|length > 0 %}
-										<li class="nav-header">SERVER ADMIN</li>
-										<li class="nav-item">
-											<a href="{{ CONFIG.ROOTURL }}/server/" class="nav-link{% if serverGroups|filter(group => group.sections|filter(section => section.active)|length > 0)|length > 0 %} active{% endif %}" id="serverAdminLink">
-												<i class="nav-icon fas fa-server"></i>
-												<p>Server admin</p>
-											</a>
-										</li>
-									{% endif %}
-
-
-								{% endif %}
+											{% if sectionAttr %}</ul></li>{% endif %}
+										{% else %}
+											<li class="nav-item{{ sectionClass }}"{% if sectionAttr %} data-in-section="{{ sectionAttr }}"{% endif %}>
+												<a href="{{ item.url }}"{% if item.newTab %} target="_blank"{% if item.outside %} rel="noopener"{% endif %}{% endif %} class="nav-link{% if item.active or (item.key == "help" and help.page is defined) %} active{% endif %}"{% if item.id %} id="{{ item.id }}"{% endif %}>
+													<i class="nav-icon {{ item.icon }}"></i>
+													<p>{{ item.name }}</p>
+												</a>
+											</li>
+										{% endif %}
+									{% endfor %}
+								{% endfor %}
 							</ul>
 						</nav>
+						{# Turns the menu above into its editor (static-assets/js/sidebarEditor.js). Outside the menu, so it is never one of its links #}
+						{% if sidebar.editable and pageConfig.NOMENU != true %}
+							<div class="px-2 pt-3 pb-4" id="sidebarEditBar">
+								<button type="button" class="btn btn-sm btn-block btn-outline-light" id="sidebarEditButton"><i class="fas fa-pencil-alt" aria-hidden="true"></i> Edit sidebar</button>
+							</div>
+							<script>window.sidebarEditorRoot = {{ CONFIG.ROOTURL|json_encode|raw }};</script>
+							<script src="{{ CONFIG.ROOTURL }}/static-assets/js/sidebarEditor.js"></script>
+						{% endif %}
 					</div>
 				{% endif %}
 			</aside>
@@ -941,25 +787,14 @@ ignoreURLs: ['searchUser.php'] // Ignore user searches
 					<!-- /.content -->
 				</div>
 				<!-- /.content-wrapper -->
-				{# Phones only: the places used most, in reach of a thumb. More opens the sidebar. Each link has the sidebar's permission check #}
+				{# Phones only: the places used most, or the ones this user chose in the sidebar's editor, in reach of a thumb. More opens the sidebar. Each link has the sidebar's permission check #}
 				{% if fullMenu %}
 					<nav class="bottom-bar" id="bottom-bar" aria-label="Main sections">
-						<a href="{{ CONFIG.ROOTURL }}/" class="bottom-bar-item" data-section="^/(index\.php)?$">
-							<i class="fas fa-tachometer-alt"></i><span>Dashboard</span>
-						</a>
-						<a href="{{ CONFIG.ROOTURL }}/assets.php" class="bottom-bar-item" data-section="^/(assets|asset|newAsset)\.php$|^/instances/(importAssets|groups)\.php$|^/location/|^/maintenance/(?!barcode\.php)">
-							<i class="fas fa-warehouse"></i><span>Assets</span>
-						</a>
-						{% if "PROJECTS:VIEW"|instancePermissions %}
-							<a href="{{ CONFIG.ROOTURL }}/project/list.php" class="bottom-bar-item" data-section="^/project/">
-								<i class="fas fa-list-ol"></i><span>Projects</span>
+						{% for item in sidebar.bottomBar %}
+							<a href="{{ item.url }}" class="bottom-bar-item" data-section="{{ item.match }}">
+								<i class="{{ item.icon }}"></i><span>{{ item.name }}</span>
 							</a>
-						{% endif %}
-						{% if "ASSETS:ASSET_BARCODES:VIEW"|instancePermissions %}
-							<a href="{{ CONFIG.ROOTURL }}/maintenance/barcode.php" class="bottom-bar-item" data-section="^/maintenance/barcode\.php$">
-								<i class="fas fa-barcode"></i><span>Scan</span>
-							</a>
-						{% endif %}
+						{% endfor %}
 						<a href="#" class="bottom-bar-item" data-widget="pushmenu" role="button" id="bottom-bar-more">
 							<i class="fas fa-bars"></i><span>More</span>
 						</a>

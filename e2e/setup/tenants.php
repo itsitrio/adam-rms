@@ -114,6 +114,8 @@ function tenant(string $letter): array {
     ]);
     // Nobody in the business has arranged their dashboard, and it has no default
     $db->prepare("DELETE FROM dashboardLayouts WHERE instances_id = ?")->execute([$instance]);
+    // Nor their sidebar
+    $db->prepare("DELETE FROM sidebarLayouts WHERE instances_id = ?")->execute([$instance]);
 
     $fullPosition = upsert("instancePositions", "instancePositions_id", ["instances_id" => $instance, "instancePositions_displayName" => "$marker full access"], [
         "instancePositions_rank" => 1, "instancePositions_deleted" => 0, "instancePositions_actions" => implode(",", array_keys($instanceActions)), "cmsPages_id" => null,

@@ -287,6 +287,7 @@ const writeCases: WriteCase[] = [
   { endpoint: "/api/instances/addUser.php", params: (t, self) => ({ rolegroup: t.positions.limited, rolename: "e2e", users: [self.users.deleted.id] }) },
   // The dashboard default for one of the business's roles
   { endpoint: "/api/instances/dashboardDefault.php", params: (t) => ({ layout: JSON.stringify([{ widget: "myCalendar", width: "full" }]), instancePositions_id: t.positions.limited }) },
+  { endpoint: "/api/instances/sidebarDefault.php", params: (t) => ({ layout: JSON.stringify({ sections: [{ name: "Mine", items: [{ link: "assets" }] }] }), instancePositions_id: t.positions.limited }) },
   { endpoint: "/api/instances/crewRates/save.php", params: (t) => ({ crewRates_id: t.crewRateId, crewRates_name: "Renamed by e2e", crewRates_priceHour: "1.00" }) },
   { endpoint: "/api/instances/crewRates/delete.php", params: (t) => ({ crewRates_id: t.crewRateId }) },
   { endpoint: "/api/instances/crewRates/sort.php", params: (t) => ({ order: ["", t.crewRateId] }) },
