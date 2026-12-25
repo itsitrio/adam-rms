@@ -12,10 +12,11 @@
  *        [--dry-run]           List the files that would be moved, without moving them
  *        [--delete-source]     Delete each file from where it was once it has been copied
  *        [--limit=N]           Move at most N files (run again to move the rest)
- *   purge [--days=30]          Permanently removes locally stored files deleted more than this many days ago
+ *   purge [--days=30]          Permanently removes files deleted more than this many days ago, except those in buckets
  *        [--dry-run]           List the files that would be removed, without removing them
  *
  * A public location only takes the kinds of file that are shown without a login. The others stay where they are.
+ * Nothing is ever put in a read-only location or deleted from it: its files can be copied elsewhere, and the originals stay.
  *
  * S3 and Local are the built-in storage locations. Any other is given by its id, which status shows.
  *
@@ -108,7 +109,7 @@ switch ($command) {
         else echo "Local storage folder:  " . $folder . (is_dir($folder) ? (is_writable($folder) ? " (writable)" : " (NOT WRITABLE)") : " (does not exist yet)") . "\n\n";
         foreach (FileStorage::locations() as $location) {
             $files = storedFiles($location);
-            echo str_pad($location->shortName() . ($location->isBuiltIn() ? "" : " (" . $location->id() . ")") . ":", 7) . count($files) . " files, " . humanSize(array_sum(array_column($files, "s3files_meta_size"))) . "\n";
+            echo str_pad($location->shortName() . ($location->isBuiltIn() ? "" : " (" . $location->id() . ")") . ":", 7) . count($files) . " files, " . humanSize(array_sum(array_column($files, "s3files_meta_size"))) . ($location->isReadOnly() ? ", read-only" : "") . "\n";
         }
         exit(0);
 
@@ -128,6 +129,7 @@ switch ($command) {
     case "migrate":
         if (!isset($options['to'])) usage("migrate needs --to=" . implode("|", locationNames()));
         $to = locationOption($options['to'], "to");
+        if ($to->isReadOnly()) usage($to->name() . " is read-only, so no files can be moved to it");
         $dryRun = isset($options['dry-run']);
         $limit = isset($options['limit']) ? (int) $options['limit'] : null;
         //Deleted files that haven't been removed yet are moved too, as they could still be restored
@@ -155,7 +157,7 @@ switch ($command) {
                 $failed++;
                 echo "FAILED to store file " . $file['s3files_id'] . " in " . $to->shortName() . ": " . $key . "\n";
             } else {
-                if (isset($options['delete-source']) and !$result['sourceDeleted']) echo "Moved file " . $file['s3files_id'] . " but couldn't delete it from " . $from->shortName() . ": " . $key . "\n";
+                if (isset($options['delete-source']) and !$result['sourceDeleted']) echo "Moved file " . $file['s3files_id'] . " but " . ($from->isReadOnly() ? "left the original in " . $from->shortName() . ", which is read-only" : "couldn't delete it from " . $from->shortName()) . ": " . $key . "\n";
                 $moved++;
                 echo "Moved file " . $file['s3files_id'] . ": " . $key . "\n";
             }
@@ -172,11 +174,14 @@ switch ($command) {
         $dryRun = isset($options['dry-run']);
         $removed = 0;
         $failed = 0;
-        $DBLIB->where("s3files_storage", "Local");
+        $DBLIB->where("s3files_storage", array_values(array_diff(array_keys(FileStorage::TYPES), ["S3"])), "IN"); //Buckets have lifecycle rules for this
         $DBLIB->where("s3files_meta_physicallyStored", 1);
         $DBLIB->where("s3files_meta_deleteOn", null, "IS NOT");
         $DBLIB->where("s3files_meta_deleteOn", $before, "<");
         $files = $DBLIB->get("s3files", null, ["s3files_id", "s3files_path", "s3files_filename", "s3files_extension", "s3files_storage", "storageLocations_id"]);
+        $archived = count($files);
+        $files = array_filter($files, fn($file) => !FileStorage::forFile($file)->isReadOnly());
+        $archived -= count($files);
         foreach ($files as $file) {
             $key = FileStorage::key($file);
             if ($dryRun) {
@@ -194,5 +199,6 @@ switch ($command) {
             echo "Removed file " . $file['s3files_id'] . ": " . $key . "\n";
         }
         echo ($dryRun ? count($files) . " files would be removed" : $removed . " files removed, " . $failed . " failed") . "\n";
+        if ($archived > 0) echo $archived . " deleted files are in read-only locations, so were left there\n";
         exit($failed > 0 ? 1 : 0);
 }

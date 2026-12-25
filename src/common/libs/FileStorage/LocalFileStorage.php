@@ -2,7 +2,7 @@
 
 /**
  * A location that keeps files in a folder on the server (FILES_LOCAL_PATH for the built-in one): see FileStorage. It should not be inside the web root: files are only
- * served through api/file/local.php, which checks the signature on the link that bCMS::s3URL made.
+ * served through api/file/local.php (as those of every location but a bucket are, see RemoteFileStorage), which checks the signature on the link that bCMS::s3URL made.
  */
 class LocalFileStorage extends FileStorage
 {
@@ -54,9 +54,10 @@ class LocalFileStorage extends FileStorage
   {
     $base = $this->basePath();
     if ($base === "") return "The local storage folder isn't an absolute path";
+    if ($this->isReadOnly()) return (is_dir($base) and is_readable($base)) ? null : "The folder doesn't exist, or the web server can't read it"; //It may well be mounted read-only
     if (!is_dir($base) and !@mkdir($base, 0775, true) and !is_dir($base)) return "The local storage folder doesn't exist and couldn't be created";
     if (!is_writable($base)) return "The web server can't write to the local storage folder";
-    return null;
+    return $this->archiveProblem();
   }
 
   public static function settingsFrom(array $input, array $saved): array|string
@@ -70,6 +71,7 @@ class LocalFileStorage extends FileStorage
     $real = rtrim((string) realpath($exists), "/\\") . substr($path, strlen(rtrim($exists, "/\\")));
     $webRoot = realpath(dirname(__DIR__, 3));
     if (str_starts_with($real . "/", $webRoot . "/")) return "The folder can't be inside the web root, where anyone could open its files";
+    if (($input['readOnly'] ?? "") === "1") return (is_dir($path) and is_readable($path)) ? ["path" => $path] : "The folder doesn't exist, or the web server can't read it";
     if (!is_dir($path) and !@mkdir($path, 0775, true) and !is_dir($path)) return "The folder doesn't exist and couldn't be created";
     if (!is_writable($path)) return "The web server can't write to the folder";
     return ["path" => $path];
@@ -104,7 +106,12 @@ class LocalFileStorage extends FileStorage
     return $base . "/" . $key;
   }
 
-  public function put(string $key, string $sourceFile, ?string $contentType = null): bool
+  protected function look(): bool
+  {
+    return is_array(@scandir($this->basePath()));
+  }
+
+  protected function store(string $key, string $sourceFile, ?string $contentType): bool
   {
     $path = $this->path($key);
     if (!$path or !is_file($sourceFile)) return false;
@@ -130,11 +137,12 @@ class LocalFileStorage extends FileStorage
     return @file_get_contents($path, false, null, 0, $firstBytes);
   }
 
-  public function open(string $key): array|false
+  public function open(string $key, int $from = 0, ?int $length = null): array|false
   {
     $path = $this->path($key);
     $file = ($path and is_file($path)) ? @fopen($path, "rb") : false;
     if (!$file) return false;
+    if ($from > 0) fseek($file, $from);
     return ["size" => filesize($path) ?: 0, "body" => GuzzleHttp\Psr7\Utils::streamFor($file)];
   }
 
@@ -158,7 +166,7 @@ class LocalFileStorage extends FileStorage
     return @filesize($path);
   }
 
-  public function delete(string $key): bool
+  protected function remove(string $key): bool
   {
     $path = $this->path($key);
     if (!$path) return false;
@@ -167,6 +175,12 @@ class LocalFileStorage extends FileStorage
   }
 
   public function url(array $file, bool $forceDownload, string $expiry, bool $withDisposition = true): string|false
+  {
+    return self::link($file, $forceDownload, $expiry);
+  }
+
+  /** A signed link to api/file/local.php, which works until $expiry. It serves files from any location but a bucket */
+  public static function link(array $file, bool $forceDownload, string $expiry): string
   {
     global $CONFIG;
     $expires = strtotime($expiry);

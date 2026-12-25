@@ -22,24 +22,24 @@
                     <div class="col-md-6">
                         <div class="border rounded p-3 mb-3 storageDriver" data-driver="{{ driver.name }}">
                             <h5 class="mb-1">
-                                <i class="fas {{ driver.type == 'S3' ? 'fa-cloud' : 'fa-hdd' }} mr-1"></i>{{ driver.label }}
+                                <i class="fas {{ {'S3': 'fa-cloud', 'Azure': 'fa-cloud', 'Local': 'fa-hdd'}[driver.type]|default('fa-server') }} mr-1"></i>{{ driver.label }}
                                 {% if enabled and driver.name == configured %}<span class="badge badge-primary ml-1">New uploads</span>{% endif %}
                                 {% if driver.public %}<span class="badge badge-warning ml-1">Public links</span>{% endif %}
+                                {% if driver.readOnly %}<span class="badge badge-secondary ml-1">Read-only</span>{% endif %}
                             </h5>
                             <p class="mb-1"><span class="storageFiles">{{ driver.files|number_format }}</span> {{ driver.files == 1 ? 'file' : 'files' }}, {{ driver.size|formatsize }}</p>
                             {% if driver.problem %}
                                 <p class="small text-danger mb-0 storageProblem"><i class="fas fa-exclamation-triangle mr-1"></i>{{ driver.problem }}</p>
                             {% else %}
                                 <p class="small text-muted mb-0 text-break">{{ driver.where }}{% if driver.public %}, at {{ driver.form.publicUrl }}{% endif %}</p>
+                                {% if driver.warning %}<p class="small text-warning mb-0 storageWarning"><i class="fas fa-exclamation-triangle mr-1"></i>{{ driver.warning }}.</p>{% endif %}
                             {% endif %}
                             <p class="small mb-2 storageMethods">
-                                {{ driver.type == 'S3' ? 'S3-compatible bucket' : 'Folder on the server' }}{% if driver.form.preset is defined and driver.form.preset != 'other' %} ({{ presets[driver.form.preset].name }}){% endif %}.
+                                {{ types[driver.type] }}{% if driver.form.preset is defined and driver.form.preset != 'other' %} ({{ presets[driver.form.preset].name }}){% endif %}.
                                 Downloads: {{ {'server': 'through this server', 'signed': 'straight from the bucket, by links that expire', 'public': 'by permanent public links'}[driver.delivery] }}.
-                                Uploads: {{ driver.upload == 'direct' ? 'straight to the bucket' : 'through this server' }}.
+                                Uploads: {{ driver.readOnly ? 'none, as it is read-only' : driver.upload == 'direct' ? 'straight to the bucket' : 'through this server' }}.
                             </p>
-                            {% if driver.type == 'S3' or not driver.builtIn %}
-                                <button type="button" class="btn btn-xs btn-default editLocation" data-location="{{ driver.form|json_encode|e('html_attr') }}"><i class="fas fa-pen mr-1"></i>{{ driver.builtIn ? 'Downloads and uploads' : 'Edit' }}</button>
-                            {% endif %}
+                                <button type="button" class="btn btn-xs btn-default editLocation" data-location="{{ driver.form|json_encode|e('html_attr') }}"><i class="fas fa-pen mr-1"></i>{{ not driver.builtIn ? 'Edit' : driver.type == 'S3' ? 'Downloads and uploads' : 'Read-only' }}</button>
                             <button type="button" class="btn btn-xs btn-default testLocation" data-id="{{ driver.id }}" {{ driver.problem ? 'disabled' }}><i class="fas fa-plug mr-1"></i>Test connection</button>
                             {% if driver.builtIn %}
                                 <a class="btn btn-xs btn-default" href="{{ CONFIG.ROOTURL }}/server/config.php#file-storage"><i class="fas fa-cog mr-1"></i>Settings</a>
@@ -64,7 +64,7 @@
                 {% if saved %}<p class="text-success" id="rulesSaved"><i class="fas fa-check mr-1"></i>Saved. New files follow these rules from now on; files already stored stay where they are until you move them below.</p>{% endif %}
                 {% if errors|length > 0 %}<p class="text-danger" id="rulesError">Could not save: {{ errors|join(". ") }}.</p>{% endif %}
                 <p>The first of these that applies to a file decides where it is kept. Anything none of them covers goes to the {{ drivers[configured].inText }}, unless you choose somewhere else for it at the end.</p>
-                {% if usable|length < 2 %}
+                {% if writable|length < 2 %}
                     <p class="text-muted" id="rulesUnavailable">Rules can only send files to a place that is set up: fill in both the S3 bucket and the local folder in the storage settings, or add a location above, to use them.</p>
                 {% endif %}
 
@@ -77,7 +77,7 @@
                                 <label class="small mb-0 text-truncate d-block" for="rule-business-{{ business.instances_id }}">{{ business.instances_name }}</label>
                                 <select class="form-control form-control-sm" name="business[{{ business.instances_id }}]" id="rule-business-{{ business.instances_id }}">
                                     <option value="">Follow the rules below</option>
-                                    {% for driver in drivers|filter(driver => not driver.public) %}<option value="{{ driver.name }}" {{ business.location == driver.name ? 'selected' }}>{{ driver.label }}</option>{% endfor %}
+                                    {% for driver in drivers|filter(driver => not driver.public and not driver.readOnly) %}<option value="{{ driver.name }}" {{ business.location == driver.name ? 'selected' }}>{{ driver.label }}</option>{% endfor %}
                                 </select>
                             </div>
                         </div>
@@ -93,7 +93,7 @@
                                 <label class="small mb-0" for="rule-kind-{{ kind }}">{{ label }}</label>
                                 <select class="form-control form-control-sm" name="kind[{{ kind }}]" id="rule-kind-{{ kind }}">
                                     <option value="">Follow the rules below</option>
-                                    {% for driver in drivers|filter(driver => not driver.public or kind in publicKinds) %}<option value="{{ driver.name }}" {{ rules.kinds[kind] is defined and rules.kinds[kind] == driver.name ? 'selected' }}>{{ driver.label }}</option>{% endfor %}
+                                    {% for driver in drivers|filter(driver => not driver.readOnly and (not driver.public or kind in publicKinds)) %}<option value="{{ driver.name }}" {{ rules.kinds[kind] is defined and rules.kinds[kind] == driver.name ? 'selected' }}>{{ driver.label }}</option>{% endfor %}
                                 </select>
                             </div>
                         </div>
@@ -106,7 +106,7 @@
                     <input type="number" min="0" max="1000000" step="any" class="form-control form-control-sm mr-2" style="width: 6rem;" name="FILES_STORAGE_LARGE_MB" id="rule-large-size" value="{{ largeMegabytes }}">
                     <label for="rule-large-driver" class="mr-2">MB go to the</label>
                     <select class="form-control form-control-sm" name="FILES_STORAGE_LARGE_DRIVER" id="rule-large-driver">
-                        {% for driver in drivers|filter(driver => not driver.public) %}<option value="{{ driver.name }}" {{ rules.largeDriver == driver.name ? 'selected' }}>{{ driver.label }}</option>{% endfor %}
+                        {% for driver in drivers|filter(driver => not driver.public and not driver.readOnly) %}<option value="{{ driver.name }}" {{ rules.largeDriver == driver.name ? 'selected' }}>{{ driver.label }}</option>{% endfor %}
                     </select>
                 </div>
                 <small class="form-text text-muted">0 for no rule by size. Files sent through this server can be no larger than its upload limit, wherever they are kept.</small>
@@ -115,7 +115,7 @@
                 <div class="form-inline">
                     <label for="rule-default" class="mr-2">Any other file goes to the</label>
                     <select class="form-control form-control-sm" name="FILES_STORAGE_DRIVER" id="rule-default">
-                        {% for driver in drivers|filter(driver => not driver.public) %}<option value="{{ driver.name }}" {{ default == driver.name ? 'selected' }}>{{ driver.label }}</option>{% endfor %}
+                        {% for driver in drivers|filter(driver => not driver.public and not driver.readOnly) %}<option value="{{ driver.name }}" {{ default == driver.name ? 'selected' }}>{{ driver.label }}</option>{% endfor %}
                     </select>
                 </div>
                 <small class="form-text text-muted">The same as the <strong>File storage driver</strong> in the storage settings.</small>
@@ -131,7 +131,7 @@
             <h3 class="card-title">Move files</h3>
         </div>
         <div class="card-body">
-            {% if usable|length < 2 %}
+            {% if usable|length < 2 or writable|length == 0 %}
                 <p class="mb-0" id="moveUnavailable">Files can be moved once two places are set up: the S3 bucket and the local folder in the <a href="{{ CONFIG.ROOTURL }}/server/config.php#file-storage">storage settings</a>, or a location added above.</p>
             {% elseif drivers|filter(driver => driver.files > 0)|length == 0 %}
                 <p class="mb-0" id="moveUnavailable">There are no stored files to move.</p>
@@ -141,7 +141,7 @@
                     <div class="custom-control custom-checkbox mb-3">
                         <input type="checkbox" class="custom-control-input" id="moveDeleteSource">
                         <label class="custom-control-label" for="moveDeleteSource">Delete each file from where it was once it has been copied</label>
-                        <small class="form-text text-muted">Leave this off to keep the originals until you've checked everything works.</small>
+                        <small class="form-text text-muted">Leave this off to keep the originals until you've checked everything works.{% if drivers|filter(driver => driver.readOnly)|length > 0 %} The originals in a read-only location are always kept.{% endif %}</small>
                     </div>
 
                     <h5>To where the rules put them</h5>
@@ -183,7 +183,7 @@
                         </div>
                     </div>
                     <div id="moveButtons">
-                        {% for to in usable|reverse %}
+                        {% for to in writable|reverse %}
                             {% set others = drivers|filter(driver => driver.name != to.name) %}
                             {% set files = others|reduce((total, driver) => total + (to.public ? driver.publicFiles : driver.files), 0) %}
                             <button type="button" class="btn btn-default mb-2 mr-2 moveFiles" data-to="{{ to.name }}" data-all="{{ files }}" {{ files == 0 ? 'disabled' }}>
@@ -204,7 +204,7 @@
                         <ul class="small"></ul>
                     </div>
                     <div class="d-none" id="moveNotDeleted">
-                        <p class="mb-1 text-danger">These files were moved, but the originals couldn't be deleted:</p>
+                        <p class="mb-1 text-danger">These files were moved, but the originals are still where they were:</p>
                         <ul class="small"></ul>
                     </div>
                     <button type="button" class="btn btn-default btn-sm" onclick="location.reload()">Done</button>
@@ -221,15 +221,14 @@
                 </div>
                 <div class="modal-body">
                     <input type="hidden" name="storageLocations_id">
-                    <p class="forBuiltIn">The bucket's own details are in the <a href="{{ CONFIG.ROOTURL }}/server/config.php#file-storage">storage settings</a>. Here you can choose how its files travel.</p>
+                    <p class="forBuiltIn">Its own details are in the <a href="{{ CONFIG.ROOTURL }}/server/config.php#file-storage">storage settings</a>.<span class="forType forS3"> Here you can choose how its files travel.</span></p>
                     <p class="text-muted d-none" id="locationHolds"></p>
                     <div class="forAdded">
                         <div class="form-row">
                             <div class="form-group col-md-6">
                                 <label for="location-type">Type</label>
                                 <select class="form-control" name="type" id="location-type">
-                                    <option value="S3">S3-compatible bucket</option>
-                                    <option value="Local">Folder on the server</option>
+                                    {% for type, label in types %}<option value="{{ type }}">{{ label }}</option>{% endfor %}
                                 </select>
                             </div>
                             <div class="form-group col-md-6">
@@ -237,12 +236,88 @@
                                 <input type="text" class="form-control" name="name" id="location-name" maxlength="100" placeholder="What to call it here">
                             </div>
                         </div>
-                        <div class="form-group forLocal">
+                        <div class="form-group forType forLocal">
                             <label for="location-path">Folder</label>
                             <input type="text" class="form-control" name="path" id="location-path" maxlength="1024" placeholder="/var/files">
-                            <small class="form-text text-muted">Its absolute path on this server. The web server must be able to write to it, and it can't be inside the web root. In Docker, mount a volume there.</small>
+                            <small class="form-text text-muted">Its absolute path on this server. The web server must be able to write to it, and it can't be inside the web root. In Docker, mount a volume there. For a network share (SMB or NFS), mount it on the server and give its folder here.</small>
                         </div>
-                        <div class="forS3">
+                        <div class="form-group forType forWebDAV">
+                            <label for="location-url">Address</label>
+                            <input type="text" class="form-control" name="url" id="location-url" maxlength="500" placeholder="https://cloud.example.com/remote.php/dav/files/username/rms">
+                            <small class="form-text text-muted">The WebDAV address of a folder that already exists, such as one in Nextcloud, ownCloud or on a NAS. Use https:// where you can.</small>
+                        </div>
+                        <div class="form-row forType forSFTP">
+                            <div class="form-group col-md-8">
+                                <label for="location-host">Server</label>
+                                <input type="text" class="form-control" name="host" id="location-host" maxlength="255" placeholder="sftp.example.com">
+                            </div>
+                            <div class="form-group col-md-4">
+                                <label for="location-port">Port</label>
+                                <input type="number" min="1" max="65535" class="form-control" name="port" id="location-port" placeholder="22">
+                            </div>
+                        </div>
+                        <div class="form-row forType forWebDAV forSFTP">
+                            <div class="form-group col-md-6">
+                                <label for="location-username">Username</label>
+                                <input type="text" class="form-control" name="username" id="location-username" maxlength="255">
+                            </div>
+                            <div class="form-group col-md-6 forType forSFTP">
+                                <label for="location-auth">Log in with</label>
+                                <select class="form-control" name="auth" id="location-auth">
+                                    <option value="password">A password</option>
+                                    <option value="key">A private key</option>
+                                </select>
+                            </div>
+                            <div class="form-group col-md-6 forPassword">
+                                <label for="location-password">Password</label>
+                                <input type="password" class="form-control" name="password" id="location-password" maxlength="1000" autocomplete="new-password">
+                                <small class="form-text text-muted forType forWebDAV">With two-factor login, use an app password.</small>
+                            </div>
+                        </div>
+                        <div class="forType forSFTP">
+                            <div class="forKey">
+                                <div class="form-group">
+                                    <label for="location-private_key">Private key</label>
+                                    <textarea class="form-control text-monospace small" rows="4" name="private_key" id="location-private_key" maxlength="20000" spellcheck="false" autocomplete="off"></textarea>
+                                </div>
+                                <div class="form-group">
+                                    <label for="location-key_passphrase">Passphrase for the private key</label>
+                                    <input type="password" class="form-control" name="key_passphrase" id="location-key_passphrase" maxlength="1000" autocomplete="new-password">
+                                    <small class="form-text text-muted">Only if the key you enter has one.</small>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="location-base_path">Folder</label>
+                                <input type="text" class="form-control" name="base_path" id="location-base_path" maxlength="1024" placeholder="The folder the user starts in">
+                                <small class="form-text text-muted">A path on that server, such as <code>/srv/rms</code>.</small>
+                            </div>
+                            <div class="form-group">
+                                <label for="location-fingerprint">Host key fingerprint</label>
+                                <input type="text" class="form-control" name="fingerprint" id="location-fingerprint" maxlength="60" placeholder="SHA256:...">
+                                <small class="form-text text-muted">The SHA-256 fingerprint of the server's host key, which proves that it is the right server before anything is sent to it. If you leave this blank, the server's identity isn't checked.</small>
+                            </div>
+                        </div>
+                        <div class="form-row forType forAzure">
+                            <div class="form-group col-md-6">
+                                <label for="location-storage_account">Storage account name</label>
+                                <input type="text" class="form-control" name="storage_account" id="location-storage_account" maxlength="24">
+                            </div>
+                            <div class="form-group col-md-6">
+                                <label for="location-container">Container name</label>
+                                <input type="text" class="form-control" name="container" id="location-container" maxlength="63">
+                            </div>
+                            <div class="form-group col-md-6">
+                                <label for="location-account_key">Account key</label>
+                                <input type="password" class="form-control" name="account_key" id="location-account_key" maxlength="1000" autocomplete="new-password">
+                                <small class="form-text text-muted">Either of the two under Access keys.</small>
+                            </div>
+                            <div class="form-group col-md-6">
+                                <label for="location-endpoint">Endpoint</label>
+                                <input type="text" class="form-control" name="endpoint" id="location-endpoint" maxlength="500">
+                                <small class="form-text text-muted">Only if the account isn't at the usual address, as in the national clouds.</small>
+                            </div>
+                        </div>
+                        <div class="forType forS3">
                             <div class="form-row" id="locationMain">
                                 <div class="form-group col-md-6">
                                     <label for="location-preset">Provider</label>
@@ -298,7 +373,7 @@
                             </div>
                         </div>
                     </div>
-                    <div class="forS3">
+                    <div class="forType forS3">
                         <div class="form-row">
                             <div class="form-group col-md-6">
                                 <label for="location-delivery">Downloads</label>
@@ -330,6 +405,12 @@
                                 <p class="mb-0">Use a bucket that holds nothing else, copies left from moving files out of it included. Only kinds of file that are shown without a login can be kept here: {{ kinds|filter((label, kind) => kind in publicKinds)|join(", ") }}.</p>
                             </div>
                         </div>
+                    </div>
+                    <p class="small text-muted forType forWebDAV forSFTP forAzure">Its files are downloaded and uploaded through this server, so browsers never need to reach it.</p>
+                    <div class="custom-control custom-switch mb-3">
+                        <input type="checkbox" class="custom-control-input" id="location-readOnly">
+                        <label class="custom-control-label" for="location-readOnly">Read-only</label>
+                        <small class="form-text text-muted">For an archive of old files. AnthroRMS reads files from here, and never adds, changes or deletes any.</small>
                     </div>
                     <p class="text-danger mb-0 d-none" id="locationError" role="alert"></p>
                 </div>
@@ -363,12 +444,16 @@
             }
             //Shows the fields the choices so far need, with what the provider gives for those that can be left empty
             function showFields() {
-                var builtIn = form.data("builtIn"), bucket = field("type").val() === "S3";
+                var builtIn = form.data("builtIn"), type = field("type").val(), withKey = type === "SFTP" && field("auth").val() === "key";
                 var preset = presets[field("preset").val()];
                 form.find(".forBuiltIn").toggleClass("d-none", !builtIn);
                 form.find(".forAdded").toggleClass("d-none", builtIn);
-                form.find(".forS3").toggleClass("d-none", !bucket);
-                form.find(".forLocal").toggleClass("d-none", bucket);
+                form.find(".forType").each(function () {
+                    $(this).toggleClass("d-none", !$(this).hasClass("for" + type));
+                });
+                form.find(".forKey").toggleClass("d-none", !withKey);
+                form.find(".forPassword").toggleClass("d-none", withKey);
+                field("endpoint").attr("placeholder", "https://" + ($.trim(field("storage_account").val()) || "<account>") + ".blob.core.windows.net");
                 $("#locationPublic").toggleClass("d-none", field("delivery").val() !== "public");
                 $("#locationAccount").toggleClass("d-none", !preset.endpoint || preset.endpoint.indexOf("{account}") === -1);
                 [["#locationRegion", preset.region], ["#locationEndpoint", preset.endpoint]].forEach(function (moved) {
@@ -385,11 +470,14 @@
                 form.data("builtIn", !!location.builtIn);
                 field("storageLocations_id").val("");
                 $.each(location, function (name, value) {
-                    if (name !== "builtIn" && name !== "files") field(name).val(value);
+                    if (name !== "builtIn" && name !== "files" && name !== "readOnly") field(name).val(value);
                 });
                 var saved = location.storageLocations_id !== undefined;
                 field("type").prop("disabled", saved);
-                field("secret").attr("placeholder", saved ? "Leave blank to keep the saved one" : "");
+                ["secret", "password", "private_key", "account_key"].forEach(function (name) {
+                    field(name).attr("placeholder", saved ? "Leave blank to keep the saved one" : "");
+                });
+                $("#location-readOnly").prop("checked", !!location.readOnly);
                 $("#locationTitle").text(saved ? "Edit " + location.name : "Add a location");
                 $("#locationHolds").toggleClass("d-none", !location.files || !!location.builtIn).text("This location holds files. They aren't moved if you change where it points, so only do that if they are already there.");
                 $("#locationError").addClass("d-none");
@@ -410,7 +498,7 @@
             form.on("submit", function (event) {
                 event.preventDefault();
                 var button = form.find("[type=submit]").prop("disabled", true);
-                callLocation("Save", form.serialize(), function () {
+                callLocation("Save", form.serialize() + "&readOnly=" + ($("#location-readOnly").is(":checked") ? 1 : 0), function () {
                     location.reload();
                 }, function (message) {
                     button.prop("disabled", false);
@@ -422,11 +510,11 @@
             }
             $(".testLocation").on("click", function () {
                 var button = $(this).prop("disabled", true);
-                var doing = {write: "storing a file", read: "reading it back", public: "opening it by its public link", delete: "deleting it"};
+                var doing = {write: "storing a file", read: "reading a file", list: "opening it", public: "opening it by its public link", delete: "deleting it"};
                 callLocation("Test", {storageLocations_id: button.data("id")}, function (response) {
                     button.prop("disabled", false);
                     var failed = response.steps.filter(function (step) { return !step.ok; }).map(function (step) { return "Failed at " + doing[step.step] + ": " + step.message + "."; });
-                    showResult(button, response.working ? "Working: a test file was stored, read back and deleted." : failed.join(" "), response.working);
+                    showResult(button, response.working ? (response.steps.length > 1 ? "Working: a test file was stored, read back and deleted." : "Working: it can be read. Nothing was stored, as it is read-only.") : failed.join(" "), response.working);
                 }, function (message) {
                     button.prop("disabled", false);
                     showResult(button, message, false);
@@ -435,7 +523,7 @@
             $(".deleteLocation").on("click", function () {
                 var button = $(this);
                 bootbox.confirm({
-                    message: $("<div>").text("Delete " + button.data("label") + "? The bucket or folder itself is left alone.").html(),
+                    message: $("<div>").text("Delete " + button.data("label") + "? The place itself is left alone.").html(),
                     buttons: { confirm: { label: "Delete", className: "btn-danger" }, cancel: { label: "Cancel", className: "btn-default" } },
                     callback: function (result) {
                         if (!result) return;
@@ -507,18 +595,18 @@
                     $("#moveProgress").removeClass("d-none");
                     batch(0);
                 }
-                function list(element, files, withReason) {
+                function list(element, files) {
                     if (files.length === 0) return;
                     files.forEach(function (file) {
-                        $("<li>").text(file.name + " (file " + file.id + ")" + (withReason ? ": " + file.reason : "")).appendTo(element.find("ul"));
+                        $("<li>").text(file.name + " (file " + file.id + ")" + ": " + file.reason).appendTo(element.find("ul"));
                     });
                     element.removeClass("d-none");
                 }
                 function finished(error) {
                     $("#moveProgress").addClass("d-none");
                     $("#moveSummary").text((error ? error + " " : (stopped ? "Stopped. " : "")) + plural(moved) + " moved" + (to === "rules" ? " to match the rules" : " to the " + labels[to]) + (failed.length ? ", " + failed.length.toLocaleString() + " couldn't be moved" : "") + ".");
-                    list($("#moveFailures"), failed, true);
-                    list($("#moveNotDeleted"), notDeleted, false);
+                    list($("#moveFailures"), failed);
+                    list($("#moveNotDeleted"), notDeleted);
                     $("#moveResult").removeClass("d-none");
                 }
                 function batch(after) {

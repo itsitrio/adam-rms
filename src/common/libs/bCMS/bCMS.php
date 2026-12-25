@@ -391,7 +391,7 @@ class bCMS
     $location = FileStorage::forFile($file);
     $url = $location->url($file, (bool) $forceDownload, $file['expiry'], !$useCloudflareTransform);
     if (!$url) return false;
-    if ($forceDownload and $location->type() === "S3" and $location->delivery() !== "signed") return $url; //Through this server, for a public location too
+    if ($forceDownload and $location->type() !== "Local" and $location->delivery() !== "signed") return $url; //Through this server, for a public location too
     return $this->applyCloudflareImageTransform($url, $file['s3files_extension'], $size);
   }
 

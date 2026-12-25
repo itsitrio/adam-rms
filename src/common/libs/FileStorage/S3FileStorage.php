@@ -127,7 +127,7 @@ class S3FileStorage extends FileStorage
     //storageLocationSave.php refuses this, but the configuration page can point the built-in location at any bucket
     $public = $this->isPublic() ? null : $this->publicClash();
     if ($public !== null) return "It is the same bucket as " . $public->name() . ", whose public URL opens every file in it to anyone. Use another bucket";
-    return null;
+    return $this->archiveProblem();
   }
 
   public static function settingsFrom(array $input, array $saved): array|string
@@ -206,6 +206,16 @@ class S3FileStorage extends FileStorage
     return (string) $response->getBody() === $contents ? null : "The public URL answered with something other than the file";
   }
 
+  protected function look(): bool
+  {
+    try {
+      $this->client(false)->listObjectsV2(['Bucket' => $this->where(), 'MaxKeys' => 1]);
+    } catch (Exception $e) {
+      return $this->failed($e);
+    }
+    return true;
+  }
+
   /** Remembers what went wrong, for test(): only the bucket's code for it, as the whole message can hold the request */
   private function failed(Exception $e): false
   {
@@ -237,7 +247,7 @@ class S3FileStorage extends FileStorage
     ]);
   }
 
-  public function put(string $key, string $sourceFile, ?string $contentType = null): bool
+  protected function store(string $key, string $sourceFile, ?string $contentType): bool
   {
     $parameters = [
       'Bucket' => $this->where(),
@@ -278,14 +288,16 @@ class S3FileStorage extends FileStorage
     return $this->client(false)->getObject($request + ['@http' => ['stream' => true]]);
   }
 
-  public function open(string $key): array|false
+  public function open(string $key, int $from = 0, ?int $length = null): array|false
   {
+    $range = ($from === 0 and $length === null) ? null : "bytes=" . $from . "-" . ($length === null ? "" : $from + $length - 1);
     try {
-      $object = $this->object($key);
+      $object = $this->object($key, $range);
     } catch (Exception $e) {
       return false;
     }
-    return ["size" => $object['ContentLength'] ?? null, "body" => $object['Body']];
+    $size = $range === null ? ($object['ContentLength'] ?? null) : (preg_match('#/(\d+)$#', (string) $object['ContentRange'], $match) ? (int) $match[1] : null);
+    return ["size" => $size, "body" => $object['Body']];
   }
 
   public function download(string $key, string $destinationFile): bool
@@ -316,7 +328,7 @@ class S3FileStorage extends FileStorage
     }
   }
 
-  public function delete(string $key): bool
+  protected function remove(string $key): bool
   {
     try {
       $this->client(false)->deleteObject(['Bucket' => $this->where(), 'Key' => $key]);
@@ -329,6 +341,7 @@ class S3FileStorage extends FileStorage
   /** A signed request for a browser to upload a file under $key itself, which works for five minutes */
   public function uploadRequest(string $key, $contentType): Psr\Http\Message\RequestInterface
   {
+    if ($this->isReadOnly()) throw new LogicException("Nothing can be uploaded to a read-only location"); //Which forUpload never gives
     $client = $this->client(true);
     return $client->createPresignedRequest($client->getCommand('putObject', [
       'Bucket' => $this->where(),
@@ -400,7 +413,7 @@ class S3FileStorage extends FileStorage
     global $CONFIGCLASS;
     if ($this->delivery() === "public") {
       //A plain link can't ask for a download. And should a file be here that mustn't be, it isn't given one
-      $publicUrl = ($forceDownload or !$this->accepts($file['s3files_meta_type'] ?? null)) ? null : $this->publicUrl();
+      $publicUrl = ($forceDownload or !$this->mayHold($file['s3files_meta_type'] ?? null)) ? null : $this->publicUrl();
       return $publicUrl === null ? $this->streamUrl($file, $forceDownload, $expiry) : self::publicLink($publicUrl, self::key($file));
     }
     if ($this->delivery() === "server") return $this->streamUrl($file, $forceDownload, $expiry);

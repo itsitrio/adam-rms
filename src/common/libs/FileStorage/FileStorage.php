@@ -2,13 +2,19 @@
 
 require_once __DIR__ . '/S3FileStorage.php';
 require_once __DIR__ . '/LocalFileStorage.php';
+require_once __DIR__ . '/RemoteFileStorage.php';
+require_once __DIR__ . '/HttpFileStorage.php';
+require_once __DIR__ . '/WebDavFileStorage.php';
+require_once __DIR__ . '/AzureFileStorage.php';
+require_once __DIR__ . '/SftpFileStorage.php';
 
 /**
  * Where uploaded files are kept: a storage location, which is a row of the storageLocations table.
  *
  * A location has a type, which decides the class that reads and writes its files: an S3-compatible bucket ("S3",
- * S3FileStorage) or a folder on the server ("Local", LocalFileStorage). There can be any number of each. Two are built
- * in, and take their settings from the config rather than from their row: the configured bucket (id 1, the AWS_S3_*
+ * S3FileStorage), a folder on the server ("Local", LocalFileStorage), or a folder or container on another server, whose
+ * files always travel through this one (RemoteFileStorage): "WebDAV" (WebDavFileStorage), "SFTP" (SftpFileStorage) and
+ * "Azure" (AzureFileStorage). There can be any number of each. Two are built in, and take their settings from the config rather than from their row: the configured bucket (id 1, the AWS_S3_*
  * values) and the configured folder (id 2, FILES_LOCAL_PATH). The others keep theirs in storageLocations_settings.
  *
  * Each file records the location that holds it in s3files.storageLocations_id (and that location's type in
@@ -29,6 +35,11 @@ require_once __DIR__ . '/LocalFileStorage.php';
  * configured location, a business's or the one for large files, a rule for another kind that names it is passed over
  * (forUpload), and move() won't put another kind of file in it.
  *
+ * A location of any type can be read-only (isReadOnly), for an archive of old files: files are read from it, but put() and
+ * delete() refuse, whoever calls them, so nothing is ever added to it or removed from it. Like a public one, it is passed
+ * over wherever a new file's location is chosen, and nothing can be moved to it. Its files can be moved elsewhere, which
+ * leaves the originals there.
+ *
  * Looking up locations and rules makes queries with $DBLIB, so do it before adding where() conditions to one of your own.
  *
  * @see https://open-source.adam-rms.com/docs/v1/hosting/s3-storage
@@ -40,7 +51,10 @@ abstract class FileStorage
   const LOCAL_LOCATION = 2;
 
   /** The types of location (storageLocations_type), and the class for each */
-  const TYPES = ["S3" => S3FileStorage::class, "Local" => LocalFileStorage::class];
+  const TYPES = ["S3" => S3FileStorage::class, "Local" => LocalFileStorage::class, "WebDAV" => WebDavFileStorage::class, "SFTP" => SftpFileStorage::class, "Azure" => AzureFileStorage::class];
+
+  /** What the File storage page calls each type. A type's name in TYPES can be up to 10 characters, the length of the columns that hold it */
+  const TYPE_NAMES = ["S3" => "S3-compatible bucket", "Local" => "Folder on the server", "WebDAV" => "WebDAV folder", "SFTP" => "SFTP server", "Azure" => "Azure Blob Storage"];
 
   /**
    * The kinds of file (s3files_meta_type) shown to anyone, without a login: pictures of asset types, business logos and
@@ -151,7 +165,7 @@ abstract class FileStorage
     $megabytes = $CONFIGCLASS->get('FILES_STORAGE_LARGE_MB');
     $large = trim((string) $CONFIGCLASS->get('FILES_STORAGE_LARGE_DRIVER'));
     $large = self::find($large === "" ? self::S3_LOCATION : $large);
-    if ($large !== null and $large->isPublic()) $large = null;
+    if ($large !== null and !$large->takesAnyFile()) $large = null;
     return [
       "kinds" => $kinds,
       "largeBytes" => (is_numeric($megabytes) and $megabytes > 0 and $large !== null) ? (int) round($megabytes * 1048576) : 0,
@@ -169,15 +183,15 @@ abstract class FileStorage
     if (!array_key_exists($instanceId, $locations)) {
       $DBLIB->where("instances_id", $instanceId);
       $location = self::find($DBLIB->getValue("instances", "instances_storageLocation"));
-      $locations[$instanceId] = ($location === null or $location->isPublic()) ? null : $location->id();
+      $locations[$instanceId] = ($location === null or !$location->takesAnyFile()) ? null : $location->id();
     }
     return $locations[$instanceId];
   }
 
   /**
    * The location to store a new file in: its business's if it has one, or else its kind's, or else the one for large
-   * files if it is large enough, or else the configured one. Never a public location, unless the kind's own rule names
-   * it and the kind is one of PUBLIC_KINDS.
+   * files if it is large enough, or else the configured one. Never a read-only location, nor a public one, unless the
+   * kind's own rule names it and the kind is one of PUBLIC_KINDS.
    *
    * @param mixed $kind The file's s3files_meta_type
    * @param mixed $instanceId The business it belongs to
@@ -203,8 +217,8 @@ abstract class FileStorage
   public static function belongsSql(): string
   {
     $rules = self::rules();
-    $private = array_filter(self::locations(), fn($location) => !$location->isPublic()); //Never empty, as the built-in folder can't be public
-    $choices = ["IF(instances.instances_storageLocation IN (" . implode(", ", array_map('intval', array_keys($private))) . "), instances.instances_storageLocation, NULL)"];
+    $choosable = array_keys(array_filter(self::locations(), fn($location) => $location->takesAnyFile()));
+    $choices = ["IF(instances.instances_storageLocation IN (" . implode(", ", array_map('intval', $choosable ?: [0])) . "), instances.instances_storageLocation, NULL)"];
     if (count($rules['kinds']) > 0) {
       $cases = "";
       foreach ($rules['kinds'] as $kind => $location) $cases .= " WHEN " . (int) $kind . " THEN " . (int) $location;
@@ -217,7 +231,8 @@ abstract class FileStorage
 
   /**
    * Limits the next $DBLIB query on s3files to the stored files a move would take, and joins instances to it:
-   *  $to "rules" - every file held by a location other than the one the rules give it
+   *  $to "rules" - every file held by a location other than the one the rules give it, except those in a read-only
+   *                one, which is where an archive's files belong
    *  $to a location - every file held anywhere else, or with $filter only those of a business
    *                   (["business" => instances_id]), of a kind (["kind" => s3files_meta_type]), or of at least or
    *                   under a size (["minBytes" => n], ["maxBytes" => n]). For a public location, only files of
@@ -230,7 +245,11 @@ abstract class FileStorage
     $DBLIB->join("instances", "instances.instances_id=s3files.instances_id", "LEFT");
     $DBLIB->where("s3files.s3files_meta_physicallyStored", 1);
     $DBLIB->where(self::HELD_SQL . " <> " . $belongs);
-    if (!$to instanceof FileStorage) return;
+    if (!$to instanceof FileStorage) {
+      $archives = array_keys(array_filter(self::all(), fn($location) => $location->isReadOnly()));
+      if (count($archives) > 0) $DBLIB->where(self::HELD_SQL . " NOT IN (" . implode(", ", array_map('intval', $archives)) . ")");
+      return;
+    }
     if ($to->isPublic()) $DBLIB->where("s3files.s3files_meta_type", self::PUBLIC_KINDS, "IN");
     if (isset($filter['business'])) $DBLIB->where("s3files.instances_id", (int) $filter['business']);
     if (isset($filter['kind'])) $DBLIB->where("s3files.s3files_meta_type", (int) $filter['kind']);
@@ -283,14 +302,14 @@ abstract class FileStorage
     return false;
   }
 
-  /** The location new uploads go to when no rule sends them elsewhere. The configured bucket is the default. Never a public one */
+  /** The location new uploads go to when no rule sends them elsewhere. The configured bucket is the default. Never a public one, nor a read-only one while there is any other */
   public static function configured(): FileStorage
   {
     global $CONFIGCLASS;
-    foreach ([self::find($CONFIGCLASS->get('FILES_STORAGE_DRIVER')), self::byId(self::S3_LOCATION)] as $location) {
-      if ($location !== null and !$location->isPublic()) return $location;
+    foreach ([self::find($CONFIGCLASS->get('FILES_STORAGE_DRIVER')), self::byId(self::S3_LOCATION), self::byId(self::LOCAL_LOCATION), ...self::locations()] as $location) {
+      if ($location !== null and $location->takesAnyFile()) return $location;
     }
-    return self::byId(self::LOCAL_LOCATION); //Which can't be public
+    return self::byId(self::LOCAL_LOCATION); //Which can't be public. If it is read-only, as every other then is, it refuses the file
   }
 
   /**
@@ -323,10 +342,10 @@ abstract class FileStorage
 
   /**
    * Copies a file (an s3files row) from the location that holds it to $to, and records that $to now holds it. The
-   * original is left where it was unless $deleteSource. A file that $to may not hold (see accepts) isn't moved: include
+   * original is left where it was unless $deleteSource, and always if it is in a read-only location. A file that $to may not hold (see accepts) isn't moved: include
    * s3files_meta_type in the row, as without it no public location accepts the file.
    *
-   * @return array ["moved" => bool, "error" => null, "kind" if $to may not hold it, or "read" or "store" for the step that failed, "sourceDeleted" => bool]
+   * @return array ["moved" => bool, "error" => null, "readonly" if $to is read-only, "kind" if it may not hold the file, or "read" or "store" for the step that failed, "sourceDeleted" => bool]
    */
   public static function move(array $file, FileStorage $to, bool $deleteSource = false): array
   {
@@ -334,7 +353,9 @@ abstract class FileStorage
     $from = self::forFile($file);
     $key = self::key($file);
     $result = ["moved" => false, "error" => null, "sourceDeleted" => false];
+    if ($to->isReadOnly()) return ["error" => "readonly"] + $result;
     if (!$to->accepts($file['s3files_meta_type'] ?? null)) return ["error" => "kind"] + $result;
+    if ($from->isReadOnly()) $deleteSource = false;
     $temporary = tempnam(sys_get_temp_dir(), "adamrms-file-");
     if (!$from->download($key, $temporary)) $result['error'] = "read";
     elseif (!$to->put($key, $temporary, LocalFileStorage::mimeType($file['s3files_extension'])) or !$to->exists($key)) $result['error'] = "store";
@@ -359,8 +380,26 @@ abstract class FileStorage
     return false;
   }
 
-  /** Whether files of this kind (an s3files_meta_type) may be kept here: a public location only takes PUBLIC_KINDS */
+  /** Whether files are only ever read from here, never put here or deleted */
+  public function isReadOnly(): bool
+  {
+    return (int) ($this->row['storageLocations_readOnly'] ?? 0) === 1;
+  }
+
+  /** Whether a new file of any kind can be put here, as the default, a business's location and the one for large files must allow */
+  public function takesAnyFile(): bool
+  {
+    return !$this->isPublic() and !$this->isReadOnly();
+  }
+
+  /** Whether a file of this kind (an s3files_meta_type) may be put here */
   public function accepts($kind): bool
+  {
+    return !$this->isReadOnly() and $this->mayHold($kind);
+  }
+
+  /** Whether files of this kind (an s3files_meta_type) may be kept here: a public location only holds PUBLIC_KINDS */
+  protected function mayHold($kind): bool
   {
     if (!$this->isPublic()) return true;
     return (is_int($kind) or (is_string($kind) and ctype_digit($kind))) and in_array((int) $kind, self::PUBLIC_KINDS, true);
@@ -415,14 +454,42 @@ abstract class FileStorage
     return null;
   }
 
+  /** Why this location can't become read-only, or null if it can */
+  public function whyNotReadOnly(): ?string
+  {
+    $uses = $this->uses();
+    return count($uses) === 0 ? null : "It is used for " . implode(", ", $uses) . ". Send those somewhere else first, under Where new files go";
+  }
+
+  /**
+   * Another location for the same bucket or folder as this one, of which only one is read-only, or null. What is deleted
+   * from the other could be one of the archive's files, so the two can't share a place.
+   */
+  public function readOnlyClash(): ?FileStorage
+  {
+    foreach (self::locations() as $other) {
+      if ($other->id() !== $this->id() and $other->isReadOnly() !== $this->isReadOnly() and $this->isSamePlaceAs($other)) return $other;
+    }
+    return null;
+  }
+
+  /** For problem(): storageLocationSave.php refuses this, but the configuration page can point a built-in location anywhere */
+  protected function archiveProblem(): ?string
+  {
+    $archive = $this->isReadOnly() ? null : $this->readOnlyClash();
+    return $archive === null ? null : "It is the same place as " . $archive->name() . ", which is read-only. Use another";
+  }
+
   /**
    * Stores a small file, reads it back and deletes it, stopping at the first step that fails. A public location's file
-   * is also fetched by its public link.
+   * is also fetched by its public link. A read-only location is only read from: the start of a file it holds, or if it
+   * holds none, what the place itself answers.
    *
-   * @return array The steps tried, each ["step" => "write", "read", "public" or "delete", "ok" => bool, "message" => what went wrong, or null]
+   * @return array The steps tried, each ["step" => "write", "read", "list", "public" or "delete", "ok" => bool, "message" => what went wrong, or null]
    */
   public function test(): array
   {
+    if ($this->isReadOnly()) return $this->testReading();
     $key = "uploads/CONNECTION-TEST/" . time() . "-" . random_int(1000000000, 9999999999) . ".txt";
     $contents = "AnthroRMS connection test " . bin2hex(random_bytes(8));
     $temporary = tempnam(sys_get_temp_dir(), "adamrms-test-");
@@ -447,6 +514,31 @@ abstract class FileStorage
     }
     $record("delete", ...$try(fn() => $this->delete($key), "The file couldn't be deleted"));
     return $steps;
+  }
+
+  private function testReading(): array
+  {
+    global $DBLIB;
+    $this->whereHeld(false);
+    $DBLIB->where("s3files_meta_size", 0, ">");
+    $DBLIB->orderBy("s3files_id", "DESC");
+    $file = $DBLIB->getOne("s3files", ["s3files_id", "s3files_path", "s3files_filename", "s3files_extension"]);
+    $this->lastError = null;
+    $ok = $file ? $this->get(self::key($file), 1) !== false : $this->look();
+    $fallback = $file ? "File " . $file['s3files_id'] . ", which is kept here, isn't there" : "It couldn't be opened";
+    return [["step" => $file ? "read" : "list", "ok" => $ok, "message" => $ok ? null : ($this->lastError ?? $fallback)]];
+  }
+
+  /** What went wrong the last time a file was read here, or null if nothing did (the file isn't there) or it isn't known */
+  public function failure(): ?string
+  {
+    return $this->lastError;
+  }
+
+  /** What the administrator should know about how this location is set up, though it works, or null */
+  public function warning(): ?string
+  {
+    return null;
   }
 
   /** Why a file stored under $key can't be fetched by its public link, or null if it can. Only for a public location */
@@ -575,8 +667,19 @@ abstract class FileStorage
   /** Why files can't be stored here as it is configured, or null if they can */
   abstract public function problem(): ?string;
 
-  /** Stores the file at $sourceFile (a path on the server) under $key, replacing anything already there */
-  abstract public function put(string $key, string $sourceFile, ?string $contentType = null): bool;
+  /** Whether the bucket or folder is there and can be looked into, without changing anything in it */
+  abstract protected function look(): bool;
+
+  /** Stores the file at $sourceFile (a path on the server) under $key, replacing anything already there. Never in a read-only location */
+  final public function put(string $key, string $sourceFile, ?string $contentType = null): bool
+  {
+    if (!$this->isReadOnly()) return $this->store($key, $sourceFile, $contentType);
+    $this->lastError = "It is read-only";
+    return false;
+  }
+
+  /** put(), for a type to do its own way */
+  abstract protected function store(string $key, string $sourceFile, ?string $contentType): bool;
 
   /** The file's contents, or only its first $firstBytes, or false if it can't be read */
   abstract public function get(string $key, ?int $firstBytes = null): string|false;
@@ -584,19 +687,30 @@ abstract class FileStorage
   /**
    * The file's contents as a stream, so a large one isn't held in memory, or false if it can't be read
    *
-   * @return array|false ["size" => its size in bytes, or null if that isn't known, "body" => Psr\Http\Message\StreamInterface]
+   * @param int $from Where in the file to start, which must be before its end unless it's 0
+   * @param int|null $length How much is wanted. The stream can go on past it, if the location can't stop there
+   * @return array|false ["size" => the whole file's size in bytes, or null if that isn't known, "body" => Psr\Http\Message\StreamInterface]
    */
-  abstract public function open(string $key): array|false;
+  abstract public function open(string $key, int $from = 0, ?int $length = null): array|false;
 
   /** Saves the file to $destinationFile (a path on the server) */
   abstract public function download(string $key, string $destinationFile): bool;
 
   abstract public function exists(string $key): bool;
 
-  /** The file's size in bytes, or false if it isn't there */
+  /** The file's size in bytes, or false if it isn't there or its size isn't known */
   abstract public function size(string $key): int|false;
 
-  abstract public function delete(string $key): bool;
+  /** Deletes what is stored under $key, if it's there. Never from a read-only location */
+  final public function delete(string $key): bool
+  {
+    if (!$this->isReadOnly()) return $this->remove($key);
+    $this->lastError = "It is read-only";
+    return false;
+  }
+
+  /** delete(), for a type to do its own way */
+  abstract protected function remove(string $key): bool;
 
   /**
    * A link the user's browser can fetch the file from, which works for anyone who has it until $expiry (a strtotime()

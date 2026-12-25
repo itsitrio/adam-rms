@@ -1,7 +1,7 @@
 <?php
 // Test-only: a stand-in for an S3 bucket, run with PHP's built-in server (`php -S host:port fakeS3.php`), so the
 // e2e suite can check files going through AdamRMS. It speaks just enough path-style S3 for the AWS SDK: PUT, GET
-// (with a byte range or If-None-Match), HEAD and DELETE of /<bucket>/<key>. Signatures aren't checked. Objects are
+// (with a byte range or If-None-Match), HEAD and DELETE of /<bucket>/<key>, and an empty list of a bucket. Signatures aren't checked. Objects are
 // kept in FAKE_S3_DIR. GET /_log returns the requests made so far, and DELETE /_log clears them.
 $dir = getenv('FAKE_S3_DIR') ?: sys_get_temp_dir() . '/adamrms-e2e-fake-s3';
 if (!is_dir($dir)) mkdir($dir, 0777, true);
@@ -27,6 +27,11 @@ function s3Error($status, $code)
     return true;
 }
 
+if ($method === 'GET' and isset($_GET['list-type']) and preg_match('#^/([^/]+)/?$#', $path, $match)) {
+    header('Content-Type: application/xml');
+    echo "<?xml version=\"1.0\" encoding=\"UTF-8\"?><ListBucketResult><Name>$match[1]</Name><KeyCount>0</KeyCount><MaxKeys>1</MaxKeys><IsTruncated>false</IsTruncated></ListBucketResult>";
+    return true;
+}
 if (!preg_match('#^/([^/]+)/(.+)$#', $path, $match)) return s3Error(400, 'InvalidRequest');
 $file = $dir . '/' . $match[1] . '/' . hash('sha256', $match[2]);
 

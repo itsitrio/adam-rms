@@ -14,6 +14,7 @@ if (!$AUTH->serverPermissionCheck("CONFIG:SET")) finish(false, ["code" => "AUTH-
 $to = $_POST['to'] ?? null;
 if ($to !== "rules") $to = FileStorage::find($to);
 if ($to === null) finish(false, ["code" => "PARAM-ERROR", "message" => "No data for action"]);
+if ($to !== "rules" and $to->isReadOnly()) finish(false, ["code" => "STATUS-ERROR", "message" => $to->name() . " is read-only, so no files can be moved to it"]);
 //With only the two built-in locations both are needed. With more, a file that is in one that isn't set up is reported when it can't be read
 $needed = FileStorage::locations();
 if (count($needed) > 2) $needed = $to === "rules" ? [] : [$to];
@@ -63,9 +64,10 @@ foreach ($files as $file) {
     if ($result['moved']) {
         $journey = "from " . $source->shortName() . " to " . $target->shortName();
         $moved[$journey] = ($moved[$journey] ?? 0) + 1;
-        if ($deleteSource and !$result['sourceDeleted']) $notDeleted[] = ["id" => $after, "name" => $name];
+        if ($deleteSource and !$result['sourceDeleted']) $notDeleted[] = ["id" => $after, "name" => $name, "reason" => $source->isReadOnly() ? $source->shortName() . " is read-only" : "Couldn't be deleted from " . $source->shortName()];
     } else $failed[] = ["id" => $after, "name" => $name, "reason" => match ($result['error']) {
         "read" => "Couldn't be read from " . $source->shortName(),
+        "readonly" => $target->shortName() . " is read-only",
         "kind" => "Needs a login, so can't be kept in " . $target->shortName(),
         default => "Couldn't be stored in " . $target->shortName(),
     }];
@@ -85,12 +87,12 @@ finish(true, null, ["moved" => array_sum($moved), "failed" => $failed, "notDelet
 /** @OA\Post(
  *     path="/server/fileStorageMove.php",
  *     summary="Move Stored Files",
- *     description="Move stored files from one storage location to another: all of them, those of a business, a kind or a size, or those that aren't where the storage rules put them. A public location only takes the kinds of file that are shown without a login. Each call moves files for a few seconds: call again with the returned after until remaining is 0
+ *     description="Move stored files from one storage location to another: all of them, those of a business, a kind or a size, or those that aren't where the storage rules put them. A public location only takes the kinds of file that are shown without a login. A read-only location takes none, and its files can only be copied elsewhere: the originals are never deleted. Each call moves files for a few seconds: call again with the returned after until remaining is 0
 Requires Server Permission CONFIG:SET
 ",
  *     operationId="moveStoredFiles",
  *     tags={"server"},
- *     @OA\Response(response="200", description="Success", @OA\MediaType(mediaType="application/json", @OA\Schema(type="object", @OA\Property(property="result", type="boolean", description="Whether the request was successful"), @OA\Property(property="response", type="object", description="moved: how many files this call moved. failed: the files that couldn't be moved. notDeleted: the files moved whose originals couldn't be deleted. remaining: how many files are left to try. after: the last file tried")))),
+ *     @OA\Response(response="200", description="Success", @OA\MediaType(mediaType="application/json", @OA\Schema(type="object", @OA\Property(property="result", type="boolean", description="Whether the request was successful"), @OA\Property(property="response", type="object", description="moved: how many files this call moved. failed: the files that couldn't be moved. notDeleted: the files moved whose originals couldn't be deleted, each with a reason. remaining: how many files are left to try. after: the last file tried")))),
  *     @OA\Parameter(name="to", in="query", description="The storage location to move files to: S3 or Local for the built-in ones, or its ID. Or rules, to move each file to the location the storage rules give it", required="true", @OA\Schema(type="string")),
  *     @OA\Parameter(name="business", in="query", description="Only move this business's files (not with rules)", required="false", @OA\Schema(type="number")),
  *     @OA\Parameter(name="kind", in="query", description="Only move files of this file type ID (not with rules)", required="false", @OA\Schema(type="number")),

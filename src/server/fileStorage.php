@@ -38,6 +38,10 @@ if (isset($_POST['savingStorageRules']) and $_POST['savingStorageRules'] == "tru
 	foreach ($problems as $name => $problem) {
 		if ($problem !== null and in_array((string) $name, $used, true)) $PAGEDATA['errors']['rules'] = $problem . ", so no files can be sent there";
 	}
+	// Nor to a read-only one
+	foreach ($locations as $name => $location) {
+		if ($location->isReadOnly() and in_array((string) $name, $used, true)) $PAGEDATA['errors']['rules'] = $location->name() . " is read-only, so no files can be sent there";
+	}
 	// Nor to a public one, except the kinds of file that are shown without a login
 	foreach ($locations as $name => $location) {
 		if (!$location->isPublic()) continue;
@@ -85,14 +89,17 @@ foreach ($locations as $name => $location) {
 		"id" => $location->id(),
 		"builtIn" => $location->isBuiltIn(),
 		"public" => $location->isPublic(),
+		"readOnly" => $location->isReadOnly(),
+		"warning" => $location->warning(),
 		"delivery" => $location->delivery(),
 		"upload" => $location->uploadMethod(),
 		// For the form that edits it. This is in the page, so formValues() leaves out secrets
-		"form" => ["storageLocations_id" => $location->id(), "builtIn" => $location->isBuiltIn(), "type" => $location->type(), "name" => $location->name(), "files" => (int) $held['files'], "delivery" => (string) $location->chosen("delivery"), "upload" => (string) $location->chosen("upload"), "publicUrl" => (string) $location->chosen("publicUrl")] + $location->formValues(),
+		"form" => ["storageLocations_id" => $location->id(), "builtIn" => $location->isBuiltIn(), "type" => $location->type(), "name" => $location->name(), "files" => (int) $held['files'], "delivery" => (string) $location->chosen("delivery"), "upload" => (string) $location->chosen("upload"), "publicUrl" => (string) $location->chosen("publicUrl"), "readOnly" => $location->isReadOnly()] + $location->formValues(),
 	];
 }
 
 $PAGEDATA['presets'] = S3FileStorage::PRESETS;
+$PAGEDATA['types'] = FileStorage::TYPE_NAMES;
 $PAGEDATA['transferMode'] = $CONFIGCLASS->get('FILES_TRANSFER_MODE') === "Server" ? "Server" : "Direct"; // What a location that makes no choice of its own follows
 $PAGEDATA['publicKinds'] = FileStorage::PUBLIC_KINDS;
 $PAGEDATA['default'] = $PAGEDATA['configured'];
@@ -120,6 +127,7 @@ if (count($PAGEDATA['errors']) > 0) {
 // The files that aren't where the rules would now put them
 $PAGEDATA['misplaced'] = 0;
 $PAGEDATA['usable'] = array_filter($PAGEDATA['drivers'], fn($driver) => $driver['problem'] === null);
+$PAGEDATA['writable'] = array_filter($PAGEDATA['usable'], fn($driver) => !$driver['readOnly']); // Where files can be sent
 if (count($PAGEDATA['usable']) > 1) {
 	FileStorage::whereToMove("rules");
 	$PAGEDATA['misplaced'] = (int) $DBLIB->getValue("s3files", "COUNT(*)");

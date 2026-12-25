@@ -1,6 +1,6 @@
 <?php
 /**
- * Tests a saved storage location by storing a small file there, reading it back and deleting it, for the File storage
+ * Tests a saved storage location by storing a small file there, reading it back and deleting it (or only reading, if it is read-only), for the File storage
  * page of the server admin (server/fileStorage.php)
  */
 require_once __DIR__ . '/../apiHeadSecure.php';
@@ -21,12 +21,12 @@ finish(true, null, ["working" => $working, "steps" => $steps]);
 /** @OA\Post(
  *     path="/server/storageLocationTest.php",
  *     summary="Test Storage Location",
- *     description="Store a small file in a storage location, read it back and delete it. For a location with public links, also fetch the file by its public link
+ *     description="Store a small file in a storage location, read it back and delete it. For a location with public links, also fetch the file by its public link. A read-only location is only read from
 Requires Server Permission CONFIG:SET
 ",
  *     operationId="testStorageLocation",
  *     tags={"server"},
- *     @OA\Response(response="200", description="Success", @OA\MediaType(mediaType="application/json", @OA\Schema(type="object", @OA\Property(property="result", type="boolean", description="Whether the test ran"), @OA\Property(property="response", type="object", description="working: whether every step worked. steps: each step tried, with step (write, read, public or delete), ok, and message (what went wrong)")))),
+ *     @OA\Response(response="200", description="Success", @OA\MediaType(mediaType="application/json", @OA\Schema(type="object", @OA\Property(property="result", type="boolean", description="Whether the test ran"), @OA\Property(property="response", type="object", description="working: whether every step worked. steps: each step tried, with step (write, read, list, public or delete), ok, and message (what went wrong)")))),
  *     @OA\Parameter(name="storageLocations_id", in="query", description="Storage location ID", required="true", @OA\Schema(type="number")),
  * )
  */
