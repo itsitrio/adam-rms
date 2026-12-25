@@ -154,6 +154,12 @@ async function roundTrip(id: number, type: string, asA: Session, a: { instanceId
   expect(php(`$to = FileStorage::byId((int) $argv[1]); $empty = tempnam(sys_get_temp_dir(), "e2e"); $key = "uploads/E2E-TYPES/" . $argv[2] . " empty#?.txt";
     $steps = [$to->put($key, $empty, "text/plain"), $to->exists($key), $to->size($key), $to->get($key), $to->get($key, 5), $to->delete($key), $to->exists($key), $to->delete($key), $to->failure(), $to->put("uploads/../../x.txt", $empty), $to->get("uploads//x.txt")]; unlink($empty); return $steps;`, String(id), RUN),
   ).toEqual([true, true, 0, "", "", true, false, true, null, false, false]);
+  // What is there can be listed, with folders in folders and more than one page of files
+  const listed = php(`$to = FileStorage::byId((int) $argv[1]); $file = tempnam(sys_get_temp_dir(), "e2e"); file_put_contents($file, "12345"); $keys = array_map(fn($n) => "uploads/E2E-TYPES/" . $argv[2] . "/in here/" . $n . " #&.txt", range(10, 21));
+    foreach ($keys as $key) $to->put($key, $file); unlink($file); $found = []; $cursor = null; $calls = 0;
+    do { $page = $to->list("uploads", $cursor); foreach ($page["objects"] as $object) $found[$object["key"]] = $object; $cursor = $page["cursor"]; $calls++; } while ($cursor !== null and $calls < 200);
+    foreach ($keys as $key) $to->delete($key); $one = $found[$keys[0]] ?? null; return ["all" => array_diff($keys, array_keys($found)), "size" => $one["size"] ?? null, "recent" => abs(time() - ($one["modified"] ?? 0)) < 60, "calls" => $calls > 1, "uploaded" => isset($found[$argv[3]]), "none" => $to->list("uploads/not-there"), "bad" => in_array($argv[4], ["SFTP", "WebDAV"]) ? $to->list("uploads", json_encode(["uploads/../.."])) : null];`, String(id), RUN, keyOf(file), type);
+  expect(listed).toEqual({ all: [], size: 5, recent: true, calls: true, uploaded: true, none: { objects: [], cursor: null }, bad: null });
 
   // Out to the folder, deleting it there, and back in
   const mine = { business: a.instanceId, kind: 3, deleteSource: 1 };

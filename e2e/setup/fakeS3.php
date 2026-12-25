@@ -1,8 +1,9 @@
 <?php
 // Test-only: a stand-in for an S3 bucket, run with PHP's built-in server (`php -S host:port fakeS3.php`), so the
 // e2e suite can check files going through AdamRMS. It speaks just enough path-style S3 for the AWS SDK: PUT, GET
-// (with a byte range or If-None-Match), HEAD and DELETE of /<bucket>/<key>, uploads in parts, and an empty list of a bucket. Signatures aren't checked. Objects are
+// (with a byte range or If-None-Match), HEAD and DELETE of /<bucket>/<key>, uploads in parts, and a list of a bucket, ten objects at a time. Signatures aren't checked. Objects are
 // kept in FAKE_S3_DIR. GET /_log returns the requests made so far, and DELETE /_log clears them.
+// GET /_age makes everything stored so far two hours old.
 $dir = getenv('FAKE_S3_DIR') ?: sys_get_temp_dir() . '/adamrms-e2e-fake-s3';
 if (!is_dir($dir)) mkdir($dir, 0777, true);
 $path = rawurldecode(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH));
@@ -13,6 +14,10 @@ if ($path === '/_log') {
     if ($method === 'DELETE') file_put_contents($logFile, '[]');
     header('Content-Type: application/json');
     echo is_file($logFile) ? file_get_contents($logFile) : '[]';
+    return true;
+}
+if ($path === '/_age') { //Makes everything stored so far two hours old
+    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS)) as $stored) @touch($stored->getPathname(), time() - 7200);
     return true;
 }
 $log = is_file($logFile) ? json_decode(file_get_contents($logFile), true) : [];
@@ -28,8 +33,19 @@ function s3Error($status, $code)
 }
 
 if ($method === 'GET' and isset($_GET['list-type']) and preg_match('#^/([^/]+)/?$#', $path, $match)) {
+    $keys = [];
+    foreach (glob($dir . '/' . $match[1] . '/*.json') as $meta) {
+        $key = json_decode(file_get_contents($meta), true)['key'];
+        if (str_starts_with($key, $_GET['prefix'] ?? '')) $keys[$key] = substr($meta, 0, -5);
+    }
+    ksort($keys, SORT_STRING);
+    $from = isset($_GET['continuation-token']) ? (int) base64_decode($_GET['continuation-token']) : 0;
+    $most = min(10, (int) ($_GET['max-keys'] ?? 10));
+    $more = count($keys) > $from + $most;
     header('Content-Type: application/xml');
-    echo "<?xml version=\"1.0\" encoding=\"UTF-8\"?><ListBucketResult><Name>$match[1]</Name><KeyCount>0</KeyCount><MaxKeys>1</MaxKeys><IsTruncated>false</IsTruncated></ListBucketResult>";
+    echo "<?xml version=\"1.0\" encoding=\"UTF-8\"?><ListBucketResult><Name>$match[1]</Name><IsTruncated>" . ($more ? 'true' : 'false') . '</IsTruncated>' . ($more ? '<NextContinuationToken>' . base64_encode((string) ($from + $most)) . '</NextContinuationToken>' : '');
+    foreach (array_slice($keys, $from, $most, true) as $key => $file) echo '<Contents><Key>' . htmlspecialchars($key, ENT_XML1) . '</Key><LastModified>' . gmdate('Y-m-d\TH:i:s.000\Z', filemtime($file)) . '</LastModified><Size>' . filesize($file) . '</Size></Contents>';
+    echo '</ListBucketResult>';
     return true;
 }
 if (!preg_match('#^/([^/]+)/(.+)$#', $path, $match)) return s3Error(400, 'InvalidRequest');

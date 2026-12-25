@@ -105,6 +105,24 @@ class AzureFileStorage extends HttpFileStorage
     return $this->succeeded($response, [200]);
   }
 
+  public function list(string $prefix, ?string $cursor = null): ?array
+  {
+    $response = $this->request("GET", $this->endpoint() . "/" . $this->setting("container") . "?restype=container&comp=list&maxresults=1000&prefix=" . rawurlencode($prefix . "/") . ($cursor === null ? "" : "&marker=" . rawurlencode($cursor)));
+    if ($response?->getStatusCode() === 404) $this->lastError = $this->complaint($response);
+    if (!$this->succeeded($response, [200])) return null;
+    $answer = self::xml($response);
+    if ($answer === null) {
+      $this->lastError = "Azure's list of files couldn't be read";
+      return null;
+    }
+    $objects = [];
+    foreach ($answer->Blobs->Blob ?? [] as $blob) {
+      $objects[] = ["key" => (string) $blob->Name, "size" => (int) $blob->Properties->{'Content-Length'}, "modified" => strtotime((string) $blob->Properties->{'Last-Modified'}) ?: null];
+    }
+    $next = (string) $answer->NextMarker;
+    return ["objects" => $objects, "cursor" => $next === "" ? null : $next];
+  }
+
   protected function store(string $key, string $sourceFile, ?string $contentType): bool
   {
     $address = $this->address($key);

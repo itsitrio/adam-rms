@@ -56,6 +56,21 @@ abstract class HttpFileStorage extends RemoteFileStorage
     return false;
   }
 
+  /** What an answer says in XML, or null if it can't be read */
+  protected static function xml(Psr\Http\Message\ResponseInterface $response): ?SimpleXMLElement
+  {
+    try {
+      $body = preg_replace('/^\xEF\xBB\xBF/', "", (string) $response->getBody());
+    } catch (Exception $e) {
+      return null;
+    }
+    $previous = libxml_use_internal_errors(true);
+    $answer = simplexml_load_string($body, SimpleXMLElement::class, LIBXML_NONET);
+    libxml_clear_errors();
+    libxml_use_internal_errors($previous);
+    return $answer === false ? null : $answer;
+  }
+
   /** Remembers that an answer stopped partway */
   private function cutOff(): false
   {

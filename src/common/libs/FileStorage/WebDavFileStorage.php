@@ -68,6 +68,44 @@ class WebDavFileStorage extends HttpFileStorage
     return $this->succeeded($response, [207]);
   }
 
+  public function list(string $prefix, ?string $cursor = null): ?array
+  {
+    return $this->listFolders($prefix, $cursor, function ($folder) {
+      $found = ["files" => [], "folders" => []];
+      $response = $this->request("PROPFIND", $this->address($folder) . "/", [
+        'headers' => ['Depth' => "1", 'Content-Type' => "application/xml"],
+        'body' => '<?xml version="1.0" encoding="utf-8"?><propfind xmlns="DAV:"><prop><resourcetype/><getcontentlength/><getlastmodified/></prop></propfind>',
+      ]);
+      if ($response?->getStatusCode() === 404) return $this->look() ? $found : null; //Nothing has been stored yet
+      if (!$this->succeeded($response, [207])) return null;
+      $answer = self::xml($response);
+      if ($answer === null) {
+        $this->lastError = "The server's list of files couldn't be read";
+        return null;
+      }
+      //Each entry has the address of what it's about, or only the path of it
+      $path = fn($address) => rtrim(rawurldecode((string) parse_url($address, PHP_URL_PATH)), "/");
+      $here = $path($this->address($folder));
+      foreach ($answer->children("DAV:")->response as $entry) {
+        $at = $path((string) $entry->href);
+        if (!str_starts_with($at, $here . "/")) continue; //The folder itself
+        $name = substr($at, strlen($here) + 1);
+        if (str_contains($name, "/")) continue;
+        $file = ["size" => null, "modified" => null];
+        $isFolder = false;
+        foreach ($entry->propstat as $properties) {
+          if (!str_contains((string) $properties->status, " 200")) continue;
+          $isFolder = $isFolder || isset($properties->prop->resourcetype->collection);
+          if ((string) $properties->prop->getcontentlength !== "") $file['size'] = (int) $properties->prop->getcontentlength;
+          $file['modified'] ??= strtotime((string) $properties->prop->getlastmodified) ?: null;
+        }
+        if ($isFolder) $found['folders'][] = $name;
+        else $found['files'][$name] = $file;
+      }
+      return $found;
+    });
+  }
+
   protected function store(string $key, string $sourceFile, ?string $contentType): bool
   {
     $address = $this->address($key);

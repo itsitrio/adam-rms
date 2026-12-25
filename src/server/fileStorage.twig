@@ -4,6 +4,7 @@
         <div class="card-header">
             <h3 class="card-title">File storage</h3>
             <div class="card-tools">
+                <a href="{{ CONFIG.ROOTURL }}/server/files.php" class="btn btn-sm btn-default">Browse files</a>
                 <a href="{{ CONFIG.ROOTURL }}/server/config.php#file-storage" class="btn btn-sm btn-default">Storage settings</a>
                 <button type="button" class="btn btn-sm btn-primary" id="addLocation"><i class="fas fa-plus mr-1"></i>Add a location</button>
             </div>
@@ -48,8 +49,8 @@
                             {% endfor %}
                             <p class="small mb-1 storageHealth" data-working="{{ driver.health.working is null ? '' : driver.health.working ? '1' : '0' }}">
                                 {% if driver.health.working is null %}<i class="far fa-question-circle mr-1"></i>Its connection hasn't been tested{{ driver.builtIn ? '' : ' with these settings' }}.
-                                {% elseif driver.health.working %}<i class="fas fa-check-circle text-success mr-1"></i>Working when tested {{ driver.health.worked|date("j M Y H:i") }}.{% if driver.health.failed %} It last failed {{ driver.health.failed|date("j M Y H:i") }}: {{ driver.health.failure }}.{% endif %}
-                                {% else %}<span class="text-danger"><i class="fas fa-times-circle mr-1"></i>Not working when tried {{ driver.health.failed|date("j M Y H:i") }}. {{ driver.health.failure }}.</span> {{ driver.health.worked ? 'It last worked ' ~ driver.health.worked|date("j M Y H:i") ~ '.' : 'It has never worked with these settings.' }}{% endif %}
+                                {% elseif driver.health.working %}<i class="fas fa-check-circle text-success mr-1"></i>Working when tested {{ driver.health.worked|localDate('datetime') }}.{% if driver.health.failed %} It last failed {{ driver.health.failed|localDate('datetime') }}: {{ driver.health.failure }}.{% endif %}
+                                {% else %}<span class="text-danger"><i class="fas fa-times-circle mr-1"></i>Not working when tried {{ driver.health.failed|localDate('datetime') }}. {{ driver.health.failure }}.</span> {{ driver.health.worked ? 'It last worked ' ~ driver.health.worked|localDate('datetime') ~ '.' : 'It has never worked with these settings.' }}{% endif %}
                             </p>
                             {% if driver.problem %}
                                 <p class="small text-danger mb-0 storageProblem"><i class="fas fa-exclamation-triangle mr-1"></i>{{ driver.problem }}</p>
@@ -256,7 +257,7 @@
                 {% if backup.problem %}<p class="text-danger"><i class="fas fa-exclamation-triangle mr-1"></i>{{ backup.problem }}.</p>{% endif %}
                 <div class="storageTask" data-task="backup" data-done="files backed up">
                     <p class="mb-2" id="backupSummary">
-                        {{ backup.made|number_format }} {{ backup.made == 1 ? 'file has' : 'files have' }} a copy in the {{ backup.label }}{% if backup.latest %}, the last made {{ backup.latest|date("j M Y H:i") }}{% endif %}.
+                        {{ backup.made|number_format }} {{ backup.made == 1 ? 'file has' : 'files have' }} a copy in the {{ backup.label }}{% if backup.latest %}, the last made {{ backup.latest|localDate('datetime') }}{% endif %}.
                         {% if backup.needed > 0 %}{{ backup.needed|number_format }} {{ backup.needed == 1 ? 'has' : 'have' }} none{% if backup.failed > 0 %}, {{ backup.failed|number_format }} of them because the last try failed or was put off{% endif %}.{% endif %}
                     </p>
                     {% if backup.failures|length > 0 %}

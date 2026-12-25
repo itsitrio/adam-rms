@@ -732,6 +732,7 @@ function serverMenu()
       ["Configuration", "fas fa-cog", "server/config.php", $can("CONFIG:SET")],
       ["Branding", "fas fa-paint-brush", "server/branding.php", $can("CONFIG:SET")],
       ["File storage", "fas fa-hdd", "server/fileStorage.php", $can("CONFIG:SET")],
+      ["Stored files", "fas fa-folder-open", "server/files.php", $can("CONFIG:SET")],
       ["Businesses", "fas fa-city", "server/instances.php", $can("INSTANCES:VIEW"), ["server/instances.php", "server/importDocuments.php"]],
     ],
     "People" => [

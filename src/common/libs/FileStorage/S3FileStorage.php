@@ -344,6 +344,18 @@ class S3FileStorage extends FileStorage
     }
   }
 
+  public function list(string $prefix, ?string $cursor = null): ?array
+  {
+    try {
+      $result = $this->client(false)->listObjectsV2(['Bucket' => $this->where(), 'Prefix' => $prefix . "/"] + ($cursor === null ? [] : ['ContinuationToken' => $cursor]));
+    } catch (Exception $e) {
+      $this->failed($e);
+      return null;
+    }
+    $objects = array_map(fn($object) => ["key" => (string) $object['Key'], "size" => (int) ($object['Size'] ?? 0), "modified" => isset($object['LastModified']) ? $object['LastModified']->getTimestamp() : null], $result['Contents'] ?? []);
+    return ["objects" => $objects, "cursor" => $result['IsTruncated'] ? $result['NextContinuationToken'] : null];
+  }
+
   protected function remove(string $key): bool
   {
     try {

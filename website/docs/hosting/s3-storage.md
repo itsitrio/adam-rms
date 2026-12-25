@@ -54,7 +54,7 @@ Once saved, a location's secrets (such as a secret access key, a password or a p
 
 ### What each location holds, and whether it works {#usage-and-health}
 
-For each location the page shows how many files it holds and how much room they take, by kind and by business, the largest first. Files that were deleted but haven't been [removed](#removing-deleted-files) yet are counted too. Backup copies and thumbnails aren't.
+For each location the page shows how many files it holds and how much room they take, by kind and by business, the largest first. Files that were deleted but haven't been [removed](#removing-deleted-files) yet are counted too. Backup copies and thumbnails aren't. To see the files themselves and what each belongs to, or to look for files AnthroRMS has no record of, choose **Browse files**, which opens the [Stored files](./stored-files) page.
 
 It also shows how the location did when it was last tested: when it last worked, and if it didn't, when and why. **Test connection** tests one now. To hear about a problem before your users do, test them all on a schedule with:
 

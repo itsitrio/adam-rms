@@ -235,6 +235,32 @@ class SftpFileStorage extends RemoteFileStorage
     return $this->attempt(fn($server) => $server->is_file($path) ? $server->filesize($path) : false);
   }
 
+  public function takesKey(string $key): bool
+  {
+    return $this->path($key) !== false;
+  }
+
+  public function list(string $prefix, ?string $cursor = null): ?array
+  {
+    return $this->listFolders($prefix, $cursor, function ($folder) {
+      $found = ["files" => [], "folders" => []];
+      $path = $this->path($folder);
+      $entries = $path === false ? false : $this->attempt(fn($server) => $server->is_dir($path) ? $server->rawlist($path) : []);
+      if (!is_array($entries)) {
+        $this->lastError ??= "The folder can't be read";
+        return null;
+      }
+      if ($entries === [] and $this->lastError !== null) return null;
+      foreach ($entries as $name => $entry) {
+        $name = (string) $name;
+        if ($name === "." or $name === "..") continue;
+        if (($entry['type'] ?? null) === NET_SFTP_TYPE_DIRECTORY) $found['folders'][] = $name;
+        elseif (($entry['type'] ?? null) === NET_SFTP_TYPE_REGULAR) $found['files'][$name] = ["size" => $entry['size'] ?? null, "modified" => $entry['mtime'] ?? null];
+      }
+      return $found;
+    });
+  }
+
   protected function remove(string $key): bool
   {
     $path = $this->path($key);

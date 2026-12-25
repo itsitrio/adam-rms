@@ -10,6 +10,7 @@ require_once __DIR__ . '/SftpFileStorage.php';
 require_once __DIR__ . '/PartUpload.php';
 require_once __DIR__ . '/Thumbnails.php';
 require_once __DIR__ . '/FileBackup.php';
+require_once __DIR__ . '/StoredFiles.php';
 
 /**
  * Where uploaded files are kept: a storage location, which is a row of the storageLocations table.
@@ -82,6 +83,37 @@ abstract class FileStorage
     20 => "Invoices", 21 => "Quotes", 22 => "Delivery notes", 28 => "Change orders", 29 => "Call sheets",
     23 => "Purchase orders", 24 => "Vendor paperwork", 25 => "Purchase order receipts", 26 => "Vendor bills",
   ];
+
+  /**
+   * The record a file of each kind belongs to, as the pages that show the files find them: what it is called, its table,
+   * the column of its id (which s3files_meta_subType holds, unless "pointer" is the column of the record that holds the
+   * file's id instead), the column that says it was deleted, SQL for its name, and the page that shows it, with a column
+   * in {}. Used by the file browser of the server admin: see StoredFiles. Everything here goes into SQL as it is.
+   */
+  const RECORDS = [
+    2 => ["what" => "Asset type", "table" => "assetTypes", "id" => "assetTypes_id", "name" => "assetTypes_name", "page" => "asset.php?id={assetTypes_id}"],
+    3 => ["what" => "Asset type", "table" => "assetTypes", "id" => "assetTypes_id", "name" => "assetTypes_name", "page" => "asset.php?id={assetTypes_id}"],
+    4 => ["what" => "Asset", "table" => "assets", "id" => "assets_id", "deleted" => "assets_deleted", "name" => "assets_tag", "page" => "asset.php?id={assetTypes_id}"],
+    5 => ["what" => "Business", "table" => "instances", "id" => "instances_id", "pointer" => "instances_logo", "deleted" => "instances_deleted", "name" => "instances_name", "page" => "instances/settings.php"],
+    7 => ["what" => "Project"] + self::PROJECT, 20 => ["what" => "Invoice of"] + self::PROJECT, 21 => ["what" => "Quote of"] + self::PROJECT, 22 => ["what" => "Delivery note of"] + self::PROJECT,
+    28 => ["what" => "Change order of"] + self::PROJECT, 29 => ["what" => "Call sheet of"] + self::PROJECT,
+    8 => ["what" => "Maintenance job", "table" => "maintenanceJobs", "id" => "maintenanceJobs_id", "deleted" => "maintenanceJobs_deleted", "name" => "COALESCE(maintenanceJobs_title, CONCAT('Job ', maintenanceJobs_id))", "page" => "maintenance/job.php?id={maintenanceJobs_id}"],
+    9 => ["what" => "User", "table" => "users", "id" => "users_userid", "pointer" => "users_thumbnail", "deleted" => "users_deleted", "name" => "CONCAT_WS(' ', users_name1, users_name2)", "page" => "user.php?id={users_userid}"],
+    10 => ["what" => "Business", "table" => "instances", "id" => "instances_id", "pointer" => "instances_emailHeader", "deleted" => "instances_deleted", "name" => "instances_name", "page" => "instances/settings.php"],
+    11 => ["what" => "Location", "table" => "locations", "id" => "locations_id", "deleted" => "locations_deleted", "name" => "locations_name", "page" => "location/index.php?files&id={locations_id}"],
+    12 => ["what" => "Training module", "table" => "modules", "id" => "modules_id", "pointer" => "modules_thumbnail", "deleted" => "modules_deleted", "name" => "modules_name", "page" => "training/module.php?id={modules_id}"],
+    13 => ["what" => "Training module step", "table" => "modulesSteps", "id" => "modulesSteps_id", "deleted" => "modulesSteps_deleted", "name" => "modulesSteps_name", "page" => "training/module.php?id={modules_id}"],
+    14 => ["what" => "Payment for", "table" => "payments", "id" => "payments_id", "deleted" => "payments_deleted", "name" => "(SELECT projects_name FROM projects WHERE projects.projects_id = payments.projects_id)", "page" => "project/index.php?id={projects_id}"],
+    15 => ["what" => "Public site of"] + self::PUBLIC_SITE, 16 => ["what" => "Public site of"] + self::PUBLIC_SITE, 17 => ["what" => "Public site of"] + self::PUBLIC_SITE,
+    18 => ["what" => "Crew vacancy", "table" => "projectsVacantRoles", "id" => "projectsVacantRoles_id", "deleted" => "projectsVacantRoles_deleted", "name" => "projectsVacantRoles_name", "page" => "project/crew/applications.php?id={projectsVacantRoles_id}"],
+    19 => ["what" => "CMS page", "table" => "cmsPages", "id" => "cmsPages_id", "deleted" => "cmsPages_deleted", "name" => "cmsPages_name", "page" => "cms/index.php?p={cmsPages_id}"],
+    23 => ["what" => "Purchase order", "table" => "purchaseOrders", "id" => "purchaseOrders_id", "deleted" => "purchaseOrders_deleted", "name" => "CONCAT_WS(' ', CONCAT('(record ', purchaseOrders_id, ')'), purchaseOrders_payeeName)", "page" => "purchaseOrder.php?id={purchaseOrders_id}"],
+    24 => ["what" => "Vendor", "table" => "vendorPaperwork", "id" => "vendorPaperwork_id", "deleted" => "vendorPaperwork_deleted", "name" => "(SELECT vendors_name FROM vendors WHERE vendors.vendors_id = vendorPaperwork.vendors_id)", "page" => "vendor.php?id={vendors_id}"],
+    25 => ["what" => "Receipt of purchase order", "table" => "purchaseOrderReceipts", "id" => "purchaseOrderReceipts_id", "deleted" => "purchaseOrderReceipts_deleted", "name" => "CONCAT('(record ', purchaseOrders_id, ')')", "page" => "purchaseOrder.php?id={purchaseOrders_id}"],
+    26 => ["what" => "Vendor bill", "table" => "vendorBills", "id" => "vendorBills_id", "deleted" => "vendorBills_deleted", "name" => "CONCAT_WS(' ', vendorBills_number, vendorBills_payeeName)", "page" => "vendorBill.php?id={vendorBills_id}"],
+  ];
+  private const PROJECT = ["table" => "projects", "id" => "projects_id", "deleted" => "projects_deleted", "name" => "projects_name", "page" => "project/index.php?id={projects_id}"];
+  private const PUBLIC_SITE = ["table" => "instances", "id" => "instances_id", "deleted" => "instances_deleted", "name" => "instances_name", "page" => "instances/public.php"];
 
   /** @var FileStorage[]|null Every location by its id, once they have been looked up in this request */
   private static ?array $all = null;
@@ -899,6 +931,51 @@ abstract class FileStorage
   abstract public function download(string $key, string $destinationFile): bool;
 
   abstract public function exists(string $key): bool;
+
+  /**
+   * Some of what is stored under a prefix (a folder's path), for StoredFiles::scan. Never called while a page loads, as it can be slow.
+   * A type that can't do this leaves it as it is.
+   *
+   * @param string|null $cursor Null to start, and then what the last call returned
+   * @return array|null ["objects" => [["key", "size" => bytes or null, "modified" => Unix time or null], ...], "cursor" => null once there is no more], or null if it can't be listed: see failure()
+   */
+  public function list(string $prefix, ?string $cursor = null): ?array
+  {
+    $this->lastError = "What is in this type of location can't be listed";
+    return null;
+  }
+
+  /** Whether something list() found can be opened and deleted. A type that is careful about what it takes as a file's name says no to others */
+  public function takesKey(string $key): bool
+  {
+    return true;
+  }
+
+  /**
+   * list() for a type with folders: one folder at a time, with those still to be looked in as the cursor
+   *
+   * @param callable $read Given a folder's key, returns ["files" => [name => ["size", "modified"]], "folders" => [name, ...]] (both empty if it isn't there), or null if it failed
+   */
+  protected function listFolders(string $prefix, ?string $cursor, callable $read): ?array
+  {
+    $folders = $cursor === null ? [$prefix] : json_decode($cursor, true);
+    foreach (is_array($folders) ? $folders : [null] as $folder) {
+      if ($folder !== $prefix and !StoredFiles::isKey($folder, $prefix)) {
+        $this->lastError = "The list can't be carried on with";
+        return null;
+      }
+    }
+    $folder = array_pop($folders);
+    if ($folder === null) return ["objects" => [], "cursor" => null];
+    $found = $read($folder);
+    if ($found === null) return null;
+    $objects = [];
+    foreach ($found['files'] as $name => $file) $objects[] = ["key" => $folder . "/" . $name] + $file;
+    foreach ($found['folders'] as $name) {
+      if (!str_starts_with((string) $name, ".") and StoredFiles::isKey($folder . "/" . $name, $prefix)) $folders[] = $folder . "/" . $name;
+    }
+    return ["objects" => $objects, "cursor" => count($folders) === 0 ? null : json_encode(array_values($folders))];
+  }
 
   /** The file's size in bytes, or false if it isn't there or its size isn't known */
   abstract public function size(string $key): int|false;

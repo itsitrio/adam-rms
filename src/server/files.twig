@@ -1,0 +1,214 @@
+{% extends "assets/serverTemplate.twig" %}
+{% block settings %}
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">Stored files</h3>
+            <div class="card-tools">
+                <a href="{{ CONFIG.ROOTURL }}/server/fileStorage.php" class="btn btn-sm btn-default">File storage</a>
+            </div>
+        </div>
+        <div class="card-body">
+            <form method="get" id="fileFilters">
+                <div class="form-row">
+                    <div class="form-group col-md-4">
+                        <label class="small mb-0" for="filter-q">Name</label>
+                        <input type="search" class="form-control form-control-sm" name="q" id="filter-q" maxlength="200" value="{{ filter.name }}">
+                    </div>
+                    <div class="form-group col-md-4">
+                        <label class="small mb-0" for="filter-status">Status</label>
+                        <select class="form-control form-control-sm" name="status" id="filter-status">
+                            <option value="">Any</option>
+                            {% for status, label in statuses %}<option value="{{ status }}" {{ filter.status is defined and filter.status == status ? 'selected' }}>{{ label }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group col-md-4">
+                        <label class="small mb-0" for="filter-location">Location</label>
+                        <select class="form-control form-control-sm" name="location" id="filter-location">
+                            <option value="">Any</option>
+                            {% for location in locations %}<option value="{{ location.id }}" {{ filter.location is defined and filter.location == location.id ? 'selected' }}>{{ location.name }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group col-md-4">
+                        <label class="small mb-0" for="filter-kind">Kind of file</label>
+                        <select class="form-control form-control-sm" name="kind" id="filter-kind">
+                            <option value="">Any</option>
+                            {% for kind, label in kinds %}<option value="{{ kind }}" {{ filter.kind is defined and filter.kind == kind ? 'selected' }}>{{ label }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group col-md-4">
+                        <label class="small mb-0" for="filter-business">Business</label>
+                        <select class="form-control form-control-sm" name="business" id="filter-business">
+                            <option value="">Any</option>
+                            {% for business in businesses %}<option value="{{ business.instances_id }}" {{ filter.business is defined and filter.business == business.instances_id ? 'selected' }}>{{ business.instances_name }}{{ business.instances_deleted ? ' (deleted)' }}</option>{% endfor %}
+                            <option value="0" {{ filter.business is defined and filter.business == 0 ? 'selected' }}>(no business)</option>
+                        </select>
+                    </div>
+                    <div class="form-group col-md-4 d-flex align-items-end">
+                        <button type="submit" class="btn btn-sm btn-primary mr-2">Show</button>
+                        {% if filter|length > 0 %}<a href="?" class="btn btn-sm btn-default">Clear</a>{% endif %}
+                    </div>
+                </div>
+            </form>
+            <p class="small text-muted mb-0"><span id="fileCount">{{ pagination.count|number_format }}</span> {{ pagination.count == 1 ? 'file' : 'files' }}. Opening or downloading one is recorded in the audit log.</p>
+        </div>
+        <div class="card-body table-responsive p-0">
+            {% if files|length > 0 %}
+                <table class="table table-sm" id="storedFiles">
+                    <thead><tr><th>File</th><th>Belongs to</th><th>Business</th><th>Uploaded</th><th>Location</th><th></th></tr></thead>
+                    <tbody>
+                        {% for file in files %}
+                            <tr data-file="{{ file.id }}" data-status="{{ file.status }}">
+                                <td class="text-break">{{ file.name }}<br><span class="small text-muted">{{ file.kind }}, {{ file.size|formatsize }}</span></td>
+                                <td class="text-break">
+                                    {% if file.status == 'deleted' %}<span class="badge badge-secondary">Deleted</span>
+                                    {% elseif file.status == 'orphaned' %}<span class="badge badge-warning">Not in use</span>{% endif %}
+                                    {% if file.missing %}<span class="badge badge-danger">Missing</span>{% endif %}
+                                    {% if file.record %}
+                                        {{ file.record.what }}
+                                        <a class="openRecord" href="{{ CONFIG.ROOTURL }}/{{ file.record.page }}" data-instance="{{ file.instanceId }}" data-business="{{ file.business }}">{{ file.record.name ?: 'with no name' }}</a>
+                                    {% endif %}
+                                </td>
+                                <td class="text-break">{{ file.business ?? 'None' }}{{ file.businessDeleted ? ' (deleted)' }}</td>
+                                <td>{{ file.uploaded|localDate('datetime') }}{% if file.uploader %}<br><span class="small text-muted">{{ file.uploader }}</span>{% endif %}</td>
+                                <td class="text-break">{{ file.location }}{% if file.backup is not null and file.status != 'deleted' %}<br><span class="small {{ file.backup == 'made' ? 'text-muted' : 'text-danger' }}">{{ file.backup == 'made' ? 'Backup copy in ' ~ backupLocation : file.backup == 'none' ? 'No backup copy' : 'No backup copy: ' ~ file.backup }}</span>{% endif %}</td>
+                                <td class="text-nowrap">
+                                    {% if file.status != 'deleted' %}
+                                        <a class="btn btn-xs btn-default" target="_blank" rel="noopener" href="{{ CONFIG.ROOTURL }}/api/server/storedFile.php?s3files_id={{ file.id }}">Open</a>
+                                        <a class="btn btn-xs btn-default" href="{{ CONFIG.ROOTURL }}/api/server/storedFile.php?s3files_id={{ file.id }}&amp;download=1">Download</a>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p class="text-center my-3"><i>No files</i></p>
+            {% endif %}
+        </div>
+        {% if pagination.total > 1 %}
+            <div class="card-footer clearfix">
+                <ul class="pagination pagination-sm m-0 float-right">
+                    {% if pagination.page > 1 %}<li class="page-item"><a class="page-link" href="?{{ {page: (pagination.page - 1)}|modifyGet }}" aria-label="Previous page">&laquo;</a></li>{% endif %}
+                    <li class="page-item disabled"><span class="page-link">Page {{ pagination.page|number_format }} of {{ pagination.total|number_format }}</span></li>
+                    {% if pagination.page < pagination.total %}<li class="page-item"><a class="page-link" href="?{{ {page: (pagination.page + 1)}|modifyGet }}" aria-label="Next page">&raquo;</a></li>{% endif %}
+                </ul>
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="card" id="unlinked">
+        <div class="card-header">
+            <h3 class="card-title">Files AnthroRMS has no record of</h3>
+        </div>
+        <div class="card-body">
+            <p>Looks through everything in a location for files that aren't in the list above: left by an upload that didn't finish, for example, or put there by something else. Nothing is changed.</p>
+            <div class="form-inline mb-2">
+                <label for="scanLocation" class="mr-2">Look in the</label>
+                <select class="form-control form-control-sm mr-2" id="scanLocation">
+                    {% for location in locations|filter(location => location.usable) %}<option value="{{ location.id }}">{{ location.name }}</option>{% endfor %}
+                </select>
+                <button type="button" class="btn btn-sm btn-default mr-2" id="scan"><i class="fas fa-search mr-1"></i>Scan for unlinked files</button>
+                <button type="button" class="btn btn-sm btn-default d-none" id="scanStop">Stop</button>
+            </div>
+            <p class="small mb-2 d-none" id="scanStatus" role="status"></p>
+            <p class="small d-none" id="scanWarning"><i class="fas fa-exclamation-triangle text-warning mr-1"></i>If anything else uses this location, such as another copy of AnthroRMS, its files are listed here too. Make sure nothing needs a file before you delete it.</p>
+            <div class="table-responsive">
+                <table class="table table-sm d-none" id="unlinkedFiles">
+                    <thead><tr><th>Stored as</th><th>Size</th><th>Last changed</th><th></th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <script>
+        $(document).ready(function () {
+            //A record's page only opens in its own business, so that is switched to first
+            $(".openRecord").on("click", function (event) {
+                var link = $(this), instance = String(link.data("instance"));
+                if (!instance || instance === "{{ USERDATA.instance.instances_id }}") return;
+                event.preventDefault();
+                bootbox.confirm({
+                    message: $("<div>").text("This belongs to " + link.attr("data-business") + ". Switch to that business to open it?").html(),
+                    callback: function (result) {
+                        if (result) ajaxcall("instances/switch.php", {instances_id: instance}, function () { location.href = link.attr("href"); });
+                    }
+                });
+            });
+
+            var api = "{{ CONFIG.ROOTURL }}/api/server/", SHOWN = 500;
+            function call(page, data, success, failure) {
+                $.ajax({
+                    url: api + page, type: "POST", data: data,
+                    success: function (result) {
+                        if (!result.result) return failure((result.error && result.error.message) ? result.error.message + "." : "Something went wrong.");
+                        success(result.response);
+                    },
+                    error: function () { failure("The server couldn't be reached."); }
+                });
+            }
+            function size(bytes) {
+                if (bytes === null) return "";
+                var units = ["bytes", "KB", "MB", "GB", "TB"], unit = 0;
+                for (; bytes >= 1024 && unit < units.length - 1; unit++) bytes /= 1024;
+                return (unit === 0 ? bytes : bytes.toFixed(1)) + " " + units[unit];
+            }
+            //The names are whatever is in the location, so they are only ever added as text
+            function row(place, object, readOnly) {
+                var buttons = $("<td>").addClass("text-nowrap");
+                if (!object.usable) buttons.removeClass("text-nowrap").addClass("small text-muted").text("Its name has characters AnthroRMS doesn't use, so open or delete it where it is kept");
+                else buttons.append($("<a>").addClass("btn btn-xs btn-default").text("Download").attr("href", api + "storedObject.php?" + $.param({storageLocations_id: place, key: object.key})));
+                var line = $("<tr>").append($("<td>").addClass("text-break").text(object.key), $("<td>").addClass("text-nowrap").text(size(object.size)), $("<td>").text(object.modified === null ? "" : moment.unix(object.modified).format(REGION.datetime)), buttons);
+                if (object.usable && !readOnly) $("<button>").attr("type", "button").addClass("btn btn-xs btn-danger ml-1").text("Delete from storage").appendTo(buttons).on("click", function () {
+                    bootbox.confirm({
+                        message: $("<div>").text("Delete " + object.key + " from the location for good? This can't be undone.").html(),
+                        buttons: { confirm: { label: "Delete", className: "btn-danger" }, cancel: { label: "Cancel", className: "btn-default" } },
+                        callback: function (result) {
+                            if (!result) return;
+                            call("storedObject.php", {storageLocations_id: place, key: object.key}, function () {
+                                line.remove();
+                            }, function (message) {
+                                buttons.find(".text-danger").remove();
+                                $("<div>").addClass("small text-danger text-wrap").text(message).appendTo(buttons);
+                            });
+                        }
+                    });
+                });
+                return line;
+            }
+            $("#scan").on("click", function () {
+                var button = $(this).prop("disabled", true), place = $("#scanLocation").val(), stopped = false;
+                var total = {looked: 0, unlinked: 0, copies: 0, recent: 0};
+                var table = $("#unlinkedFiles").addClass("d-none"), body = table.find("tbody").empty();
+                $("#scanWarning").addClass("d-none");
+                var status = $("#scanStatus").removeClass("d-none text-danger").text("Looking...");
+                var stop = $("#scanStop").removeClass("d-none").prop("disabled", false).off("click").on("click", function () {
+                    stopped = true;
+                    $(this).prop("disabled", true);
+                });
+                function finished(problem) {
+                    button.prop("disabled", false);
+                    stop.addClass("d-none");
+                    var parts = [total.looked.toLocaleString() + " looked at, " + total.unlinked.toLocaleString() + " with no record" + (total.unlinked > SHOWN ? ", of which the first " + SHOWN + " are shown" : "") + "."];
+                    if (total.copies) parts.push(total.copies.toLocaleString() + " more are copies of files that are kept elsewhere or have been removed.");
+                    if (total.recent) parts.push(total.recent.toLocaleString() + " were stored in the last hour, so they may still be about to get a record.");
+                    status.toggleClass("text-danger", !!problem).text((problem ? problem + " " : stopped ? "Stopped. " : "Finished. ") + parts.join(" "));
+                }
+                (function batch(cursor) {
+                    call("storageLocationScan.php", {storageLocations_id: place, cursor: cursor}, function (response) {
+                        total.looked += response.looked;
+                        total.copies += response.copies;
+                        total.recent += response.recent;
+                        response.objects.forEach(function (object) {
+                            if (++total.unlinked <= SHOWN) body.append(row(place, object, response.readOnly));
+                        });
+                        table.toggleClass("d-none", total.unlinked === 0);
+                        $("#scanWarning").toggleClass("d-none", total.unlinked === 0);
+                        status.text(total.looked.toLocaleString() + " looked at so far...");
+                        if (response.cursor !== null && !stopped) batch(response.cursor);
+                        else finished();
+                    }, finished);
+                })("");
+            });
+        });
+    </script>
+{% endblock %}

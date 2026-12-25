@@ -174,6 +174,36 @@ class LocalFileStorage extends FileStorage
     return @unlink($path);
   }
 
+  public function takesKey(string $key): bool
+  {
+    return $this->path($key) !== false;
+  }
+
+  public function list(string $prefix, ?string $cursor = null): ?array
+  {
+    return $this->listFolders($prefix, $cursor, function ($folder) {
+      $path = $this->basePath() . "/" . $folder;
+      $found = ["files" => [], "folders" => []];
+      if ($this->basePath() === "" or !is_dir($path)) return $this->look() ? $found : $this->cantList();
+      $names = @scandir($path);
+      if ($names === false) return $this->cantList();
+      foreach ($names as $name) {
+        if ($name === "." or $name === "..") continue;
+        $at = $path . "/" . $name;
+        if (is_dir($at)) {
+          if (!is_link($at)) $found['folders'][] = $name; //A link could lead anywhere, itself included
+        } elseif (is_file($at)) $found['files'][$name] = ["size" => @filesize($at) ?: 0, "modified" => @filemtime($at) ?: null];
+      }
+      return $found;
+    });
+  }
+
+  private function cantList(): null
+  {
+    $this->lastError = "The folder can't be read";
+    return null;
+  }
+
   public function url(array $file, bool $forceDownload, string $expiry, bool $withDisposition = true): string|false
   {
     return self::link($file, $forceDownload, $expiry);
