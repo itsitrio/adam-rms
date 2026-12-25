@@ -4,22 +4,129 @@ title: File & Image Storage
 help_for: [server/fileStorage.php]
 ---
 
-AnthroRMS can keep uploaded images and files (asset photos, project documents, invoices, user pictures and so on) in one of two places, chosen with the **File storage driver** setting on the **File Storage** tab of the [configuration page](./configuration-reference#file-storage):
+AnthroRMS can keep uploaded images and files (asset photos, project documents, invoices, user pictures and so on) in one or more **storage locations**. There are two types:
 
-- **Local**: a folder on the AnthroRMS server. Nothing else needs setting up, which makes it the simplest choice for most self-hosted installations. Keep the folder on a volume (in Docker) and back it up along with the database.
-- **S3**: a bucket in [AWS S3](https://aws.amazon.com/s3/) or an S3-compatible service such as [Cloudflare R2](https://developers.cloudflare.com/r2/), [Backblaze B2](https://www.backblaze.com/), [DigitalOcean Spaces](https://www.digitalocean.com/products/spaces) or MinIO.
+- **A folder**: a folder on the AnthroRMS server. Nothing else needs setting up, which makes it the simplest choice for most self-hosted installations. Keep the folder on a volume (in Docker) and back it up along with the database.
+- **A bucket**: a bucket in [AWS S3](https://aws.amazon.com/s3/) or an S3-compatible service such as [Cloudflare R2](https://developers.cloudflare.com/r2/), [Backblaze B2](https://www.backblaze.com/), [DigitalOcean Spaces](https://www.digitalocean.com/products/spaces) or MinIO.
+
+One of each is built in, called **Local folder** and **S3 bucket**. Their details are settings on the **File Storage** tab of the [configuration page](./configuration-reference#file-storage), and many installations only ever need one of them. You can add as many more as you like on the [File storage page](#storage-locations), each with its own way of getting files to and from people's browsers.
 
 Whichever you choose, set **File storage enabled** to `Enabled`, or nobody can upload files.
 
-AnthroRMS remembers which driver holds each file, so changing the driver only affects files uploaded from then on: existing files keep working from where they are. To move them, see [Moving files between drivers](#moving-files-between-drivers).
-
-Both can be in use at once. Once both are set up, you can keep some files in the bucket and some on the server: see [Keeping some files in each place](#keeping-some-files-in-each-place).
+New files go to the location the **File storage driver** setting names, unless a [rule](#keeping-some-files-in-each-place) sends them to another. AnthroRMS remembers which location holds each file, so changing where new files go only affects files uploaded from then on: existing files keep working from where they are. To move them, see [Moving files between locations](#moving-files-between-drivers).
 
 A server administrator can also limit how much each business stores, or turn files off for one business, on the [Businesses](./server-businesses) page.
 
+## Storage locations {#storage-locations}
+
+Click **Server admin** at the bottom of the menu on the left, then **File storage**. You need the **Change the server configuration** server permission (`CONFIG:SET`). The page lists every location: where it is, how files get to and from it, how many it holds, and what's missing if it isn't set up.
+
+**Add a location** adds a bucket or a folder:
+
+- For a **bucket**, choose the provider, and the form asks for what that provider needs. AnthroRMS works out the rest, and shows it under **Advanced connection settings**, where you can change any of it.
+- For a **folder**, give its absolute path. It can't be inside the web root (`src`), and the web server must be able to write to it. In Docker, mount a volume there so the files outlive the container.
+
+| Provider | What it asks for | Endpoint it uses |
+|----------|------------------|------------------|
+| Cloudflare R2 | Account ID | `https://<ACCOUNT_ID>.r2.cloudflarestorage.com` |
+| AWS S3 | Region | `https://s3.<REGION>.amazonaws.com` |
+| Backblaze B2 | Region | `https://s3.<REGION>.backblazeb2.com` |
+| DigitalOcean Spaces | Region | `https://<REGION>.digitaloceanspaces.com` |
+| Wasabi | Region | `https://s3.<REGION>.wasabisys.com` |
+| Google Cloud Storage | Nothing more. The access key must be an [HMAC key](https://cloud.google.com/storage/docs/authentication/hmackeys) | `https://storage.googleapis.com` |
+| MinIO or another service | Endpoint | The one you give |
+
+All of them also need the bucket's name, an access key ID and a secret access key. Once saved, the secret is never shown again: leave it blank when you edit the location to keep the one it has.
+
+**Test connection** stores a small file in the location, reads it back and deletes it, and says which step failed if one did. For a location with [public links](#public-links), it also opens the file by its public link.
+
+**Edit** changes a location. If you change where it points, its files aren't moved, so only do that if they are already in the new place. For the built-in bucket, only how its files travel can be changed here.
+
+**Delete** removes a location from AnthroRMS, and leaves the bucket or folder itself alone. A location that still holds files can't be deleted until you [move them](#moving-files-between-drivers), nor can one that new files are still sent to. The built-in locations can't be deleted.
+
+### How files travel {#delivery}
+
+Each bucket has its own choice of how browsers download files from it:
+
+- **Through this server**: AnthroRMS fetches the file and passes it on. Browsers never reach the bucket, so it can be private. The best choice for files that need a login.
+- **Signed links to the bucket**: browsers download from the bucket itself, with links signed by AnthroRMS that expire.
+- **Public links**: browsers download from a public address, with permanent links. See [Public links](#public-links).
+
+and how they upload to it:
+
+- **Through this server**: up to 25MB a file. The bucket needs no CORS policy.
+- **From the browser straight to the bucket**: files don't pass through your server, so its limits don't apply. The bucket needs a CORS policy that allows uploads from your site.
+
+**Follow the server setting** does what [File transfer mode](#file-transfer-mode) says for both. Files in a folder always go through the server.
+
+### Public links {#public-links}
+
+A bucket that has a public address, such as a Cloudflare R2 bucket connected to a domain of your own, can give browsers plain links like `https://files.example.com/uploads/...`. They load quickly and are easy for a CDN to keep, because they never change.
+
+:::danger
+**Public links are permanent, and anyone who has one can open the file**, without logging in.
+
+- A file deleted in AnthroRMS can still be opened by its public link until it is removed from the bucket (and from the cache of any CDN in front of it).
+- Everything in the bucket can be opened at the public address, whether or not AnthroRMS knows about it. Use a bucket that holds nothing else, including copies left behind when files were moved out of it.
+:::
+
+So only files that AnthroRMS already shows without a login can be kept in a location with public links:
+
+- Asset type pictures
+- Business logos and email header pictures
+- The public site's files and pictures
+
+AnthroRMS keeps every other file out of it: it can't be where all other files go, or be chosen for a business or for large files; only rules for those kinds of file can name it; and moving files to it takes only those kinds. You can't give an existing location public links while it holds any other kind of file, deleted ones included, or share its bucket with a location that isn't public.
+
+Downloads that must be saved rather than opened still go through your server, as a plain link can't ask for that.
+
+Choose **Through this server** for uploads to a public location if you can. AnthroRMS then decides each file's type, so that nobody can upload a web page and have it open at your public address.
+
+### Example: Cloudflare R2 with a private and a public bucket {#r2-example}
+
+This keeps everything in one private bucket, except asset type pictures, which load straight from Cloudflare.
+
+**The private bucket**, for everything else:
+
+1. In the Cloudflare dashboard, create an R2 bucket, such as `rms-private`. Don't give it public access or a custom domain.
+2. Under **R2 → Manage R2 API Tokens**, create a token with **Object Read & Write** for the bucket. Note its access key ID and secret access key, and your account ID.
+3. On the File storage page, click **Add a location**. Name it `Private files`, choose **Cloudflare R2**, and enter the bucket's name, the access key ID, the secret access key and the account ID.
+4. Choose **Through this server** for both downloads and uploads, and click **Save location**.
+5. Click **Test connection**.
+6. Under **Where new files go**, choose it for **Everything else**, and click **Save rules**.
+
+**The public bucket**, for asset type pictures:
+
+1. Create a second R2 bucket, such as `rms-public`, and a token for it. (One token can cover both buckets.)
+2. In the bucket's settings, connect a custom domain, such as `files.example.com`. The domain has to be on your Cloudflare account.
+3. Add another location, named `Public pictures`, with the second bucket's details.
+4. Choose **Public links** for downloads, enter `https://files.example.com` as the **Public URL**, and choose **Through this server** for uploads. Save it.
+5. Click **Test connection**, which also checks that `https://files.example.com` opens the bucket's files. A domain can take a few minutes to start working.
+6. Under **Where new files go**, choose it for **Asset type pictures**, and click **Save rules**.
+
+Files you already have stay where they are. To move them, use **Move files to match the rules**.
+
+If a bucket is in one of Cloudflare's jurisdictions, such as the EU, enter its own endpoint under **Advanced connection settings**: `https://<ACCOUNT_ID>.eu.r2.cloudflarestorage.com`.
+
+**Uploading straight to R2.** To let browsers upload to a bucket themselves, choose **From the browser straight to the bucket**, and add this CORS policy in the bucket's settings, with your Root URL as the origin:
+
+```json
+[
+  {
+    "AllowedOrigins": ["https://rms.example.com"],
+    "AllowedMethods": ["PUT"],
+    "AllowedHeaders": ["Content-Type"],
+    "ExposeHeaders": ["ETag"],
+    "MaxAgeSeconds": 3600
+  }
+]
+```
+
+Browsers then upload to the `r2.cloudflarestorage.com` address, not to your custom domain, which can't take signed uploads.
+
 ## Local storage
 
-Set these on the configuration page, or with the environment variables shown:
+This is the built-in folder. Set these on the configuration page, or with the environment variables shown:
 
 | Setting | Environment variable | Value |
 |---------|----------------------|-------|
@@ -50,6 +157,8 @@ Uploads pass through the web server, so they are limited by PHP's `upload_max_fi
 
 ## S3 storage
 
+This is the built-in bucket. The advice for each provider below also applies to a bucket you [add as a location](#storage-locations), where the form fills in most of it.
+
 Set **File storage driver** to `S3` and fill in the bucket's details:
 
 | Setting | What to put |
@@ -67,14 +176,16 @@ Every setting has an environment variable too: see the [configuration reference]
 
 ### File transfer mode
 
-How files get between people's browsers and the bucket:
+How files get between people's browsers and the built-in bucket, and any other whose location is set to follow the server setting:
 
 - **Direct** (the default): browsers upload files straight to the bucket, and download them from it, using links signed by AnthroRMS that expire. Files don't pass through your server. The **browser endpoint** must be reachable from people's browsers, and the bucket needs a CORS policy that allows uploads from your site (see the examples below).
 - **Server**: every upload and download goes through AnthroRMS, which reaches the bucket using the **server endpoint**. Browsers are never told the bucket's address, the bucket can stay private, and it needs no CORS policy. Files can be up to 25MB, and all file traffic passes through your server, so allow for the extra bandwidth. Browsers keep the files they're sent for up to an hour, so a picture shown on many pages is fetched from the bucket at most once an hour per browser; links therefore last until the end of the hour after they're made, rather than for exactly as long as asked.
 
-Server mode is the simplest way to use [Cloudflare R2](#cloudflare-r2), and a good choice for a bucket on a private network. With the Local driver, files always go through AnthroRMS, whatever this setting says.
+Server mode is the simplest way to use [Cloudflare R2](#cloudflare-r2), and a good choice for a bucket on a private network. Files kept in a folder always go through AnthroRMS, whatever this setting says. On the File storage page, each bucket can choose [its own way](#delivery) instead.
 
 ### Cloudflare R2
+
+These steps set R2 up as the built-in bucket. To use more than one, or public links, see [the example above](#r2-example).
 
 1. Create a bucket in the Cloudflare dashboard. It doesn't need public access or a custom domain.
 2. Under **R2 → Manage R2 API Tokens**, create a token with **Object Read & Write** for the bucket, and note its access key ID and secret access key.
@@ -182,7 +293,7 @@ Links to images (`jpg`, `jpeg`, `png`, `gif`, `webp`, `avif`, `svg`, `bmp`, `tif
 https://cdn.yourdomain.com/cdn-cgi/image/onerror=redirect/<ORIGINAL_URL>
 ```
 
-where `<ORIGINAL_URL>` is the signed link to the bucket or CloudFront. Where AnthroRMS shows an image small, it asks for a smaller copy:
+where `<ORIGINAL_URL>` is the signed link to the bucket or CloudFront, or the [public link](#public-links). Where AnthroRMS shows an image small, it asks for a smaller copy:
 
 | Size | Cloudflare options |
 |------|-------------------|
@@ -195,7 +306,7 @@ so a small image's link starts `https://cdn.yourdomain.com/cdn-cgi/image/onerror
 
 ## Keeping some files in each place
 
-With both the bucket and the local folder set up, rules can send some new files to one and the rest to the other: for example, pictures on the server where they load quickly, and large files in the bucket where space is cheap.
+With more than one location set up, rules can send some new files to one and the rest to others: for example, pictures on the server where they load quickly, and large files in the bucket where space is cheap.
 
 Click **Server admin** at the bottom of the menu on the left, then **File storage**, and set the rules under **Where new files go**. You need the **Change the server configuration** server permission (`CONFIG:SET`). There are three kinds of rule, and the first that applies to a file decides where it is kept:
 
@@ -203,38 +314,41 @@ Click **Server admin** at the bottom of the menu on the left, then **File storag
 2. **By kind of file**: such as asset type pictures, project files, invoices or vendor paperwork.
 3. **By size**: files of at least a number of megabytes go to one place. Enter `0` for no rule by size.
 
-A file that none of the rules covers goes to the **File storage driver** chosen on the configuration page. Click **Save rules** to store them.
+A file that none of the rules covers goes to the location chosen for **Everything else**. That is the same as the **File storage driver** setting on the configuration page. Click **Save rules** to store them.
 
 Rules apply to files uploaded from then on. Files already stored stay where they are, and the page says how many are somewhere other than the rules would now put them: **Move files to match the rules**, under **Move files**, moves just those.
 
 A few things to know:
 
-- A rule can only send files to a place that is set up, so both need their settings filled in first.
-- A file that is kept on the server is uploaded through AnthroRMS, so it can be no larger than PHP's upload limit (64MB in the Docker image). Sending large files to the bucket, with **File transfer mode** set to `Direct`, avoids that limit.
-- With **File transfer mode** set to `Server`, files for the bucket also pass through AnthroRMS, which limits them to 25MB when all files of their kind go to the bucket, and to PHP's upload limit otherwise.
+- A rule can only send files to a place that is set up, so fill in its settings first.
+- A location with [public links](#public-links) is only offered for the kinds of file that are shown without a login.
+- A file that is kept on the server is uploaded through AnthroRMS, so it can be no larger than PHP's upload limit (64MB in the Docker image). Sending large files to a bucket that browsers upload straight to avoids that limit.
+- Files for a bucket whose uploads go through the server also pass through AnthroRMS, which limits them to 25MB when all files of their kind go to the bucket, and to PHP's upload limit otherwise.
 
-## Moving files between drivers
+## Moving files between locations {#moving-files-between-drivers}
 
-Files can be moved from the bucket to the local folder, or from the local folder to the bucket, whenever you like: for example to stop paying for a bucket, or to move to one as your files outgrow the server's disk. Both need to be set up first: the bucket's details filled in, and a local folder the web server can write to.
+Files can be moved from any location to any other whenever you like: for example to stop paying for a bucket, or to move to one as your files outgrow the server's disk. Both need to be set up first.
 
 ### From the File storage page
 
 Click **Server admin** at the bottom of the menu on the left, then **File storage**. You need the **Change the server configuration** server permission (`CONFIG:SET`). The page shows how many files each place holds and which one new uploads go to.
 
-Under **Move files**, click the button for the direction you want. To move only some files, first choose a **Business**, a **Kind of file**, or a **Size** (at least, or smaller than, a number of megabytes) above the buttons, which then say how many files that leaves. **Move files to match the rules** instead moves every file that isn't where the [rules](#keeping-some-files-in-each-place) would put it, in whichever direction each needs.
+Under **Move files**, click the button for the location you want files moved to. To move only some files, first choose a **Business**, a **Kind of file**, or a **Size** (at least, or smaller than, a number of megabytes) above the buttons, which then say how many files that leaves. **Move files to match the rules** instead moves every file that isn't where the [rules](#keeping-some-files-in-each-place) would put it, in whichever direction each needs.
 
 Each file is copied to its new home and read from there from then on. People can keep using AnthroRMS while files move. Keep the page open until it finishes: **Stop** pauses the move, and clicking the button again later carries on with the files that are left.
 
 The originals are left where they were, so you can check everything works before removing them. To remove each one as soon as it has been copied, tick **Delete each file from where it was once it has been copied** before you start, and make sure you have a backup.
 
-Any file that couldn't be moved is listed when the move finishes, and is still read from where it was. Moving files doesn't change where new uploads go: after moving everything, change **File storage driver** on the [configuration page](./configuration-reference#file-storage) so they go to the same place.
+Any file that couldn't be moved is listed when the move finishes, and is still read from where it was. Moving files doesn't change where new uploads go: after moving everything, choose the same place for **Everything else** under **Where new files go**.
+
+Moving to a location with [public links](#public-links) only takes the kinds of file it may hold, and leaves the rest where they are.
 
 ### From the command line
 
-`bin/file-storage.php` copies files from one driver to the other, and records the move so each file is then read from its new home. Run it on the AnthroRMS server, with the same environment variables as the web server. In Docker, use `docker exec` (or `docker compose exec`) with your container's name:
+`bin/file-storage.php` copies files to a location from all the others, and records the move so each file is then read from its new home. Run it on the AnthroRMS server, with the same environment variables as the web server. In Docker, use `docker exec` (or `docker compose exec`) with your container's name:
 
 ```sh
-# How many files each driver holds, and whether the local folder can be written to
+# How many files each location holds, with its id, and whether the local folder can be written to
 docker exec -it adamrms php bin/file-storage.php status
 
 # List what would be moved, then move every file from S3 to local storage
@@ -245,7 +359,9 @@ docker exec -it adamrms php bin/file-storage.php migrate --to=Local
 docker exec -it adamrms php bin/file-storage.php verify
 ```
 
-`migrate` moves every file the other driver holds, whatever the rules say: to move only some, use the File storage page. It leaves the original files where they were, so you can check everything works before removing them, or add `--delete-source` to delete each one once it has been copied. It can be stopped and run again at any time, and `--limit=100` moves files in batches. `verify --driver=S3` (or `--driver=Local`) checks only one driver's files. After moving files, change **File storage driver** so that new uploads go to the same place.
+`S3` and `Local` are the built-in locations. For any other, give the id that `status` shows, such as `--to=3`.
+
+`migrate` moves every file the other locations hold, whatever the rules say: to move only some, use the File storage page. It leaves the original files where they were, so you can check everything works before removing them, or add `--delete-source` to delete each one once it has been copied. It can be stopped and run again at any time, and `--limit=100` moves files in batches. `verify --driver=S3` (or `--driver=Local`) checks only one location's files. After moving files, change **File storage driver** so that new uploads go to the same place.
 
 When both S3 and local storage are set up, files can be moved either way (`--to=S3` moves local files into the bucket).
 
