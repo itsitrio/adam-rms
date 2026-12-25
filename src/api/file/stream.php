@@ -23,14 +23,17 @@ $download = $_GET['d'] ?? null;
 $expires = $_GET['exp'] ?? null;
 $signature = $_GET['sig'] ?? null;
 if (!is_string($fileid) or !ctype_digit($fileid) or !in_array($download, ["0", "1"], true) or !is_string($expires) or !ctype_digit($expires) or !is_string($signature)) streamRefuse(403, "Invalid link");
-if (!hash_equals(S3FileStorage::streamSignature($fileid, $download === "1", $expires), $signature)) streamRefuse(403, "Invalid link");
+$thumbnail = $_GET['t'] ?? null;
+if ($thumbnail !== null and (!is_string($thumbnail) or !isset(Thumbnails::SIZES[$thumbnail]))) streamRefuse(403, "Invalid link");
+if (!hash_equals(S3FileStorage::streamSignature($fileid, $download === "1", $expires, $thumbnail), $signature)) streamRefuse(403, "Invalid link");
 if (intval($expires) < time()) streamRefuse(403, "This link has expired - please reload the page");
 
 $DBLIB->where("s3files_id", intval($fileid));
 $DBLIB->where("(s3files_meta_deleteOn >= '" . date("Y-m-d H:i:s") . "' OR s3files_meta_deleteOn IS NULL)");
 $DBLIB->where("s3files_meta_physicallyStored", 1);
-$file = $DBLIB->getone("s3files", ["s3files_id", "s3files_path", "s3files_filename", "s3files_extension", "s3files_name", "s3files_storage", "storageLocations_id"]);
+$file = $DBLIB->getone("s3files", ["s3files_id", "s3files_path", "s3files_filename", "s3files_extension", "s3files_name", "s3files_storage", "storageLocations_id", "s3files_thumbnails"]);
 if (!$file) streamRefuse(404, "File not found");
+if ($thumbnail !== null) $file['thumbnail'] = Thumbnails::named($file, $thumbnail); //Null, for the original, if it has gone since the link was made
 $storage = FileStorage::forFile($file);
 if (!$storage instanceof S3FileStorage) {
     // The file has been moved to a folder on this server since the link was made
@@ -39,7 +42,7 @@ if (!$storage instanceof S3FileStorage) {
 }
 if ($storage->delivery() === "signed") streamRefuse(404, "File not found");
 
-$contentType = $bCMS->s3ContentType($file['s3files_extension']);
+$contentType = $bCMS->s3ContentType(pathinfo(FileStorage::key($file), PATHINFO_EXTENSION));
 // A link's file never changes, so the browser may keep it until the link expires without checking. When it does
 // check (a reload), its copy is answered here from the database, without asking the bucket.
 $cacheControl = "Cache-Control: private, max-age=" . max(0, intval($expires) - time()) . ", immutable";
@@ -59,7 +62,15 @@ if (isset($_SERVER['HTTP_RANGE']) and preg_match('/^bytes=\d*-\d*$/', $_SERVER['
 
 $head = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'HEAD';
 try {
-    $object = $storage->object(FileStorage::key($file), $range, $head);
+    try {
+        $object = $storage->object(FileStorage::key($file), $range, $head);
+    } catch (Aws\S3\Exception\S3Exception $e) {
+        if (!isset($file['thumbnail']) or $e->getStatusCode() !== 404) throw $e;
+        //The original is shown when its thumbnail isn't there
+        unset($file['thumbnail']);
+        $object = $storage->object(FileStorage::key($file), $range, $head);
+        $contentType = $bCMS->s3ContentType($file['s3files_extension']);
+    }
 } catch (Aws\S3\Exception\S3Exception $e) {
     $status = $e->getStatusCode();
     if ($status === 416) {

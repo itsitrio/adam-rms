@@ -51,6 +51,7 @@ if (!$id) {
     $storage->delete($key);
     finish(false, ["code" => null, "message" => "Error"]);
 }
+FileStorage::stored($id, $upload->file());
 $response = ["id" => $id, "resize" => false, "url" => $CONFIG['ROOTURL'] . '/api/file/?f=' . $id];
 $upload->finished($response);
 finish(true, null, $response);

@@ -363,6 +363,20 @@ Uploads still go to the bucket's endpoint; only downloads use CloudFront.
 
 Most S3-compatible services work with **path-style requests** enabled and both endpoints set to the service's S3 API address. If AnthroRMS reaches the service by a different address than browsers do (for example MinIO's container name in Docker), put the address browsers use in the browser endpoint and the one the server uses in the server endpoint, or use Server mode so browsers never need to reach it. MinIO's S3 API is on port 9000 by default; port 9001 is its web console.
 
+### Thumbnails {#thumbnails}
+
+When a picture is uploaded, AnthroRMS makes two smaller copies of it, 400 and 1000 pixels along the longest side, and keeps them beside it in the same location. Pages that show pictures small, such as lists of assets, load those instead of the whole picture. They are made for `jpg`, `jpeg`, `jfif`, `png`, `gif` and `webp` files of up to 50MB and 60 megapixels. Animations, and pictures that are small already, are shown as they are.
+
+Thumbnails follow their picture: the same people can see them, they move with it, and they are removed with it. They don't count towards a business's storage limit or the number of files. In a [read-only](#read-only) location none are added.
+
+Pictures uploaded before AnthroRMS made thumbnails keep loading whole until you make theirs: click **Make thumbnails** on the File storage page, under **Look after stored files**, or run:
+
+```sh
+docker exec -it adamrms php bin/file-storage.php thumbnails
+```
+
+`--all` makes every picture's again, and `--limit=100` works in batches. If you don't use the Docker image, PHP's `gd` extension needs JPEG and WebP support for pictures of those kinds.
+
 ### Cloudflare Image Transformations
 
 If your site is on Cloudflare, [Cloudflare Image Transformations](https://developers.cloudflare.com/images/transform-images/) can resize images and keep them in Cloudflare's cache. Set **Cloudflare Image Transformation Domain** to a domain on your Cloudflare account that has transformations turned on, such as `https://cdn.yourdomain.com`, without a trailing slash.
@@ -373,7 +387,7 @@ Links to images (`jpg`, `jpeg`, `png`, `gif`, `webp`, `avif`, `svg`, `bmp`, `tif
 https://cdn.yourdomain.com/cdn-cgi/image/onerror=redirect/<ORIGINAL_URL>
 ```
 
-where `<ORIGINAL_URL>` is the signed link to the bucket or CloudFront, or the [public link](#public-links). Where AnthroRMS shows an image small, it asks for a smaller copy:
+where `<ORIGINAL_URL>` is the link to the file, or to its [thumbnail](#thumbnails) if it has one that is large enough. Where AnthroRMS shows an image small, it asks for a smaller copy:
 
 | Size | Cloudflare options |
 |------|-------------------|

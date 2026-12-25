@@ -191,22 +191,23 @@ class LocalFileStorage extends FileStorage
       "f" => $file['s3files_id'],
       "expires" => $expires,
       "d" => $download,
-      "signature" => self::signature($file['s3files_id'], $expires, $download),
-    ]);
+      "signature" => self::signature($file['s3files_id'], $expires, $download, $file['thumbnail'] ?? null),
+    ] + (isset($file['thumbnail']) ? ["t" => $file['thumbnail']] : []));
   }
 
   /** Signs a link with a key derived from the installation's JWT key, so links can't be made or altered without it */
-  public static function signature($fileId, $expires, $download): string
+  public static function signature($fileId, $expires, $download, ?string $thumbnail = null): string
   {
     global $CONFIGCLASS;
     $key = hash('sha256', "AdamRMS local file storage|" . $CONFIGCLASS->get('AUTH_JWTKey'));
-    return hash_hmac('sha256', implode("|", [(int) $fileId, (int) $expires, (int) $download]), $key);
+    return hash_hmac('sha256', implode("|", [(int) $fileId, (int) $expires, (int) $download, ...($thumbnail === null ? [] : [$thumbnail])]), $key);
   }
 
-  public static function signatureIsValid($fileId, $expires, $download, $signature): bool
+  public static function signatureIsValid($fileId, $expires, $download, $signature, $thumbnail = null): bool
   {
     if (!is_numeric($fileId) or !is_numeric($expires) or !in_array($download, ["0", "1", 0, 1], true) or !is_string($signature)) return false;
-    return hash_equals(self::signature($fileId, $expires, $download), $signature);
+    if ($thumbnail !== null and (!is_string($thumbnail) or !isset(Thumbnails::SIZES[$thumbnail]))) return false;
+    return hash_equals(self::signature($fileId, $expires, $download, $thumbnail), $signature);
   }
 
   public static function mimeType(string $extension): string

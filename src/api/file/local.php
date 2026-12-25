@@ -24,14 +24,15 @@ function localFileError($status)
 foreach (["f", "expires", "d", "signature"] as $parameter) {
     if (!isset($_POST[$parameter]) or !is_string($_POST[$parameter])) localFileError(404);
 }
-if (!LocalFileStorage::signatureIsValid($_POST['f'], $_POST['expires'], $_POST['d'], $_POST['signature'])) localFileError(403);
+if (!LocalFileStorage::signatureIsValid($_POST['f'], $_POST['expires'], $_POST['d'], $_POST['signature'], $_POST['t'] ?? null)) localFileError(403);
 if ((int) $_POST['expires'] < time()) localFileError(403);
 
 $DBLIB->where("s3files_id", (int) $_POST['f']);
 $DBLIB->where("(s3files_meta_deleteOn >= '" . date("Y-m-d H:i:s") . "' OR s3files_meta_deleteOn IS NULL)"); //Links made before a file was deleted stop working
 $DBLIB->where("s3files_meta_physicallyStored", 1);
-$file = $DBLIB->getOne("s3files", ["s3files_id", "s3files_path", "s3files_filename", "s3files_extension", "s3files_name", "s3files_storage", "storageLocations_id"]);
+$file = $DBLIB->getOne("s3files", ["s3files_id", "s3files_path", "s3files_filename", "s3files_extension", "s3files_name", "s3files_storage", "storageLocations_id", "s3files_thumbnails"]);
 if (!$file) localFileError(404);
+if (isset($_POST['t'])) $file['thumbnail'] = Thumbnails::named($file, $_POST['t']); //Null, for the original, if it has gone since the link was made
 
 $storage = FileStorage::forFile($file);
 if ($storage instanceof S3FileStorage) localFileError(404);
@@ -46,11 +47,17 @@ if ($size === false) {
     //It isn't there, or how big it is only shows when it's opened, or not at all. Then the whole file is sent, whatever part was asked for
     $ranged = false;
     $contents = $storage->open($key);
+    if (!$contents and isset($file['thumbnail']) and $storage->failure() === null) {
+        //The original is shown when its thumbnail isn't there
+        unset($file['thumbnail']);
+        $key = FileStorage::key($file);
+        $contents = $storage->open($key);
+    }
     if (!$contents) localFileError($storage->failure() === null ? 404 : 502);
     $size = $contents['size'];
 }
 
-$mimeType = LocalFileStorage::mimeType($file['s3files_extension']);
+$mimeType = LocalFileStorage::mimeType(pathinfo($key, PATHINFO_EXTENSION));
 $inline = ($_POST['d'] != "1" && in_array($mimeType, LocalFileStorage::INLINE_TYPES));
 $downloadName = preg_replace('/[^A-Za-z0-9 _\-]/', '_', $file['s3files_name']) . '.' . preg_replace('/[^A-Za-z0-9]/', '', $file['s3files_extension']);
 

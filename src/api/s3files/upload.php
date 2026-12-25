@@ -45,7 +45,8 @@ $id = $DBLIB->insert("s3files", [
     "instances_id" => $AUTH->data['instance']['instances_id']
 ] + $storage->fileColumns());
 if (!$id) finish(false, ["code" => null, "message" => "Error"]);
-else finish(true, null, ["id" => $id, "resize" => false, "url" => $CONFIG['ROOTURL'] . '/api/file/?f=' . $id]);
+FileStorage::stored($id, $upload['tmp_name']);
+finish(true, null, ["id" => $id, "resize" => false, "url" => $CONFIG['ROOTURL'] . '/api/file/?f=' . $id]);
 
 /** @OA\Post(
  *     path="/s3files/upload.php",

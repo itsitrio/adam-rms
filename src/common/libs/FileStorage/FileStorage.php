@@ -8,6 +8,7 @@ require_once __DIR__ . '/WebDavFileStorage.php';
 require_once __DIR__ . '/AzureFileStorage.php';
 require_once __DIR__ . '/SftpFileStorage.php';
 require_once __DIR__ . '/PartUpload.php';
+require_once __DIR__ . '/Thumbnails.php';
 
 /**
  * Where uploaded files are kept: a storage location, which is a row of the storageLocations table.
@@ -127,6 +128,12 @@ abstract class FileStorage
   public static function locations(): array
   {
     return array_filter(self::all(), fn($location) => !$location->isDeleted());
+  }
+
+  /** Every location by its id, including deleted ones, which can still hold files */
+  public static function allLocations(): array
+  {
+    return self::all();
   }
 
   /** The location with this id, deleted or not, or null */
@@ -323,9 +330,10 @@ abstract class FileStorage
     return $location ?? self::byId(strcasecmp((string) ($file['s3files_storage'] ?? ""), "Local") === 0 ? self::LOCAL_LOCATION : self::S3_LOCATION);
   }
 
-  /** Where a file (an s3files row) is kept, relative to the bucket or the storage folder */
+  /** Where a file (an s3files row) is kept, relative to the bucket or the storage folder, or if it has a "thumbnail", where the thumbnail of that size is */
   public static function key(array $file): string
   {
+    if (isset($file['thumbnail'])) return Thumbnails::key($file, $file['thumbnail']);
     return $file['s3files_path'] . "/" . $file['s3files_filename'] . '.' . $file['s3files_extension'];
   }
 
@@ -342,7 +350,44 @@ abstract class FileStorage
   }
 
   /**
-   * Copies a file (an s3files row) from the location that holds it to $to, and records that $to now holds it. The
+   * To be called once a new file has been stored and its s3files row inserted, wherever that is done: makes what is kept
+   * alongside it. Nothing here can fail the upload, which has already worked.
+   *
+   * @param string|null $localFile Where the file is on this server, if it still is, so it needn't be fetched
+   */
+  public static function stored($fileId, ?string $localFile = null): void
+  {
+    global $DBLIB;
+    try {
+      $DBLIB->where("s3files_id", (int) $fileId);
+      $file = $DBLIB->getOne("s3files");
+      if (!$file) return;
+      if ($file['s3files_thumbnails'] === null) Thumbnails::make($file, $localFile);
+    } catch (Throwable $e) {
+      error_log("File " . (int) $fileId . " was stored, but not everything that goes with it: " . $e->getMessage());
+    }
+  }
+
+  /**
+   * Copies what is under $key in one location to another, by way of $temporary, and with $deleteSource deletes the original
+   *
+   * @return array ["error" => null, "read" or "store", "sourceDeleted" => bool]
+   */
+  private static function transfer(string $key, FileStorage $from, FileStorage $to, string $temporary, bool $deleteSource): array
+  {
+    $type = LocalFileStorage::mimeType(pathinfo($key, PATHINFO_EXTENSION));
+    if (!$from->download($key, $temporary)) return ["error" => "read", "sourceDeleted" => false];
+    if (!$to->put($key, $temporary, $type) or !$to->exists($key)) return ["error" => "store", "sourceDeleted" => false];
+    if (!$deleteSource) return ["error" => null, "sourceDeleted" => false];
+    if ($from->isSamePlaceAs($to)) return ["error" => null, "sourceDeleted" => true]; //Two locations for one bucket or folder: there is only the one copy, so it stays
+    $deleted = $from->delete($key);
+    //Two locations can also be one bucket by different addresses, which only shows once the "original" is gone
+    if ($from->type() === $to->type() and !$to->exists($key)) $to->put($key, $temporary, $type);
+    return ["error" => null, "sourceDeleted" => $deleted];
+  }
+
+  /**
+   * Copies a file (an s3files row) from the location that holds it to $to, and records that $to now holds it. Its thumbnails go with it. The
    * original is left where it was unless $deleteSource, and always if it is in a read-only location. A file that $to may not hold (see accepts) isn't moved: include
    * s3files_meta_type in the row, as without it no public location accepts the file.
    *
@@ -357,19 +402,20 @@ abstract class FileStorage
     if ($to->isReadOnly()) return ["error" => "readonly"] + $result;
     if (!$to->accepts($file['s3files_meta_type'] ?? null)) return ["error" => "kind"] + $result;
     if ($from->isReadOnly()) $deleteSource = false;
+    $DBLIB->where("s3files_id", $file['s3files_id']);
+    $thumbnails = Thumbnails::keys(["s3files_thumbnails" => $DBLIB->getValue("s3files", "s3files_thumbnails")] + $file);
     $temporary = tempnam(sys_get_temp_dir(), "adamrms-file-");
-    if (!$from->download($key, $temporary)) $result['error'] = "read";
-    elseif (!$to->put($key, $temporary, LocalFileStorage::mimeType($file['s3files_extension'])) or !$to->exists($key)) $result['error'] = "store";
+    $copied = self::transfer($key, $from, $to, $temporary, $deleteSource);
+    if ($copied['error'] !== null) $result['error'] = $copied['error'];
     else {
-      $DBLIB->where("s3files_id", $file['s3files_id']);
-      $DBLIB->update("s3files", $to->fileColumns());
-      $result['moved'] = true;
-      if ($deleteSource and $from->isSamePlaceAs($to)) $result['sourceDeleted'] = true; //Two locations for one bucket or folder: there is only the one copy, so it stays
-      elseif ($deleteSource) {
-        $result['sourceDeleted'] = $from->delete($key);
-        //Two locations can also be one bucket by different addresses, which only shows once the "original" is gone
-        if ($from->type() === $to->type() and !$to->exists($key)) $to->put($key, $temporary, LocalFileStorage::mimeType($file['s3files_extension']));
+      //One that can't be copied is made again with the others: until then the original is shown
+      $lost = 0;
+      foreach ($thumbnails as $thumbnail) {
+        if (self::transfer($thumbnail, $from, $to, $temporary, $deleteSource)['error'] !== null) $lost++;
       }
+      $DBLIB->where("s3files_id", $file['s3files_id']);
+      $DBLIB->update("s3files", $to->fileColumns() + ($lost > 0 ? ["s3files_thumbnails" => null] : []));
+      $result = ["moved" => true, "sourceDeleted" => $copied['sourceDeleted']] + $result;
     }
     @unlink($temporary);
     return $result;

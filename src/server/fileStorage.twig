@@ -212,6 +212,27 @@
             {% endif %}
         </div>
     </div>
+
+    <div class="card" id="storageTasks">
+        <div class="card-header">
+            <h3 class="card-title">Look after stored files</h3>
+        </div>
+        <div class="card-body">
+            <p class="small text-muted">Each of these works through the files a few at a time while this page is open. You can stop, and carry on later.</p>
+            <div class="storageTask" data-task="thumbnails" data-done="{{ "pictures given thumbnails"|e('html_attr') }}">
+                <h5>Thumbnails</h5>
+                <p class="mb-2">Pages that show pictures small load a smaller copy, made when each picture is uploaded.
+                    {% if withoutThumbnails == 0 %}Every picture that can have one has been done.
+                    {% else %}{{ withoutThumbnails|number_format }} {{ withoutThumbnails == 1 ? 'picture was' : 'pictures were' }} uploaded before there were any, or couldn't be read when {{ withoutThumbnails == 1 ? 'it was' : 'they were' }}.{% endif %}
+                </p>
+                <button type="button" class="btn btn-default runTask" {{ withoutThumbnails == 0 ? 'disabled' }}><i class="fas fa-image mr-1"></i>Make thumbnails</button>
+                <button type="button" class="btn btn-default stopTask d-none">Stop</button>
+                <p class="small mt-2 mb-0 d-none taskStatus" role="status"></p>
+                <ul class="small text-danger mb-0 d-none taskFailures"></ul>
+            </div>
+        </div>
+    </div>
+
     <div class="modal fade" id="locationModal" tabindex="-1" role="dialog" aria-labelledby="locationTitle" aria-hidden="true">
         <div class="modal-dialog modal-lg" role="document">
             <form class="modal-content" id="locationForm" autocomplete="off">
@@ -635,6 +656,45 @@
                         if (result) start();
                     }
                 });
+            });
+        });
+    </script>
+    <script>
+        $(document).ready(function () {
+            //Calls fileStorageTask.php until nothing remains, passing back "after" so a file that failed isn't tried again in the same run
+            $(".storageTask .runTask").on("click", function () {
+                var task = $(this).closest(".storageTask"), stopped = false, done = 0, failed = 0;
+                var status = task.find(".taskStatus").removeClass("d-none text-danger").text("Starting...");
+                var failures = task.find(".taskFailures").empty().addClass("d-none");
+                $(".storageTask .runTask").prop("disabled", true);
+                var stop = task.find(".stopTask").removeClass("d-none").prop("disabled", false).off("click").on("click", function () {
+                    stopped = true;
+                    $(this).prop("disabled", true);
+                });
+                function finished(message) {
+                    stop.addClass("d-none");
+                    status.toggleClass("text-danger", !!message).text((message ? message + " " : stopped ? "Stopped. " : "Finished. ") + done.toLocaleString() + " " + task.data("done") + (failed ? ", " + failed.toLocaleString() + " failed" : "") + ". ");
+                    $("<a>", {href: "#", text: "Reload the page"}).on("click", function (event) { event.preventDefault(); location.reload(); }).appendTo(status);
+                }
+                (function batch(after) {
+                    $.ajax({
+                        url: "{{ CONFIG.ROOTURL }}/api/server/fileStorageTask.php",
+                        type: "POST",
+                        data: {task: task.data("task"), after: after},
+                        success: function (result) {
+                            if (!result.result) return finished((result.error && result.error.message) ? result.error.message + "." : "Something went wrong.");
+                            done += result.response.done;
+                            failed += result.response.failed.length;
+                            result.response.failed.forEach(function (file) {
+                                if (failures.children().length < 100) failures.removeClass("d-none").append($("<li>").text(file.name + " (file " + file.id + "): " + file.reason));
+                            });
+                            status.text(done.toLocaleString() + " " + task.data("done") + ", " + result.response.remaining.toLocaleString() + " to go");
+                            if (result.response.remaining > 0 && !stopped) batch(result.response.after);
+                            else finished();
+                        },
+                        error: function () { finished("The server couldn't be reached."); }
+                    });
+                })(0);
             });
         });
     </script>

@@ -54,6 +54,7 @@ unset($_SESSION['s3UploadKeys'][$key]); //Each key is registered once
 //Where it was sent went by the size the browser gave. If its real size belongs in another location, it's moved there
 $belongs = FileStorage::forUpload($fileData['s3files_meta_type'], $AUTH->data['instance']['instances_id'], $size);
 if ($belongs->id() !== $storage->id()) FileStorage::move(["s3files_id" => $id] + $fileData, $belongs, true);
+FileStorage::stored($id);
 finish(true, null, ["id" => $id, "resize" => false,"url" => $CONFIG['ROOTURL'] . '/api/file/?f=' . $id]);
 
 /** @OA\Post(

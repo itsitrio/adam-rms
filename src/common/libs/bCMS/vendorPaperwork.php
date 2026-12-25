@@ -135,6 +135,7 @@ function vendorPaperworkStoreFile(array $upload, int $paperworkId, string $name)
         "instances_id" => $AUTH->data['instance']['instances_id'],
     ] + $storage->fileColumns());
     if (!$id) finish(false, ["code" => null, "message" => "Could not store the file"]);
+    FileStorage::stored($id, $upload['tmp_name']);
     return $id;
 }
 

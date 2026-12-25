@@ -14,6 +14,8 @@
  *        [--limit=N]           Move at most N files (run again to move the rest)
  *   purge [--days=30]          Permanently removes files deleted more than this many days ago, except those in buckets
  *        [--dry-run]           List the files that would be removed, without removing them
+ *   thumbnails [--all]         Makes the smaller copies of pictures that pages show, for those stored before there were any,
+ *        [--limit=N]           or for every picture again. At most N pictures
  *   clean-uploads              Removes what has arrived of uploads in parts that nothing was added to for a day. Starting
  *        [--hours=24]          another upload does this too. Run it as the user the web server runs as
  *
@@ -48,7 +50,7 @@ foreach (array_slice($argv, 2) as $argument) {
     if (!preg_match('/^--([a-z-]+)(?:=(.*))?$/', $argument, $match)) usage("Unknown argument " . $argument);
     $options[$match[1]] = $match[2] ?? true;
 }
-$known = ["status" => [], "verify" => ["driver"], "migrate" => ["to", "dry-run", "delete-source", "limit"], "purge" => ["days", "dry-run"], "clean-uploads" => ["hours"]];
+$known = ["status" => [], "verify" => ["driver"], "migrate" => ["to", "dry-run", "delete-source", "limit"], "purge" => ["days", "dry-run"], "thumbnails" => ["all", "limit"], "clean-uploads" => ["hours"]];
 if (!isset($known[$command])) usage($command ? "Unknown command " . $command : null);
 foreach (array_keys($options) as $option) {
     if (!in_array($option, $known[$command])) usage("Unknown option --" . $option . " for " . $command);
@@ -180,7 +182,7 @@ switch ($command) {
         $DBLIB->where("s3files_meta_physicallyStored", 1);
         $DBLIB->where("s3files_meta_deleteOn", null, "IS NOT");
         $DBLIB->where("s3files_meta_deleteOn", $before, "<");
-        $files = $DBLIB->get("s3files", null, ["s3files_id", "s3files_path", "s3files_filename", "s3files_extension", "s3files_storage", "storageLocations_id"]);
+        $files = $DBLIB->get("s3files", null, ["s3files_id", "s3files_path", "s3files_filename", "s3files_extension", "s3files_storage", "storageLocations_id", "s3files_thumbnails"]);
         $archived = count($files);
         $files = array_filter($files, fn($file) => !FileStorage::forFile($file)->isReadOnly());
         $archived -= count($files);
@@ -195,6 +197,7 @@ switch ($command) {
                 echo "FAILED to remove file " . $file['s3files_id'] . ": " . $key . "\n";
                 continue;
             }
+            foreach (Thumbnails::keys($file) as $thumbnail) FileStorage::forFile($file)->delete($thumbnail);
             $DBLIB->where("s3files_id", $file['s3files_id']);
             $DBLIB->update("s3files", ["s3files_meta_physicallyStored" => 0]);
             $removed++;
@@ -202,6 +205,29 @@ switch ($command) {
         }
         echo ($dryRun ? count($files) . " files would be removed" : $removed . " files removed, " . $failed . " failed") . "\n";
         if ($archived > 0) echo $archived . " deleted files are in read-only locations, so were left there\n";
+        exit($failed > 0 ? 1 : 0);
+
+    case "thumbnails":
+        $after = 0;
+        $limit = isset($options['limit']) ? max(0, (int) $options['limit']) : PHP_INT_MAX;
+        $made = 0;
+        $none = 0;
+        $failed = 0;
+        while ($made + $none + $failed < $limit) {
+            Thumbnails::whereMissing(isset($options['all']));
+            $DBLIB->where("s3files_id", $after, ">");
+            $DBLIB->orderBy("s3files_id", "ASC");
+            $file = $DBLIB->getOne("s3files");
+            if (!$file) break;
+            $after = (int) $file['s3files_id'];
+            $bits = Thumbnails::make($file);
+            if ($bits === null) {
+                $failed++;
+                echo "FAILED to make thumbnails of file " . $after . " (" . FileStorage::forFile($file)->shortName() . ": " . FileStorage::key($file) . ")\n";
+            } elseif ($bits === 0) $none++;
+            else $made++;
+        }
+        echo $made . " pictures given thumbnails, " . $none . " that need none, " . $failed . " failed\n";
         exit($failed > 0 ? 1 : 0);
 
     case "clean-uploads":

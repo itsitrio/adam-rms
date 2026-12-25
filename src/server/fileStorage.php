@@ -133,4 +133,8 @@ if (count($PAGEDATA['usable']) > 1) {
 	$PAGEDATA['misplaced'] = (int) $DBLIB->getValue("s3files", "COUNT(*)");
 }
 
+// What there is to do to the files already stored: see api/server/fileStorageTask.php
+Thumbnails::whereMissing();
+$PAGEDATA['withoutThumbnails'] = (int) $DBLIB->getValue("s3files", "COUNT(*)");
+
 echo $TWIG->render('server/fileStorage.twig', $PAGEDATA);

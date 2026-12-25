@@ -29,5 +29,7 @@ function storeGeneratedPdf($upload, $path, $kind, $type, $subType, $name)
         "s3files_meta_public" => 0,
         "instances_id" => $AUTH->data['instance']['instances_id'],
     ] + $storage->fileColumns());
-    return $id ?: "Error";
+    if (!$id) return "Error";
+    FileStorage::stored($id, $upload['tmp_name']);
+    return $id;
 }

@@ -387,6 +387,10 @@ class bCMS
     // attachment header is preserved and the documented `d` parameter keeps working.
     $useCloudflareTransform = (!$forceDownload && $this->isCloudflareImageTransformable($file['s3files_extension']));
 
+    // A picture asked for at a small size is shown from its stored thumbnail, if it has one. That is part of the same file, so the checks above are for it too
+    $thumbnail = $forceDownload ? null : Thumbnails::named($file, $size);
+    if ($thumbnail !== null) $file['thumbnail'] = $thumbnail;
+
     // The checks above have been made, so the location that holds the file hands out a link that works for whoever has it
     $location = FileStorage::forFile($file);
     $url = $location->url($file, (bool) $forceDownload, $file['expiry'], !$useCloudflareTransform);

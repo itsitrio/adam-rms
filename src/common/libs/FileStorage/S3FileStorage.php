@@ -365,11 +365,11 @@ class S3FileStorage extends FileStorage
   }
 
   /** The signature on an api/file/stream.php link, made with a key derived from the JWT key so it can't be used for anything else */
-  public static function streamSignature($fileId, $forceDownload, $expires): string
+  public static function streamSignature($fileId, $forceDownload, $expires, ?string $thumbnail = null): string
   {
     global $CONFIGCLASS;
     $key = hash_hmac('sha256', 'adamrms-file-stream-v1', (string) $CONFIGCLASS->get('AUTH_JWTKey'), true);
-    return hash_hmac('sha256', intval($fileId) . "|" . ($forceDownload ? 1 : 0) . "|" . intval($expires), $key);
+    return hash_hmac('sha256', intval($fileId) . "|" . ($forceDownload ? 1 : 0) . "|" . intval($expires) . ($thumbnail === null ? "" : "|" . $thumbnail), $key);
   }
 
   /**
@@ -391,8 +391,8 @@ class S3FileStorage extends FileStorage
       "f" => $file['s3files_id'],
       "d" => $forceDownload ? 1 : 0,
       "exp" => $expires,
-      "sig" => self::streamSignature($file['s3files_id'], $forceDownload, $expires),
-    ]);
+      "sig" => self::streamSignature($file['s3files_id'], $forceDownload, $expires, $file['thumbnail'] ?? null),
+    ] + (isset($file['thumbnail']) ? ["t" => $file['thumbnail']] : []));
   }
 
   public function browserOrigins(): array
