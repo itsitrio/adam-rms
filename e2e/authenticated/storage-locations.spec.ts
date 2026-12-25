@@ -111,7 +111,11 @@ test("a location is added from the page with a provider's preset, then changed, 
   await page.locator("#location-account").pressSequentially("abc123");
   await expect(page.locator("#location-region"), "Cloudflare needs no region, so it is only under Advanced").toBeHidden();
   await expect(page.locator("#location-serverEndpoint")).toHaveAttribute("placeholder", "https://abc123.r2.cloudflarestorage.com");
+  await page.locator("#location-delivery").selectOption("public");
+  await expect(page.locator("#location-upload"), "best for a public location").toHaveValue("server");
   await page.locator("#location-delivery").selectOption("server");
+  await expect(page.locator("#locationPublic")).toBeHidden();
+  await page.locator("#location-upload").selectOption("");
   await page.locator("#locationForm [type=submit]").click();
   const card = page.locator(".storageDriver", { hasText: "E2E R2 <b>" });
   await expect(card).toContainText("S3-compatible bucket (Cloudflare R2)");
@@ -424,6 +428,11 @@ test("a location can't become public while it holds, or is sent, files that need
   await add(goPublic);
   expect(await linkFor(asA, picture.s3files_id)).toBe(`https://files.example.com/${keyOf(picture)}`);
   expect(await refusal("Save", { ...settings, name: "E2E same bucket" })).toContain("the same bucket as E2E later");
+  // The configuration page can still point the built-in bucket there, so the File storage page says what's wrong and won't send files to it
+  setConfig({ AWS_S3_BUCKET: "e2e-locations-later" });
+  expect((await admin.page("/server/fileStorage.php")).body).toContain("It is the same bucket as E2E later");
+  expect((await saveRules({ "kind[3]": "S3" })).error).toContain("It is the same bucket as E2E later");
+  setConfig({ AWS_S3_BUCKET: BUCKET });
   // The built-in bucket is held to the same: the seeded files in it need a login
   expect(await refusal("Save", { storageLocations_id: 1, delivery: "public", publicUrl: "https://main.example.com" })).toMatch(/It holds \d+ files? of kinds that need a login/);
 });

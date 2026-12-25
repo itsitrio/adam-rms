@@ -111,7 +111,10 @@ class S3FileStorage extends FileStorage
 
   protected function isSamePlaceAs(FileStorage $other): bool
   {
-    $host = fn($location) => strtolower(parse_url($location->setting("serverEndpoint"), PHP_URL_HOST) . ":" . parse_url($location->setting("serverEndpoint"), PHP_URL_PORT));
+    $host = function ($location) {
+      $address = parse_url($location->setting("serverEndpoint")) ?: [];
+      return strtolower(($address['host'] ?? "") . ":" . ($address['port'] ?? (strtolower($address['scheme'] ?? "") === "http" ? 80 : 443)));
+    };
     return $other instanceof S3FileStorage and $other->where() === $this->where() and $host($other) === $host($this);
   }
 
@@ -121,6 +124,9 @@ class S3FileStorage extends FileStorage
       if (trim($this->setting($setting)) === "") return $this->isBuiltIn() ? "The S3 bucket's details haven't been filled in" : "The details of " . $this->name() . " haven't been filled in";
     }
     if ($this->isPublic() and $this->publicUrl() === null) return $this->name() . " has no public URL";
+    //storageLocationSave.php refuses this, but the configuration page can point the built-in location at any bucket
+    $public = $this->isPublic() ? null : $this->publicClash();
+    if ($public !== null) return "It is the same bucket as " . $public->name() . ", whose public URL opens every file in it to anyone. Use another bucket";
     return null;
   }
 

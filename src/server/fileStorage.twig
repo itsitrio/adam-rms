@@ -398,6 +398,9 @@
                 $("#locationModal").modal("show");
             }
             form.on("change input", "select, input", showFields);
+            field("delivery").on("change", function () {
+                if ($(this).val() === "public" && !field("upload").val()) field("upload").val("server"); //Which lets the server decide each file's type
+            });
             $("#addLocation").on("click", function () {
                 edit({});
             });
