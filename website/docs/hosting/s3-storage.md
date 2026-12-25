@@ -52,6 +52,22 @@ Once saved, a location's secrets (such as a secret access key, a password or a p
 
 **Delete** removes a location from AnthroRMS, and leaves the place itself alone. A location that still holds files can't be deleted until you [move them](#moving-files-between-drivers), nor can one that new files are still sent to. The built-in locations can't be deleted.
 
+### What each location holds, and whether it works {#usage-and-health}
+
+For each location the page shows how many files it holds and how much room they take, by kind and by business, the largest first. Files that were deleted but haven't been [removed](#removing-deleted-files) yet are counted too. Backup copies and thumbnails aren't.
+
+It also shows how the location did when it was last tested: when it last worked, and if it didn't, when and why. **Test connection** tests one now. To hear about a problem before your users do, test them all on a schedule with:
+
+```sh
+docker exec --user www-data adamrms php bin/file-storage.php health
+```
+
+It exits with `1` if any location isn't working, so it suits cron or a monitoring tool. A built-in location that was never set up and that nothing uses is passed over. Like the button, it stores, reads back and deletes a small file, or for a [read-only](#read-only) location, only reads. For example, this line in the server's `/etc/cron.d/adamrms` runs it every hour, and cron emails you what it says only when something is wrong:
+
+```
+0 * * * * root out=$(docker exec --user www-data adamrms php bin/file-storage.php health 2>&1) || echo "$out"
+```
+
 ### How files travel {#delivery}
 
 Each bucket has its own choice of how browsers download files from it:
@@ -377,7 +393,7 @@ Thumbnails follow their picture: the same people can see them, they move with it
 Pictures uploaded before AnthroRMS made thumbnails keep loading whole until you make theirs: click **Make thumbnails** on the File storage page, under **Look after stored files**, or run:
 
 ```sh
-docker exec -it adamrms php bin/file-storage.php thumbnails
+docker exec -it --user www-data adamrms php bin/file-storage.php thumbnails
 ```
 
 `--all` makes every picture's again, and `--limit=100` works in batches. If you don't use the Docker image, PHP's `gd` extension needs JPEG and WebP support for pictures of those kinds.
@@ -478,13 +494,14 @@ The location holds files of every kind, those that need a login included, so it 
 
 From then on:
 
-- **New files** are copied there as they are uploaded, which makes uploads take a little longer. A file over 100MB that a browser sends straight to a bucket is left for the next run of the command below. If a copy can't be made, the upload still works: the page shows why, and the copy is tried again the next time you run a backup.
+- **New files** are copied there as they are uploaded, which makes uploads take a little longer. A file over 100MB that a browser sends straight to a bucket is left for the next run of the command below. If a copy can't be made, the upload still works: the page shows why, and the copy is tried again the next time you run a backup. If the location stopped answering, uploads don't wait for it for the next 10 minutes.
 - **Files already stored** are copied when you click **Back up now**, or run `bin/file-storage.php backup`. Both only copy files that have no copy yet. Run the command on a schedule, such as every night with cron, to catch any copy that failed:
 
   ```sh
-  docker exec adamrms php bin/file-storage.php backup
+  docker exec --user www-data adamrms php bin/file-storage.php backup
   ```
 
+  `--user www-data` runs it as the web server does, so that both can write to the folders it makes.
 - **Deleted files** keep their copy until [the purge](#removing-deleted-files) removes them for good, which removes the copy too. That is also how the copies of files in buckets are removed.
 - Moving a file between locations leaves its copy as it is.
 
@@ -498,14 +515,14 @@ Under **Look after stored files**, **Look for missing files** checks that every 
 
 ```sh
 # List what would be put back, then do it
-docker exec -it adamrms php bin/file-storage.php restore --dry-run
-docker exec -it adamrms php bin/file-storage.php restore
+docker exec -it --user www-data adamrms php bin/file-storage.php restore --dry-run
+docker exec -it --user www-data adamrms php bin/file-storage.php restore
 ```
 
 Files in a location that can't be reached are left alone, as they may well still be there. If the location is gone for good, put its files somewhere else, giving the location as `status` shows it:
 
 ```sh
-docker exec -it adamrms php bin/file-storage.php restore --to=Local
+docker exec -it --user www-data adamrms php bin/file-storage.php restore --to=Local
 ```
 
 For a bucket, the key needs permission to list it (`s3:ListBucket`), or the bucket won't say that a file is missing, only that it can't be read.

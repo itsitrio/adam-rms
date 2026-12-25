@@ -95,6 +95,7 @@
   "authenticated/server-file-transfer.spec.ts": 17,
   "authenticated/small-fixes.spec.ts": 2,
   "authenticated/sql-injection.spec.ts": 56,
+  "authenticated/storage-health.spec.ts": 2,
   "authenticated/storage-locations.spec.ts": 11,
   "authenticated/storage-types.spec.ts": 22,
   "authenticated/tab-bars.spec.ts": 4,

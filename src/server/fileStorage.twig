@@ -29,6 +29,28 @@
                                 {% if driver.backup %}<span class="badge badge-info ml-1">Backup copies</span>{% endif %}
                             </h5>
                             <p class="mb-1"><span class="storageFiles">{{ driver.files|number_format }}</span> {{ driver.files == 1 ? 'file' : 'files' }}, {{ driver.size|formatsize }}</p>
+                            {% for by in [{'title': 'By kind', 'rows': driver.kinds}, {'title': 'By business', 'rows': driver.businesses}] %}
+                                {% if by.rows|length > 0 %}
+                                    <div class="small mb-2 storageUsage">
+                                        <strong>{{ by.title }}:</strong>
+                                        {% for row in by.rows|slice(0, 3) %}{{ row.name }} {{ row.files|number_format }} ({{ row.size|formatsize }}){{ loop.last ? '' : ', ' }}{% endfor %}
+                                        {% if by.rows|length > 3 %}
+                                            <details>
+                                                <summary>{{ (by.rows|length - 3)|number_format }} more</summary>
+                                                <ul class="mb-0 pl-3">
+                                                    {% for row in by.rows|slice(3, 200) %}<li>{{ row.name }}: {{ row.files|number_format }} {{ row.files == 1 ? 'file' : 'files' }}, {{ row.size|formatsize }}</li>{% endfor %}
+                                                    {% if by.rows|length > 203 %}<li>and {{ (by.rows|length - 203)|number_format }} smaller ones</li>{% endif %}
+                                                </ul>
+                                            </details>
+                                        {% endif %}
+                                    </div>
+                                {% endif %}
+                            {% endfor %}
+                            <p class="small mb-1 storageHealth" data-working="{{ driver.health.working is null ? '' : driver.health.working ? '1' : '0' }}">
+                                {% if driver.health.working is null %}<i class="far fa-question-circle mr-1"></i>Its connection hasn't been tested{{ driver.builtIn ? '' : ' with these settings' }}.
+                                {% elseif driver.health.working %}<i class="fas fa-check-circle text-success mr-1"></i>Working when tested {{ driver.health.worked|date("j M Y H:i") }}.{% if driver.health.failed %} It last failed {{ driver.health.failed|date("j M Y H:i") }}: {{ driver.health.failure }}.{% endif %}
+                                {% else %}<span class="text-danger"><i class="fas fa-times-circle mr-1"></i>Not working when tried {{ driver.health.failed|date("j M Y H:i") }}. {{ driver.health.failure }}.</span> {{ driver.health.worked ? 'It last worked ' ~ driver.health.worked|date("j M Y H:i") ~ '.' : 'It has never worked with these settings.' }}{% endif %}
+                            </p>
                             {% if driver.problem %}
                                 <p class="small text-danger mb-0 storageProblem"><i class="fas fa-exclamation-triangle mr-1"></i>{{ driver.problem }}</p>
                             {% else %}
@@ -579,6 +601,7 @@
                 });
             });
             function showResult(button, message, good) {
+                button.closest(".storageDriver").find(".storageHealth").addClass("d-none"); //It says how the test before this went
                 button.closest(".storageDriver").find(".locationResult").text(message).toggleClass("text-success", good).toggleClass("text-danger", !good).removeClass("d-none");
             }
             $(".testLocation").on("click", function () {

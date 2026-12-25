@@ -16,6 +16,9 @@ final class FileBackup
   /** The largest file that is fetched from a bucket to be copied while the person who uploaded it waits. Larger ones are left for the next run */
   const FETCH_BYTES = 104857600; //100MB
 
+  /** How long uploads don't wait for a backup location that wasn't working, in seconds */
+  const PAUSE_SECONDS = 600;
+
   /** The location chosen to hold the copies, or null if there is none */
   public static function location(): ?FileStorage
   {
@@ -89,6 +92,9 @@ final class FileBackup
       $stored = $size === false ? $to->exists($key) : $size === filesize($original); //Not every server says how large a file is
     }
     if ($temporary !== null) @unlink($temporary);
+    //Whether the place itself is working, for the File storage page and for the next upload
+    if ($why !== null) $to->recordHealth($why);
+    elseif ($stored and $to->health()['working'] === false) $to->recordHealth(null);
     return $stored ? null : "Couldn't be stored in " . $to->shortName() . ($why === null ? "" : ": " . $why);
   }
 
@@ -96,13 +102,17 @@ final class FileBackup
   public static function uploaded(array $file, ?string $localFile): void
   {
     global $DBLIB;
-    if (self::location() === null) return;
-    if ($localFile !== null or (int) $file['s3files_meta_size'] <= self::FETCH_BYTES) {
+    $location = self::location();
+    if ($location === null) return;
+    //One that doesn't answer would hold up everyone's uploads
+    $health = $location->health();
+    if ($health['working'] === false and strtotime($health['failed']) > time() - self::PAUSE_SECONDS) $wait = "as " . $location->shortName() . " wasn't working a few minutes before";
+    elseif ($localFile !== null or (int) $file['s3files_meta_size'] <= self::FETCH_BYTES) {
       self::make($file, $localFile);
       return;
-    }
+    } else $wait = "as it is large and went straight to the bucket";
     $DBLIB->where("s3files_id", $file['s3files_id']);
-    $DBLIB->update("s3files", ["s3files_backupError" => "Waiting for the next backup, as it is large and went straight to the bucket"]);
+    $DBLIB->update("s3files", ["s3files_backupError" => mb_substr("Waiting for the next backup, " . $wait, 0, 255)]);
   }
 
   /**

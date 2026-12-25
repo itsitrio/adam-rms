@@ -73,18 +73,21 @@ $PAGEDATA['saved'] = isset($_GET['saved']);
 $PAGEDATA['enabled'] = $CONFIGCLASS->get('FILES_ENABLED') === "Enabled";
 $PAGEDATA['configured'] = FileStorage::configured()->reference();
 $PAGEDATA['drivers'] = [];
+$usage = FileStorage::usage();
 foreach ($locations as $name => $location) {
-	$location->whereHeld();
-	$held = $DBLIB->getOne("s3files", ["COUNT(*) AS files", "COALESCE(SUM(s3files_meta_size), 0) AS size", "COALESCE(SUM(s3files_meta_type IN (" . implode(", ", FileStorage::PUBLIC_KINDS) . ")), 0) AS publicFiles"]);
+	$held = $usage[$location->id()] ?? ["files" => 0, "size" => 0, "publicFiles" => 0, "kinds" => [], "businesses" => []];
 	$PAGEDATA['drivers'][$name] = [
 		"name" => $name,
 		"type" => $location->type(),
 		"label" => $location->name(),
 		"inText" => ($location->isBuiltIn() and $location->type() === "Local") ? lcfirst($location->name()) : $location->name(),
 		"where" => $location->where(),
-		"files" => (int) $held['files'],
-		"size" => (int) $held['size'],
-		"publicFiles" => (int) $held['publicFiles'], // Those that a move to a public location would take
+		"files" => $held['files'],
+		"size" => $held['size'],
+		"kinds" => $held['kinds'],
+		"businesses" => $held['businesses'],
+		"health" => $location->health(),
+		"publicFiles" => $held['publicFiles'], // Those that a move to a public location would take
 		"problem" => $problems[$name],
 		"id" => $location->id(),
 		"builtIn" => $location->isBuiltIn(),
@@ -96,7 +99,7 @@ foreach ($locations as $name => $location) {
 		"delivery" => $location->delivery(),
 		"upload" => $location->uploadMethod(),
 		// For the form that edits it. This is in the page, so formValues() leaves out secrets
-		"form" => ["storageLocations_id" => $location->id(), "builtIn" => $location->isBuiltIn(), "type" => $location->type(), "name" => $location->name(), "files" => (int) $held['files'], "delivery" => (string) $location->chosen("delivery"), "upload" => (string) $location->chosen("upload"), "publicUrl" => (string) $location->chosen("publicUrl"), "readOnly" => $location->isReadOnly()] + $location->formValues(),
+		"form" => ["storageLocations_id" => $location->id(), "builtIn" => $location->isBuiltIn(), "type" => $location->type(), "name" => $location->name(), "files" => $held['files'], "delivery" => (string) $location->chosen("delivery"), "upload" => (string) $location->chosen("upload"), "publicUrl" => (string) $location->chosen("publicUrl"), "readOnly" => $location->isReadOnly()] + $location->formValues(),
 	];
 }
 

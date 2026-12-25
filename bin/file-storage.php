@@ -7,6 +7,7 @@
  *
  * Commands:
  *   status                     How many files each storage location holds, and whether the local folder can be written to
+ *   health                     Tests the connection to every storage location, except a built-in one that nothing uses
  *   verify [--driver=S3|Local] Checks every file that should be stored is there, and lists any that aren't
  *   migrate --to=S3|Local      Copies every file held anywhere else to this location, and records the move.
  *        [--dry-run]           List the files that would be moved, without moving them
@@ -29,7 +30,7 @@
  *
  * S3 and Local are the built-in storage locations. Any other is given by its id, which status shows.
  *
- * Exits with 0 on success, 1 if anything failed (a file was missing or couldn't be moved), and 2 for a usage error.
+ * Exits with 0 on success, 1 if anything failed (a file was missing or couldn't be moved, or a location isn't working), and 2 for a usage error.
  */
 if (PHP_SAPI !== 'cli') {
     http_response_code(404);
@@ -55,7 +56,7 @@ foreach (array_slice($argv, 2) as $argument) {
     if (!preg_match('/^--([a-z-]+)(?:=(.*))?$/', $argument, $match)) usage("Unknown argument " . $argument);
     $options[$match[1]] = $match[2] ?? true;
 }
-$known = ["status" => [], "verify" => ["driver"], "migrate" => ["to", "dry-run", "delete-source", "limit"], "purge" => ["days", "dry-run"], "backup" => ["limit"], "restore" => ["to", "dry-run"], "thumbnails" => ["all", "limit"], "clean-uploads" => ["hours"]];
+$known = ["status" => [], "health" => [], "verify" => ["driver"], "migrate" => ["to", "dry-run", "delete-source", "limit"], "purge" => ["days", "dry-run"], "backup" => ["limit"], "restore" => ["to", "dry-run"], "thumbnails" => ["all", "limit"], "clean-uploads" => ["hours"]];
 if (!isset($known[$command])) usage($command ? "Unknown command " . $command : null);
 foreach (array_keys($options) as $option) {
     if (!in_array($option, $known[$command])) usage("Unknown option --" . $option . " for " . $command);
@@ -125,6 +126,19 @@ switch ($command) {
             echo "Without a backup copy:  " . $DBLIB->getValue("s3files", "COUNT(*)") . " files\n";
         }
         exit(0);
+
+    case "health":
+        $failed = 0;
+        foreach (FileStorage::locations() as $location) {
+            if (!$location->isNeeded()) {
+                echo "Not used:  " . $location->shortName() . "\n";
+                continue;
+            }
+            $failure = $location->checkHealth();
+            if ($failure !== null) $failed++;
+            echo ($failure === null ? "Working:   " . $location->shortName() : "FAILED:    " . $location->shortName() . ": " . $failure) . "\n";
+        }
+        exit($failed > 0 ? 1 : 0);
 
     case "verify":
         $location = isset($options['driver']) ? locationOption($options['driver'], "driver") : null;

@@ -15,6 +15,8 @@ if ($problem !== null) finish(false, ["code" => "STATUS-ERROR", "message" => $pr
 session_write_close(); //A bucket that doesn't answer takes a while, and other pages this user has open aren't held up meanwhile
 $steps = $location->test();
 $working = !in_array(false, array_column($steps, "ok"), true);
+$failed = array_values(array_filter($steps, fn($step) => !$step['ok']));
+$location->recordHealth($working ? null : FileStorage::failureOf($failed[0]));
 $bCMS->auditLog("TEST-STORAGE-LOCATION", "storageLocations", $location->name() . ($working ? ": working" : ": not working"), $AUTH->data['users_userid'], null, null, $location->id());
 finish(true, null, ["working" => $working, "steps" => $steps]);
 

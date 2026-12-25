@@ -84,6 +84,12 @@ if ($clash !== null) finish(false, ["code" => "STATUS-ERROR", "message" => "This
 $values = array_intersect_key($row, array_flip($location?->isBuiltIn()
     ? ["storageLocations_readOnly", "storageLocations_delivery", "storageLocations_upload", "storageLocations_publicUrl"]
     : ["storageLocations_readOnly", "storageLocations_type", "storageLocations_name", "storageLocations_settings", "storageLocations_delivery", "storageLocations_upload", "storageLocations_publicUrl"]));
+//What a test said of the old settings says nothing about new ones
+foreach ($location ? array_diff_key($values, ["storageLocations_name" => true]) : [] as $column => $value) {
+    if ((string) $value === (string) ($location->row()[$column] ?? "")) continue;
+    $values += ["storageLocations_working" => null, "storageLocations_workedTime" => null, "storageLocations_failedTime" => null, "storageLocations_failure" => null];
+    break;
+}
 if ($location) {
     $DBLIB->where("storageLocations_id", $location->id());
     $id = $DBLIB->update("storageLocations", $values, 1) ? $location->id() : false;

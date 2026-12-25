@@ -634,6 +634,89 @@ abstract class FileStorage
     return [["step" => $file ? "read" : "list", "ok" => $ok, "message" => $ok ? null : ($this->lastError ?? $fallback)]];
   }
 
+  /**
+   * test(), unless the location isn't set up, recording how it went
+   *
+   * @return string|null What is wrong with the location, or null if it works
+   */
+  public function checkHealth(): ?string
+  {
+    $failure = $this->problem();
+    foreach ($failure === null ? $this->test() : [] as $step) {
+      if (!$step['ok']) $failure ??= self::failureOf($step);
+    }
+    $this->recordHealth($failure);
+    return $failure;
+  }
+
+  /** What to say of a step of test() that failed */
+  public static function failureOf(array $step): string
+  {
+    $doing = ["write" => "storing a file", "read" => "reading a file", "list" => "opening it", "public" => "opening a file by its public link", "delete" => "deleting a file"];
+    return "Failed at " . $doing[$step['step']] . ": " . $step['message'];
+  }
+
+  /** Records that the location works, or what is wrong with it, for the File storage page */
+  public function recordHealth(?string $failure): void
+  {
+    global $DBLIB;
+    $now = date("Y-m-d H:i:s");
+    $columns = $failure === null
+      ? ["storageLocations_working" => 1, "storageLocations_workedTime" => $now]
+      : ["storageLocations_working" => 0, "storageLocations_failedTime" => $now, "storageLocations_failure" => mb_substr($failure, 0, 255)];
+    $this->row = $columns + $this->row;
+    $DBLIB->where("storageLocations_id", $this->id());
+    $DBLIB->update("storageLocations", $columns, 1);
+  }
+
+  /** How the last test went: ["working" => null if there has been none, "worked" => when one last did, "failed" => when one last didn't, "failure" => what was wrong then] */
+  public function health(): array
+  {
+    $working = $this->row['storageLocations_working'] ?? null;
+    return [
+      "working" => $working === null ? null : (int) $working === 1,
+      "worked" => $this->row['storageLocations_workedTime'] ?? null, "failed" => $this->row['storageLocations_failedTime'] ?? null, "failure" => $this->row['storageLocations_failure'] ?? null,
+    ];
+  }
+
+  /** Whether anything depends on this location working: a built-in one that was never set up, for example, needn't */
+  public function isNeeded(): bool
+  {
+    global $CONFIGCLASS;
+    if (!$this->isBuiltIn() or $this->isBackup() or $this->filesHeld() > 0) return true;
+    return $CONFIGCLASS->get('FILES_ENABLED') === "Enabled" and count($this->uses()) > 0;
+  }
+
+  /**
+   * How much each location holds, deleted files that haven't been removed yet included, of each kind and for each
+   * business, the largest first: [location id => ["files", "size", "publicFiles" => those of PUBLIC_KINDS,
+   * "kinds" and "businesses" => [["name", "files", "size"], ...]]]
+   */
+  public static function usage(): array
+  {
+    global $DBLIB;
+    $usage = [];
+    $sums = ["COUNT(*) AS files", "COALESCE(SUM(s3files.s3files_meta_size), 0) AS size", self::HELD_SQL . " AS held"];
+    foreach (["kinds" => "s3files.s3files_meta_type", "businesses" => "s3files.instances_id"] as $by => $column) {
+      if ($by === "businesses") $DBLIB->join("instances", "instances.instances_id=s3files.instances_id", "LEFT");
+      $DBLIB->where("s3files.s3files_meta_physicallyStored", 1);
+      $DBLIB->groupBy("held, " . $column);
+      $DBLIB->orderBy("size", "DESC");
+      foreach ($DBLIB->get("s3files", null, [...$sums, $column . " AS value", ...($by === "businesses" ? ["MAX(instances.instances_name) AS name"] : [])]) as $row) {
+        $location = &$usage[(int) $row['held']];
+        $location ??= ["files" => 0, "size" => 0, "publicFiles" => 0, "kinds" => [], "businesses" => []];
+        $location[$by][] = ["name" => $by === "kinds" ? (self::KINDS[$row['value'] ?? ""] ?? "Other files") : ($row['name'] ?? "No business"), "files" => (int) $row['files'], "size" => (int) $row['size']];
+        if ($by === "kinds") {
+          $location['files'] += $row['files'];
+          $location['size'] += $row['size'];
+          if (in_array((int) $row['value'], self::PUBLIC_KINDS, true)) $location['publicFiles'] += $row['files'];
+        }
+        unset($location);
+      }
+    }
+    return $usage;
+  }
+
   /** What went wrong the last time a file was read here, or null if nothing did (the file isn't there) or it isn't known */
   public function failure(): ?string
   {
