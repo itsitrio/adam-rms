@@ -62,10 +62,23 @@ Each bucket has its own choice of how browsers download files from it:
 
 and how they upload to it:
 
-- **Through this server**: up to 25MB a file. The bucket needs no CORS policy.
+- **Through this server**: the bucket needs no CORS policy. [Large files](#large-uploads) are sent in parts.
 - **From the browser straight to the bucket**: files don't pass through your server, so its limits don't apply. The bucket needs a CORS policy that allows uploads from your site.
 
 **Follow the server setting** does what [File transfer mode](#file-transfer-mode) says for both. Files in a location of any other type always go through this server, both ways, with links that are signed and expire. Browsers never need to reach the place that holds them.
+
+### Large files {#large-uploads}
+
+A file over 25MB that goes through your server is uploaded in parts, so it isn't held back by PHP's upload limits or by a proxy that refuses large requests. If the connection drops, the browser tries again and carries on from where it stopped. If the page was closed, add the same file again within a day, in the same login, to carry on with it.
+
+Two settings on the **File Storage** tab of the [configuration page](./configuration-reference#file-storage) control this:
+
+- **Largest file uploaded through the server** is 1024MB (1GB) to start with. Set it to `25` to turn uploads in parts off.
+- **Size of each part of a large upload** is 10MB to start with. Lower it if a proxy in front of AnthroRMS refuses requests that large: nginx, for one, only allows 1MB unless its `client_max_body_size` is raised.
+
+The parts are put together in PHP's temporary folder (`/tmp` in the Docker image) before the file goes to its location, so that folder's disk needs room for each file being uploaded. If you run several AnthroRMS servers behind a load balancer, each person's requests must keep going to the same one. What is left of an upload that was given up is removed after a day, when somebody next uploads a large file, or by running `php bin/file-storage.php clean-uploads` as the web server's user.
+
+Files that browsers upload straight to a bucket aren't affected by any of this. Nor is the mobile app, which sends each file whole, up to PHP's limits.
 
 ### Public links {#public-links}
 
@@ -171,7 +184,7 @@ AnthroRMS makes a new connection for each file it opens, so a page with many pic
 4. Enter the **storage account name**, the **container name** and the **account key**. Leave the **endpoint** blank, unless the account is in a national cloud (such as `https://<ACCOUNT>.blob.core.usgovcloudapi.net`) or you use the Azurite emulator (`http://<HOST>:10000/<ACCOUNT>`).
 5. Save it, and click **Test connection**.
 
-The account key gives access to everything in the storage account, so use an account that holds nothing else. A file can be up to 5000 MiB, though PHP's upload limit is usually much lower.
+The account key gives access to everything in the storage account, so use an account that holds nothing else. A file can be up to 5000 MiB, though [your server's own limit](#large-uploads) is usually lower.
 
 ### Network shares (SMB and NFS) {#network-shares}
 
@@ -220,7 +233,7 @@ volumes:
 
 A named volume like this one is created writable by the container's web server. If you use a folder on the host instead (a bind mount, such as `./files:/var/www/html/storage`), make sure user id 33 (`www-data`) can write to it.
 
-Uploads pass through the web server, so they are limited by PHP's `upload_max_filesize` and `post_max_size` settings (64MB in the Docker image), and by any limit on request sizes in a proxy in front of AnthroRMS.
+Uploads pass through the web server. See [Large files](#large-uploads) for how big they can be.
 
 ## S3 storage
 
@@ -246,7 +259,7 @@ Every setting has an environment variable too: see the [configuration reference]
 How files get between people's browsers and the built-in bucket, and any other whose location is set to follow the server setting:
 
 - **Direct** (the default): browsers upload files straight to the bucket, and download them from it, using links signed by AnthroRMS that expire. Files don't pass through your server. The **browser endpoint** must be reachable from people's browsers, and the bucket needs a CORS policy that allows uploads from your site (see the examples below).
-- **Server**: every upload and download goes through AnthroRMS, which reaches the bucket using the **server endpoint**. Browsers are never told the bucket's address, the bucket can stay private, and it needs no CORS policy. Files can be up to 25MB, and all file traffic passes through your server, so allow for the extra bandwidth. Browsers keep the files they're sent for up to an hour, so a picture shown on many pages is fetched from the bucket at most once an hour per browser; links therefore last until the end of the hour after they're made, rather than for exactly as long as asked.
+- **Server**: every upload and download goes through AnthroRMS, which reaches the bucket using the **server endpoint**. Browsers are never told the bucket's address, the bucket can stay private, and it needs no CORS policy. [Large files](#large-uploads) are sent in parts, and all file traffic passes through your server, so allow for the extra bandwidth. Browsers keep the files they're sent for up to an hour, so a picture shown on many pages is fetched from the bucket at most once an hour per browser; links therefore last until the end of the hour after they're made, rather than for exactly as long as asked.
 
 Server mode is the simplest way to use [Cloudflare R2](#cloudflare-r2), and a good choice for a bucket on a private network. Files kept anywhere but a bucket always go through AnthroRMS, whatever this setting says. On the File storage page, each bucket can choose [its own way](#delivery) instead.
 
@@ -277,7 +290,7 @@ The browser endpoint and CloudFront settings aren't used in Server mode.
      "Statement": [
        {
          "Effect": "Allow",
-         "Action": ["s3:PutObject", "s3:GetObject", "s3:DeleteObject"],
+         "Action": ["s3:PutObject", "s3:GetObject", "s3:DeleteObject", "s3:AbortMultipartUpload"],
          "Resource": "arn:aws:s3:::<BUCKETNAME>/*"
        }
      ]
@@ -390,8 +403,7 @@ A few things to know:
 - A rule can only send files to a place that is set up, so fill in its settings first.
 - A [read-only](#read-only) location is never offered.
 - A location with [public links](#public-links) is only offered for the kinds of file that are shown without a login.
-- A file that is kept anywhere but a bucket is uploaded through AnthroRMS, so it can be no larger than PHP's upload limit (64MB in the Docker image). Sending large files to a bucket that browsers upload straight to avoids that limit.
-- Files for a bucket whose uploads go through the server also pass through AnthroRMS, which limits them to 25MB when all files of their kind go to the bucket, and to PHP's upload limit otherwise.
+- A file that is kept anywhere but a bucket is uploaded through AnthroRMS, as is one for a bucket whose uploads go through the server, so it can be no larger than [your server's limit](#large-uploads). Sending large files to a bucket that browsers upload straight to avoids that limit.
 
 ## Moving files between locations {#moving-files-between-drivers}
 

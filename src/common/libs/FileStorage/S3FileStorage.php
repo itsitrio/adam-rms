@@ -9,6 +9,12 @@ class S3FileStorage extends FileStorage
   /** Links to api/file/stream.php expire on the hour, so they stay the same, and cached, for up to this long */
   const STREAM_LINK_WINDOW = 3600;
 
+  /**
+   * Files larger than this are sent to the bucket in parts of this size, or larger ones if there would be too many: a
+   * bucket takes no more than 5GB in one request, and a part that fails is sent again without the rest. Only tests change it
+   */
+  public static int $partBytes = 67108864; //64MB
+
   /** The config values the built-in location's settings come from. Any other location has its own in storageLocations_settings, by the same names */
   const CONFIG_KEYS = [
     "bucket" => 'AWS_S3_BUCKET', "region" => 'AWS_S3_REGION', "key" => 'AWS_S3_KEY', "secret" => 'AWS_S3_SECRET',
@@ -257,6 +263,13 @@ class S3FileStorage extends FileStorage
     $contentType = $this->contentType(pathinfo($key, PATHINFO_EXTENSION), $contentType);
     if ($contentType) $parameters['ContentType'] = $contentType;
     try {
+      if (@filesize($sourceFile) > self::$partBytes) {
+        (new Aws\S3\MultipartUploader($this->client(false), $sourceFile, [
+          'bucket' => $this->where(), 'key' => $key, 'params' => array_intersect_key($parameters, ['ContentType' => true]),
+          'part_size' => max(self::$partBytes, (int) ceil(filesize($sourceFile) / 9000)), 'concurrency' => 2,
+        ]))->upload();
+        return true;
+      }
       $result = $this->client(false)->putObject($parameters);
     } catch (Exception $e) {
       return $this->failed($e);

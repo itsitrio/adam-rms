@@ -9,6 +9,12 @@ A location whose delivery is `public` gives permanent links that anyone can open
 
 A location of any type can be read-only (`storageLocations_readOnly`), for an archive. `FileStorage::put()` and `delete()` refuse for one before the type's own code runs, so no caller has to check, and `accepts()` and `takesAnyFile()` are false, so it is never chosen for a new file. `move()` leaves the original behind when it moves a file out of one.
 
+## Uploads in parts
+
+The browser uploader (`src/assets/templates/uppy.twig`) sends a file of up to 25MB whole. A larger one that goes through this server is sent in parts by `src/static-assets/js/partUpload.js`: `api/s3files/partUploadStart.php` checks what it is for and gives it an id, `partUpload.php` adds each part, and `partUploadFinish.php` checks again, stores the file where `forUpload()` says for its real size, and records it. `PartUpload` keeps what has arrived in a folder of its own under PHP's temporary folder, readable only by the web server. Ids are made by the server and belong to the session that started them, and nothing in a request becomes part of a path. The parts are put together here rather than in the bucket because the location can depend on the size, and so that every type of location works the same way. `S3FileStorage::store()` then sends files over 64MB on to the bucket in parts of its own.
+
+`api/s3files/appUploader.php`, which the mobile app uses, still takes a whole file in one request.
+
 ## Adding a type of location
 
 Each type is a class that extends `FileStorage`. There are two to build on: `RemoteFileStorage`, for a server whose files always travel through this one, and `HttpFileStorage`, which extends it, for one that has an HTTP address for each file. `WebDavFileStorage` is the shortest example.

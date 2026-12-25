@@ -1015,7 +1015,7 @@ $configStructureArray = [
       },
       "name" => "File transfer mode",
       "group" => "File Storage",
-      "description" => "Direct: browsers upload to and download from the storage bucket themselves, using the browser endpoint. Server: every upload and download goes through AnthroRMS, which talks to the bucket using the server endpoint, so the bucket never needs to be reachable from (or visible to) browsers. Server mode limits uploads to 25MB and uses more of this server's bandwidth.",
+      "description" => "Direct: browsers upload to and download from the storage bucket themselves, using the browser endpoint. Server: every upload and download goes through AnthroRMS, which talks to the bucket using the server endpoint, so the bucket never needs to be reachable from (or visible to) browsers. Server mode uses more of this server's bandwidth.",
       "required" => false,
       "maxlength" => 6,
       "minlength" => 6,
@@ -1027,6 +1027,50 @@ $configStructureArray = [
     "specialRequest" => false,
     "default" => "Direct",
     "envFallback" => "CONFIG_FILES_TRANSFER_MODE",
+  ],
+  "FILES_UPLOAD_MAX_MB" => [
+    "form" => [
+      "type" => "number",
+      "default" => function () {
+        return "1024";
+      },
+      "name" => "Largest file uploaded through the server, in megabytes",
+      "group" => "File Storage",
+      "description" => "The largest file that can be uploaded through AnthroRMS, for files that don't go straight from the browser to a bucket. Files over 25MB are sent in parts, which are put together in this server's temporary folder, so it needs that much free space for each file being uploaded. 25 turns uploads in parts off.",
+      "required" => false,
+      "maxlength" => 24,
+      "minlength" => 1,
+      "options" => [],
+      "verifyMatch" => function ($value, $options) {
+        if (!is_numeric($value) or $value < 25 or $value > 1048576) return ["valid" => false, "value" => null, "error" => "The largest file must be a number of megabytes from 25 to 1048576"];
+        return ["valid" => true, "value" => (string) (float) $value, "error" => ''];
+      }
+    ],
+    "specialRequest" => false,
+    "default" => "1024",
+    "envFallback" => "CONFIG_FILES_UPLOAD_MAX_MB",
+  ],
+  "FILES_UPLOAD_PART_MB" => [
+    "form" => [
+      "type" => "number",
+      "default" => function () {
+        return "10";
+      },
+      "name" => "Size of each part of a large upload, in megabytes",
+      "group" => "File Storage",
+      "description" => "How much of a large file is sent in one request, when it is uploaded through AnthroRMS. Lower it if a proxy in front of the server refuses requests of this size. PHP's upload_max_filesize and post_max_size settings can make parts smaller than this, but not larger.",
+      "required" => false,
+      "maxlength" => 24,
+      "minlength" => 1,
+      "options" => [],
+      "verifyMatch" => function ($value, $options) {
+        if (!is_numeric($value) or $value < 0.1 or $value > 1024) return ["valid" => false, "value" => null, "error" => "The size of a part must be a number of megabytes from 0.1 to 1024"];
+        return ["valid" => true, "value" => (string) (float) $value, "error" => ''];
+      }
+    ],
+    "specialRequest" => false,
+    "default" => "10",
+    "envFallback" => "CONFIG_FILES_UPLOAD_PART_MB",
   ],
   "AWS_S3_KEY" => [
     "form" => [

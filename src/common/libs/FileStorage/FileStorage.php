@@ -7,6 +7,7 @@ require_once __DIR__ . '/HttpFileStorage.php';
 require_once __DIR__ . '/WebDavFileStorage.php';
 require_once __DIR__ . '/AzureFileStorage.php';
 require_once __DIR__ . '/SftpFileStorage.php';
+require_once __DIR__ . '/PartUpload.php';
 
 /**
  * Where uploaded files are kept: a storage location, which is a row of the storageLocations table.

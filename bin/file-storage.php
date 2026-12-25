@@ -14,6 +14,8 @@
  *        [--limit=N]           Move at most N files (run again to move the rest)
  *   purge [--days=30]          Permanently removes files deleted more than this many days ago, except those in buckets
  *        [--dry-run]           List the files that would be removed, without removing them
+ *   clean-uploads              Removes what has arrived of uploads in parts that nothing was added to for a day. Starting
+ *        [--hours=24]          another upload does this too. Run it as the user the web server runs as
  *
  * A public location only takes the kinds of file that are shown without a login. The others stay where they are.
  * Nothing is ever put in a read-only location or deleted from it: its files can be copied elsewhere, and the originals stay.
@@ -46,7 +48,7 @@ foreach (array_slice($argv, 2) as $argument) {
     if (!preg_match('/^--([a-z-]+)(?:=(.*))?$/', $argument, $match)) usage("Unknown argument " . $argument);
     $options[$match[1]] = $match[2] ?? true;
 }
-$known = ["status" => [], "verify" => ["driver"], "migrate" => ["to", "dry-run", "delete-source", "limit"], "purge" => ["days", "dry-run"]];
+$known = ["status" => [], "verify" => ["driver"], "migrate" => ["to", "dry-run", "delete-source", "limit"], "purge" => ["days", "dry-run"], "clean-uploads" => ["hours"]];
 if (!isset($known[$command])) usage($command ? "Unknown command " . $command : null);
 foreach (array_keys($options) as $option) {
     if (!in_array($option, $known[$command])) usage("Unknown option --" . $option . " for " . $command);
@@ -201,4 +203,10 @@ switch ($command) {
         echo ($dryRun ? count($files) . " files would be removed" : $removed . " files removed, " . $failed . " failed") . "\n";
         if ($archived > 0) echo $archived . " deleted files are in read-only locations, so were left there\n";
         exit($failed > 0 ? 1 : 0);
+
+    case "clean-uploads":
+        $hours = $options['hours'] ?? 24;
+        if (!is_numeric($hours) or $hours < 0) usage("--hours must be a number of hours");
+        echo PartUpload::clean((int) round($hours * 3600)) . " unfinished uploads removed\n";
+        exit(0);
 }
