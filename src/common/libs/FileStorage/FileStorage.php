@@ -9,6 +9,7 @@ require_once __DIR__ . '/AzureFileStorage.php';
 require_once __DIR__ . '/SftpFileStorage.php';
 require_once __DIR__ . '/PartUpload.php';
 require_once __DIR__ . '/Thumbnails.php';
+require_once __DIR__ . '/FileBackup.php';
 
 /**
  * Where uploaded files are kept: a storage location, which is a row of the storageLocations table.
@@ -41,6 +42,9 @@ require_once __DIR__ . '/Thumbnails.php';
  * delete() refuse, whoever calls them, so nothing is ever added to it or removed from it. Like a public one, it is passed
  * over wherever a new file's location is chosen, and nothing can be moved to it. Its files can be moved elsewhere, which
  * leaves the originals there.
+ *
+ * One location can be chosen to hold a backup copy of every file (isBackup): see FileBackup. It holds nothing else, so it is
+ * passed over in the same way, and can be neither public nor read-only.
  *
  * Looking up locations and rules makes queries with $DBLIB, so do it before adding where() conditions to one of your own.
  *
@@ -89,6 +93,11 @@ abstract class FileStorage
 
   /** What went wrong the last time a file was stored, read or deleted here, for test(). Null if nothing did, or it isn't known */
   protected ?string $lastError = null;
+
+  private ?bool $reachable = null;
+
+  /** Why the location of the backup copies can't be made something else */
+  const IS_BACKUP = "It holds the backup copies. Choose another place for those first, under Backup copies";
 
   final public function __construct(array $row)
   {
@@ -351,7 +360,7 @@ abstract class FileStorage
 
   /**
    * To be called once a new file has been stored and its s3files row inserted, wherever that is done: makes what is kept
-   * alongside it. Nothing here can fail the upload, which has already worked.
+   * alongside it, and its backup copy. Nothing here can fail the upload, which has already worked.
    *
    * @param string|null $localFile Where the file is on this server, if it still is, so it needn't be fetched
    */
@@ -362,6 +371,7 @@ abstract class FileStorage
       $DBLIB->where("s3files_id", (int) $fileId);
       $file = $DBLIB->getOne("s3files");
       if (!$file) return;
+      FileBackup::uploaded($file, $localFile);
       if ($file['s3files_thumbnails'] === null) Thumbnails::make($file, $localFile);
     } catch (Throwable $e) {
       error_log("File " . (int) $fileId . " was stored, but not everything that goes with it: " . $e->getMessage());
@@ -391,7 +401,7 @@ abstract class FileStorage
    * original is left where it was unless $deleteSource, and always if it is in a read-only location. A file that $to may not hold (see accepts) isn't moved: include
    * s3files_meta_type in the row, as without it no public location accepts the file.
    *
-   * @return array ["moved" => bool, "error" => null, "readonly" if $to is read-only, "kind" if it may not hold the file, or "read" or "store" for the step that failed, "sourceDeleted" => bool]
+   * @return array ["moved" => bool, "error" => null, "readonly" if $to is read-only, "backup" if it holds the backup copies, "kind" if it may not hold the file, or "read" or "store" for the step that failed, "sourceDeleted" => bool]
    */
   public static function move(array $file, FileStorage $to, bool $deleteSource = false): array
   {
@@ -400,6 +410,7 @@ abstract class FileStorage
     $key = self::key($file);
     $result = ["moved" => false, "error" => null, "sourceDeleted" => false];
     if ($to->isReadOnly()) return ["error" => "readonly"] + $result;
+    if ($to->isBackup()) return ["error" => "backup"] + $result;
     if (!$to->accepts($file['s3files_meta_type'] ?? null)) return ["error" => "kind"] + $result;
     if ($from->isReadOnly()) $deleteSource = false;
     $DBLIB->where("s3files_id", $file['s3files_id']);
@@ -414,7 +425,7 @@ abstract class FileStorage
         if (self::transfer($thumbnail, $from, $to, $temporary, $deleteSource)['error'] !== null) $lost++;
       }
       $DBLIB->where("s3files_id", $file['s3files_id']);
-      $DBLIB->update("s3files", $to->fileColumns() + ($lost > 0 ? ["s3files_thumbnails" => null] : []));
+      $DBLIB->update("s3files", $to->fileColumns() + ["s3files_missingSince" => null] + ($lost > 0 ? ["s3files_thumbnails" => null] : []));
       $result = ["moved" => true, "sourceDeleted" => $copied['sourceDeleted']] + $result;
     }
     @unlink($temporary);
@@ -433,16 +444,29 @@ abstract class FileStorage
     return (int) ($this->row['storageLocations_readOnly'] ?? 0) === 1;
   }
 
+  /** Whether it was chosen to hold the backup copies of files, and nothing else: see FileBackup */
+  public function isBackup(): bool
+  {
+    return (int) ($this->row['storageLocations_backup'] ?? 0) === 1 and !$this->isDeleted();
+  }
+
+  /** Why nothing new can be sent here, whatever it is, or null if it can */
+  public function whyNoNewFiles(): ?string
+  {
+    if ($this->isReadOnly()) return $this->name() . " is read-only, so no files can be sent there";
+    return $this->isBackup() ? $this->name() . " holds the backup copies, so no other files can be sent there" : null;
+  }
+
   /** Whether a new file of any kind can be put here, as the default, a business's location and the one for large files must allow */
   public function takesAnyFile(): bool
   {
-    return !$this->isPublic() and !$this->isReadOnly();
+    return !$this->isPublic() and !$this->isReadOnly() and !$this->isBackup();
   }
 
   /** Whether a file of this kind (an s3files_meta_type) may be put here */
   public function accepts($kind): bool
   {
-    return !$this->isReadOnly() and $this->mayHold($kind);
+    return !$this->isReadOnly() and !$this->isBackup() and $this->mayHold($kind);
   }
 
   /** Whether files of this kind (an s3files_meta_type) may be kept here: a public location only holds PUBLIC_KINDS */
@@ -482,6 +506,12 @@ abstract class FileStorage
   /** Why this location can't become public (or stay so), or null if it can */
   public function whyNotPublic(): ?string
   {
+    global $DBLIB;
+    if ($this->isBackup()) return self::IS_BACKUP;
+    //Copies from when it was the backup location
+    $DBLIB->where("s3files_backupLocation", $this->id());
+    $DBLIB->where("(s3files_meta_type IS NULL OR s3files_meta_type NOT IN (" . implode(", ", self::PUBLIC_KINDS) . "))");
+    if ($DBLIB->getValue("s3files", "COUNT(*)") > 0) return "It has backup copies of files that need a login, which public links would open to anyone";
     $files = $this->filesHeld(true);
     if ($files > 0) return "It holds " . number_format($files) . ($files === 1 ? " file" : " files") . " of kinds that need a login, which public links would open to anyone. Move " . ($files === 1 ? "it" : "them") . " elsewhere first";
     $uses = $this->uses(true);
@@ -504,6 +534,7 @@ abstract class FileStorage
   /** Why this location can't become read-only, or null if it can */
   public function whyNotReadOnly(): ?string
   {
+    if ($this->isBackup()) return self::IS_BACKUP;
     $uses = $this->uses();
     return count($uses) === 0 ? null : "It is used for " . implode(", ", $uses) . ". Send those somewhere else first, under Where new files go";
   }
@@ -520,11 +551,38 @@ abstract class FileStorage
     return null;
   }
 
+  /** Another location for the same place as this one, of which either holds the backup copies, or null. They would be the files themselves */
+  public function backupClash(bool $asBackup = false): ?FileStorage
+  {
+    foreach (self::locations() as $other) {
+      if ($other->id() !== $this->id() and ($asBackup or $this->isBackup() or $other->isBackup()) and $this->isSamePlaceAs($other)) return $other;
+    }
+    return null;
+  }
+
+  /** Why this location can't be chosen to hold the backup copies, or null if it can */
+  public function whyNotBackup(): ?string
+  {
+    if ($this->isPublic()) return "It has public links, which would open every file to anyone";
+    if ($this->isReadOnly()) return "It is read-only";
+    $problem = $this->problem();
+    if ($problem !== null) return $problem;
+    $clash = $this->backupClash(true);
+    if ($clash !== null) return "It is the same place as " . $clash->name() . ", so a copy there would be no backup";
+    $files = $this->filesHeld();
+    if ($files > 0) return "It holds " . number_format($files) . ($files === 1 ? " file" : " files") . " of its own. Move " . ($files === 1 ? "it" : "them") . " elsewhere first, or use another location";
+    $uses = $this->uses();
+    return count($uses) === 0 ? null : "It is used for " . implode(", ", $uses) . ". Send those somewhere else first, under Where new files go";
+  }
+
   /** For problem(): storageLocationSave.php refuses this, but the configuration page can point a built-in location anywhere */
   protected function archiveProblem(): ?string
   {
     $archive = $this->isReadOnly() ? null : $this->readOnlyClash();
-    return $archive === null ? null : "It is the same place as " . $archive->name() . ", which is read-only. Use another";
+    if ($archive !== null) return "It is the same place as " . $archive->name() . ", which is read-only. Use another";
+    $backup = $this->backupClash();
+    if ($backup === null) return null;
+    return "It is the same place as " . $backup->name() . ($this->isBackup() ? ", so its copies are no backup" : ", which holds the backup copies") . ". Use another";
   }
 
   /**
@@ -580,6 +638,20 @@ abstract class FileStorage
   public function failure(): ?string
   {
     return $this->lastError;
+  }
+
+  /** Whether the file is here: "there", "missing", or "unknown" if the location can't be reached to find out */
+  public function state(string $key): string
+  {
+    $this->lastError = null;
+    if ($this->exists($key)) return "there";
+    return ($this->lastError === null and $this->reachable()) ? "missing" : "unknown";
+  }
+
+  /** Whether the place itself answers, found out once in this request */
+  private function reachable(): bool
+  {
+    return $this->reachable ??= ($this->problem() === null and $this->look());
   }
 
   /** What the administrator should know about how this location is set up, though it works, or null */

@@ -15,6 +15,7 @@ $to = $_POST['to'] ?? null;
 if ($to !== "rules") $to = FileStorage::find($to);
 if ($to === null) finish(false, ["code" => "PARAM-ERROR", "message" => "No data for action"]);
 if ($to !== "rules" and $to->isReadOnly()) finish(false, ["code" => "STATUS-ERROR", "message" => $to->name() . " is read-only, so no files can be moved to it"]);
+if ($to !== "rules" and $to->isBackup()) finish(false, ["code" => "STATUS-ERROR", "message" => $to->whyNoNewFiles()]);
 //With only the two built-in locations both are needed. With more, a file that is in one that isn't set up is reported when it can't be read
 $needed = FileStorage::locations();
 if (count($needed) > 2) $needed = $to === "rules" ? [] : [$to];

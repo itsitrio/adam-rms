@@ -26,6 +26,7 @@
                                 {% if enabled and driver.name == configured %}<span class="badge badge-primary ml-1">New uploads</span>{% endif %}
                                 {% if driver.public %}<span class="badge badge-warning ml-1">Public links</span>{% endif %}
                                 {% if driver.readOnly %}<span class="badge badge-secondary ml-1">Read-only</span>{% endif %}
+                                {% if driver.backup %}<span class="badge badge-info ml-1">Backup copies</span>{% endif %}
                             </h5>
                             <p class="mb-1"><span class="storageFiles">{{ driver.files|number_format }}</span> {{ driver.files == 1 ? 'file' : 'files' }}, {{ driver.size|formatsize }}</p>
                             {% if driver.problem %}
@@ -37,7 +38,7 @@
                             <p class="small mb-2 storageMethods">
                                 {{ types[driver.type] }}{% if driver.form.preset is defined and driver.form.preset != 'other' %} ({{ presets[driver.form.preset].name }}){% endif %}.
                                 Downloads: {{ {'server': 'through this server', 'signed': 'straight from the bucket, by links that expire', 'public': 'by permanent public links'}[driver.delivery] }}.
-                                Uploads: {{ driver.readOnly ? 'none, as it is read-only' : driver.upload == 'direct' ? 'straight to the bucket' : 'through this server' }}.
+                                Uploads: {{ driver.readOnly ? 'none, as it is read-only' : driver.backup ? 'none, only backup copies' : driver.upload == 'direct' ? 'straight to the bucket' : 'through this server' }}.
                             </p>
                                 <button type="button" class="btn btn-xs btn-default editLocation" data-location="{{ driver.form|json_encode|e('html_attr') }}"><i class="fas fa-pen mr-1"></i>{{ not driver.builtIn ? 'Edit' : driver.type == 'S3' ? 'Downloads and uploads' : 'Read-only' }}</button>
                             <button type="button" class="btn btn-xs btn-default testLocation" data-id="{{ driver.id }}" {{ driver.problem ? 'disabled' }}><i class="fas fa-plug mr-1"></i>Test connection</button>
@@ -77,7 +78,7 @@
                                 <label class="small mb-0 text-truncate d-block" for="rule-business-{{ business.instances_id }}">{{ business.instances_name }}</label>
                                 <select class="form-control form-control-sm" name="business[{{ business.instances_id }}]" id="rule-business-{{ business.instances_id }}">
                                     <option value="">Follow the rules below</option>
-                                    {% for driver in drivers|filter(driver => not driver.public and not driver.readOnly) %}<option value="{{ driver.name }}" {{ business.location == driver.name ? 'selected' }}>{{ driver.label }}</option>{% endfor %}
+                                    {% for driver in drivers|filter(driver => not driver.public and driver.takesFiles) %}<option value="{{ driver.name }}" {{ business.location == driver.name ? 'selected' }}>{{ driver.label }}</option>{% endfor %}
                                 </select>
                             </div>
                         </div>
@@ -93,7 +94,7 @@
                                 <label class="small mb-0" for="rule-kind-{{ kind }}">{{ label }}</label>
                                 <select class="form-control form-control-sm" name="kind[{{ kind }}]" id="rule-kind-{{ kind }}">
                                     <option value="">Follow the rules below</option>
-                                    {% for driver in drivers|filter(driver => not driver.readOnly and (not driver.public or kind in publicKinds)) %}<option value="{{ driver.name }}" {{ rules.kinds[kind] is defined and rules.kinds[kind] == driver.name ? 'selected' }}>{{ driver.label }}</option>{% endfor %}
+                                    {% for driver in drivers|filter(driver => driver.takesFiles and (not driver.public or kind in publicKinds)) %}<option value="{{ driver.name }}" {{ rules.kinds[kind] is defined and rules.kinds[kind] == driver.name ? 'selected' }}>{{ driver.label }}</option>{% endfor %}
                                 </select>
                             </div>
                         </div>
@@ -106,7 +107,7 @@
                     <input type="number" min="0" max="1000000" step="any" class="form-control form-control-sm mr-2" style="width: 6rem;" name="FILES_STORAGE_LARGE_MB" id="rule-large-size" value="{{ largeMegabytes }}">
                     <label for="rule-large-driver" class="mr-2">MB go to the</label>
                     <select class="form-control form-control-sm" name="FILES_STORAGE_LARGE_DRIVER" id="rule-large-driver">
-                        {% for driver in drivers|filter(driver => not driver.public and not driver.readOnly) %}<option value="{{ driver.name }}" {{ rules.largeDriver == driver.name ? 'selected' }}>{{ driver.label }}</option>{% endfor %}
+                        {% for driver in drivers|filter(driver => not driver.public and driver.takesFiles) %}<option value="{{ driver.name }}" {{ rules.largeDriver == driver.name ? 'selected' }}>{{ driver.label }}</option>{% endfor %}
                     </select>
                 </div>
                 <small class="form-text text-muted">0 for no rule by size. Files sent through this server can be no larger than its upload limit, wherever they are kept.</small>
@@ -115,7 +116,7 @@
                 <div class="form-inline">
                     <label for="rule-default" class="mr-2">Any other file goes to the</label>
                     <select class="form-control form-control-sm" name="FILES_STORAGE_DRIVER" id="rule-default">
-                        {% for driver in drivers|filter(driver => not driver.public and not driver.readOnly) %}<option value="{{ driver.name }}" {{ default == driver.name ? 'selected' }}>{{ driver.label }}</option>{% endfor %}
+                        {% for driver in drivers|filter(driver => not driver.public and driver.takesFiles) %}<option value="{{ driver.name }}" {{ default == driver.name ? 'selected' }}>{{ driver.label }}</option>{% endfor %}
                     </select>
                 </div>
                 <small class="form-text text-muted">The same as the <strong>File storage driver</strong> in the storage settings.</small>
@@ -213,6 +214,43 @@
         </div>
     </div>
 
+    <div class="card" id="storageBackup">
+        <div class="card-header">
+            <h3 class="card-title">Backup copies</h3>
+        </div>
+        <div class="card-body">
+            <p>One location can hold a second copy of every file. New files are copied there as they are uploaded. It holds files of every kind, so it must be private, and it can't be used for anything else.</p>
+            <div class="form-inline mb-2">
+                <label for="backupLocation" class="mr-2">Keep a copy of every file in the</label>
+                <select class="form-control form-control-sm mr-2" id="backupLocation">
+                    <option value="">(no backup copies)</option>
+                    {% for location in backupChoices %}<option value="{{ location.id }}" {{ backup and backup.id == location.id ? 'selected' }}>{{ location.name }}</option>{% endfor %}
+                </select>
+                <button type="button" class="btn btn-sm btn-primary" id="saveBackup">Save</button>
+            </div>
+            <p class="small text-muted">Only locations that hold no files of their own, that no rule sends files to, and that are neither public nor read-only are offered.</p>
+            <p class="text-danger d-none" id="backupError" role="alert"></p>
+            {% if backup %}
+                {% if backup.problem %}<p class="text-danger"><i class="fas fa-exclamation-triangle mr-1"></i>{{ backup.problem }}.</p>{% endif %}
+                <div class="storageTask" data-task="backup" data-done="files backed up">
+                    <p class="mb-2" id="backupSummary">
+                        {{ backup.made|number_format }} {{ backup.made == 1 ? 'file has' : 'files have' }} a copy in the {{ backup.label }}{% if backup.latest %}, the last made {{ backup.latest|date("j M Y H:i") }}{% endif %}.
+                        {% if backup.needed > 0 %}{{ backup.needed|number_format }} {{ backup.needed == 1 ? 'has' : 'have' }} none{% if backup.failed > 0 %}, {{ backup.failed|number_format }} of them because the last try failed or was put off{% endif %}.{% endif %}
+                    </p>
+                    {% if backup.failures|length > 0 %}
+                        <ul class="small text-danger" id="backupFailures">
+                            {% for file in backup.failures %}<li>{{ file.s3files_name }}.{{ file.s3files_extension }} (file {{ file.s3files_id }}): {{ file.s3files_backupError }}</li>{% endfor %}
+                        </ul>
+                    {% endif %}
+                    <button type="button" class="btn btn-default runTask" {{ backup.needed == 0 ? 'disabled' }}><i class="fas fa-copy mr-1"></i>Back up now</button>
+                    <button type="button" class="btn btn-default stopTask d-none">Stop</button>
+                    <p class="small mt-2 mb-0 d-none taskStatus" role="status"></p>
+                    <ul class="small text-danger mb-0 d-none taskFailures"></ul>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
     <div class="card" id="storageTasks">
         <div class="card-header">
             <h3 class="card-title">Look after stored files</h3>
@@ -226,6 +264,20 @@
                     {% else %}{{ withoutThumbnails|number_format }} {{ withoutThumbnails == 1 ? 'picture was' : 'pictures were' }} uploaded before there were any, or couldn't be read when {{ withoutThumbnails == 1 ? 'it was' : 'they were' }}.{% endif %}
                 </p>
                 <button type="button" class="btn btn-default runTask" {{ withoutThumbnails == 0 ? 'disabled' }}><i class="fas fa-image mr-1"></i>Make thumbnails</button>
+                <button type="button" class="btn btn-default stopTask d-none">Stop</button>
+                <p class="small mt-2 mb-0 d-none taskStatus" role="status"></p>
+                <ul class="small text-danger mb-0 d-none taskFailures"></ul>
+            </div>
+            <div class="storageTask mt-4" data-task="check" data-done="files are where they should be">
+                <h5>Missing files</h5>
+                <p class="mb-2">Looks for every file where it should be. Nothing is changed.</p>
+                {% if missing.files > 0 %}
+                    <p class="text-danger mb-1" id="missingSummary">{{ missing.files|number_format }} {{ missing.files == 1 ? 'file was' : 'files were' }} missing when last looked for. {{ missing.copies|number_format }} of them {{ missing.copies == 1 ? 'has' : 'have' }} a backup copy{% if missing.copies > 0 %}, which <code>php bin/file-storage.php restore</code> puts back{% endif %}.</p>
+                    <ul class="small" id="missingFiles">
+                        {% for file in missing.list %}<li>{{ file.s3files_name }}.{{ file.s3files_extension }} (file {{ file.s3files_id }}) isn't in the {{ file.location }}{{ file.s3files_backupTime ? '' : ', and has no backup copy' }}</li>{% endfor %}
+                    </ul>
+                {% endif %}
+                <button type="button" class="btn btn-default runTask"><i class="fas fa-search mr-1"></i>Look for missing files</button>
                 <button type="button" class="btn btn-default stopTask d-none">Stop</button>
                 <p class="small mt-2 mb-0 d-none taskStatus" role="status"></p>
                 <ul class="small text-danger mb-0 d-none taskFailures"></ul>
@@ -539,6 +591,15 @@
                 }, function (message) {
                     button.prop("disabled", false);
                     showResult(button, message, false);
+                });
+            });
+            $("#saveBackup").on("click", function () {
+                var button = $(this).prop("disabled", true);
+                callLocation("Backup", {storageLocations_id: $("#backupLocation").val()}, function () {
+                    location.reload();
+                }, function (message) {
+                    button.prop("disabled", false);
+                    $("#backupError").text(message).removeClass("d-none");
                 });
             });
             $(".deleteLocation").on("click", function () {

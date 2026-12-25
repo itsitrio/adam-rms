@@ -40,6 +40,7 @@
   "authenticated/document-styles.spec.ts": 19,
   "authenticated/dropdown-layering.spec.ts": 4,
   "authenticated/field-lengths.spec.ts": 1,
+  "authenticated/file-backup.spec.ts": 5,
   "authenticated/file-storage.spec.ts": 16,
   "authenticated/form-pages.spec.ts": 2,
   "authenticated/help.spec.ts": 1,

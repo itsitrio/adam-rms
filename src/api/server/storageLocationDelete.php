@@ -10,6 +10,7 @@ $id = $_POST['storageLocations_id'] ?? null;
 $location = ($_SERVER['REQUEST_METHOD'] === "POST" and (is_int($id) or (is_string($id) and ctype_digit($id)))) ? FileStorage::find($id) : null;
 if ($location === null) finish(false, ["code" => "PARAM-ERROR", "message" => "Storage location not found"]);
 if ($location->isBuiltIn()) finish(false, ["code" => "STATUS-ERROR", "message" => "The built-in locations can't be deleted"]);
+if ($location->isBackup()) finish(false, ["code" => "STATUS-ERROR", "message" => $location->name() . " can't be deleted. " . FileStorage::IS_BACKUP]);
 $files = $location->filesHeld();
 if ($files > 0) finish(false, ["code" => "STATUS-ERROR", "message" => $location->name() . " holds " . number_format($files) . ($files === 1 ? " file" : " files") . ". Move " . ($files === 1 ? "it" : "them") . " somewhere else first, under Move files"]);
 $uses = $location->uses();

@@ -292,12 +292,17 @@ The browser endpoint and CloudFront settings aren't used in Server mode.
          "Effect": "Allow",
          "Action": ["s3:PutObject", "s3:GetObject", "s3:DeleteObject", "s3:AbortMultipartUpload"],
          "Resource": "arn:aws:s3:::<BUCKETNAME>/*"
+       },
+       {
+         "Effect": "Allow",
+         "Action": "s3:ListBucket",
+         "Resource": "arn:aws:s3:::<BUCKETNAME>"
        }
      ]
    }
    ```
 
-   `s3:DeleteObject` is only used when you move files out of the bucket and choose to delete the originals; leave it out if you prefer.
+   `s3:DeleteObject` is only used when you move files out of the bucket and choose to delete the originals, or remove backup copies; leave it out if you prefer. `s3:ListBucket` lets AnthroRMS tell a [missing file](#restoring-files) from one it can't read.
 
 3. For Direct mode, give the bucket a CORS policy (under **Permissions → Cross-origin resource sharing**) that allows your site to upload. Replace the address with your Root URL:
 
@@ -461,6 +466,50 @@ When both S3 and local storage are set up, files can be moved either way (`--to=
 
 The command exits with `0` when everything worked, `1` if a file was missing or couldn't be moved, and `2` if the command was mistyped.
 
+## Backup copies {#backup-copies}
+
+One location can hold a second copy of every file, so that losing the first (a failed disk, a deleted bucket) doesn't lose the files. Choose it on the File storage page, under **Backup copies**.
+
+The location holds files of every kind, those that need a login included, so it must be private: one with [public links](#public-links) is never offered. It can be of any type, including the built-in bucket or folder if you don't use it for anything else. It must also:
+
+- hold no files of its own, and not be where any rule sends files;
+- not be [read-only](#read-only);
+- be a different bucket or folder from every other location. AnthroRMS can only compare settings, so make sure yourself that it isn't the same disk by another route.
+
+From then on:
+
+- **New files** are copied there as they are uploaded, which makes uploads take a little longer. A file over 100MB that a browser sends straight to a bucket is left for the next run of the command below. If a copy can't be made, the upload still works: the page shows why, and the copy is tried again the next time you run a backup.
+- **Files already stored** are copied when you click **Back up now**, or run `bin/file-storage.php backup`. Both only copy files that have no copy yet. Run the command on a schedule, such as every night with cron, to catch any copy that failed:
+
+  ```sh
+  docker exec adamrms php bin/file-storage.php backup
+  ```
+
+- **Deleted files** keep their copy until [the purge](#removing-deleted-files) removes them for good, which removes the copy too. That is also how the copies of files in buckets are removed.
+- Moving a file between locations leaves its copy as it is.
+
+Copies are laid out as the files are, so you can also copy them back with other tools. [Thumbnails](#thumbnails) aren't copied, as they can be made again. If you choose another location, or none, the copies already made stay where they are, and can still be restored until the file has a copy in the new place.
+
+This isn't a backup of the database, without which the files can't be matched to anything, and it doesn't keep older versions. [Back up the database](./upgrading) as well.
+
+### Missing files and restoring {#restoring-files}
+
+Under **Look after stored files**, **Look for missing files** checks that every file is where it should be, as `bin/file-storage.php verify` does. The page then lists any that aren't, and says which have a backup copy. To put those back:
+
+```sh
+# List what would be put back, then do it
+docker exec -it adamrms php bin/file-storage.php restore --dry-run
+docker exec -it adamrms php bin/file-storage.php restore
+```
+
+Files in a location that can't be reached are left alone, as they may well still be there. If the location is gone for good, put its files somewhere else, giving the location as `status` shows it:
+
+```sh
+docker exec -it adamrms php bin/file-storage.php restore --to=Local
+```
+
+For a bucket, the key needs permission to list it (`s3:ListBucket`), or the bucket won't say that a file is missing, only that it can't be read.
+
 ## Removing deleted files
 
 When a file is deleted in AnthroRMS it disappears straight away, but is kept so it could be restored. To permanently remove files that were deleted more than 30 days ago from every location but buckets, run:
@@ -470,3 +519,5 @@ docker exec -it adamrms php bin/file-storage.php purge
 ```
 
 `--days=90` changes how long deleted files are kept, and `--dry-run` lists the files that would be removed without removing them. You may want to run this on a schedule, for example weekly with cron. For files in a bucket, use the bucket's lifecycle rules instead. Files in a [read-only](#read-only) location are never removed.
+
+It also removes the [backup copies](#backup-copies) of all files deleted that long ago, including those in buckets.

@@ -14,6 +14,11 @@
  *        [--limit=N]           Move at most N files (run again to move the rest)
  *   purge [--days=30]          Permanently removes files deleted more than this many days ago, except those in buckets
  *        [--dry-run]           List the files that would be removed, without removing them
+ *   backup [--limit=N]         Copies every file that has no backup copy to the location chosen for those on the File
+ *                              storage page. At most N files
+ *   restore                    Puts back files that are missing from their location, from their backup copies
+ *        [--to=S3|Local]       Put them in this location instead, along with those in locations that can't be reached
+ *        [--dry-run]           List the files that would be put back, without doing it
  *   thumbnails [--all]         Makes the smaller copies of pictures that pages show, for those stored before there were any,
  *        [--limit=N]           or for every picture again. At most N pictures
  *   clean-uploads              Removes what has arrived of uploads in parts that nothing was added to for a day. Starting
@@ -50,7 +55,7 @@ foreach (array_slice($argv, 2) as $argument) {
     if (!preg_match('/^--([a-z-]+)(?:=(.*))?$/', $argument, $match)) usage("Unknown argument " . $argument);
     $options[$match[1]] = $match[2] ?? true;
 }
-$known = ["status" => [], "verify" => ["driver"], "migrate" => ["to", "dry-run", "delete-source", "limit"], "purge" => ["days", "dry-run"], "thumbnails" => ["all", "limit"], "clean-uploads" => ["hours"]];
+$known = ["status" => [], "verify" => ["driver"], "migrate" => ["to", "dry-run", "delete-source", "limit"], "purge" => ["days", "dry-run"], "backup" => ["limit"], "restore" => ["to", "dry-run"], "thumbnails" => ["all", "limit"], "clean-uploads" => ["hours"]];
 if (!isset($known[$command])) usage($command ? "Unknown command " . $command : null);
 foreach (array_keys($options) as $option) {
     if (!in_array($option, $known[$command])) usage("Unknown option --" . $option . " for " . $command);
@@ -77,7 +82,7 @@ function storedFiles($location = null)
         $DBLIB->where("(s3files_meta_deleteOn >= '" . date("Y-m-d H:i:s") . "' OR s3files_meta_deleteOn IS NULL)");
     }
     $DBLIB->orderBy("s3files_id", "ASC");
-    return $DBLIB->get("s3files", null, ["s3files_id", "s3files_path", "s3files_filename", "s3files_extension", "s3files_storage", "storageLocations_id", "s3files_meta_size"]);
+    return $DBLIB->get("s3files", null, ["s3files_id", "s3files_path", "s3files_filename", "s3files_extension", "s3files_storage", "storageLocations_id", "s3files_meta_size", "s3files_missingSince"]);
 }
 
 /** The names to give storage locations here: S3, Local, and the ids of any others */
@@ -113,27 +118,37 @@ switch ($command) {
         else echo "Local storage folder:  " . $folder . (is_dir($folder) ? (is_writable($folder) ? " (writable)" : " (NOT WRITABLE)") : " (does not exist yet)") . "\n\n";
         foreach (FileStorage::locations() as $location) {
             $files = storedFiles($location);
-            echo str_pad($location->shortName() . ($location->isBuiltIn() ? "" : " (" . $location->id() . ")") . ":", 7) . count($files) . " files, " . humanSize(array_sum(array_column($files, "s3files_meta_size"))) . ($location->isReadOnly() ? ", read-only" : "") . "\n";
+            echo str_pad($location->shortName() . ($location->isBuiltIn() ? "" : " (" . $location->id() . ")") . ":", 7) . count($files) . " files, " . humanSize(array_sum(array_column($files, "s3files_meta_size"))) . ($location->isReadOnly() ? ", read-only" : "") . ($location->isBackup() ? ", holds the backup copies" : "") . "\n";
+        }
+        if (FileBackup::location() !== null) {
+            FileBackup::whereNeeded();
+            echo "Without a backup copy:  " . $DBLIB->getValue("s3files", "COUNT(*)") . " files\n";
         }
         exit(0);
 
     case "verify":
         $location = isset($options['driver']) ? locationOption($options['driver'], "driver") : null;
         $missing = 0;
+        $unknown = 0;
         $files = storedFiles($location);
         foreach ($files as $file) {
-            if (!FileStorage::forFile($file)->exists(FileStorage::key($file))) {
+            $state = FileBackup::check($file); //Which records it, for the File storage page
+            if ($state === "unknown") {
+                $unknown++;
+                echo "Couldn't check: file " . $file['s3files_id'] . " (" . FileStorage::forFile($file)->shortName() . " can't be reached: " . FileStorage::key($file) . ")\n";
+            } elseif ($state === "missing") {
                 $missing++;
                 echo "Missing: file " . $file['s3files_id'] . " (" . FileStorage::forFile($file)->shortName() . ": " . FileStorage::key($file) . ")\n";
             }
         }
-        echo count($files) . " files checked, " . $missing . " missing\n";
-        exit($missing > 0 ? 1 : 0);
+        echo count($files) . " files checked, " . $missing . " missing" . ($unknown > 0 ? ", " . $unknown . " couldn't be looked for" : "") . "\n";
+        exit($missing + $unknown > 0 ? 1 : 0);
 
     case "migrate":
         if (!isset($options['to'])) usage("migrate needs --to=" . implode("|", locationNames()));
         $to = locationOption($options['to'], "to");
         if ($to->isReadOnly()) usage($to->name() . " is read-only, so no files can be moved to it");
+        if ($to->isBackup()) usage($to->whyNoNewFiles());
         $dryRun = isset($options['dry-run']);
         $limit = isset($options['limit']) ? (int) $options['limit'] : null;
         //Deleted files that haven't been removed yet are moved too, as they could still be restored
@@ -204,8 +219,82 @@ switch ($command) {
             echo "Removed file " . $file['s3files_id'] . ": " . $key . "\n";
         }
         echo ($dryRun ? count($files) . " files would be removed" : $removed . " files removed, " . $failed . " failed") . "\n";
+        //Backup copies, wherever the file itself was, and those of files a bucket has removed itself
+        $DBLIB->where("s3files_backupLocation", null, "IS NOT");
+        $DBLIB->where("s3files_meta_deleteOn", $before, "<");
+        $copies = 0;
+        $kept = 0;
+        foreach ($DBLIB->get("s3files", null, ["s3files_id", "s3files_path", "s3files_filename", "s3files_extension", "s3files_backupLocation"]) as $file) {
+            if ($dryRun) echo "Would remove the backup copy of file " . $file['s3files_id'] . "\n";
+            elseif (FileBackup::remove($file)) $copies++;
+            else {
+                $kept++;
+                echo "FAILED to remove the backup copy of file " . $file['s3files_id'] . "\n";
+            }
+        }
+        $failed += $kept;
+        if ($copies + $kept > 0) echo $copies . " backup copies removed, " . $kept . " failed\n";
         if ($archived > 0) echo $archived . " deleted files are in read-only locations, so were left there\n";
         exit($failed > 0 ? 1 : 0);
+
+    case "backup":
+        $location = FileBackup::location();
+        if ($location === null) {
+            fwrite(STDERR, "No location has been chosen for backup copies: choose one on the File storage page\n");
+            exit(1);
+        }
+        $after = 0;
+        $limit = isset($options['limit']) ? max(0, (int) $options['limit']) : PHP_INT_MAX;
+        $made = 0;
+        $failed = 0;
+        while ($made + $failed < $limit) {
+            FileBackup::whereNeeded();
+            $DBLIB->where("s3files_id", $after, ">");
+            $DBLIB->orderBy("s3files_id", "ASC");
+            $file = $DBLIB->getOne("s3files");
+            if (!$file) break;
+            $after = (int) $file['s3files_id'];
+            $problem = FileBackup::make($file);
+            if ($problem === null) $made++;
+            else {
+                $failed++;
+                echo "FAILED to back up file " . $after . ": " . $problem . "\n";
+            }
+        }
+        echo $made . " files copied to " . $location->shortName() . ", " . $failed . " failed\n";
+        exit($failed > 0 ? 1 : 0);
+
+    case "restore":
+        $to = isset($options['to']) ? locationOption($options['to'], "to") : null;
+        if ($to?->whyNoNewFiles() !== null) usage($to->whyNoNewFiles());
+        $dryRun = isset($options['dry-run']);
+        $restored = 0;
+        $failed = 0;
+        $unknown = 0;
+        FileBackup::whereWanted();
+        $DBLIB->where("s3files_backupTime", null, "IS NOT");
+        $DBLIB->orderBy("s3files_id", "ASC");
+        foreach ($DBLIB->get("s3files") as $file) {
+            $state = FileBackup::check($file);
+            if ($state === "there") continue;
+            if ($state === "unknown" and $to === null) {
+                $unknown++;
+                continue;
+            }
+            $name = "file " . $file['s3files_id'] . " to " . ($to ?? FileStorage::forFile($file))->shortName() . ": " . FileStorage::key($file);
+            if ($dryRun) {
+                echo "Would restore " . $name . "\n";
+                $restored++;
+                continue;
+            }
+            $problem = FileBackup::restore($file, $to);
+            if ($problem === null) $restored++;
+            else $failed++;
+            echo ($problem === null ? "Restored " : "FAILED to restore ") . $name . ($problem === null ? "" : " (" . $problem . ")") . "\n";
+        }
+        echo $restored . ($dryRun ? " files would be restored" : " files restored, " . $failed . " failed") . "\n";
+        if ($unknown > 0) echo $unknown . " files with backup copies are in locations that can't be reached, so were left alone. To put them somewhere else, give a location with --to\n";
+        exit($failed + $unknown > 0 ? 1 : 0);
 
     case "thumbnails":
         $after = 0;

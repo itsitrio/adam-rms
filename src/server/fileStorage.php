@@ -38,9 +38,9 @@ if (isset($_POST['savingStorageRules']) and $_POST['savingStorageRules'] == "tru
 	foreach ($problems as $name => $problem) {
 		if ($problem !== null and in_array((string) $name, $used, true)) $PAGEDATA['errors']['rules'] = $problem . ", so no files can be sent there";
 	}
-	// Nor to a read-only one
+	// Nor to a read-only one, or the one for backup copies
 	foreach ($locations as $name => $location) {
-		if ($location->isReadOnly() and in_array((string) $name, $used, true)) $PAGEDATA['errors']['rules'] = $location->name() . " is read-only, so no files can be sent there";
+		if ($location->whyNoNewFiles() !== null and in_array((string) $name, $used, true)) $PAGEDATA['errors']['rules'] = $location->whyNoNewFiles();
 	}
 	// Nor to a public one, except the kinds of file that are shown without a login
 	foreach ($locations as $name => $location) {
@@ -90,6 +90,8 @@ foreach ($locations as $name => $location) {
 		"builtIn" => $location->isBuiltIn(),
 		"public" => $location->isPublic(),
 		"readOnly" => $location->isReadOnly(),
+		"backup" => $location->isBackup(),
+		"takesFiles" => $location->whyNoNewFiles() === null,
 		"warning" => $location->warning(),
 		"delivery" => $location->delivery(),
 		"upload" => $location->uploadMethod(),
@@ -127,7 +129,7 @@ if (count($PAGEDATA['errors']) > 0) {
 // The files that aren't where the rules would now put them
 $PAGEDATA['misplaced'] = 0;
 $PAGEDATA['usable'] = array_filter($PAGEDATA['drivers'], fn($driver) => $driver['problem'] === null);
-$PAGEDATA['writable'] = array_filter($PAGEDATA['usable'], fn($driver) => !$driver['readOnly']); // Where files can be sent
+$PAGEDATA['writable'] = array_filter($PAGEDATA['usable'], fn($driver) => $driver['takesFiles']); // Where files can be sent
 if (count($PAGEDATA['usable']) > 1) {
 	FileStorage::whereToMove("rules");
 	$PAGEDATA['misplaced'] = (int) $DBLIB->getValue("s3files", "COUNT(*)");
@@ -136,5 +138,27 @@ if (count($PAGEDATA['usable']) > 1) {
 // What there is to do to the files already stored: see api/server/fileStorageTask.php
 Thumbnails::whereMissing();
 $PAGEDATA['withoutThumbnails'] = (int) $DBLIB->getValue("s3files", "COUNT(*)");
+
+// Backup copies, and the files that weren't where they should be when they were last looked for
+$backup = FileBackup::location();
+$PAGEDATA['backup'] = $backup === null ? null : ["id" => $backup->id(), "label" => $backup->name(), "problem" => $backup->problem()];
+$PAGEDATA['backupChoices'] = array_filter(FileStorage::locations(), fn($location) => $location->isBackup() or $location->whyNotBackup() === null);
+if ($backup !== null) {
+	$made = FileBackup::madeSql();
+	FileBackup::whereWanted();
+	$PAGEDATA['backup'] += $DBLIB->getOne("s3files", ["COALESCE(SUM(" . $made . "), 0) AS made", "COALESCE(SUM(NOT " . $made . "), 0) AS needed", "COALESCE(SUM(NOT " . $made . " AND s3files_backupError IS NOT NULL), 0) AS failed", "MAX(s3files_backupTime) AS latest"]);
+	FileBackup::whereNeeded();
+	$DBLIB->where("s3files_backupError", null, "IS NOT");
+	$DBLIB->orderBy("s3files_id", "DESC");
+	$PAGEDATA['backup']['failures'] = $DBLIB->get("s3files", 5, ["s3files_id", "s3files_name", "s3files_extension", "s3files_backupError"]);
+}
+FileBackup::whereWanted();
+$DBLIB->where("s3files_missingSince", null, "IS NOT");
+$PAGEDATA['missing'] = $DBLIB->getOne("s3files", ["COUNT(*) AS files", "COALESCE(SUM(s3files_backupTime IS NOT NULL), 0) AS copies"]);
+FileBackup::whereWanted();
+$DBLIB->where("s3files_missingSince", null, "IS NOT");
+$DBLIB->orderBy("s3files_id", "DESC");
+$PAGEDATA['missing']['list'] = $DBLIB->get("s3files", 20, ["s3files_id", "s3files_name", "s3files_extension", "s3files_backupTime", "storageLocations_id", "s3files_storage"]);
+foreach ($PAGEDATA['missing']['list'] as $key => $file) $PAGEDATA['missing']['list'][$key]['location'] = FileStorage::forFile($file)->name();
 
 echo $TWIG->render('server/fileStorage.twig', $PAGEDATA);

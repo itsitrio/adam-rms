@@ -897,6 +897,7 @@ $configStructureArray = [
       "verifyMatch" => function ($value, $options) {
         $location = FileStorage::find($value); //One of the options, or the id of a storage location
         if ($location?->isReadOnly()) return ["valid" => false, "value" => null, "error" => "A read-only storage location takes no new files"];
+        if ($location?->isBackup()) return ["valid" => false, "value" => null, "error" => $location->whyNoNewFiles()];
         if ($location !== null and $location->isPublic()) return ["valid" => false, "value" => null, "error" => "A public storage location only holds the kinds of file rules send there"];
         $valid = $location !== null;
         return ["valid" => $valid, "value" => $value, "error" => $valid ? '' : "Invalid option selected"];
@@ -950,6 +951,7 @@ $configStructureArray = [
         if (!is_array($kinds)) return ["valid" => false, "value" => null, "error" => "Not a list of kinds of file"];
         foreach ($kinds as $kind => $driver) {
           if (FileStorage::find($driver)?->isReadOnly()) return ["valid" => false, "value" => null, "error" => "A read-only storage location takes no new files"];
+          if (FileStorage::find($driver)?->isBackup()) return ["valid" => false, "value" => null, "error" => FileStorage::find($driver)->whyNoNewFiles()];
           if (isset(FileStorage::KINDS[$kind]) and FileStorage::find($driver)?->accepts($kind) === false) return ["valid" => false, "value" => null, "error" => FileStorage::KINDS[$kind] . " need a login, so can't be kept in a public storage location"];
           if (!isset(FileStorage::KINDS[$kind]) or FileStorage::find($driver) === null) return ["valid" => false, "value" => null, "error" => "Unknown kind of file or storage driver"];
         }
@@ -998,6 +1000,7 @@ $configStructureArray = [
       "verifyMatch" => function ($value, $options) {
         $location = FileStorage::find($value); //One of the options, or the id of a storage location
         if ($location?->isReadOnly()) return ["valid" => false, "value" => null, "error" => "A read-only storage location takes no new files"];
+        if ($location?->isBackup()) return ["valid" => false, "value" => null, "error" => $location->whyNoNewFiles()];
         if ($location !== null and $location->isPublic()) return ["valid" => false, "value" => null, "error" => "A public storage location only holds the kinds of file rules send there"];
         $valid = $location !== null;
         return ["valid" => $valid, "value" => $value, "error" => $valid ? '' : "Invalid option selected"];

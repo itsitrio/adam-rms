@@ -240,7 +240,7 @@ class S3FileStorage extends FileStorage
   protected function client(bool $forBrowser): Aws\S3\S3Client
   {
     //Newer SDKs add checksum headers that some S3-compatible services refuse. The built-in location keeps the SDK's defaults
-    $options = $this->clientOptions + ($this->isBuiltIn() ? [] : ['request_checksum_calculation' => 'when_required', 'response_checksum_validation' => 'when_required']);
+    $options = $this->clientOptions + ['http' => ['connect_timeout' => 10]] + ($this->isBuiltIn() ? [] : ['request_checksum_calculation' => 'when_required', 'response_checksum_validation' => 'when_required']);
     return $this->clients[(int) $forBrowser] ??= new Aws\S3\S3Client($options + [
       'version' => 'latest',
       'region' => $this->setting("region"),
@@ -326,10 +326,13 @@ class S3FileStorage extends FileStorage
   public function exists(string $key): bool
   {
     try {
-      return $this->client(false)->doesObjectExist($this->where(), $key);
+      $this->client(false)->headObject(['Bucket' => $this->where(), 'Key' => $key]);
     } catch (Exception $e) {
+      //A bucket that can't be reached is told apart from one without the file: see state()
+      if (!$e instanceof Aws\Exception\AwsException or $e->getStatusCode() !== 404) $this->failed($e);
       return false;
     }
+    return true;
   }
 
   public function size(string $key): int|false

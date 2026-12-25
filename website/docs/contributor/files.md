@@ -21,6 +21,8 @@ Whatever stores a new file calls `FileStorage::stored($id, $localFile)` once its
 
 For a picture, that is its thumbnails (`Thumbnails`): smaller copies kept in the same location and folder, named after the original with `.thumb-small` or `.thumb-medium` before the extension. They have no `s3files` row: `s3files_thumbnails` holds a bit for each one there is. `s3URL` picks one from the size it is asked for (`{{ id|s3URL("small") }}` in a template) after checking the file may be seen, by setting `$file['thumbnail']`. `FileStorage::key()` then gives the thumbnail's key, so every kind of link leads to it, and the links to `api/file/local.php` and `api/file/stream.php` sign its name too. `FileStorage::move()` and `bin/file-storage.php purge` take care of them.
 
+`stored()` also makes the file's backup copy, if the server admin has chosen a location for those (`storageLocations_backup`): see `FileBackup`. It has the same key there. A copy that couldn't be made is recorded, not reported to the person uploading, and `whereNeeded()` finds the files still without one. The backup location takes nothing else: like a read-only one, `accepts()` and `takesAnyFile()` are false for it, and `whyNoNewFiles()` says why.
+
 ## Adding a type of location
 
 Each type is a class that extends `FileStorage`. There are two to build on: `RemoteFileStorage`, for a server whose files always travel through this one, and `HttpFileStorage`, which extends it, for one that has an HTTP address for each file. `WebDavFileStorage` is the shortest example.
@@ -51,6 +53,9 @@ Most of the columns are fields related to the S3 specification for retrieving fi
 | s3files_original_name | The filename when originally uploaded, should be immutable (includes extension) |
 | s3files_meta_size | Size of the file in bytes |
 | s3files_thumbnails | Which thumbnails the file has: the bits of `Thumbnails::SIZES`. 0 if it needs none or can't have any, and empty if that hasn't been tried |
+| s3files_backupLocation, s3files_backupTime | The location that holds the file's backup copy, and when it was made |
+| s3files_backupError | Why the last attempt at a backup copy failed |
+| s3files_missingSince | When the file was first found not to be where it should be. Empty if it was there when last looked for |
 | s3files_meta_public | Whether the file is publically accessible or only available to those in the associated `instances_id` - not actually used anywhere |
 | s3files_shareKey | Key used for sharing the file with public, for "anyone with the link" style sharing |
 | s3files_meta_type | The type of the file - see below |

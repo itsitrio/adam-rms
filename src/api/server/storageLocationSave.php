@@ -69,6 +69,10 @@ if ($new->isReadOnly() and $location !== null and !$location->isReadOnly()) {
 $clash = $new->readOnlyClash();
 if ($clash !== null) finish(false, ["code" => "STATUS-ERROR", "message" => "This is the same place as " . $clash->name() . ", and only one of the two would be read-only, so the other's changes would reach its files. Use a place of its own"]);
 
+//Nor can the backup copies share a place with the files themselves
+$clash = $new->backupClash();
+if ($clash !== null) finish(false, ["code" => "STATUS-ERROR", "message" => "This is the same place as " . $clash->name() . ($clash->isBackup() ? ", which holds the backup copies" : "") . ". Backup copies need a place of their own"]);
+
 //A public location only ever holds the kinds of file that are shown without a login
 if ($new->isPublic() and $location !== null) {
     $problem = $location->whyNotPublic();
