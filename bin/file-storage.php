@@ -6,14 +6,16 @@
  *   docker exec -it adamrms php bin/file-storage.php status
  *
  * Commands:
- *   status                     How many files each storage driver holds, and whether the local folder can be written to
+ *   status                     How many files each storage location holds, and whether the local folder can be written to
  *   verify [--driver=S3|Local] Checks every file that should be stored is there, and lists any that aren't
- *   migrate --to=S3|Local      Copies every file held by the other driver to this one, and records the move.
+ *   migrate --to=S3|Local      Copies every file held anywhere else to this location, and records the move.
  *        [--dry-run]           List the files that would be moved, without moving them
- *        [--delete-source]     Delete each file from the old driver once it has been copied
+ *        [--delete-source]     Delete each file from where it was once it has been copied
  *        [--limit=N]           Move at most N files (run again to move the rest)
  *   purge [--days=30]          Permanently removes locally stored files deleted more than this many days ago
  *        [--dry-run]           List the files that would be removed, without removing them
+ *
+ * S3 and Local are the built-in storage locations. Any other is given by its id, which status shows.
  *
  * Exits with 0 on success, 1 if anything failed (a file was missing or couldn't be moved), and 2 for a usage error.
  */
@@ -58,22 +60,30 @@ $DBLIB = new MysqliDb([
 $CONFIGCLASS = new Config;
 $CONFIG = $CONFIGCLASS->getConfigArray();
 
-/** Files that are stored and haven't been deleted (or are deleted but not yet removed, when $includeDeleted) */
-function storedFiles($driver = null, $includeDeleted = false)
+/** Files that are stored and haven't been deleted: those one location holds, or all of them */
+function storedFiles($location = null)
 {
     global $DBLIB;
-    $DBLIB->where("s3files_meta_physicallyStored", 1);
-    if (!$includeDeleted) $DBLIB->where("(s3files_meta_deleteOn >= '" . date("Y-m-d H:i:s") . "' OR s3files_meta_deleteOn IS NULL)");
-    if ($driver === "S3") $DBLIB->where("(s3files_storage = 'S3' OR s3files_storage IS NULL)");
-    elseif ($driver !== null) $DBLIB->where("s3files_storage", $driver);
+    if ($location) $location->whereHeld(false);
+    else {
+        $DBLIB->where("s3files_meta_physicallyStored", 1);
+        $DBLIB->where("(s3files_meta_deleteOn >= '" . date("Y-m-d H:i:s") . "' OR s3files_meta_deleteOn IS NULL)");
+    }
     $DBLIB->orderBy("s3files_id", "ASC");
-    return $DBLIB->get("s3files", null, ["s3files_id", "s3files_path", "s3files_filename", "s3files_extension", "s3files_storage", "s3files_meta_size", "s3files_meta_deleteOn"]);
+    return $DBLIB->get("s3files", null, ["s3files_id", "s3files_path", "s3files_filename", "s3files_extension", "s3files_storage", "storageLocations_id", "s3files_meta_size"]);
 }
 
-function driverOption($value, $name)
+/** The names to give storage locations here: S3, Local, and the ids of any others */
+function locationNames()
 {
-    if (!in_array($value, FileStorage::DRIVERS, true)) usage("--" . $name . " must be " . implode(" or ", FileStorage::DRIVERS));
-    return $value;
+    return array_map(fn($location) => $location->reference(), FileStorage::locations());
+}
+
+function locationOption($value, $name)
+{
+    $location = FileStorage::find($value);
+    if (!$location) usage("--" . $name . " must be " . implode(" or ", locationNames()));
+    return $location;
 }
 
 function humanSize($bytes)
@@ -90,37 +100,38 @@ function humanSize($bytes)
 switch ($command) {
     case "status":
         echo "File storage:          " . $CONFIGCLASS->get('FILES_ENABLED') . "\n";
-        echo "New uploads go to:     " . FileStorage::configured()->name() . "\n";
-        $folder = LocalFileStorage::basePath();
+        echo "New uploads go to:     " . FileStorage::configured()->shortName() . "\n";
+        $folder = FileStorage::byId(FileStorage::LOCAL_LOCATION)->where();
         if ($folder === "") echo "Local storage folder:  " . $CONFIGCLASS->get('FILES_LOCAL_PATH') . " (NOT AN ABSOLUTE PATH)\n\n";
         else echo "Local storage folder:  " . $folder . (is_dir($folder) ? (is_writable($folder) ? " (writable)" : " (NOT WRITABLE)") : " (does not exist yet)") . "\n\n";
-        foreach (FileStorage::DRIVERS as $driver) {
-            $files = storedFiles($driver);
-            echo str_pad($driver . ":", 7) . count($files) . " files, " . humanSize(array_sum(array_column($files, "s3files_meta_size"))) . "\n";
+        foreach (FileStorage::locations() as $location) {
+            $files = storedFiles($location);
+            echo str_pad($location->shortName() . ($location->isBuiltIn() ? "" : " (" . $location->id() . ")") . ":", 7) . count($files) . " files, " . humanSize(array_sum(array_column($files, "s3files_meta_size"))) . "\n";
         }
         exit(0);
 
     case "verify":
-        $driver = isset($options['driver']) ? driverOption($options['driver'], "driver") : null;
+        $location = isset($options['driver']) ? locationOption($options['driver'], "driver") : null;
         $missing = 0;
-        $files = storedFiles($driver);
+        $files = storedFiles($location);
         foreach ($files as $file) {
             if (!FileStorage::forFile($file)->exists(FileStorage::key($file))) {
                 $missing++;
-                echo "Missing: file " . $file['s3files_id'] . " (" . FileStorage::forFile($file)->name() . ": " . FileStorage::key($file) . ")\n";
+                echo "Missing: file " . $file['s3files_id'] . " (" . FileStorage::forFile($file)->shortName() . ": " . FileStorage::key($file) . ")\n";
             }
         }
         echo count($files) . " files checked, " . $missing . " missing\n";
         exit($missing > 0 ? 1 : 0);
 
     case "migrate":
-        if (!isset($options['to'])) usage("migrate needs --to=" . implode("|", FileStorage::DRIVERS));
-        $to = FileStorage::driver(driverOption($options['to'], "to"));
-        $from = FileStorage::driver($to->name() === "S3" ? "Local" : "S3");
+        if (!isset($options['to'])) usage("migrate needs --to=" . implode("|", locationNames()));
+        $to = locationOption($options['to'], "to");
         $dryRun = isset($options['dry-run']);
         $limit = isset($options['limit']) ? (int) $options['limit'] : null;
         //Deleted files that haven't been removed yet are moved too, as they could still be restored
-        $files = storedFiles($from->name(), true);
+        FileStorage::whereToMove($to);
+        $DBLIB->orderBy("s3files.s3files_id", "ASC");
+        $files = $DBLIB->get("s3files", null, ["s3files.s3files_id", "s3files.s3files_path", "s3files.s3files_filename", "s3files.s3files_extension", "s3files.s3files_storage", "s3files.storageLocations_id"]);
         if ($limit !== null) $files = array_slice($files, 0, max(0, $limit));
         $moved = 0;
         $failed = 0;
@@ -130,21 +141,22 @@ switch ($command) {
                 echo "Would move file " . $file['s3files_id'] . ": " . $key . "\n";
                 continue;
             }
+            $from = FileStorage::forFile($file);
             $result = FileStorage::move($file, $to, isset($options['delete-source']));
             if ($result['error'] === "read") {
                 $failed++;
-                echo "FAILED to read file " . $file['s3files_id'] . " from " . $from->name() . ": " . $key . "\n";
+                echo "FAILED to read file " . $file['s3files_id'] . " from " . $from->shortName() . ": " . $key . "\n";
             } elseif ($result['error'] === "store") {
                 $failed++;
-                echo "FAILED to store file " . $file['s3files_id'] . " in " . $to->name() . ": " . $key . "\n";
+                echo "FAILED to store file " . $file['s3files_id'] . " in " . $to->shortName() . ": " . $key . "\n";
             } else {
-                if (isset($options['delete-source']) and !$result['sourceDeleted']) echo "Moved file " . $file['s3files_id'] . " but couldn't delete it from " . $from->name() . ": " . $key . "\n";
+                if (isset($options['delete-source']) and !$result['sourceDeleted']) echo "Moved file " . $file['s3files_id'] . " but couldn't delete it from " . $from->shortName() . ": " . $key . "\n";
                 $moved++;
                 echo "Moved file " . $file['s3files_id'] . ": " . $key . "\n";
             }
         }
-        echo ($dryRun ? count($files) . " files would be moved" : $moved . " files moved to " . $to->name() . ", " . $failed . " failed") . "\n";
-        if (!$dryRun and $to->name() !== FileStorage::configured()->name()) echo "New uploads still go to " . FileStorage::configured()->name() . ": change the File storage driver setting to " . $to->name() . " to store them there too.\n";
+        echo ($dryRun ? count($files) . " files would be moved" : $moved . " files moved to " . $to->shortName() . ", " . $failed . " failed") . "\n";
+        if (!$dryRun and $to->id() !== FileStorage::configured()->id()) echo "New uploads still go to " . FileStorage::configured()->shortName() . ": change the File storage driver setting to " . $to->reference() . " to store them there too.\n";
         exit($failed > 0 ? 1 : 0);
 
     case "purge":
@@ -152,21 +164,20 @@ switch ($command) {
         if (!is_numeric($days) or $days < 0) usage("--days must be a number of days");
         $before = date("Y-m-d H:i:s", strtotime("-" . (int) $days . " days"));
         $dryRun = isset($options['dry-run']);
-        $local = new LocalFileStorage();
         $removed = 0;
         $failed = 0;
         $DBLIB->where("s3files_storage", "Local");
         $DBLIB->where("s3files_meta_physicallyStored", 1);
         $DBLIB->where("s3files_meta_deleteOn", null, "IS NOT");
         $DBLIB->where("s3files_meta_deleteOn", $before, "<");
-        $files = $DBLIB->get("s3files", null, ["s3files_id", "s3files_path", "s3files_filename", "s3files_extension", "s3files_storage"]);
+        $files = $DBLIB->get("s3files", null, ["s3files_id", "s3files_path", "s3files_filename", "s3files_extension", "s3files_storage", "storageLocations_id"]);
         foreach ($files as $file) {
             $key = FileStorage::key($file);
             if ($dryRun) {
                 echo "Would remove file " . $file['s3files_id'] . ": " . $key . "\n";
                 continue;
             }
-            if (!$local->delete($key)) {
+            if (!FileStorage::forFile($file)->delete($key)) {
                 $failed++;
                 echo "FAILED to remove file " . $file['s3files_id'] . ": " . $key . "\n";
                 continue;

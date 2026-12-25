@@ -1,7 +1,7 @@
 <?php
 /*
- * Sends a file from the storage bucket, for installations whose files go through this server
- * (FILES_TRANSFER_MODE = Server). Links to it are made by $bCMS->s3URL(), after it has checked the file may be
+ * Sends a file from a storage bucket whose files go through this server (S3FileStorage::delivery() is "server", as
+ * with FILES_TRANSFER_MODE = Server). Links to it are made for $bCMS->s3URL(), after it has checked the file may be
  * seen, and carry an expiry and a signature in place of a session, as a pre-signed S3 link would.
  *  Parameters
  *      f (required) - the file id
@@ -17,20 +17,27 @@ function streamRefuse($status, $message)
     finish(false, ["code" => null, "message" => $message]);
 }
 
-if ($CONFIG['FILES_ENABLED'] !== "Enabled" or !$bCMS->s3ServerTransfer()) streamRefuse(404, "File not found");
+if ($CONFIG['FILES_ENABLED'] !== "Enabled" or !FileStorage::anyBucketDelivers("server")) streamRefuse(404, "File not found");
 $fileid = $_GET['f'] ?? null;
 $download = $_GET['d'] ?? null;
 $expires = $_GET['exp'] ?? null;
 $signature = $_GET['sig'] ?? null;
 if (!is_string($fileid) or !ctype_digit($fileid) or !in_array($download, ["0", "1"], true) or !is_string($expires) or !ctype_digit($expires) or !is_string($signature)) streamRefuse(403, "Invalid link");
-if (!hash_equals($bCMS->s3StreamSignature($fileid, $download === "1", $expires), $signature)) streamRefuse(403, "Invalid link");
+if (!hash_equals(S3FileStorage::streamSignature($fileid, $download === "1", $expires), $signature)) streamRefuse(403, "Invalid link");
 if (intval($expires) < time()) streamRefuse(403, "This link has expired - please reload the page");
 
 $DBLIB->where("s3files_id", intval($fileid));
 $DBLIB->where("(s3files_meta_deleteOn >= '" . date("Y-m-d H:i:s") . "' OR s3files_meta_deleteOn IS NULL)");
 $DBLIB->where("s3files_meta_physicallyStored", 1);
-$file = $DBLIB->getone("s3files", ["s3files_id", "s3files_path", "s3files_filename", "s3files_extension", "s3files_name"]);
+$file = $DBLIB->getone("s3files", ["s3files_id", "s3files_path", "s3files_filename", "s3files_extension", "s3files_name", "s3files_storage", "storageLocations_id"]);
 if (!$file) streamRefuse(404, "File not found");
+$storage = FileStorage::forFile($file);
+if (!$storage instanceof S3FileStorage) {
+    // The file has been moved to a folder on this server since the link was made
+    header("Location: " . $storage->url($file, $download === "1", "@" . $expires));
+    die();
+}
+if ($storage->delivery() !== "server") streamRefuse(404, "File not found");
 
 $contentType = $bCMS->s3ContentType($file['s3files_extension']);
 // A link's file never changes, so the browser may keep it until the link expires without checking. When it does
@@ -46,21 +53,13 @@ if (isset($_SERVER['HTTP_IF_NONE_MATCH']) and in_array($etag, array_map(function
     header($cacheControl);
     die();
 }
-$request = [
-    'Bucket' => $CONFIGCLASS->get('AWS_S3_BUCKET'),
-    'Key' => $bCMS->s3ObjectKey($file),
-];
 // Pass on a single byte range, so video can be scrubbed
-if (isset($_SERVER['HTTP_RANGE']) and preg_match('/^bytes=\d*-\d*$/', $_SERVER['HTTP_RANGE'])) $request['Range'] = $_SERVER['HTTP_RANGE'];
+$range = null;
+if (isset($_SERVER['HTTP_RANGE']) and preg_match('/^bytes=\d*-\d*$/', $_SERVER['HTTP_RANGE'])) $range = $_SERVER['HTTP_RANGE'];
 
 $head = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'HEAD';
 try {
-    $client = $bCMS->s3ServerClient();
-    if ($head) $object = $client->headObject($request);
-    else {
-        $request['@http'] = ['stream' => true];
-        $object = $client->getObject($request);
-    }
+    $object = $storage->object(FileStorage::key($file), $range, $head);
 } catch (Aws\S3\Exception\S3Exception $e) {
     $status = $e->getStatusCode();
     if ($status === 416) {

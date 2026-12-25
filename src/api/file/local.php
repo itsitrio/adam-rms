@@ -2,7 +2,7 @@
 require_once __DIR__ . '/../apiHead.php';
 session_write_close(); //Nothing here reads or changes the session, so let go of its lock now - otherwise the browser's other requests (the rest of a page's images, its API calls) wait until this file has finished being sent
 /*
- * Serves a file kept by the Local storage driver (see FileStorage).
+ * Serves a file kept in a folder on the server (see LocalFileStorage).
  *
  * Links to this come from bCMS::s3URL (usually through api/file/index.php), which checks the user may see the file and
  * signs the link. Like an S3 presigned URL, a link works for whoever has it until it expires, so this doesn't need a
@@ -27,13 +27,14 @@ if (!LocalFileStorage::signatureIsValid($_POST['f'], $_POST['expires'], $_POST['
 if ((int) $_POST['expires'] < time()) localFileError(403);
 
 $DBLIB->where("s3files_id", (int) $_POST['f']);
-$DBLIB->where("s3files_storage", "Local");
 $DBLIB->where("(s3files_meta_deleteOn >= '" . date("Y-m-d H:i:s") . "' OR s3files_meta_deleteOn IS NULL)"); //Links made before a file was deleted stop working
 $DBLIB->where("s3files_meta_physicallyStored", 1);
-$file = $DBLIB->getOne("s3files", ["s3files_id", "s3files_path", "s3files_filename", "s3files_extension", "s3files_name", "s3files_storage"]);
+$file = $DBLIB->getOne("s3files", ["s3files_id", "s3files_path", "s3files_filename", "s3files_extension", "s3files_name", "s3files_storage", "storageLocations_id"]);
 if (!$file) localFileError(404);
 
-$path = (new LocalFileStorage())->path(FileStorage::key($file));
+$storage = FileStorage::forFile($file);
+if (!$storage instanceof LocalFileStorage) localFileError(404);
+$path = $storage->path(FileStorage::key($file));
 if (!$path or !is_file($path) or !is_readable($path)) localFileError(404);
 
 $mimeType = LocalFileStorage::mimeType($file['s3files_extension']);

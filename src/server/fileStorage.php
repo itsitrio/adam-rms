@@ -5,19 +5,24 @@ $PAGEDATA['pageConfig'] = ["TITLE" => "File storage", "BREADCRUMB" => false];
 
 if (!$AUTH->serverPermissionCheck("CONFIG:SET")) die($TWIG->render('404.twig', $PAGEDATA));
 
+// Every storage location, by the name settings have for it: "S3" and "Local" for the built-in ones, or its id
+$locations = [];
 $problems = [];
-foreach (FileStorage::DRIVERS as $name) $problems[$name] = FileStorage::driver($name)->problem();
+foreach (FileStorage::locations() as $location) {
+	$locations[$location->reference()] = $location;
+	$problems[$location->reference()] = $location->problem();
+}
 
-// The rules that send some new files to the other driver: the config's "File Storage Rules" group, and each business's own driver
+// The rules that send some new files elsewhere: the config's "File Storage Rules" group, and each business's own location
 $PAGEDATA['errors'] = [];
 if (isset($_POST['savingStorageRules']) and $_POST['savingStorageRules'] == "true") {
 	$kinds = [];
 	foreach (is_array($_POST['kind'] ?? null) ? $_POST['kind'] : [] as $kind => $driver) {
-		if (isset(FileStorage::KINDS[$kind]) and in_array($driver, FileStorage::DRIVERS, true)) $kinds[$kind] = $driver;
+		if (isset(FileStorage::KINDS[$kind]) and is_string($driver) and isset($locations[$driver])) $kinds[$kind] = $driver;
 	}
 	$businesses = [];
 	foreach (is_array($_POST['business'] ?? null) ? $_POST['business'] : [] as $instanceId => $driver) {
-		if (is_int($instanceId) and ($driver === "" or in_array($driver, FileStorage::DRIVERS, true))) $businesses[$instanceId] = $driver === "" ? null : $driver;
+		if (is_int($instanceId) and is_string($driver) and ($driver === "" or isset($locations[$driver]))) $businesses[$instanceId] = $driver === "" ? null : $driver;
 	}
 	$size = is_string($_POST['FILES_STORAGE_LARGE_MB'] ?? null) ? trim($_POST['FILES_STORAGE_LARGE_MB']) : "0";
 	$input = [
@@ -25,10 +30,10 @@ if (isset($_POST['savingStorageRules']) and $_POST['savingStorageRules'] == "tru
 		"FILES_STORAGE_LARGE_MB" => $size === "" ? "0" : $size,
 		"FILES_STORAGE_LARGE_DRIVER" => is_string($_POST['FILES_STORAGE_LARGE_DRIVER'] ?? null) ? $_POST['FILES_STORAGE_LARGE_DRIVER'] : "",
 	];
-	// A rule can't send files to a driver that isn't set up
+	// A rule can't send files to a location that isn't set up
 	$used = array_merge(array_values($kinds), array_values(array_filter($businesses)), (is_numeric($input['FILES_STORAGE_LARGE_MB']) and $input['FILES_STORAGE_LARGE_MB'] > 0) ? [$input['FILES_STORAGE_LARGE_DRIVER']] : []);
-	foreach (FileStorage::DRIVERS as $name) {
-		if ($problems[$name] !== null and in_array($name, $used, true)) $PAGEDATA['errors']['rules'] = $problems[$name] . ", so no files can be sent there";
+	foreach ($problems as $name => $problem) {
+		if ($problem !== null and in_array((string) $name, $used, true)) $PAGEDATA['errors']['rules'] = $problem . ", so no files can be sent there";
 	}
 	if (count($PAGEDATA['errors']) === 0) {
 		$update = $CONFIGCLASS->formArrayProcess($input, "File Storage Rules");
@@ -37,7 +42,7 @@ if (isset($_POST['savingStorageRules']) and $_POST['savingStorageRules'] == "tru
 			foreach ($businesses as $instanceId => $driver) {
 				$DBLIB->where("instances_id", $instanceId);
 				$DBLIB->where("instances_deleted", 0);
-				$DBLIB->update("instances", ["instances_storageDriver" => $driver]);
+				$DBLIB->update("instances", ["instances_storageLocation" => $driver === null ? null : $locations[$driver]->id(), "instances_storageDriver" => $driver === null ? null : $locations[$driver]->type()]);
 			}
 			$bCMS->auditLog("EDIT-FILE-STORAGE-RULES", "config", json_encode($input + ["businesses" => array_filter($businesses)]), $AUTH->data['users_userid']);
 			header("Location: " . $CONFIG['ROOTURL'] . "/server/fileStorage.php?saved");
@@ -48,40 +53,46 @@ if (isset($_POST['savingStorageRules']) and $_POST['savingStorageRules'] == "tru
 $PAGEDATA['saved'] = isset($_GET['saved']);
 
 $PAGEDATA['enabled'] = $CONFIGCLASS->get('FILES_ENABLED') === "Enabled";
-$PAGEDATA['configured'] = FileStorage::configured()->name();
+$PAGEDATA['configured'] = FileStorage::configured()->reference();
 $PAGEDATA['drivers'] = [];
-foreach (FileStorage::DRIVERS as $name) {
-	FileStorage::whereHeldBy($name);
+foreach ($locations as $name => $location) {
+	$location->whereHeld();
 	$held = $DBLIB->getOne("s3files", ["COUNT(*) AS files", "COALESCE(SUM(s3files_meta_size), 0) AS size"]);
 	$PAGEDATA['drivers'][$name] = [
 		"name" => $name,
-		"label" => $name === "S3" ? "S3 bucket" : "Local folder",
-		"where" => $name === "S3" ? $CONFIGCLASS->get('AWS_S3_BUCKET') : LocalFileStorage::basePath(),
+		"type" => $location->type(),
+		"label" => $location->name(),
+		"inText" => ($location->isBuiltIn() and $location->type() === "Local") ? lcfirst($location->name()) : $location->name(),
+		"where" => $location->where(),
 		"files" => (int) $held['files'],
 		"size" => (int) $held['size'],
 		"problem" => $problems[$name],
 	];
 }
 
-$PAGEDATA['rules'] = FileStorage::rules();
+$rules = FileStorage::rules();
+$referenceOf = fn($id) => $id === null ? null : FileStorage::byId($id)->reference();
+$PAGEDATA['rules'] = ["kinds" => array_map($referenceOf, $rules['kinds']), "largeDriver" => $referenceOf($rules['largeLocation'])];
 $PAGEDATA['largeMegabytes'] = (float) $CONFIGCLASS->get('FILES_STORAGE_LARGE_MB');
 $PAGEDATA['kinds'] = FileStorage::KINDS;
 $DBLIB->where("instances_deleted", 0);
 $DBLIB->orderBy("instances_name", "ASC");
-$PAGEDATA['businesses'] = $DBLIB->get("instances", null, ["instances_id", "instances_name", "instances_storageDriver"]);
+$PAGEDATA['businesses'] = $DBLIB->get("instances", null, ["instances_id", "instances_name", "instances_storageLocation"]);
+foreach ($PAGEDATA['businesses'] as $key => $business) $PAGEDATA['businesses'][$key]['location'] = FileStorage::find($business['instances_storageLocation'])?->reference();
 // After a refused save, the form keeps what was chosen, so it can be corrected (nothing was saved)
 if (count($PAGEDATA['errors']) > 0) {
 	$PAGEDATA['rules']['kinds'] = $kinds;
-	$PAGEDATA['rules']['largeDriver'] = FileStorage::driver($input['FILES_STORAGE_LARGE_DRIVER'])->name();
+	$PAGEDATA['rules']['largeDriver'] = $input['FILES_STORAGE_LARGE_DRIVER'];
 	$PAGEDATA['largeMegabytes'] = $input['FILES_STORAGE_LARGE_MB'];
 	foreach ($PAGEDATA['businesses'] as $key => $business) {
-		if (array_key_exists($business['instances_id'], $businesses)) $PAGEDATA['businesses'][$key]['instances_storageDriver'] = $businesses[$business['instances_id']];
+		if (array_key_exists($business['instances_id'], $businesses)) $PAGEDATA['businesses'][$key]['location'] = $businesses[$business['instances_id']];
 	}
 }
 
 // The files that aren't where the rules would now put them
 $PAGEDATA['misplaced'] = 0;
-if ($problems['S3'] === null and $problems['Local'] === null) {
+$PAGEDATA['usable'] = array_filter($PAGEDATA['drivers'], fn($driver) => $driver['problem'] === null);
+if (count($PAGEDATA['usable']) > 1) {
 	FileStorage::whereToMove("rules");
 	$PAGEDATA['misplaced'] = (int) $DBLIB->getValue("s3files", "COUNT(*)");
 }

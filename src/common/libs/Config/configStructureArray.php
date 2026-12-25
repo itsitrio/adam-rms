@@ -891,11 +891,12 @@ $configStructureArray = [
       "group" => "File Storage",
       "description" => "Where uploaded files are kept: in an S3-compatible bucket (AWS S3, Backblaze B2, Cloudflare R2, MinIO etc.), or in a folder on this server (Local), which needs no other service. Changing this only affects new uploads - existing files stay where they are, and can be moved on the File storage page of the server admin, which can also send files of a business, a kind or a size to the other driver.",
       "required" => false,
-      "maxlength" => 5,
-      "minlength" => 2,
+      "maxlength" => 10,
+      "minlength" => 1,
       "options" => ["S3", "Local"],
       "verifyMatch" => function ($value, $options) {
-        return ["valid" => in_array($value, $options), "value" => $value, "error" => in_array($value, $options) ? '' : "Invalid option selected"];
+        $valid = (in_array($value, $options) or FileStorage::find($value) !== null); //Or the id of a storage location
+        return ["valid" => $valid, "value" => $value, "error" => $valid ? '' : "Invalid option selected"];
       }
     ],
     "specialRequest" => false,
@@ -945,7 +946,7 @@ $configStructureArray = [
         $kinds = json_decode($value, true);
         if (!is_array($kinds)) return ["valid" => false, "value" => null, "error" => "Not a list of kinds of file"];
         foreach ($kinds as $kind => $driver) {
-          if (!isset(FileStorage::KINDS[$kind]) or !in_array($driver, FileStorage::DRIVERS, true)) return ["valid" => false, "value" => null, "error" => "Unknown kind of file or storage driver"];
+          if (!isset(FileStorage::KINDS[$kind]) or FileStorage::find($driver) === null) return ["valid" => false, "value" => null, "error" => "Unknown kind of file or storage driver"];
         }
         return ["valid" => true, "value" => json_encode((object) $kinds), "error" => ''];
       }
@@ -986,11 +987,12 @@ $configStructureArray = [
       "group" => "File Storage Rules",
       "description" => "Where files of at least the size of a large file are kept.",
       "required" => false,
-      "maxlength" => 5,
-      "minlength" => 2,
+      "maxlength" => 10,
+      "minlength" => 1,
       "options" => ["S3", "Local"],
       "verifyMatch" => function ($value, $options) {
-        return ["valid" => in_array($value, $options), "value" => $value, "error" => in_array($value, $options) ? '' : "Invalid option selected"];
+        $valid = (in_array($value, $options) or FileStorage::find($value) !== null); //Or the id of a storage location
+        return ["valid" => $valid, "value" => $value, "error" => $valid ? '' : "Invalid option selected"];
       }
     ],
     "specialRequest" => false,

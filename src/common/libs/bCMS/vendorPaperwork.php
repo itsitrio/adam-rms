@@ -124,7 +124,6 @@ function vendorPaperworkStoreFile(array $upload, int $paperworkId, string $name)
     $id = $DBLIB->insert("s3files", [
         "s3files_extension" => $extension,
         "s3files_path" => $path,
-        "s3files_storage" => $storage->name(),
         "s3files_meta_size" => $upload['size'],
         "s3files_meta_type" => VENDOR_PAPERWORK_FILE_TYPE,
         "s3files_meta_subType" => $paperworkId,
@@ -134,7 +133,7 @@ function vendorPaperworkStoreFile(array $upload, int $paperworkId, string $name)
         "s3files_name" => $name,
         "s3files_meta_public" => 0,
         "instances_id" => $AUTH->data['instance']['instances_id'],
-    ]);
+    ] + $storage->fileColumns());
     if (!$id) finish(false, ["code" => null, "message" => "Could not store the file"]);
     return $id;
 }

@@ -4,14 +4,14 @@ if ($CONFIG['FILES_ENABLED'] !== "Enabled") {
     finish(false, ["code" => null, "message" => "File uploads are disabled"]);
 }
 // Files go through the server (api/s3files/upload.php) instead, and the browser is never told where the bucket is
-if ($bCMS->s3ServerTransfer()) finish(false, ["code" => null, "message" => "Files are uploaded through the server on this installation"]);
-//Browsers ask here only when files of this kind can go straight to the bucket. Otherwise they upload through appUploader.php, which records the file itself
+if (!FileStorage::anyBucketUploads("direct")) finish(false, ["code" => null, "message" => "Files are uploaded through the server on this installation"]);
+//Browsers ask here only when files of this kind can go straight to a bucket. Otherwise they upload through appUploader.php, which records the file itself
 $kind = $_POST['typeid'] ?? null;
 if (FileStorage::uploadRoute($kind, $AUTH->data['instance']['instances_id']) !== "direct") {
     finish(false, ["code" => null, "message" => "Uploads go through appUploader.php with this storage driver"]);
 }
-//Where this file goes can depend on its size (FileStorage::nameFor), which the browser says here and uploadSuccess.php checks
-$driver = FileStorage::nameFor($kind, $AUTH->data['instance']['instances_id'], is_numeric($_POST['size'] ?? null) ? (int) $_POST['size'] : null);
+//Where this file goes can depend on its size (FileStorage::forUpload), which the browser says here and uploadSuccess.php checks
+$storage = FileStorage::forUpload($kind, $AUTH->data['instance']['instances_id'], is_numeric($_POST['size'] ?? null) ? (int) $_POST['size'] : null);
 
 $DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
 $storageCapacity = $DBLIB->getvalue("instances", "instances_storageLimit");
@@ -19,21 +19,6 @@ $storageUsed = $bCMS->s3StorageUsed($AUTH->data['instance']['instances_id']);
 if ($storageCapacity > 0 and $storageCapacity < $storageUsed) {
     finish(false, ["code" => null, "message" => "Storage limit reached"]);
 }
-
-$bucket = $CONFIGCLASS->get('AWS_S3_BUCKET');
-// Directory to place uploaded files in.
-use Aws\S3\S3Client;
-// Create the S3 client.
-$s3 = new Aws\S3\S3Client([
-    'version' => 'latest',
-    'region' => $CONFIGCLASS->get('AWS_S3_REGION'),
-    'endpoint' => $CONFIGCLASS->get('AWS_S3_BROWSER_ENDPOINT'),
-    'use_path_style_endpoint' => $CONFIGCLASS->get('AWS_S3_ENDPOINT_PATHSTYLE') === 'Enabled',
-    'credentials' => array(
-        'key' => $CONFIGCLASS->get('AWS_S3_KEY'),
-        'secret' => $CONFIGCLASS->get('AWS_S3_SECRET'),
-    )
-]);
 
 $contentType = $_POST['contentType'];
 
@@ -49,10 +34,10 @@ $_SESSION['s3UploadKeys'] = array_filter(is_array($_SESSION['s3UploadKeys'] ?? n
     return $pending['expires'] > time();
 });
 $_SESSION['s3UploadKeys'] = array_slice($_SESSION['s3UploadKeys'], -100, null, true);
-$_SESSION['s3UploadKeys'][$filename] = ["users_userid" => $AUTH->data['users_userid'], "instances_id" => $AUTH->data['instance']['instances_id'], "expires" => time() + 3600, "driver" => $driver];
+$_SESSION['s3UploadKeys'][$filename] = ["users_userid" => $AUTH->data['users_userid'], "instances_id" => $AUTH->data['instance']['instances_id'], "expires" => time() + 3600, "location" => $storage->id()];
 
-if ($driver === "Local") {
-    //This one is kept on the server: the browser posts it to localUpload.php, which stores it under the key, and then calls uploadSuccess.php as for the bucket
+if ($storage->uploadMethod() === "server") {
+    //This one goes through this server, as when it is kept here: the browser posts it to localUpload.php, which stores it under the key, and then calls uploadSuccess.php as for the bucket
     header('content-type: application/json');
     echo json_encode([
         'method' => 'POST',
@@ -64,15 +49,7 @@ if ($driver === "Local") {
     exit;
 }
 
-// Prepare a PutObject command.
-$command = $s3->getCommand('putObject', [
-    'Bucket' => $bucket,
-    'Key' => $filename,
-    'ContentType' => $contentType,
-    'Body' => '',
-]);
-
-$request = $s3->createPresignedRequest($command, '+5 minutes');
+$request = $storage->uploadRequest($filename, $contentType);
 
 header('content-type: application/json');
 echo json_encode([

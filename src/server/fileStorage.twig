@@ -8,18 +8,18 @@
         <div class="card-body">
             <p id="storageSummary">
                 {% if enabled %}
-                    New uploads go to the <strong>{{ drivers[configured].label }}</strong>, unless a rule below sends them to the other.
+                    New uploads go to the <strong>{{ drivers[configured].label }}</strong>, unless a rule below sends them {{ drivers|length > 2 ? "elsewhere" : "to the other" }}.
                 {% else %}
                     File storage is turned off, so nobody can upload files. Files already stored can still be moved.
                 {% endif %}
-                Each file is read from wherever it was put, so both places can hold files at once.
+                Each file is read from wherever it was put, so {{ drivers|length > 2 ? "all of these" : "both" }} places can hold files at once.
             </p>
             <div class="row">
                 {% for driver in drivers %}
                     <div class="col-md-6">
                         <div class="border rounded p-3 mb-3 storageDriver" data-driver="{{ driver.name }}">
                             <h5 class="mb-1">
-                                <i class="fas {{ driver.name == 'S3' ? 'fa-cloud' : 'fa-hdd' }} mr-1"></i>{{ driver.label }}
+                                <i class="fas {{ driver.type == 'S3' ? 'fa-cloud' : 'fa-hdd' }} mr-1"></i>{{ driver.label }}
                                 {% if enabled and driver.name == configured %}<span class="badge badge-primary ml-1">New uploads</span>{% endif %}
                             </h5>
                             <p class="mb-1"><span class="storageFiles">{{ driver.files|number_format }}</span> {{ driver.files == 1 ? 'file' : 'files' }}, {{ driver.size|formatsize }}</p>
@@ -35,8 +35,6 @@
         </div>
     </div>
 
-    {% set problems = drivers|filter(driver => driver.problem) %}
-    {% set names = {"S3": "S3 bucket", "Local": "Local folder"} %}
     <form method="post" id="storageRules">
         <input type="hidden" name="savingStorageRules" value="true">
         <div class="card">
@@ -46,8 +44,8 @@
             <div class="card-body">
                 {% if saved %}<p class="text-success" id="rulesSaved"><i class="fas fa-check mr-1"></i>Saved. New files follow these rules from now on; files already stored stay where they are until you move them below.</p>{% endif %}
                 {% if errors|length > 0 %}<p class="text-danger" id="rulesError">Could not save: {{ errors|join(". ") }}.</p>{% endif %}
-                <p>The first of these that applies to a file decides where it is kept. Anything none of them covers goes to the {{ drivers[configured].label|lower|replace({'s3': 'S3'}) }}, the <strong>File storage driver</strong> in the <a href="{{ CONFIG.ROOTURL }}/server/config.php#file-storage">storage settings</a>.</p>
-                {% if problems|length > 0 %}
+                <p>The first of these that applies to a file decides where it is kept. Anything none of them covers goes to the {{ drivers[configured].inText }}, the <strong>File storage driver</strong> in the <a href="{{ CONFIG.ROOTURL }}/server/config.php#file-storage">storage settings</a>.</p>
+                {% if usable|length < 2 %}
                     <p class="text-muted" id="rulesUnavailable">Rules can only send files to a place that is set up: fill in both the S3 bucket and the local folder in the storage settings to use them.</p>
                 {% endif %}
 
@@ -60,7 +58,7 @@
                                 <label class="small mb-0 text-truncate d-block" for="rule-business-{{ business.instances_id }}">{{ business.instances_name }}</label>
                                 <select class="form-control form-control-sm" name="business[{{ business.instances_id }}]" id="rule-business-{{ business.instances_id }}">
                                     <option value="">Follow the rules below</option>
-                                    {% for driver, label in names %}<option value="{{ driver }}" {{ business.instances_storageDriver == driver ? 'selected' }}>{{ label }}</option>{% endfor %}
+                                    {% for driver in drivers %}<option value="{{ driver.name }}" {{ business.location == driver.name ? 'selected' }}>{{ driver.label }}</option>{% endfor %}
                                 </select>
                             </div>
                         </div>
@@ -76,7 +74,7 @@
                                 <label class="small mb-0" for="rule-kind-{{ kind }}">{{ label }}</label>
                                 <select class="form-control form-control-sm" name="kind[{{ kind }}]" id="rule-kind-{{ kind }}">
                                     <option value="">Follow the rules below</option>
-                                    {% for driver, name in names %}<option value="{{ driver }}" {{ rules.kinds[kind] is defined and rules.kinds[kind] == driver ? 'selected' }}>{{ name }}</option>{% endfor %}
+                                    {% for driver in drivers %}<option value="{{ driver.name }}" {{ rules.kinds[kind] is defined and rules.kinds[kind] == driver.name ? 'selected' }}>{{ driver.label }}</option>{% endfor %}
                                 </select>
                             </div>
                         </div>
@@ -89,7 +87,7 @@
                     <input type="number" min="0" max="1000000" step="any" class="form-control form-control-sm mr-2" style="width: 6rem;" name="FILES_STORAGE_LARGE_MB" id="rule-large-size" value="{{ largeMegabytes }}">
                     <label for="rule-large-driver" class="mr-2">MB go to the</label>
                     <select class="form-control form-control-sm" name="FILES_STORAGE_LARGE_DRIVER" id="rule-large-driver">
-                        {% for driver, name in names %}<option value="{{ driver }}" {{ rules.largeDriver == driver ? 'selected' }}>{{ name }}</option>{% endfor %}
+                        {% for driver in drivers %}<option value="{{ driver.name }}" {{ rules.largeDriver == driver.name ? 'selected' }}>{{ driver.label }}</option>{% endfor %}
                     </select>
                 </div>
                 <small class="form-text text-muted">0 for no rule by size. Files sent through this server can be no larger than its upload limit, wherever they are kept.</small>
@@ -105,9 +103,9 @@
             <h3 class="card-title">Move files</h3>
         </div>
         <div class="card-body">
-            {% if problems|length > 0 %}
+            {% if usable|length < 2 %}
                 <p class="mb-0" id="moveUnavailable">Files can be moved once both the S3 bucket and the local folder are set up in the <a href="{{ CONFIG.ROOTURL }}/server/config.php#file-storage">storage settings</a>.</p>
-            {% elseif drivers.S3.files == 0 and drivers.Local.files == 0 %}
+            {% elseif drivers|filter(driver => driver.files > 0)|length == 0 %}
                 <p class="mb-0" id="moveUnavailable">There are no stored files to move.</p>
             {% else %}
                 <div id="moveChoices">
@@ -157,9 +155,11 @@
                         </div>
                     </div>
                     <div id="moveButtons">
-                        {% for from, to in {"S3": "Local", "Local": "S3"} %}
-                            <button type="button" class="btn btn-default mb-2 mr-2 moveFiles" data-to="{{ to }}" data-all="{{ drivers[from].files }}" {{ drivers[from].files == 0 ? 'disabled' }}>
-                                <i class="fas fa-arrow-right mr-1"></i>Move <span class="moveCount">{{ drivers[from].files|number_format }} {{ drivers[from].files == 1 ? 'file' : 'files' }}</span> from the {{ drivers[from].label|lower|replace({'s3': 'S3'}) }} to the {{ drivers[to].label|lower|replace({'s3': 'S3'}) }}
+                        {% for to in usable|reverse %}
+                            {% set others = drivers|filter(driver => driver.name != to.name) %}
+                            {% set files = others|reduce((total, driver) => total + driver.files, 0) %}
+                            <button type="button" class="btn btn-default mb-2 mr-2 moveFiles" data-to="{{ to.name }}" data-all="{{ files }}" {{ files == 0 ? 'disabled' }}>
+                                <i class="fas fa-arrow-right mr-1"></i>Move <span class="moveCount">{{ files|number_format }} {{ files == 1 ? 'file' : 'files' }}</span> from {{ others|length > 1 ? 'everywhere else' : 'the ' ~ (others|first).inText }} to the {{ to.inText }}
                             </button>
                         {% endfor %}
                     </div>
@@ -186,7 +186,7 @@
     </div>
     <script>
         $(document).ready(function () {
-            var labels = { {% for driver in drivers %}"{{ driver.name }}": "{{ driver.label|lower|replace({'s3': 'S3'}) }}"{{ not loop.last ? ',' }}{% endfor %} };
+            var labels = { {% for driver in drivers %}"{{ driver.name }}": "{{ driver.inText|escape('js') }}"{{ not loop.last ? ',' }}{% endfor %} };
             var stopped = false;
             $("#moveStop").on("click", function () {
                 stopped = true;

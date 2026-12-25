@@ -4,7 +4,7 @@ if ($CONFIG['FILES_ENABLED'] !== "Enabled") {
     finish(false, ["code" => null, "message" => "File uploads are disabled"]);
 }
 // Files go through the server (api/s3files/upload.php) instead, and the browser is never told where the bucket is
-if ($bCMS->s3ServerTransfer()) finish(false, ["code" => null, "message" => "Files are uploaded through the server on this installation"]);
+if (!FileStorage::anyBucketUploads("direct")) finish(false, ["code" => null, "message" => "Files are uploaded through the server on this installation"]);
 if (!$bCMS->s3SubTypeIsInInstance($_POST['typeid'], $_POST['subtype'] ?? null)) finish(false, ["code" => null, "message" => "Record not found"]);
 projectTypeRefuseFile($_POST['typeid'] ?? null, $_POST['subtype'] ?? null);
 
@@ -15,8 +15,9 @@ if (!is_array($pending) or $pending['users_userid'] != $AUTH->data['users_userid
     finish(false, ["code" => "PARAM-ERROR", "message" => "Upload not recognised"]);
 }
 
-// Ask the driver the file was sent to how big it is, rather than trusting the browser
-$storage = FileStorage::driver($pending['driver'] ?? "S3");
+// Ask the location the file was sent to how big it is, rather than trusting the browser
+$storage = FileStorage::find($pending['location'] ?? $pending['driver'] ?? "S3"); //"driver" is from before there were locations
+if ($storage === null) finish(false, ["code" => "PARAM-ERROR", "message" => "Upload not recognised"]);
 $size = $storage->size($key);
 if ($size === false) finish(false, ["code" => null, "message" => "File not found"]);
 $DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);
@@ -30,7 +31,6 @@ if ($storageCapacity > 0 and $bCMS->s3StorageUsed($AUTH->data['instance']['insta
 $fileData = [
     "s3files_extension" => pathinfo($key, PATHINFO_EXTENSION),
     "s3files_path" => pathinfo($key, PATHINFO_DIRNAME),
-    "s3files_storage" => $storage->name(),
     "s3files_meta_size" => $size,
     "s3files_meta_type" => $bCMS->sanitizeString($_POST['typeid']),
     "s3files_meta_subType" => is_numeric($_POST['subtype']) ? $bCMS->sanitizeString($_POST['subtype']) : null,
@@ -40,14 +40,14 @@ $fileData = [
     "s3files_name" => pathinfo($bCMS->sanitizeString($_POST['originalName']), PATHINFO_FILENAME),
     "s3files_meta_public" => $bCMS->sanitizeString($_POST['public']),
     "instances_id" => $AUTH->data['instance']['instances_id']
-];
+] + $storage->fileColumns();
 $id = $DBLIB->insert("s3files",$fileData);
 echo $DBLIB->getLastError();
 if (!$id) finish(false, ["code" => null, "message" => "Error"]);
 unset($_SESSION['s3UploadKeys'][$key]); //Each key is registered once
-//Where it was sent went by the size the browser gave. If its real size belongs with the other driver, it's moved there
-$belongs = FileStorage::nameFor($fileData['s3files_meta_type'], $AUTH->data['instance']['instances_id'], $size);
-if ($belongs !== $storage->name()) FileStorage::move(["s3files_id" => $id, "s3files_storage" => $storage->name()] + $fileData, FileStorage::driver($belongs), true);
+//Where it was sent went by the size the browser gave. If its real size belongs in another location, it's moved there
+$belongs = FileStorage::forUpload($fileData['s3files_meta_type'], $AUTH->data['instance']['instances_id'], $size);
+if ($belongs->id() !== $storage->id()) FileStorage::move(["s3files_id" => $id] + $fileData, $belongs, true);
 finish(true, null, ["id" => $id, "resize" => false,"url" => $CONFIG['ROOTURL'] . '/api/file/?f=' . $id]);
 
 /** @OA\Post(

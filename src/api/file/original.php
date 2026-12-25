@@ -15,21 +15,8 @@ if (!$file) {
     http_response_code(404);
     finish(false, ["code" => null, "message" => "File not found"]);
 }
-if (FileStorage::forFile($file)->name() !== "S3") {
-    //Kept by the Local storage driver
-    $data = FileStorage::forFile($file)->get(FileStorage::key($file));
-    if ($data === false) {
-        http_response_code(502);
-        finish(false, ["code" => null, "message" => "Couldn't fetch the file from storage"]);
-    }
-    $object = ['ContentLength' => strlen($data), 'Body' => GuzzleHttp\Psr7\Utils::streamFor($data)];
-} else try {
-    $object = $bCMS->s3ServerClient()->getObject([
-        'Bucket' => $CONFIGCLASS->get('AWS_S3_BUCKET'),
-        'Key' => $bCMS->s3ObjectKey($file),
-        '@http' => ['stream' => true],
-    ]);
-} catch (Exception $e) {
+$contents = FileStorage::forFile($file)->open(FileStorage::key($file));
+if (!$contents) {
     http_response_code(502);
     finish(false, ["code" => null, "message" => "Couldn't fetch the file from storage"]);
 }
@@ -42,9 +29,9 @@ header("Content-Type: " . $bCMS->s3ContentType($file['s3files_extension'])['type
 header("Content-Disposition: attachment");
 header("X-Content-Type-Options: nosniff");
 header("Content-Security-Policy: sandbox; default-src 'none'");
-if (isset($object['ContentLength'])) header("Content-Length: " . $object['ContentLength']);
+if ($contents['size'] !== null) header("Content-Length: " . $contents['size']);
 while (ob_get_level() > 0) ob_end_clean();
-$body = $object['Body'];
+$body = $contents['body'];
 while (!$body->eof()) {
     echo $body->read(1048576);
     flush();
