@@ -1,8 +1,8 @@
 <?php
 /*
  * Sends a file from a storage bucket whose files go through this server (S3FileStorage::delivery() is "server", as
- * with FILES_TRANSFER_MODE = Server), or a forced download from one with public links, which can't ask for that. Links to it are made for $bCMS->s3URL(), after it has checked the file may be
- * seen, and carry an expiry and a signature in place of a session, as a pre-signed S3 link would.
+ * with FILES_TRANSFER_MODE = Server), or a forced download from one with public links, which can't ask for that. Links
+ * to it are made for $bCMS->s3URL(), after it has checked the file may be seen, and carry an expiry and a signature in place of a session, as a pre-signed S3 link would.
  *  Parameters
  *      f (required) - the file id
  *      d (required) - 1 to force a download, 0 to show the file in the browser where that is safe
