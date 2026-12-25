@@ -49,6 +49,7 @@ if ($storage->uploadMethod() === "server") {
     exit;
 }
 
+$contentType = $storage->contentType($extension, is_string($contentType) ? $contentType : null); //A public location doesn't take the browser's word for it
 $request = $storage->uploadRequest($filename, $contentType);
 
 header('content-type: application/json');

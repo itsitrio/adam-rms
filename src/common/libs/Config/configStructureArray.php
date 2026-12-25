@@ -889,13 +889,15 @@ $configStructureArray = [
       },
       "name" => "File storage driver",
       "group" => "File Storage",
-      "description" => "Where uploaded files are kept: in an S3-compatible bucket (AWS S3, Backblaze B2, Cloudflare R2, MinIO etc.), or in a folder on this server (Local), which needs no other service. Changing this only affects new uploads - existing files stay where they are, and can be moved on the File storage page of the server admin, which can also send files of a business, a kind or a size to the other driver.",
+      "description" => "Where uploaded files are kept: in an S3-compatible bucket (AWS S3, Backblaze B2, Cloudflare R2, MinIO etc.), or in a folder on this server (Local), which needs no other service. Changing this only affects new uploads - existing files stay where they are, and can be moved on the File storage page of the server admin, which can also add more storage locations, make one of those the default (shown here by its number), and send files of a business, a kind or a size to another.",
       "required" => false,
       "maxlength" => 10,
       "minlength" => 1,
       "options" => ["S3", "Local"],
       "verifyMatch" => function ($value, $options) {
-        $valid = (in_array($value, $options) or FileStorage::find($value) !== null); //Or the id of a storage location
+        $location = FileStorage::find($value); //One of the options, or the id of a storage location
+        if ($location !== null and $location->isPublic()) return ["valid" => false, "value" => null, "error" => "A public storage location only holds the kinds of file rules send there"];
+        $valid = $location !== null;
         return ["valid" => $valid, "value" => $value, "error" => $valid ? '' : "Invalid option selected"];
       }
     ],
@@ -946,6 +948,7 @@ $configStructureArray = [
         $kinds = json_decode($value, true);
         if (!is_array($kinds)) return ["valid" => false, "value" => null, "error" => "Not a list of kinds of file"];
         foreach ($kinds as $kind => $driver) {
+          if (isset(FileStorage::KINDS[$kind]) and FileStorage::find($driver)?->accepts($kind) === false) return ["valid" => false, "value" => null, "error" => FileStorage::KINDS[$kind] . " need a login, so can't be kept in a public storage location"];
           if (!isset(FileStorage::KINDS[$kind]) or FileStorage::find($driver) === null) return ["valid" => false, "value" => null, "error" => "Unknown kind of file or storage driver"];
         }
         return ["valid" => true, "value" => json_encode((object) $kinds), "error" => ''];
@@ -991,7 +994,9 @@ $configStructureArray = [
       "minlength" => 1,
       "options" => ["S3", "Local"],
       "verifyMatch" => function ($value, $options) {
-        $valid = (in_array($value, $options) or FileStorage::find($value) !== null); //Or the id of a storage location
+        $location = FileStorage::find($value); //One of the options, or the id of a storage location
+        if ($location !== null and $location->isPublic()) return ["valid" => false, "value" => null, "error" => "A public storage location only holds the kinds of file rules send there"];
+        $valid = $location !== null;
         return ["valid" => $valid, "value" => $value, "error" => $valid ? '' : "Invalid option selected"];
       }
     ],

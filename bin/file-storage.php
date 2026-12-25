@@ -15,6 +15,8 @@
  *   purge [--days=30]          Permanently removes locally stored files deleted more than this many days ago
  *        [--dry-run]           List the files that would be removed, without removing them
  *
+ * A public location only takes the kinds of file that are shown without a login. The others stay where they are.
+ *
  * S3 and Local are the built-in storage locations. Any other is given by its id, which status shows.
  *
  * Exits with 0 on success, 1 if anything failed (a file was missing or couldn't be moved), and 2 for a usage error.
@@ -131,7 +133,7 @@ switch ($command) {
         //Deleted files that haven't been removed yet are moved too, as they could still be restored
         FileStorage::whereToMove($to);
         $DBLIB->orderBy("s3files.s3files_id", "ASC");
-        $files = $DBLIB->get("s3files", null, ["s3files.s3files_id", "s3files.s3files_path", "s3files.s3files_filename", "s3files.s3files_extension", "s3files.s3files_storage", "s3files.storageLocations_id"]);
+        $files = $DBLIB->get("s3files", null, ["s3files.s3files_id", "s3files.s3files_path", "s3files.s3files_filename", "s3files.s3files_extension", "s3files.s3files_storage", "s3files.storageLocations_id", "s3files.s3files_meta_type"]);
         if ($limit !== null) $files = array_slice($files, 0, max(0, $limit));
         $moved = 0;
         $failed = 0;
@@ -146,6 +148,9 @@ switch ($command) {
             if ($result['error'] === "read") {
                 $failed++;
                 echo "FAILED to read file " . $file['s3files_id'] . " from " . $from->shortName() . ": " . $key . "\n";
+            } elseif ($result['error'] === "kind") {
+                $failed++;
+                echo "REFUSED to put file " . $file['s3files_id'] . " in " . $to->shortName() . ", which is public, as it needs a login: " . $key . "\n";
             } elseif ($result['error'] === "store") {
                 $failed++;
                 echo "FAILED to store file " . $file['s3files_id'] . " in " . $to->shortName() . ": " . $key . "\n";
@@ -156,7 +161,8 @@ switch ($command) {
             }
         }
         echo ($dryRun ? count($files) . " files would be moved" : $moved . " files moved to " . $to->shortName() . ", " . $failed . " failed") . "\n";
-        if (!$dryRun and $to->id() !== FileStorage::configured()->id()) echo "New uploads still go to " . FileStorage::configured()->shortName() . ": change the File storage driver setting to " . $to->reference() . " to store them there too.\n";
+        if ($to->isPublic()) echo $to->shortName() . " is public, so files of kinds that need a login were left where they are.\n";
+        elseif (!$dryRun and $to->id() !== FileStorage::configured()->id()) echo "New uploads still go to " . FileStorage::configured()->shortName() . ": change the File storage driver setting to " . $to->reference() . " to store them there too.\n";
         exit($failed > 0 ? 1 : 0);
 
     case "purge":

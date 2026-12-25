@@ -18,6 +18,12 @@ if (!is_array($pending) or $pending['users_userid'] != $AUTH->data['users_userid
 // Ask the location the file was sent to how big it is, rather than trusting the browser
 $storage = FileStorage::find($pending['location'] ?? $pending['driver'] ?? "S3"); //"driver" is from before there were locations
 if ($storage === null) finish(false, ["code" => "PARAM-ERROR", "message" => "Upload not recognised"]);
+if (!$storage->accepts($_POST['typeid'])) {
+    //The key was given for another kind of file, or the location has become public since
+    unset($_SESSION['s3UploadKeys'][$key]);
+    $storage->delete($key);
+    finish(false, ["code" => "PARAM-ERROR", "message" => "Upload not recognised"]);
+}
 $size = $storage->size($key);
 if ($size === false) finish(false, ["code" => null, "message" => "File not found"]);
 $DBLIB->where("instances_id", $AUTH->data['instance']['instances_id']);

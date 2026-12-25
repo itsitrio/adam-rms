@@ -357,8 +357,10 @@ class bCMS
     // A file that requires an Instance implicitly means that file is secure.
     // Eg file type 9 (User Thumbnails) are secure, but do not requireInstance
 
-    $requireInstance = !in_array($file['s3files_meta_type'], [2, 5, 9, 10, 15, 16, 17]);
-    $secure = !in_array($file['s3files_meta_type'], [2, 5, 10, 15, 16, 17]);
+    // The types that aren't secure are FileStorage::PUBLIC_KINDS, which are also the only ones a public storage location may hold
+
+    $requireInstance = !in_array($file['s3files_meta_type'], [9, ...FileStorage::PUBLIC_KINDS]);
+    $secure = !in_array($file['s3files_meta_type'], FileStorage::PUBLIC_KINDS);
 
     //Vendors' paperwork (type 24) includes tax forms, so it needs its own permission, and a share link never opens it
     if ($file['s3files_meta_type'] == 24 and (!$AUTH->login or $file["instances_id"] != $AUTH->data['instance']['instances_id'] or !$AUTH->instancePermissionCheck("VENDORS:PAPERWORK:VIEW"))) return false;
@@ -389,7 +391,7 @@ class bCMS
     $location = FileStorage::forFile($file);
     $url = $location->url($file, (bool) $forceDownload, $file['expiry'], !$useCloudflareTransform);
     if (!$url) return false;
-    if ($forceDownload and $location->type() === "S3" and $location->delivery() === "server") return $url;
+    if ($forceDownload and $location->type() === "S3" and $location->delivery() !== "signed") return $url; //Through this server, for a public location too
     return $this->applyCloudflareImageTransform($url, $file['s3files_extension'], $size);
   }
 

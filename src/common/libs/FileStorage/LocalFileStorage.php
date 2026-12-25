@@ -59,6 +59,27 @@ class LocalFileStorage extends FileStorage
     return null;
   }
 
+  public static function settingsFrom(array $input, array $saved): array|string
+  {
+    $path = rtrim(trim((string) ($input['path'] ?? "")), "/\\");
+    if (!preg_match('#^(/|[A-Za-z]:[\\\\/])#', $path) or strlen($path) > 1024 or preg_match('/[\x00-\x1F\x7F]/', $path)) return "The folder must be an absolute path";
+    if (preg_match('#(^|[\\\\/])\.{1,2}([\\\\/]|$)#', $path)) return "The folder must be an absolute path, without . or .. in it";
+    //Where it really is, following any links in the part of it that exists
+    $exists = $path;
+    while (!file_exists($exists) and dirname($exists) !== $exists) $exists = dirname($exists);
+    $real = rtrim((string) realpath($exists), "/\\") . substr($path, strlen(rtrim($exists, "/\\")));
+    $webRoot = realpath(dirname(__DIR__, 3));
+    if (str_starts_with($real . "/", $webRoot . "/")) return "The folder can't be inside the web root, where anyone could open its files";
+    if (!is_dir($path) and !@mkdir($path, 0775, true) and !is_dir($path)) return "The folder doesn't exist and couldn't be created";
+    if (!is_writable($path)) return "The web server can't write to the folder";
+    return ["path" => $path];
+  }
+
+  public function formValues(): array
+  {
+    return $this->isBuiltIn() ? [] : ["path" => $this->basePath()];
+  }
+
   /** The storage folder, or "" if it isn't an absolute path (one from an environment variable isn't validated, and a relative one would depend on the working directory) */
   public function basePath(): string
   {

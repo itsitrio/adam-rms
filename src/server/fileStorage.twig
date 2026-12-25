@@ -3,7 +3,10 @@
     <div class="card">
         <div class="card-header">
             <h3 class="card-title">File storage</h3>
-            <div class="card-tools"><a href="{{ CONFIG.ROOTURL }}/server/config.php#file-storage" class="btn btn-sm btn-default">Storage settings</a></div>
+            <div class="card-tools">
+                <a href="{{ CONFIG.ROOTURL }}/server/config.php#file-storage" class="btn btn-sm btn-default">Storage settings</a>
+                <button type="button" class="btn btn-sm btn-primary" id="addLocation"><i class="fas fa-plus mr-1"></i>Add a location</button>
+            </div>
         </div>
         <div class="card-body">
             <p id="storageSummary">
@@ -21,13 +24,29 @@
                             <h5 class="mb-1">
                                 <i class="fas {{ driver.type == 'S3' ? 'fa-cloud' : 'fa-hdd' }} mr-1"></i>{{ driver.label }}
                                 {% if enabled and driver.name == configured %}<span class="badge badge-primary ml-1">New uploads</span>{% endif %}
+                                {% if driver.public %}<span class="badge badge-warning ml-1">Public links</span>{% endif %}
                             </h5>
                             <p class="mb-1"><span class="storageFiles">{{ driver.files|number_format }}</span> {{ driver.files == 1 ? 'file' : 'files' }}, {{ driver.size|formatsize }}</p>
                             {% if driver.problem %}
                                 <p class="small text-danger mb-0 storageProblem"><i class="fas fa-exclamation-triangle mr-1"></i>{{ driver.problem }}</p>
                             {% else %}
-                                <p class="small text-muted mb-0 text-break">{{ driver.where }}</p>
+                                <p class="small text-muted mb-0 text-break">{{ driver.where }}{% if driver.public %}, at {{ driver.form.publicUrl }}{% endif %}</p>
                             {% endif %}
+                            <p class="small mb-2 storageMethods">
+                                {{ driver.type == 'S3' ? 'S3-compatible bucket' : 'Folder on the server' }}{% if driver.form.preset is defined and driver.form.preset != 'other' %} ({{ presets[driver.form.preset].name }}){% endif %}.
+                                Downloads: {{ {'server': 'through this server', 'signed': 'straight from the bucket, by links that expire', 'public': 'by permanent public links'}[driver.delivery] }}.
+                                Uploads: {{ driver.upload == 'direct' ? 'straight to the bucket' : 'through this server' }}.
+                            </p>
+                            {% if driver.type == 'S3' or not driver.builtIn %}
+                                <button type="button" class="btn btn-xs btn-default editLocation" data-location="{{ driver.form|json_encode|e('html_attr') }}"><i class="fas fa-pen mr-1"></i>{{ driver.builtIn ? 'Downloads and uploads' : 'Edit' }}</button>
+                            {% endif %}
+                            <button type="button" class="btn btn-xs btn-default testLocation" data-id="{{ driver.id }}" {{ driver.problem ? 'disabled' }}><i class="fas fa-plug mr-1"></i>Test connection</button>
+                            {% if driver.builtIn %}
+                                <a class="btn btn-xs btn-default" href="{{ CONFIG.ROOTURL }}/server/config.php#file-storage"><i class="fas fa-cog mr-1"></i>Settings</a>
+                            {% else %}
+                                <button type="button" class="btn btn-xs btn-default deleteLocation" data-id="{{ driver.id }}" data-label="{{ driver.label }}"><i class="fas fa-trash mr-1"></i>Delete</button>
+                            {% endif %}
+                            <div class="small mt-2 d-none locationResult" role="status"></div>
                         </div>
                     </div>
                 {% endfor %}
@@ -44,9 +63,9 @@
             <div class="card-body">
                 {% if saved %}<p class="text-success" id="rulesSaved"><i class="fas fa-check mr-1"></i>Saved. New files follow these rules from now on; files already stored stay where they are until you move them below.</p>{% endif %}
                 {% if errors|length > 0 %}<p class="text-danger" id="rulesError">Could not save: {{ errors|join(". ") }}.</p>{% endif %}
-                <p>The first of these that applies to a file decides where it is kept. Anything none of them covers goes to the {{ drivers[configured].inText }}, the <strong>File storage driver</strong> in the <a href="{{ CONFIG.ROOTURL }}/server/config.php#file-storage">storage settings</a>.</p>
+                <p>The first of these that applies to a file decides where it is kept. Anything none of them covers goes to the {{ drivers[configured].inText }}, unless you choose somewhere else for it at the end.</p>
                 {% if usable|length < 2 %}
-                    <p class="text-muted" id="rulesUnavailable">Rules can only send files to a place that is set up: fill in both the S3 bucket and the local folder in the storage settings to use them.</p>
+                    <p class="text-muted" id="rulesUnavailable">Rules can only send files to a place that is set up: fill in both the S3 bucket and the local folder in the storage settings, or add a location above, to use them.</p>
                 {% endif %}
 
                 <h5 class="mt-4">1. By business</h5>
@@ -58,7 +77,7 @@
                                 <label class="small mb-0 text-truncate d-block" for="rule-business-{{ business.instances_id }}">{{ business.instances_name }}</label>
                                 <select class="form-control form-control-sm" name="business[{{ business.instances_id }}]" id="rule-business-{{ business.instances_id }}">
                                     <option value="">Follow the rules below</option>
-                                    {% for driver in drivers %}<option value="{{ driver.name }}" {{ business.location == driver.name ? 'selected' }}>{{ driver.label }}</option>{% endfor %}
+                                    {% for driver in drivers|filter(driver => not driver.public) %}<option value="{{ driver.name }}" {{ business.location == driver.name ? 'selected' }}>{{ driver.label }}</option>{% endfor %}
                                 </select>
                             </div>
                         </div>
@@ -66,7 +85,7 @@
                 </div>
 
                 <h5 class="mt-4">2. By kind of file</h5>
-                <p class="small text-muted">For example, keep pictures on the server and paperwork in the bucket.</p>
+                <p class="small text-muted">For example, keep pictures on the server and paperwork in the bucket.{% if drivers|filter(driver => driver.public)|length > 0 %} A location with public links is only offered for the kinds of file that are shown without a login.{% endif %}</p>
                 <div class="row" id="rulesKinds">
                     {% for kind, label in kinds %}
                         <div class="col-md-6 col-xl-4">
@@ -74,7 +93,7 @@
                                 <label class="small mb-0" for="rule-kind-{{ kind }}">{{ label }}</label>
                                 <select class="form-control form-control-sm" name="kind[{{ kind }}]" id="rule-kind-{{ kind }}">
                                     <option value="">Follow the rules below</option>
-                                    {% for driver in drivers %}<option value="{{ driver.name }}" {{ rules.kinds[kind] is defined and rules.kinds[kind] == driver.name ? 'selected' }}>{{ driver.label }}</option>{% endfor %}
+                                    {% for driver in drivers|filter(driver => not driver.public or kind in publicKinds) %}<option value="{{ driver.name }}" {{ rules.kinds[kind] is defined and rules.kinds[kind] == driver.name ? 'selected' }}>{{ driver.label }}</option>{% endfor %}
                                 </select>
                             </div>
                         </div>
@@ -87,10 +106,19 @@
                     <input type="number" min="0" max="1000000" step="any" class="form-control form-control-sm mr-2" style="width: 6rem;" name="FILES_STORAGE_LARGE_MB" id="rule-large-size" value="{{ largeMegabytes }}">
                     <label for="rule-large-driver" class="mr-2">MB go to the</label>
                     <select class="form-control form-control-sm" name="FILES_STORAGE_LARGE_DRIVER" id="rule-large-driver">
-                        {% for driver in drivers %}<option value="{{ driver.name }}" {{ rules.largeDriver == driver.name ? 'selected' }}>{{ driver.label }}</option>{% endfor %}
+                        {% for driver in drivers|filter(driver => not driver.public) %}<option value="{{ driver.name }}" {{ rules.largeDriver == driver.name ? 'selected' }}>{{ driver.label }}</option>{% endfor %}
                     </select>
                 </div>
                 <small class="form-text text-muted">0 for no rule by size. Files sent through this server can be no larger than its upload limit, wherever they are kept.</small>
+
+                <h5 class="mt-4">4. Everything else</h5>
+                <div class="form-inline">
+                    <label for="rule-default" class="mr-2">Any other file goes to the</label>
+                    <select class="form-control form-control-sm" name="FILES_STORAGE_DRIVER" id="rule-default">
+                        {% for driver in drivers|filter(driver => not driver.public) %}<option value="{{ driver.name }}" {{ default == driver.name ? 'selected' }}>{{ driver.label }}</option>{% endfor %}
+                    </select>
+                </div>
+                <small class="form-text text-muted">The same as the <strong>File storage driver</strong> in the storage settings.</small>
             </div>
             <div class="card-footer">
                 <input type="submit" value="Save rules" class="btn btn-danger">
@@ -104,7 +132,7 @@
         </div>
         <div class="card-body">
             {% if usable|length < 2 %}
-                <p class="mb-0" id="moveUnavailable">Files can be moved once both the S3 bucket and the local folder are set up in the <a href="{{ CONFIG.ROOTURL }}/server/config.php#file-storage">storage settings</a>.</p>
+                <p class="mb-0" id="moveUnavailable">Files can be moved once two places are set up: the S3 bucket and the local folder in the <a href="{{ CONFIG.ROOTURL }}/server/config.php#file-storage">storage settings</a>, or a location added above.</p>
             {% elseif drivers|filter(driver => driver.files > 0)|length == 0 %}
                 <p class="mb-0" id="moveUnavailable">There are no stored files to move.</p>
             {% else %}
@@ -157,7 +185,7 @@
                     <div id="moveButtons">
                         {% for to in usable|reverse %}
                             {% set others = drivers|filter(driver => driver.name != to.name) %}
-                            {% set files = others|reduce((total, driver) => total + driver.files, 0) %}
+                            {% set files = others|reduce((total, driver) => total + (to.public ? driver.publicFiles : driver.files), 0) %}
                             <button type="button" class="btn btn-default mb-2 mr-2 moveFiles" data-to="{{ to.name }}" data-all="{{ files }}" {{ files == 0 ? 'disabled' }}>
                                 <i class="fas fa-arrow-right mr-1"></i>Move <span class="moveCount">{{ files|number_format }} {{ files == 1 ? 'file' : 'files' }}</span> from {{ others|length > 1 ? 'everywhere else' : 'the ' ~ (others|first).inText }} to the {{ to.inText }}
                             </button>
@@ -184,6 +212,240 @@
             {% endif %}
         </div>
     </div>
+    <div class="modal fade" id="locationModal" tabindex="-1" role="dialog" aria-labelledby="locationTitle" aria-hidden="true">
+        <div class="modal-dialog modal-lg" role="document">
+            <form class="modal-content" id="locationForm" autocomplete="off">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="locationTitle">Add a location</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" name="storageLocations_id">
+                    <p class="forBuiltIn">The bucket's own details are in the <a href="{{ CONFIG.ROOTURL }}/server/config.php#file-storage">storage settings</a>. Here you can choose how its files travel.</p>
+                    <p class="text-muted d-none" id="locationHolds"></p>
+                    <div class="forAdded">
+                        <div class="form-row">
+                            <div class="form-group col-md-6">
+                                <label for="location-type">Type</label>
+                                <select class="form-control" name="type" id="location-type">
+                                    <option value="S3">S3-compatible bucket</option>
+                                    <option value="Local">Folder on the server</option>
+                                </select>
+                            </div>
+                            <div class="form-group col-md-6">
+                                <label for="location-name">Name</label>
+                                <input type="text" class="form-control" name="name" id="location-name" maxlength="100" placeholder="What to call it here">
+                            </div>
+                        </div>
+                        <div class="form-group forLocal">
+                            <label for="location-path">Folder</label>
+                            <input type="text" class="form-control" name="path" id="location-path" maxlength="1024" placeholder="/var/files">
+                            <small class="form-text text-muted">Its absolute path on this server. The web server must be able to write to it, and it can't be inside the web root. In Docker, mount a volume there.</small>
+                        </div>
+                        <div class="forS3">
+                            <div class="form-row" id="locationMain">
+                                <div class="form-group col-md-6">
+                                    <label for="location-preset">Provider</label>
+                                    <select class="form-control" name="preset" id="location-preset">
+                                        {% for key, preset in presets %}<option value="{{ key }}">{{ preset.name }}</option>{% endfor %}
+                                    </select>
+                                </div>
+                                <div class="form-group col-md-6">
+                                    <label for="location-bucket">Bucket name</label>
+                                    <input type="text" class="form-control" name="bucket" id="location-bucket" maxlength="255">
+                                </div>
+                                <div class="form-group col-md-6">
+                                    <label for="location-key">Access key ID</label>
+                                    <input type="text" class="form-control" name="key" id="location-key" maxlength="1000">
+                                </div>
+                                <div class="form-group col-md-6">
+                                    <label for="location-secret">Secret access key</label>
+                                    <input type="password" class="form-control" name="secret" id="location-secret" maxlength="1000" autocomplete="new-password">
+                                </div>
+                                <div class="form-group col-md-6" id="locationAccount">
+                                    <label for="location-account">Account ID</label>
+                                    <input type="text" class="form-control" name="account" id="location-account" maxlength="64">
+                                </div>
+                                {# The region and the endpoint are here for the providers that need them, or else under Advanced #}
+                                <div class="form-group col-md-6" id="locationRegion">
+                                    <label for="location-region">Region</label>
+                                    <input type="text" class="form-control" name="region" id="location-region" maxlength="50">
+                                </div>
+                                <div class="form-group col-md-6" id="locationEndpoint">
+                                    <label for="location-serverEndpoint">Endpoint</label>
+                                    <input type="text" class="form-control" name="serverEndpoint" id="location-serverEndpoint" maxlength="500">
+                                    <small class="form-text text-muted">The address of the service's S3 API.</small>
+                                </div>
+                            </div>
+                            <p><a data-toggle="collapse" href="#locationAdvancedPart" role="button" aria-expanded="false" aria-controls="locationAdvancedPart">Advanced connection settings</a></p>
+                            <div class="collapse" id="locationAdvancedPart">
+                                <p class="small text-muted">Leave these empty to use what is shown in them, which comes from the provider.</p>
+                                <div class="form-row" id="locationAdvanced">
+                                    <div class="form-group col-md-6">
+                                        <label for="location-browserEndpoint">Endpoint for browsers</label>
+                                        <input type="text" class="form-control" name="browserEndpoint" id="location-browserEndpoint" maxlength="500" placeholder="The same as the endpoint">
+                                        <small class="form-text text-muted">Only if browsers reach the S3 API at another address than this server does.</small>
+                                    </div>
+                                    <div class="form-group col-md-6">
+                                        <label for="location-pathStyle">Path-style requests</label>
+                                        <select class="form-control" name="pathStyle" id="location-pathStyle">
+                                            <option value=""></option>
+                                            <option value="Enabled">Enabled</option>
+                                            <option value="Disabled">Disabled</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="forS3">
+                        <div class="form-row">
+                            <div class="form-group col-md-6">
+                                <label for="location-delivery">Downloads</label>
+                                <select class="form-control" name="delivery" id="location-delivery">
+                                    <option value="">Follow the server setting ({{ transferMode == 'Server' ? 'through this server' : 'signed links' }})</option>
+                                    <option value="server">Through this server</option>
+                                    <option value="signed">Signed links to the bucket, which expire</option>
+                                    <option value="public">Public links, which are permanent</option>
+                                </select>
+                            </div>
+                            <div class="form-group col-md-6">
+                                <label for="location-upload">Uploads</label>
+                                <select class="form-control" name="upload" id="location-upload">
+                                    <option value="">Follow the server setting ({{ transferMode == 'Server' ? 'through this server' : 'straight to the bucket' }})</option>
+                                    <option value="server">Through this server, up to 25MB</option>
+                                    <option value="direct">From the browser straight to the bucket</option>
+                                </select>
+                                <small class="form-text text-muted">Straight to the bucket needs a CORS policy on it that allows this site.</small>
+                            </div>
+                        </div>
+                        <div id="locationPublic">
+                            <div class="form-group">
+                                <label for="location-publicUrl">Public URL</label>
+                                <input type="text" class="form-control" name="publicUrl" id="location-publicUrl" maxlength="500" placeholder="https://files.example.com">
+                                <small class="form-text text-muted">The address the bucket's files are at, such as a custom domain connected to it.</small>
+                            </div>
+                            <div class="callout callout-warning">
+                                <p class="mb-1">Anyone who has a public link can open the file, for good: a deleted file can still be opened until it is removed from the bucket.</p>
+                                <p class="mb-0">Use a bucket that holds nothing else, copies left from moving files out of it included. Only kinds of file that are shown without a login can be kept here: {{ kinds|filter((label, kind) => kind in publicKinds)|join(", ") }}.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="text-danger mb-0 d-none" id="locationError" role="alert"></p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-default" data-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save location</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <script>
+        $(document).ready(function () {
+            var presets = {{ presets|json_encode|raw }};
+            var form = $("#locationForm");
+            function field(name) {
+                return form.find('[name="' + name + '"]');
+            }
+            function callLocation(action, data, success, failure) {
+                $.ajax({
+                    url: "{{ CONFIG.ROOTURL }}/api/server/storageLocation" + action + ".php",
+                    type: "POST",
+                    data: data,
+                    success: function (result) {
+                        if (!result.result) return failure((result.error && result.error.message) ? result.error.message + "." : "Something went wrong.");
+                        success(result.response);
+                    },
+                    error: function () {
+                        failure("The server couldn't be reached.");
+                    }
+                });
+            }
+            //Shows the fields the choices so far need, with what the provider gives for those that can be left empty
+            function showFields() {
+                var builtIn = form.data("builtIn"), bucket = field("type").val() === "S3";
+                var preset = presets[field("preset").val()];
+                form.find(".forBuiltIn").toggleClass("d-none", !builtIn);
+                form.find(".forAdded").toggleClass("d-none", builtIn);
+                form.find(".forS3").toggleClass("d-none", !bucket);
+                form.find(".forLocal").toggleClass("d-none", bucket);
+                $("#locationPublic").toggleClass("d-none", field("delivery").val() !== "public");
+                $("#locationAccount").toggleClass("d-none", !preset.endpoint || preset.endpoint.indexOf("{account}") === -1);
+                [["#locationRegion", preset.region], ["#locationEndpoint", preset.endpoint]].forEach(function (moved) {
+                    var part = $(moved[1] === null ? "#locationMain" : "#locationAdvanced");
+                    if (!$(moved[0]).parent().is(part)) $(moved[0]).appendTo(part); //Only when it changes, as moving a field takes the cursor out of it
+                });
+                var region = $.trim(field("region").val()) || preset.region || "";
+                field("region").attr("placeholder", preset.region === null ? preset.example : preset.region);
+                field("serverEndpoint").attr("placeholder", preset.endpoint === null ? "https://minio.example.com" : preset.endpoint.replace("{account}", $.trim(field("account").val()) || "<account ID>").replace("{region}", region || "<region>"));
+                field("pathStyle").find('option[value=""]').text(preset.pathStyle + " (the provider's default)");
+            }
+            function edit(location) {
+                form[0].reset();
+                form.data("builtIn", !!location.builtIn);
+                field("storageLocations_id").val("");
+                $.each(location, function (name, value) {
+                    if (name !== "builtIn" && name !== "files") field(name).val(value);
+                });
+                var saved = location.storageLocations_id !== undefined;
+                field("type").prop("disabled", saved);
+                field("secret").attr("placeholder", saved ? "Leave blank to keep the saved one" : "");
+                $("#locationTitle").text(saved ? "Edit " + location.name : "Add a location");
+                $("#locationHolds").toggleClass("d-none", !location.files || !!location.builtIn).text("This location holds files. They aren't moved if you change where it points, so only do that if they are already there.");
+                $("#locationError").addClass("d-none");
+                $("#locationAdvancedPart").toggleClass("show", !!(location.browserEndpoint || location.pathStyle || (location.serverEndpoint && location.preset !== "other")));
+                showFields();
+                $("#locationModal").modal("show");
+            }
+            form.on("change input", "select, input", showFields);
+            $("#addLocation").on("click", function () {
+                edit({});
+            });
+            $(".editLocation").on("click", function () {
+                edit($(this).data("location"));
+            });
+            form.on("submit", function (event) {
+                event.preventDefault();
+                var button = form.find("[type=submit]").prop("disabled", true);
+                callLocation("Save", form.serialize(), function () {
+                    location.reload();
+                }, function (message) {
+                    button.prop("disabled", false);
+                    $("#locationError").text(message).removeClass("d-none");
+                });
+            });
+            function showResult(button, message, good) {
+                button.closest(".storageDriver").find(".locationResult").text(message).toggleClass("text-success", good).toggleClass("text-danger", !good).removeClass("d-none");
+            }
+            $(".testLocation").on("click", function () {
+                var button = $(this).prop("disabled", true);
+                var doing = {write: "storing a file", read: "reading it back", public: "opening it by its public link", delete: "deleting it"};
+                callLocation("Test", {storageLocations_id: button.data("id")}, function (response) {
+                    button.prop("disabled", false);
+                    var failed = response.steps.filter(function (step) { return !step.ok; }).map(function (step) { return "Failed at " + doing[step.step] + ": " + step.message + "."; });
+                    showResult(button, response.working ? "Working: a test file was stored, read back and deleted." : failed.join(" "), response.working);
+                }, function (message) {
+                    button.prop("disabled", false);
+                    showResult(button, message, false);
+                });
+            });
+            $(".deleteLocation").on("click", function () {
+                var button = $(this);
+                bootbox.confirm({
+                    message: $("<div>").text("Delete " + button.data("label") + "? The bucket or folder itself is left alone.").html(),
+                    buttons: { confirm: { label: "Delete", className: "btn-danger" }, cancel: { label: "Cancel", className: "btn-default" } },
+                    callback: function (result) {
+                        if (!result) return;
+                        callLocation("Delete", {storageLocations_id: button.data("id")}, function () {
+                            location.reload();
+                        }, function (message) {
+                            showResult(button, message, false);
+                        });
+                    }
+                });
+            });
+        });
+    </script>
     <script>
         $(document).ready(function () {
             var labels = { {% for driver in drivers %}"{{ driver.name }}": "{{ driver.inText|escape('js') }}"{{ not loop.last ? ',' }}{% endfor %} };

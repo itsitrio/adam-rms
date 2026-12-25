@@ -24,6 +24,11 @@ require_once __DIR__ . '/LocalFileStorage.php';
  * A file's key is "{s3files_path}/{s3files_filename}.{s3files_extension}" in every location, so a bucket and a local
  * folder are laid out the same way, and a bucket's contents can be copied into the folder as they are.
  *
+ * A location can be public (S3FileStorage::delivery() is "public"): browsers get permanent links to its files that anyone
+ * can open. It may only ever hold the kinds of file that are shown without a login (PUBLIC_KINDS), so it is never the
+ * configured location, a business's or the one for large files, a rule for another kind that names it is passed over
+ * (forUpload), and move() won't put another kind of file in it.
+ *
  * Looking up locations and rules makes queries with $DBLIB, so do it before adding where() conditions to one of your own.
  *
  * @see https://open-source.adam-rms.com/docs/v1/hosting/s3-storage
@@ -36,6 +41,13 @@ abstract class FileStorage
 
   /** The types of location (storageLocations_type), and the class for each */
   const TYPES = ["S3" => S3FileStorage::class, "Local" => LocalFileStorage::class];
+
+  /**
+   * The kinds of file (s3files_meta_type) shown to anyone, without a login: pictures of asset types, business logos and
+   * email headers, and the public site's files and pictures. bCMS::s3URL lets anyone see these, and only these, and they
+   * are the only kinds a public location may hold.
+   */
+  const PUBLIC_KINDS = [2, 5, 10, 15, 16, 17];
 
   /** SQL for the id of the location that holds an s3files row. One without a location recorded is in the built-in location of its type */
   const HELD_SQL = "COALESCE(s3files.storageLocations_id, IF(s3files.s3files_storage = 'Local', " . self::LOCAL_LOCATION . ", " . self::S3_LOCATION . "))";
@@ -59,6 +71,9 @@ abstract class FileStorage
   /** Its storageLocations_settings, which are empty for a built-in location: see S3FileStorage::setting and LocalFileStorage::basePath */
   protected array $settings;
 
+  /** What went wrong the last time a file was stored, read or deleted here, for test(). Null if nothing did, or it isn't known */
+  protected ?string $lastError = null;
+
   final public function __construct(array $row)
   {
     $this->row = $row;
@@ -80,10 +95,17 @@ abstract class FileStorage
     foreach ($DBLIB->get("storageLocations") ?: [] as $row) $rows[(int) $row['storageLocations_id']] = $row;
     self::$all = [];
     foreach ($rows as $id => $row) {
-      $class = self::TYPES[$row['storageLocations_type']] ?? null;
-      if ($class !== null) self::$all[$id] = new $class($row);
+      $location = self::make($row);
+      if ($location !== null) self::$all[$id] = $location;
     }
     return self::$all;
+  }
+
+  /** The location a row of storageLocations describes, whether or not it has been saved. Null if its type is unknown */
+  public static function make(array $row): ?FileStorage
+  {
+    $class = self::TYPES[$row['storageLocations_type'] ?? ""] ?? null;
+    return $class === null ? null : new $class($row);
   }
 
   /** The locations files can be put in, by their id: those that haven't been deleted */
@@ -124,11 +146,12 @@ abstract class FileStorage
     $saved = json_decode((string) $CONFIGCLASS->get('FILES_STORAGE_KINDS'), true);
     foreach (is_array($saved) ? $saved : [] as $kind => $reference) {
       $location = self::find($reference);
-      if (isset(self::KINDS[$kind]) and $location !== null) $kinds[(int) $kind] = $location->id();
+      if (isset(self::KINDS[$kind]) and $location !== null and $location->accepts($kind)) $kinds[(int) $kind] = $location->id();
     }
     $megabytes = $CONFIGCLASS->get('FILES_STORAGE_LARGE_MB');
     $large = trim((string) $CONFIGCLASS->get('FILES_STORAGE_LARGE_DRIVER'));
     $large = self::find($large === "" ? self::S3_LOCATION : $large);
+    if ($large !== null and $large->isPublic()) $large = null;
     return [
       "kinds" => $kinds,
       "largeBytes" => (is_numeric($megabytes) and $megabytes > 0 and $large !== null) ? (int) round($megabytes * 1048576) : 0,
@@ -145,14 +168,16 @@ abstract class FileStorage
     $instanceId = (int) $instanceId;
     if (!array_key_exists($instanceId, $locations)) {
       $DBLIB->where("instances_id", $instanceId);
-      $locations[$instanceId] = self::find($DBLIB->getValue("instances", "instances_storageLocation"))?->id();
+      $location = self::find($DBLIB->getValue("instances", "instances_storageLocation"));
+      $locations[$instanceId] = ($location === null or $location->isPublic()) ? null : $location->id();
     }
     return $locations[$instanceId];
   }
 
   /**
    * The location to store a new file in: its business's if it has one, or else its kind's, or else the one for large
-   * files if it is large enough, or else the configured one.
+   * files if it is large enough, or else the configured one. Never a public location, unless the kind's own rule names
+   * it and the kind is one of PUBLIC_KINDS.
    *
    * @param mixed $kind The file's s3files_meta_type
    * @param mixed $instanceId The business it belongs to
@@ -163,7 +188,10 @@ abstract class FileStorage
     $business = self::businessLocation($instanceId);
     if ($business !== null) return self::byId($business);
     $rules = self::rules();
-    if (is_numeric($kind) and isset($rules['kinds'][(int) $kind])) return self::byId($rules['kinds'][(int) $kind]);
+    if (is_numeric($kind) and isset($rules['kinds'][(int) $kind])) {
+      $location = self::byId($rules['kinds'][(int) $kind]);
+      if ($location->accepts($kind)) return $location; //Asked of the kind as it was given: "2.9" is recorded as kind 3
+    }
     if ($rules['largeBytes'] > 0 and is_numeric($size) and $size >= $rules['largeBytes']) return self::byId($rules['largeLocation']);
     return self::configured();
   }
@@ -175,7 +203,8 @@ abstract class FileStorage
   public static function belongsSql(): string
   {
     $rules = self::rules();
-    $choices = ["IF(instances.instances_storageLocation IN (" . implode(", ", array_map('intval', array_keys(self::locations()))) . "), instances.instances_storageLocation, NULL)"];
+    $private = array_filter(self::locations(), fn($location) => !$location->isPublic()); //Never empty, as the built-in folder can't be public
+    $choices = ["IF(instances.instances_storageLocation IN (" . implode(", ", array_map('intval', array_keys($private))) . "), instances.instances_storageLocation, NULL)"];
     if (count($rules['kinds']) > 0) {
       $cases = "";
       foreach ($rules['kinds'] as $kind => $location) $cases .= " WHEN " . (int) $kind . " THEN " . (int) $location;
@@ -191,7 +220,8 @@ abstract class FileStorage
    *  $to "rules" - every file held by a location other than the one the rules give it
    *  $to a location - every file held anywhere else, or with $filter only those of a business
    *                   (["business" => instances_id]), of a kind (["kind" => s3files_meta_type]), or of at least or
-   *                   under a size (["minBytes" => n], ["maxBytes" => n])
+   *                   under a size (["minBytes" => n], ["maxBytes" => n]). For a public location, only files of
+   *                   the kinds it may hold
    */
   public static function whereToMove(string|FileStorage $to, array $filter = []): void
   {
@@ -201,6 +231,7 @@ abstract class FileStorage
     $DBLIB->where("s3files.s3files_meta_physicallyStored", 1);
     $DBLIB->where(self::HELD_SQL . " <> " . $belongs);
     if (!$to instanceof FileStorage) return;
+    if ($to->isPublic()) $DBLIB->where("s3files.s3files_meta_type", self::PUBLIC_KINDS, "IN");
     if (isset($filter['business'])) $DBLIB->where("s3files.instances_id", (int) $filter['business']);
     if (isset($filter['kind'])) $DBLIB->where("s3files.s3files_meta_type", (int) $filter['kind']);
     if (isset($filter['minBytes'])) $DBLIB->where("s3files.s3files_meta_size", (int) $filter['minBytes'], ">=");
@@ -252,11 +283,14 @@ abstract class FileStorage
     return false;
   }
 
-  /** The location new uploads go to when no rule sends them elsewhere. The configured bucket is the default */
+  /** The location new uploads go to when no rule sends them elsewhere. The configured bucket is the default. Never a public one */
   public static function configured(): FileStorage
   {
     global $CONFIGCLASS;
-    return self::find($CONFIGCLASS->get('FILES_STORAGE_DRIVER')) ?? self::byId(self::S3_LOCATION);
+    foreach ([self::find($CONFIGCLASS->get('FILES_STORAGE_DRIVER')), self::byId(self::S3_LOCATION)] as $location) {
+      if ($location !== null and !$location->isPublic()) return $location;
+    }
+    return self::byId(self::LOCAL_LOCATION); //Which can't be public
   }
 
   /**
@@ -289,9 +323,10 @@ abstract class FileStorage
 
   /**
    * Copies a file (an s3files row) from the location that holds it to $to, and records that $to now holds it. The
-   * original is left where it was unless $deleteSource.
+   * original is left where it was unless $deleteSource. A file that $to may not hold (see accepts) isn't moved: include
+   * s3files_meta_type in the row, as without it no public location accepts the file.
    *
-   * @return array ["moved" => bool, "error" => null, or "read" or "store" for the step that failed, "sourceDeleted" => bool]
+   * @return array ["moved" => bool, "error" => null, "kind" if $to may not hold it, or "read" or "store" for the step that failed, "sourceDeleted" => bool]
    */
   public static function move(array $file, FileStorage $to, bool $deleteSource = false): array
   {
@@ -299,6 +334,7 @@ abstract class FileStorage
     $from = self::forFile($file);
     $key = self::key($file);
     $result = ["moved" => false, "error" => null, "sourceDeleted" => false];
+    if (!$to->accepts($file['s3files_meta_type'] ?? null)) return ["error" => "kind"] + $result;
     $temporary = tempnam(sys_get_temp_dir(), "adamrms-file-");
     if (!$from->download($key, $temporary)) $result['error'] = "read";
     elseif (!$to->put($key, $temporary, LocalFileStorage::mimeType($file['s3files_extension'])) or !$to->exists($key)) $result['error'] = "store";
@@ -317,9 +353,163 @@ abstract class FileStorage
     return $result;
   }
 
+  /** Whether browsers get permanent links to its files, which anyone can open */
+  public function isPublic(): bool
+  {
+    return false;
+  }
+
+  /** Whether files of this kind (an s3files_meta_type) may be kept here: a public location only takes PUBLIC_KINDS */
+  public function accepts($kind): bool
+  {
+    if (!$this->isPublic()) return true;
+    return (is_int($kind) or (is_string($kind) and ctype_digit($kind))) and in_array((int) $kind, self::PUBLIC_KINDS, true);
+  }
+
+  /** How many stored files it holds, deleted ones that haven't been removed yet included, or only those a public location may not hold */
+  public function filesHeld(bool $onlyPrivateKinds = false): int
+  {
+    global $DBLIB;
+    $this->whereHeld();
+    if ($onlyPrivateKinds) $DBLIB->where("(s3files_meta_type IS NULL OR s3files_meta_type NOT IN (" . implode(", ", self::PUBLIC_KINDS) . "))");
+    return (int) $DBLIB->getValue("s3files", "COUNT(*)");
+  }
+
+  /** What sends new files here, as the ends of a sentence starting "it is used for", or only the uses a public location can't have */
+  public function uses(bool $onlyPrivate = false): array
+  {
+    global $DBLIB;
+    $rules = self::rules();
+    $uses = [];
+    if (self::configured()->id() === $this->id()) $uses[] = "files no rule covers";
+    if ($rules['largeBytes'] > 0 and $rules['largeLocation'] === $this->id()) $uses[] = "large files";
+    foreach ($rules['kinds'] as $kind => $id) {
+      if ($id === $this->id() and !($onlyPrivate and in_array($kind, self::PUBLIC_KINDS, true))) $uses[] = self::KINDS[$kind];
+    }
+    $DBLIB->where("instances_storageLocation", $this->id());
+    $DBLIB->where("instances_deleted", 0);
+    $businesses = (int) $DBLIB->getValue("instances", "COUNT(*)");
+    if ($businesses > 0) $uses[] = $businesses === 1 ? "one business's files" : $businesses . " businesses' files";
+    return $uses;
+  }
+
+  /** Why this location can't become public (or stay so), or null if it can */
+  public function whyNotPublic(): ?string
+  {
+    $files = $this->filesHeld(true);
+    if ($files > 0) return "It holds " . number_format($files) . ($files === 1 ? " file" : " files") . " of kinds that need a login, which public links would open to anyone. Move " . ($files === 1 ? "it" : "them") . " elsewhere first";
+    $uses = $this->uses(true);
+    if (count($uses) > 0) return "It is used for " . implode(", ", $uses) . ", which can include files that need a login. Send those somewhere else first, under Where new files go";
+    return null;
+  }
+
+  /**
+   * Another location for the same bucket or folder as this one, of which only one is public, or null. The public address
+   * would open the other's files to anyone who has their names, so the two can't share a bucket.
+   */
+  public function publicClash(): ?FileStorage
+  {
+    foreach (self::locations() as $other) {
+      if ($other->id() !== $this->id() and $other->isPublic() !== $this->isPublic() and $this->isSamePlaceAs($other)) return $other;
+    }
+    return null;
+  }
+
+  /**
+   * Stores a small file, reads it back and deletes it, stopping at the first step that fails. A public location's file
+   * is also fetched by its public link.
+   *
+   * @return array The steps tried, each ["step" => "write", "read", "public" or "delete", "ok" => bool, "message" => what went wrong, or null]
+   */
+  public function test(): array
+  {
+    $key = "uploads/CONNECTION-TEST/" . time() . "-" . random_int(1000000000, 9999999999) . ".txt";
+    $contents = "AnthroRMS connection test " . bin2hex(random_bytes(8));
+    $temporary = tempnam(sys_get_temp_dir(), "adamrms-test-");
+    file_put_contents($temporary, $contents);
+    $steps = [];
+    $record = function (string $step, bool $ok, ?string $message) use (&$steps): bool {
+      $steps[] = ["step" => $step, "ok" => $ok, "message" => $ok ? null : $message];
+      return $ok;
+    };
+    $try = function (callable $action, string $fallback): array {
+      $this->lastError = null;
+      $ok = $action();
+      return [$ok, $this->lastError ?? $fallback];
+    };
+    $written = $record("write", ...$try(fn() => $this->put($key, $temporary, "text/plain"), "The file couldn't be stored"));
+    @unlink($temporary);
+    if (!$written) return $steps;
+    $record("read", ...$try(fn() => $this->get($key) === $contents, "What was read back isn't what was stored"));
+    if ($this->isPublic()) {
+      $problem = $this->publicProblem($key, $contents);
+      $record("public", $problem === null, $problem);
+    }
+    $record("delete", ...$try(fn() => $this->delete($key), "The file couldn't be deleted"));
+    return $steps;
+  }
+
+  /** Why a file stored under $key can't be fetched by its public link, or null if it can. Only for a public location */
+  protected function publicProblem(string $key, string $contents): ?string
+  {
+    return null;
+  }
+
+  /** The Content-Type to store a file with, given the one asked for */
+  public function contentType(string $extension, ?string $wanted): ?string
+  {
+    return $wanted;
+  }
+
+  /** Whether an address for a bucket, or a public address, is an http(s) one with nothing in it but a host, a port and a path */
+  protected static function validUrl(string $url): bool
+  {
+    if (strlen($url) > 500 or preg_match('#[^A-Za-z0-9.:/_~%\[\]-]#', $url)) return false;
+    $parts = parse_url($url);
+    return is_array($parts) and in_array(strtolower($parts['scheme'] ?? ""), ["http", "https"], true)
+      and preg_match('/^([A-Za-z0-9._-]+|\[[0-9A-Fa-f:.]+\])$/', $parts['host'] ?? "") === 1;
+  }
+
+  /** The address of a public location, without a slash on the end, or null if $url isn't one */
+  public static function publicUrlFrom(string $url): ?string
+  {
+    $url = rtrim(trim($url), "/");
+    return self::validUrl($url) ? $url : null;
+  }
+
+  /**
+   * Checks what the File storage page's form says about a location of this type, and makes its storageLocations_settings.
+   *
+   * @param array $input Strings, by the names of the form's fields
+   * @param array $saved The location's settings so far, for what the form leaves out because it is never sent to browsers
+   * @return array|string The settings, or what's wrong
+   */
+  abstract public static function settingsFrom(array $input, array $saved): array|string;
+
+  /** Its settings as settingsFrom() was given them, for the form to show again. This goes to the browser, so never a secret */
+  abstract public function formValues(): array;
+
+  /** Its settings, secrets included: not for a browser */
+  public function settings(): array
+  {
+    return $this->settings;
+  }
+
+  /** The location's row, as make() takes it */
+  public function row(): array
+  {
+    return $this->row;
+  }
+
+  /** The location's own choice of "delivery" or "upload" (null to follow the server's configuration), or its "publicUrl" */
+  public function chosen(string $what): ?string
+  {
+    return $this->row['storageLocations_' . $what] ?? null;
+  }
+
   public function id(): int
   {
-    return (int) $this->row['storageLocations_id'];
+    return (int) ($this->row['storageLocations_id'] ?? 0); //0 for one that isn't saved yet
   }
 
   /** What the location is called: "S3 bucket" and "Local folder" for the built-in ones */
@@ -370,7 +560,7 @@ abstract class FileStorage
     return in_array($choice, $allowed, true) ? $choice : null;
   }
 
-  /** How browsers get files from here: "server", through this server, or "signed", from the bucket itself with a signed link */
+  /** How browsers get files from here: "server", through this server, "signed", from the bucket itself with a signed link, or "public", with a permanent link anyone can open */
   abstract public function delivery(): string;
 
   /** How browsers send files here: "server", through this server, or "direct", straight to the bucket */
@@ -410,7 +600,7 @@ abstract class FileStorage
 
   /**
    * A link the user's browser can fetch the file from, which works for anyone who has it until $expiry (a strtotime()
-   * string such as "+10 minutes"). Callers must check the user may see the file first: see bCMS::s3URL.
+   * string such as "+10 minutes"), or for good in a public location. Callers must check the user may see the file first: see bCMS::s3URL.
    *
    * @param bool $withDisposition Whether to ask for a Content-Disposition header, which some image proxies can't handle
    */

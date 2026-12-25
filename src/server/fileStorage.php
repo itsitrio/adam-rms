@@ -30,21 +30,35 @@ if (isset($_POST['savingStorageRules']) and $_POST['savingStorageRules'] == "tru
 		"FILES_STORAGE_LARGE_MB" => $size === "" ? "0" : $size,
 		"FILES_STORAGE_LARGE_DRIVER" => is_string($_POST['FILES_STORAGE_LARGE_DRIVER'] ?? null) ? $_POST['FILES_STORAGE_LARGE_DRIVER'] : "",
 	];
+	// The default location is a setting of the configuration page's, offered here too as that page only knows the built-in ones
+	$default = is_string($_POST['FILES_STORAGE_DRIVER'] ?? null) ? $_POST['FILES_STORAGE_DRIVER'] : null;
+	if (!isset($locations[$default ?? ""]) or $default === FileStorage::configured()->reference()) $default = null; // As it is
 	// A rule can't send files to a location that isn't set up
-	$used = array_merge(array_values($kinds), array_values(array_filter($businesses)), (is_numeric($input['FILES_STORAGE_LARGE_MB']) and $input['FILES_STORAGE_LARGE_MB'] > 0) ? [$input['FILES_STORAGE_LARGE_DRIVER']] : []);
+	$used = array_merge(array_values($kinds), array_values(array_filter($businesses)), (is_numeric($input['FILES_STORAGE_LARGE_MB']) and $input['FILES_STORAGE_LARGE_MB'] > 0) ? [$input['FILES_STORAGE_LARGE_DRIVER']] : [], $default === null ? [] : [$default]);
 	foreach ($problems as $name => $problem) {
 		if ($problem !== null and in_array((string) $name, $used, true)) $PAGEDATA['errors']['rules'] = $problem . ", so no files can be sent there";
+	}
+	// Nor to a public one, except the kinds of file that are shown without a login
+	foreach ($locations as $name => $location) {
+		if (!$location->isPublic()) continue;
+		$private = array_filter($kinds, fn($driver, $kind) => $driver === (string) $name and !$location->accepts($kind), ARRAY_FILTER_USE_BOTH);
+		if (count($private) > 0) $PAGEDATA['errors']['rules'] = $location->name() . " has public links, so it can't be used for files that need a login: " . implode(", ", array_intersect_key(FileStorage::KINDS, $private));
+		elseif (in_array((string) $name, array_slice($used, count($kinds)), true)) $PAGEDATA['errors']['rules'] = $location->name() . " has public links, so only a rule for a kind of file shown without a login can send files there";
 	}
 	if (count($PAGEDATA['errors']) === 0) {
 		$update = $CONFIGCLASS->formArrayProcess($input, "File Storage Rules");
 		if (is_array($update)) $PAGEDATA['errors'] = $update;
 		else {
+			if ($default !== null) {
+				$update = $CONFIGCLASS->formArrayProcess(["FILES_STORAGE_DRIVER" => $default], "File Storage");
+				if ($update !== true) throw new Exception("Couldn't save the default storage location");
+			}
 			foreach ($businesses as $instanceId => $driver) {
 				$DBLIB->where("instances_id", $instanceId);
 				$DBLIB->where("instances_deleted", 0);
 				$DBLIB->update("instances", ["instances_storageLocation" => $driver === null ? null : $locations[$driver]->id(), "instances_storageDriver" => $driver === null ? null : $locations[$driver]->type()]);
 			}
-			$bCMS->auditLog("EDIT-FILE-STORAGE-RULES", "config", json_encode($input + ["businesses" => array_filter($businesses)]), $AUTH->data['users_userid']);
+			$bCMS->auditLog("EDIT-FILE-STORAGE-RULES", "config", json_encode($input + ($default === null ? [] : ["FILES_STORAGE_DRIVER" => $default]) + ["businesses" => array_filter($businesses)]), $AUTH->data['users_userid']);
 			header("Location: " . $CONFIG['ROOTURL'] . "/server/fileStorage.php?saved");
 			die();
 		}
@@ -57,7 +71,7 @@ $PAGEDATA['configured'] = FileStorage::configured()->reference();
 $PAGEDATA['drivers'] = [];
 foreach ($locations as $name => $location) {
 	$location->whereHeld();
-	$held = $DBLIB->getOne("s3files", ["COUNT(*) AS files", "COALESCE(SUM(s3files_meta_size), 0) AS size"]);
+	$held = $DBLIB->getOne("s3files", ["COUNT(*) AS files", "COALESCE(SUM(s3files_meta_size), 0) AS size", "COALESCE(SUM(s3files_meta_type IN (" . implode(", ", FileStorage::PUBLIC_KINDS) . ")), 0) AS publicFiles"]);
 	$PAGEDATA['drivers'][$name] = [
 		"name" => $name,
 		"type" => $location->type(),
@@ -66,9 +80,22 @@ foreach ($locations as $name => $location) {
 		"where" => $location->where(),
 		"files" => (int) $held['files'],
 		"size" => (int) $held['size'],
+		"publicFiles" => (int) $held['publicFiles'], // Those that a move to a public location would take
 		"problem" => $problems[$name],
+		"id" => $location->id(),
+		"builtIn" => $location->isBuiltIn(),
+		"public" => $location->isPublic(),
+		"delivery" => $location->delivery(),
+		"upload" => $location->uploadMethod(),
+		// For the form that edits it. This is in the page, so formValues() leaves out secrets
+		"form" => ["storageLocations_id" => $location->id(), "builtIn" => $location->isBuiltIn(), "type" => $location->type(), "name" => $location->name(), "files" => (int) $held['files'], "delivery" => (string) $location->chosen("delivery"), "upload" => (string) $location->chosen("upload"), "publicUrl" => (string) $location->chosen("publicUrl")] + $location->formValues(),
 	];
 }
+
+$PAGEDATA['presets'] = S3FileStorage::PRESETS;
+$PAGEDATA['transferMode'] = $CONFIGCLASS->get('FILES_TRANSFER_MODE') === "Server" ? "Server" : "Direct"; // What a location that makes no choice of its own follows
+$PAGEDATA['publicKinds'] = FileStorage::PUBLIC_KINDS;
+$PAGEDATA['default'] = $PAGEDATA['configured'];
 
 $rules = FileStorage::rules();
 $referenceOf = fn($id) => $id === null ? null : FileStorage::byId($id)->reference();
@@ -83,6 +110,7 @@ foreach ($PAGEDATA['businesses'] as $key => $business) $PAGEDATA['businesses'][$
 if (count($PAGEDATA['errors']) > 0) {
 	$PAGEDATA['rules']['kinds'] = $kinds;
 	$PAGEDATA['rules']['largeDriver'] = $input['FILES_STORAGE_LARGE_DRIVER'];
+	if ($default !== null) $PAGEDATA['default'] = $default;
 	$PAGEDATA['largeMegabytes'] = $input['FILES_STORAGE_LARGE_MB'];
 	foreach ($PAGEDATA['businesses'] as $key => $business) {
 		if (array_key_exists($business['instances_id'], $businesses)) $PAGEDATA['businesses'][$key]['location'] = $businesses[$business['instances_id']];

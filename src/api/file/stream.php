@@ -1,7 +1,7 @@
 <?php
 /*
  * Sends a file from a storage bucket whose files go through this server (S3FileStorage::delivery() is "server", as
- * with FILES_TRANSFER_MODE = Server). Links to it are made for $bCMS->s3URL(), after it has checked the file may be
+ * with FILES_TRANSFER_MODE = Server), or a forced download from one with public links, which can't ask for that. Links to it are made for $bCMS->s3URL(), after it has checked the file may be
  * seen, and carry an expiry and a signature in place of a session, as a pre-signed S3 link would.
  *  Parameters
  *      f (required) - the file id
@@ -17,7 +17,7 @@ function streamRefuse($status, $message)
     finish(false, ["code" => null, "message" => $message]);
 }
 
-if ($CONFIG['FILES_ENABLED'] !== "Enabled" or !FileStorage::anyBucketDelivers("server")) streamRefuse(404, "File not found");
+if ($CONFIG['FILES_ENABLED'] !== "Enabled" or !(FileStorage::anyBucketDelivers("server") or FileStorage::anyBucketDelivers("public"))) streamRefuse(404, "File not found");
 $fileid = $_GET['f'] ?? null;
 $download = $_GET['d'] ?? null;
 $expires = $_GET['exp'] ?? null;
@@ -37,7 +37,7 @@ if (!$storage instanceof S3FileStorage) {
     header("Location: " . $storage->url($file, $download === "1", "@" . $expires));
     die();
 }
-if ($storage->delivery() !== "server") streamRefuse(404, "File not found");
+if ($storage->delivery() === "signed") streamRefuse(404, "File not found");
 
 $contentType = $bCMS->s3ContentType($file['s3files_extension']);
 // A link's file never changes, so the browser may keep it until the link expires without checking. When it does

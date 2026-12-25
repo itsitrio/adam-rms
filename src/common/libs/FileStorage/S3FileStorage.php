@@ -15,6 +15,25 @@ class S3FileStorage extends FileStorage
     "serverEndpoint" => 'AWS_S3_SERVER_ENDPOINT', "browserEndpoint" => 'AWS_S3_BROWSER_ENDPOINT', "pathStyle" => 'AWS_S3_ENDPOINT_PATHSTYLE',
   ];
 
+  /**
+   * The providers the File storage page's form knows, so that it only has to ask for what each needs. "endpoint" is where
+   * the bucket is reached, with {account} or {region} for what is asked for (null: ask for the endpoint), "region" the one
+   * to use when none is given (null: ask for it), and "pathStyle" whether the bucket goes in the path. A location keeps
+   * the values worked out from these, so correcting one here changes new locations, and others when they're next saved.
+   */
+  const PRESETS = [
+    "r2" => ["name" => "Cloudflare R2", "endpoint" => "https://{account}.r2.cloudflarestorage.com", "region" => "auto", "pathStyle" => "Enabled", "example" => null],
+    "aws" => ["name" => "AWS S3", "endpoint" => "https://s3.{region}.amazonaws.com", "region" => null, "pathStyle" => "Disabled", "example" => "us-east-1"],
+    "b2" => ["name" => "Backblaze B2", "endpoint" => "https://s3.{region}.backblazeb2.com", "region" => null, "pathStyle" => "Disabled", "example" => "us-west-004"],
+    "spaces" => ["name" => "DigitalOcean Spaces", "endpoint" => "https://{region}.digitaloceanspaces.com", "region" => null, "pathStyle" => "Disabled", "example" => "nyc3"],
+    "wasabi" => ["name" => "Wasabi", "endpoint" => "https://s3.{region}.wasabisys.com", "region" => null, "pathStyle" => "Disabled", "example" => "us-east-1"],
+    "gcs" => ["name" => "Google Cloud Storage", "endpoint" => "https://storage.googleapis.com", "region" => "auto", "pathStyle" => "Enabled", "example" => null],
+    "other" => ["name" => "MinIO or another service", "endpoint" => null, "region" => "us-east-1", "pathStyle" => "Enabled", "example" => null],
+  ];
+
+  /** Extra options for the connections made while testing, which mustn't wait long for a bucket that isn't there */
+  private array $clientOptions = [];
+
   /** @var Aws\S3\S3Client[] */
   private array $clients = [];
 
@@ -41,7 +60,36 @@ class S3FileStorage extends FileStorage
 
   public function delivery(): string
   {
-    return $this->choice("storageLocations_delivery", ["server", "signed"]) ?? (self::serverTransfer() ? "server" : "signed");
+    return $this->choice("storageLocations_delivery", ["server", "signed", "public"]) ?? (self::serverTransfer() ? "server" : "signed");
+  }
+
+  public function isPublic(): bool
+  {
+    return $this->choice("storageLocations_delivery", ["public"]) !== null;
+  }
+
+  /** The address a public location's files are at, or null if it isn't a valid one */
+  private function publicUrl(): ?string
+  {
+    return self::publicUrlFrom((string) $this->chosen("publicUrl"));
+  }
+
+  /** The permanent link to what is kept under $key, at the address $base */
+  private static function publicLink(string $base, string $key): string
+  {
+    return $base . "/" . implode("/", array_map('rawurlencode', explode("/", $key)));
+  }
+
+  /**
+   * Files in a public location are opened at its own address, where nothing adds the headers that api/file/stream.php
+   * does. So that a page or a drawing with script in it can't be made to run there, the type comes from the extension
+   * rather than the uploader, and anything that isn't a picture, a PDF, sound, video or plain text is a download.
+   */
+  public function contentType(string $extension, ?string $wanted): ?string
+  {
+    if (!$this->isPublic()) return $wanted;
+    $type = LocalFileStorage::mimeType($extension);
+    return ($type !== "image/svg+xml" and in_array($type, LocalFileStorage::INLINE_TYPES, true)) ? $type : "application/octet-stream";
   }
 
   public function uploadMethod(): string
@@ -72,7 +120,94 @@ class S3FileStorage extends FileStorage
     foreach (["bucket", "key", "secret", "serverEndpoint"] as $setting) {
       if (trim($this->setting($setting)) === "") return $this->isBuiltIn() ? "The S3 bucket's details haven't been filled in" : "The details of " . $this->name() . " haven't been filled in";
     }
+    if ($this->isPublic() and $this->publicUrl() === null) return $this->name() . " has no public URL";
     return null;
+  }
+
+  public static function settingsFrom(array $input, array $saved): array|string
+  {
+    $value = fn($name) => trim((string) ($input[$name] ?? ""));
+    $preset = self::PRESETS[$value("preset")] ?? null;
+    if ($preset === null) return "Choose the provider";
+    if (!preg_match('/^[A-Za-z0-9][A-Za-z0-9._-]{0,254}$/', $value("bucket"))) return "Enter the bucket's name, which has only letters, numbers, dots, dashes and underscores";
+    $region = $value("region") === "" ? (string) $preset['region'] : $value("region");
+    if (!preg_match('/^[A-Za-z0-9-]{1,50}$/', $region)) return "Enter the bucket's region, such as " . ($preset['example'] ?? "us-east-1");
+    $endpoint = $value("serverEndpoint");
+    $account = $value("account");
+    if ($account !== "" and !preg_match('/^[A-Za-z0-9]{1,64}$/', $account)) return "The account ID has only letters and numbers";
+    if ($endpoint === "") {
+      if ($preset['endpoint'] === null) return "Enter the endpoint, the address of the service's S3 API";
+      if ($account === "" and str_contains($preset['endpoint'], "{account}")) return "Enter the account ID";
+      $endpoint = self::presetEndpoint($preset, $account, $region);
+    }
+    foreach ([$endpoint, $value("browserEndpoint")] as $address) {
+      if ($address !== "" and !self::validUrl($address)) return "Endpoints must be http:// or https:// addresses";
+    }
+    if (!in_array($value("pathStyle"), ["", "Enabled", "Disabled"], true)) return "Path-style requests are either enabled or disabled";
+    $secret = $value("secret") === "" ? (string) ($saved['secret'] ?? "") : $value("secret");
+    foreach (["access key ID" => $value("key"), "secret access key" => $secret] as $name => $credential) {
+      if ($credential === "") return "Enter the " . $name;
+      if (strlen($credential) > 1000 or preg_match('/[^\x21-\x7E]/', $credential)) return "The " . $name . " isn't valid";
+    }
+    return [
+      "preset" => $value("preset"), "account" => $account, "bucket" => $value("bucket"), "region" => $region, "key" => $value("key"), "secret" => $secret,
+      "serverEndpoint" => rtrim($endpoint, "/"), "browserEndpoint" => rtrim($value("browserEndpoint"), "/"),
+      "pathStyle" => $value("pathStyle") === "" ? $preset['pathStyle'] : $value("pathStyle"),
+    ];
+  }
+
+  private static function presetEndpoint(array $preset, string $account, string $region): string
+  {
+    return str_replace(["{account}", "{region}"], [$account, $region], (string) $preset['endpoint']);
+  }
+
+  public function formValues(): array
+  {
+    if ($this->isBuiltIn()) return []; //Its settings are on the configuration page
+    $name = isset(self::PRESETS[$this->settings['preset'] ?? ""]) ? $this->settings['preset'] : "other";
+    $preset = self::PRESETS[$name];
+    $values = ["preset" => $name, "account" => (string) ($this->settings['account'] ?? ""), "bucket" => $this->setting("bucket"), "region" => $this->setting("region"), "key" => $this->setting("key")];
+    //What the preset gives is left empty, so that it is worked out again if the account or the region is changed
+    if ($values['region'] === $preset['region']) $values['region'] = "";
+    $endpoint = $this->setting("serverEndpoint");
+    $values['serverEndpoint'] = ($preset['endpoint'] !== null and $endpoint === self::presetEndpoint($preset, $values['account'], $this->setting("region"))) ? "" : $endpoint;
+    $values['browserEndpoint'] = $this->setting("browserEndpoint") === $endpoint ? "" : $this->setting("browserEndpoint");
+    $pathStyle = $this->setting("pathStyle") === "Enabled" ? "Enabled" : "Disabled";
+    $values['pathStyle'] = $pathStyle === $preset['pathStyle'] ? "" : $pathStyle;
+    return $values;
+  }
+
+  public function test(): array
+  {
+    $this->clientOptions = ['http' => ['connect_timeout' => 5, 'timeout' => 15], 'retries' => 0];
+    $this->clients = [];
+    $steps = parent::test();
+    $this->clientOptions = [];
+    $this->clients = [];
+    return $steps;
+  }
+
+  protected function publicProblem(string $key, string $contents): ?string
+  {
+    $base = $this->publicUrl();
+    if ($base === null) return "There is no public URL";
+    try {
+      $response = (new GuzzleHttp\Client())->get(self::publicLink($base, $key), ['connect_timeout' => 5, 'timeout' => 15, 'allow_redirects' => false, 'http_errors' => false]);
+    } catch (Exception $e) {
+      return "The public URL couldn't be reached";
+    }
+    if ($response->getStatusCode() !== 200) return "The public URL answered with status " . $response->getStatusCode();
+    return (string) $response->getBody() === $contents ? null : "The public URL answered with something other than the file";
+  }
+
+  /** Remembers what went wrong, for test(): only the bucket's code for it, as the whole message can hold the request */
+  private function failed(Exception $e): false
+  {
+    $code = $e instanceof Aws\Exception\AwsException ? (string) $e->getAwsErrorCode() : "";
+    if (preg_match('/^[A-Za-z0-9.]{1,60}$/', $code)) $this->lastError = "The bucket answered " . $code;
+    elseif ($e instanceof Aws\Exception\AwsException and $e->getStatusCode()) $this->lastError = "The bucket answered with status " . $e->getStatusCode();
+    else $this->lastError = "The bucket couldn't be reached";
+    return false;
   }
 
   /**
@@ -82,7 +217,9 @@ class S3FileStorage extends FileStorage
    */
   protected function client(bool $forBrowser): Aws\S3\S3Client
   {
-    return $this->clients[(int) $forBrowser] ??= new Aws\S3\S3Client([
+    //Newer SDKs add checksum headers that some S3-compatible services refuse. The built-in location keeps the SDK's defaults
+    $options = $this->clientOptions + ($this->isBuiltIn() ? [] : ['request_checksum_calculation' => 'when_required', 'response_checksum_validation' => 'when_required']);
+    return $this->clients[(int) $forBrowser] ??= new Aws\S3\S3Client($options + [
       'version' => 'latest',
       'region' => $this->setting("region"),
       'endpoint' => $this->setting($forBrowser ? "browserEndpoint" : "serverEndpoint"),
@@ -101,11 +238,12 @@ class S3FileStorage extends FileStorage
       'Key' => $key,
       'SourceFile' => $sourceFile,
     ];
+    $contentType = $this->contentType(pathinfo($key, PATHINFO_EXTENSION), $contentType);
     if ($contentType) $parameters['ContentType'] = $contentType;
     try {
       $result = $this->client(false)->putObject($parameters);
     } catch (Exception $e) {
-      return false;
+      return $this->failed($e);
     }
     return $result['@metadata']['statusCode'] === 200;
   }
@@ -115,7 +253,7 @@ class S3FileStorage extends FileStorage
     try {
       $result = $this->client(false)->getObject(['Bucket' => $this->where(), 'Key' => $key] + ($firstBytes === null ? [] : ['Range' => 'bytes=0-' . ($firstBytes - 1)]));
     } catch (Exception $e) {
-      return false;
+      return $this->failed($e);
     }
     return (string) $result['Body'];
   }
@@ -177,7 +315,7 @@ class S3FileStorage extends FileStorage
     try {
       $this->client(false)->deleteObject(['Bucket' => $this->where(), 'Key' => $key]);
     } catch (Exception $e) {
-      return false;
+      return $this->failed($e);
     }
     return true;
   }
@@ -229,8 +367,15 @@ class S3FileStorage extends FileStorage
   {
     global $CONFIGCLASS;
     $bucket = $this->where();
-    if ($bucket === "" or (!$this->isBuiltIn() and $this->delivery() === "server" and $this->uploadMethod() === "server")) return [];
+    if ($bucket === "") return [];
     $origins = [];
+    if ($this->isPublic() and $this->publicUrl() !== null) {
+      $address = parse_url($this->publicUrl());
+      $origins[] = $address['scheme'] . "://" . $address['host'] . (isset($address['port']) ? ":" . $address['port'] : "");
+    }
+    //The bucket itself, unless browsers never reach it. The built-in location's is left out only when both were chosen for it, not by FILES_TRANSFER_MODE
+    $chosen = (!$this->isBuiltIn() or ($this->chosen("delivery") !== null and $this->chosen("upload") !== null));
+    if ($chosen and $this->delivery() !== "signed" and $this->uploadMethod() === "server") return $origins;
     $addresses = [$this->setting("browserEndpoint")];
     if ($this->usesCloudFront()) $addresses[] = (string) $CONFIGCLASS->get('AWS_CLOUDFRONT_ENDPOINT');
     foreach ($addresses as $index => $address) {
@@ -247,6 +392,11 @@ class S3FileStorage extends FileStorage
   public function url(array $file, bool $forceDownload, string $expiry, bool $withDisposition = true): string|false
   {
     global $CONFIGCLASS;
+    if ($this->delivery() === "public") {
+      //A plain link can't ask for a download. And should a file be here that mustn't be, it isn't given one
+      $publicUrl = ($forceDownload or !$this->accepts($file['s3files_meta_type'] ?? null)) ? null : $this->publicUrl();
+      return $publicUrl === null ? $this->streamUrl($file, $forceDownload, $expiry) : self::publicLink($publicUrl, self::key($file));
+    }
     if ($this->delivery() === "server") return $this->streamUrl($file, $forceDownload, $expiry);
     if ($this->usesCloudFront()) {
       // Create a CloudFront Client to sign the string

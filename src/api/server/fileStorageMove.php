@@ -36,6 +36,7 @@ if ($to !== "rules") {
         $filter[$key] = (int) round($_POST[$name] * 1048576);
     }
 }
+if ($to !== "rules" and isset($filter['kind']) and !$to->accepts($filter['kind'])) finish(false, ["code" => "STATUS-ERROR", "message" => $to->name() . " has public links, so it can't hold files of a kind that needs a login"]);
 $deleteSource = (isset($_POST['deleteSource']) and $_POST['deleteSource'] === "1");
 $after = (isset($_POST['after']) and is_numeric($_POST['after'])) ? (int) $_POST['after'] : 0;
 
@@ -46,7 +47,7 @@ $belongs = FileStorage::belongsSql();
 FileStorage::whereToMove($to, $filter);
 $DBLIB->where("s3files.s3files_id", $after, ">");
 $DBLIB->orderBy("s3files.s3files_id", "ASC");
-$files = $DBLIB->get("s3files", 50, ["s3files.s3files_id", "s3files.s3files_path", "s3files.s3files_filename", "s3files.s3files_extension", "s3files.s3files_storage", "s3files.storageLocations_id", "s3files.s3files_name", $belongs . " AS belongs"]);
+$files = $DBLIB->get("s3files", 50, ["s3files.s3files_id", "s3files.s3files_path", "s3files.s3files_filename", "s3files.s3files_extension", "s3files.s3files_storage", "s3files.storageLocations_id", "s3files.s3files_name", "s3files.s3files_meta_type", $belongs . " AS belongs"]);
 
 $moved = []; //How many went "from X to Y"
 $failed = [];
@@ -63,7 +64,11 @@ foreach ($files as $file) {
         $journey = "from " . $source->shortName() . " to " . $target->shortName();
         $moved[$journey] = ($moved[$journey] ?? 0) + 1;
         if ($deleteSource and !$result['sourceDeleted']) $notDeleted[] = ["id" => $after, "name" => $name];
-    } else $failed[] = ["id" => $after, "name" => $name, "reason" => $result['error'] === "read" ? "Couldn't be read from " . $source->shortName() : "Couldn't be stored in " . $target->shortName()];
+    } else $failed[] = ["id" => $after, "name" => $name, "reason" => match ($result['error']) {
+        "read" => "Couldn't be read from " . $source->shortName(),
+        "kind" => "Needs a login, so can't be kept in " . $target->shortName(),
+        default => "Couldn't be stored in " . $target->shortName(),
+    }];
     if (microtime(true) >= $stopAt) break;
 }
 
@@ -80,7 +85,7 @@ finish(true, null, ["moved" => array_sum($moved), "failed" => $failed, "notDelet
 /** @OA\Post(
  *     path="/server/fileStorageMove.php",
  *     summary="Move Stored Files",
- *     description="Move stored files from one storage location to another: all of them, those of a business, a kind or a size, or those that aren't where the storage rules put them. Each call moves files for a few seconds: call again with the returned after until remaining is 0
+ *     description="Move stored files from one storage location to another: all of them, those of a business, a kind or a size, or those that aren't where the storage rules put them. A public location only takes the kinds of file that are shown without a login. Each call moves files for a few seconds: call again with the returned after until remaining is 0
 Requires Server Permission CONFIG:SET
 ",
  *     operationId="moveStoredFiles",
