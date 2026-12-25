@@ -712,6 +712,9 @@ test.describe("Moving files between S3 and local storage", () => {
         // Where only some files of a kind go straight to a bucket, the others are posted to this server for it. The configured location is the second here, by its id
         clearRules();
         setConfig("FILES_STORAGE_DRIVER", String(second));
+        // The configuration page offers it though it isn't one of the setting's options, so saving the page keeps it
+        const configuration = (await admin.page("/server/config.php")).body;
+        expect(configuration.slice(configuration.indexOf('id="config-FILES_STORAGE_DRIVER"')).match(/<option value="([^"]*)" selected/)?.[1]).toBe(String(second));
         expect((await saveRules(admin, { largeMb: "1", largeDriver: "S3" })).status).toBe(302);
         expect((await ask(2 * 1048576)).url).toContain(`/${BUCKET}/`);
         const posted = await ask(PNG.length);
