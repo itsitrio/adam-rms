@@ -27,13 +27,18 @@ if (isset($array['cmsPages_subOf'])) {
     if ($array['cmsPages_subOf'] == $array['cmsPages_id'] or !$DBLIB->getValue("cmsPages", "COUNT(*)")) finish(false, ["code" => "PARAM-ERROR", "message"=> "Page not found"]);
 }
 
-if ($array['cmsPages_visibleToGroups'] == []) $array['cmsPages_visibleToGroups'] = null;
-else $array['cmsPages_visibleToGroups'] = implode(",",$array['cmsPages_visibleToGroups']);
+// The archive and unarchive buttons send only the page and cmsPages_archived: without the rest of the form, an empty list
+// of roles or a missing checkbox says nothing about the page, so its roles and navigation setting are left as they are
+$fullForm = (array_key_exists('cmsPages_name', $array) or $array['cmsPages_id'] == "NEW");
+
+if ($array['cmsPages_visibleToGroups'] != []) $array['cmsPages_visibleToGroups'] = implode(",",$array['cmsPages_visibleToGroups']);
+elseif ($fullForm) $array['cmsPages_visibleToGroups'] = null;
+else unset($array['cmsPages_visibleToGroups']);
 
 $checkboxes = ['cmsPages_showNav'];
 foreach ($checkboxes as $checkbox) {
     if (isset($array[$checkbox]) and $array[$checkbox] == "on") $array[$checkbox] = 1;
-    else $array[$checkbox] = 0;
+    elseif ($fullForm or isset($array[$checkbox])) $array[$checkbox] = 0;
 }
 
 if (strlen($array['cmsPages_id']) <1 and $array['cmsPages_id'] != "NEW") finish(false, ["code" => "PARAM-ERROR", "message"=> "No data for action"]);
