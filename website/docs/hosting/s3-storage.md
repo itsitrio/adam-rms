@@ -4,12 +4,17 @@ title: File & Image Storage
 help_for: [server/fileStorage.php]
 ---
 
-AnthroRMS can keep uploaded images and files (asset photos, project documents, invoices, user pictures and so on) in one or more **storage locations**. There are two types:
+AnthroRMS can keep uploaded images and files (asset photos, project documents, invoices, user pictures and so on) in one or more **storage locations**. There are five types:
 
 - **A folder**: a folder on the AnthroRMS server. Nothing else needs setting up, which makes it the simplest choice for most self-hosted installations. Keep the folder on a volume (in Docker) and back it up along with the database.
 - **A bucket**: a bucket in [AWS S3](https://aws.amazon.com/s3/) or an S3-compatible service such as [Cloudflare R2](https://developers.cloudflare.com/r2/), [Backblaze B2](https://www.backblaze.com/), [DigitalOcean Spaces](https://www.digitalocean.com/products/spaces) or MinIO.
+- **[WebDAV](#webdav)**: a folder in Nextcloud, ownCloud, a NAS or anything else that speaks WebDAV.
+- **[SFTP](#sftp)**: a folder on a server you can reach over SSH.
+- **[Azure](#azure)**: a container in Azure Blob Storage.
 
-One of each is built in, called **Local folder** and **S3 bucket**. Their details are settings on the **File Storage** tab of the [configuration page](./configuration-reference#file-storage), and many installations only ever need one of them. You can add as many more as you like on the [File storage page](#storage-locations), each with its own way of getting files to and from people's browsers.
+For a network share (SMB, NFS and the like), mount it on the AnthroRMS server and add it as a [folder](#network-shares).
+
+A folder and a bucket are built in, called **Local folder** and **S3 bucket**. Their details are settings on the **File Storage** tab of the [configuration page](./configuration-reference#file-storage), and many installations only ever need one of them. You can add as many more as you like on the [File storage page](#storage-locations), each with its own way of getting files to and from people's browsers.
 
 Whichever you choose, set **File storage enabled** to `Enabled`, or nobody can upload files.
 
@@ -21,10 +26,11 @@ A server administrator can also limit how much each business stores, or turn fil
 
 Click **Server admin** at the bottom of the menu on the left, then **File storage**. You need the **Change the server configuration** server permission (`CONFIG:SET`). The page lists every location: where it is, how files get to and from it, how many it holds, and what's missing if it isn't set up.
 
-**Add a location** adds a bucket or a folder:
+**Add a location** adds a location of any type:
 
 - For a **bucket**, choose the provider, and the form asks for what that provider needs. AnthroRMS works out the rest, and shows it under **Advanced connection settings**, where you can change any of it.
 - For a **folder**, give its absolute path. It can't be inside the web root (`src`), and the web server must be able to write to it. In Docker, mount a volume there so the files outlive the container.
+- For the others, see [WebDAV](#webdav), [SFTP](#sftp) and [Azure Blob Storage](#azure).
 
 | Provider | What it asks for | Endpoint it uses |
 |----------|------------------|------------------|
@@ -36,13 +42,15 @@ Click **Server admin** at the bottom of the menu on the left, then **File storag
 | Google Cloud Storage | Nothing more. The access key must be an [HMAC key](https://cloud.google.com/storage/docs/authentication/hmackeys) | `https://storage.googleapis.com` |
 | MinIO or another service | Endpoint | The one you give |
 
-All of them also need the bucket's name, an access key ID and a secret access key. Once saved, the secret is never shown again: leave it blank when you edit the location to keep the one it has.
+All of them also need the bucket's name, an access key ID and a secret access key.
 
-**Test connection** stores a small file in the location, reads it back and deletes it, and says which step failed if one did. For a location with [public links](#public-links), it also opens the file by its public link.
+Once saved, a location's secrets (such as a secret access key, a password or a private key) are never shown again: leave them blank when you edit the location to keep the ones it has. If you change the server a password is for, enter the password again.
 
-**Edit** changes a location. If you change where it points, its files aren't moved, so only do that if they are already in the new place. For the built-in bucket, only how its files travel can be changed here.
+**Test connection** stores a small file in the location, reads it back and deletes it, and says which step failed if one did. For a location with [public links](#public-links), it also opens the file by its public link. For a [read-only](#read-only) location, it only reads.
 
-**Delete** removes a location from AnthroRMS, and leaves the bucket or folder itself alone. A location that still holds files can't be deleted until you [move them](#moving-files-between-drivers), nor can one that new files are still sent to. The built-in locations can't be deleted.
+**Edit** changes a location. If you change where it points, its files aren't moved, so only do that if they are already in the new place. For the built-in bucket, only how its files travel and whether it is read-only can be changed here, and for the built-in folder, only whether it is read-only.
+
+**Delete** removes a location from AnthroRMS, and leaves the place itself alone. A location that still holds files can't be deleted until you [move them](#moving-files-between-drivers), nor can one that new files are still sent to. The built-in locations can't be deleted.
 
 ### How files travel {#delivery}
 
@@ -57,7 +65,7 @@ and how they upload to it:
 - **Through this server**: up to 25MB a file. The bucket needs no CORS policy.
 - **From the browser straight to the bucket**: files don't pass through your server, so its limits don't apply. The bucket needs a CORS policy that allows uploads from your site.
 
-**Follow the server setting** does what [File transfer mode](#file-transfer-mode) says for both. Files in a folder always go through the server.
+**Follow the server setting** does what [File transfer mode](#file-transfer-mode) says for both. Files in a location of any other type always go through this server, both ways, with links that are signed and expire. Browsers never need to reach the place that holds them.
 
 ### Public links {#public-links}
 
@@ -124,6 +132,65 @@ If a bucket is in one of Cloudflare's jurisdictions, such as the EU, enter its o
 
 Browsers then upload to the `r2.cloudflarestorage.com` address, not to your custom domain, which can't take signed uploads.
 
+### WebDAV {#webdav}
+
+1. Create a folder for AnthroRMS's files on the WebDAV server. AnthroRMS makes the folders inside it, but not the folder itself.
+2. On the File storage page, click **Add a location** and choose **WebDAV folder**.
+3. Enter the folder's WebDAV **address**. In Nextcloud and ownCloud it looks like `https://cloud.example.com/remote.php/dav/files/<USERNAME>/<FOLDER>`. Write a space in it as `%20`, and an `@` as `%40`.
+4. Enter the **username** and **password**. If the account uses two-factor login, create an app password for AnthroRMS. A separate account that can only see this folder is safest.
+5. Save it, and click **Test connection**.
+
+The server must accept basic authentication. Use an `https://` address: with `http://`, the password and the files travel unencrypted, which the page warns about. The server's certificate must be one that the AnthroRMS server trusts.
+
+### SFTP {#sftp}
+
+1. Create a user for AnthroRMS on the SFTP server, and a folder it can write to.
+2. On the File storage page, click **Add a location** and choose **SFTP server**.
+3. Enter the **server**, the **port** (22 if you leave it blank) and the **username**, and choose whether to log in with a password or a private key. The key can be in OpenSSH, PEM, PKCS#8 or PuTTY format. If it has a passphrase, enter that too: it is used once to unlock the key, which is then stored without it.
+4. Enter the **folder**, such as `/srv/rms`. Leave it blank for the one the user starts in.
+5. Enter the **host key fingerprint**, as described below.
+6. Save it, and click **Test connection**.
+
+The host key fingerprint proves that AnthroRMS is talking to your server and not to another one pretending to be it. If the fingerprint is wrong, AnthroRMS disconnects before it sends the username or password. To find it, run this on the SFTP server itself:
+
+```sh
+for key in /etc/ssh/ssh_host_*_key.pub; do ssh-keygen -lf "$key"; done
+```
+
+It lists a fingerprint, starting `SHA256:`, for each of the server's keys. AnthroRMS uses one of them, normally the `ED25519` one. If that isn't the right one, **Test connection** says which fingerprint it saw. Only use it if it is on the list.
+
+If you leave the fingerprint blank, **the server's identity isn't checked**, and the page says so. If the server's host key is ever replaced, its files can't be opened until you enter the new fingerprint.
+
+AnthroRMS makes a new connection for each file it opens, so a page with many pictures is slower than from a folder or a bucket. SFTP is best for documents and archives.
+
+### Azure Blob Storage {#azure}
+
+1. In the Azure portal, create a storage account and a **container** in it. Keep the container's access level **Private**.
+2. Under **Security + networking → Access keys**, copy one of the account's two keys. **Allow storage account key access** must be enabled in the account's configuration.
+3. On the File storage page, click **Add a location** and choose **Azure Blob Storage**.
+4. Enter the **storage account name**, the **container name** and the **account key**. Leave the **endpoint** blank, unless the account is in a national cloud (such as `https://<ACCOUNT>.blob.core.usgovcloudapi.net`) or you use the Azurite emulator (`http://<HOST>:10000/<ACCOUNT>`).
+5. Save it, and click **Test connection**.
+
+The account key gives access to everything in the storage account, so use an account that holds nothing else. A file can be up to 5000 MiB, though PHP's upload limit is usually much lower.
+
+### Network shares (SMB and NFS) {#network-shares}
+
+Mount the share on the AnthroRMS server with the operating system's own tools, such as `/etc/fstab` or a Docker volume, and add it as a **folder**. The web server (user id 33, `www-data`, in the Docker image) must be able to write to it, unless the location is [read-only](#read-only). Make sure the share is mounted before AnthroRMS starts, or files would go in the empty folder underneath it.
+
+## Read-only locations {#read-only}
+
+Turn on **Read-only** when you add or edit a location to keep it as an archive: AnthroRMS reads files from it, and never adds, changes or deletes any there. It can be a location of any type, including the built-in ones, and one that already holds files.
+
+- No new file is sent to it, whatever the rules say, and it can't be chosen in them.
+- Files can't be moved to it. They can be moved from it, but the originals always stay, even if you chose to delete them.
+- **Move files to match the rules** leaves its files alone. Use one of the other buttons to move them.
+- Files deleted in AnthroRMS disappear from it as usual, but aren't [permanently removed](#removing-deleted-files) from the archive.
+- **Test connection** only reads one of its files, or lists the location if it holds none.
+
+A location that new files are still sent to can't become read-only: change the [rules](#keeping-some-files-in-each-place) first. Nor can a location share a bucket or folder with one that isn't read-only, as what is deleted from one could be the other's.
+
+A read-only folder only has to be readable by the web server. For a stronger guarantee, also give AnthroRMS credentials that can only read, or mount the folder read-only.
+
 ## Local storage
 
 This is the built-in folder. Set these on the configuration page, or with the environment variables shown:
@@ -181,7 +248,7 @@ How files get between people's browsers and the built-in bucket, and any other w
 - **Direct** (the default): browsers upload files straight to the bucket, and download them from it, using links signed by AnthroRMS that expire. Files don't pass through your server. The **browser endpoint** must be reachable from people's browsers, and the bucket needs a CORS policy that allows uploads from your site (see the examples below).
 - **Server**: every upload and download goes through AnthroRMS, which reaches the bucket using the **server endpoint**. Browsers are never told the bucket's address, the bucket can stay private, and it needs no CORS policy. Files can be up to 25MB, and all file traffic passes through your server, so allow for the extra bandwidth. Browsers keep the files they're sent for up to an hour, so a picture shown on many pages is fetched from the bucket at most once an hour per browser; links therefore last until the end of the hour after they're made, rather than for exactly as long as asked.
 
-Server mode is the simplest way to use [Cloudflare R2](#cloudflare-r2), and a good choice for a bucket on a private network. Files kept in a folder always go through AnthroRMS, whatever this setting says. On the File storage page, each bucket can choose [its own way](#delivery) instead.
+Server mode is the simplest way to use [Cloudflare R2](#cloudflare-r2), and a good choice for a bucket on a private network. Files kept anywhere but a bucket always go through AnthroRMS, whatever this setting says. On the File storage page, each bucket can choose [its own way](#delivery) instead.
 
 ### Cloudflare R2
 
@@ -321,13 +388,14 @@ Rules apply to files uploaded from then on. Files already stored stay where they
 A few things to know:
 
 - A rule can only send files to a place that is set up, so fill in its settings first.
+- A [read-only](#read-only) location is never offered.
 - A location with [public links](#public-links) is only offered for the kinds of file that are shown without a login.
-- A file that is kept on the server is uploaded through AnthroRMS, so it can be no larger than PHP's upload limit (64MB in the Docker image). Sending large files to a bucket that browsers upload straight to avoids that limit.
+- A file that is kept anywhere but a bucket is uploaded through AnthroRMS, so it can be no larger than PHP's upload limit (64MB in the Docker image). Sending large files to a bucket that browsers upload straight to avoids that limit.
 - Files for a bucket whose uploads go through the server also pass through AnthroRMS, which limits them to 25MB when all files of their kind go to the bucket, and to PHP's upload limit otherwise.
 
 ## Moving files between locations {#moving-files-between-drivers}
 
-Files can be moved from any location to any other whenever you like: for example to stop paying for a bucket, or to move to one as your files outgrow the server's disk. Both need to be set up first.
+Files can be moved from any location to any other whenever you like: for example to stop paying for a bucket, or to move to one as your files outgrow the server's disk. Both need to be set up first. The exceptions are [read-only](#read-only) locations, which files can only be copied out of.
 
 ### From the File storage page
 
@@ -369,10 +437,10 @@ The command exits with `0` when everything worked, `1` if a file was missing or 
 
 ## Removing deleted files
 
-When a file is deleted in AnthroRMS it disappears straight away, but is kept so it could be restored. To permanently remove locally stored files that were deleted more than 30 days ago, run:
+When a file is deleted in AnthroRMS it disappears straight away, but is kept so it could be restored. To permanently remove files that were deleted more than 30 days ago from every location but buckets, run:
 
 ```sh
 docker exec -it adamrms php bin/file-storage.php purge
 ```
 
-`--days=90` changes how long deleted files are kept, and `--dry-run` lists the files that would be removed without removing them. You may want to run this on a schedule, for example weekly with cron. For files in a bucket, use the bucket's lifecycle rules instead.
+`--days=90` changes how long deleted files are kept, and `--dry-run` lists the files that would be removed without removing them. You may want to run this on a schedule, for example weekly with cron. For files in a bucket, use the bucket's lifecycle rules instead. Files in a [read-only](#read-only) location are never removed.

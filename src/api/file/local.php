@@ -101,7 +101,7 @@ $remaining = $size === null ? PHP_INT_MAX : $end - $start + 1;
 try {
     while ($remaining > 0 and !$body->eof()) {
         $chunk = $body->read(min(65536, $remaining));
-        if ($chunk === "" and $size !== null) break;
+        if ($chunk === "") break; //Cut short, or a server that has stopped answering
         echo $chunk;
         flush();
         $remaining -= strlen($chunk);

@@ -94,6 +94,7 @@
   "authenticated/small-fixes.spec.ts": 2,
   "authenticated/sql-injection.spec.ts": 56,
   "authenticated/storage-locations.spec.ts": 11,
+  "authenticated/storage-types.spec.ts": 22,
   "authenticated/tab-bars.spec.ts": 4,
   "authenticated/table-stack.spec.ts": 3,
   "authenticated/tap-targets.spec.ts": 6,
