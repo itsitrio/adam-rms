@@ -32,7 +32,7 @@
                                 <p class="small text-danger mb-0 storageProblem"><i class="fas fa-exclamation-triangle mr-1"></i>{{ driver.problem }}</p>
                             {% else %}
                                 <p class="small text-muted mb-0 text-break">{{ driver.where }}{% if driver.public %}, at {{ driver.form.publicUrl }}{% endif %}</p>
-                                {% if driver.warning %}<p class="small text-warning mb-0 storageWarning"><i class="fas fa-exclamation-triangle mr-1"></i>{{ driver.warning }}.</p>{% endif %}
+                                {% if driver.warning %}<p class="small mb-0 storageWarning"><i class="fas fa-exclamation-triangle text-warning mr-1"></i>{{ driver.warning }}.</p>{% endif %}
                             {% endif %}
                             <p class="small mb-2 storageMethods">
                                 {{ types[driver.type] }}{% if driver.form.preset is defined and driver.form.preset != 'other' %} ({{ presets[driver.form.preset].name }}){% endif %}.
