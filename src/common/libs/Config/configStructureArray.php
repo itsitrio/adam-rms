@@ -889,13 +889,18 @@ $configStructureArray = [
       },
       "name" => "File storage driver",
       "group" => "File Storage",
-      "description" => "Where uploaded files are kept: in an S3-compatible bucket (AWS S3, Backblaze B2, Cloudflare R2, MinIO etc.), or in a folder on this server (Local), which needs no other service. Changing this only affects new uploads - existing files stay where they are, and can be moved on the File storage page of the server admin, which can also send files of a business, a kind or a size to the other driver.",
+      "description" => "Where uploaded files are kept: in an S3-compatible bucket (AWS S3, Backblaze B2, Cloudflare R2, MinIO etc.), or in a folder on this server (Local), which needs no other service. Changing this only affects new uploads - existing files stay where they are, and can be moved on the File storage page of the server admin, which can also add more storage locations, make one of those the default (shown here by its number), and send files of a business, a kind or a size to another.",
       "required" => false,
-      "maxlength" => 5,
-      "minlength" => 2,
+      "maxlength" => 10,
+      "minlength" => 1,
       "options" => ["S3", "Local"],
       "verifyMatch" => function ($value, $options) {
-        return ["valid" => in_array($value, $options), "value" => $value, "error" => in_array($value, $options) ? '' : "Invalid option selected"];
+        $location = FileStorage::find($value); //One of the options, or the id of a storage location
+        if ($location?->isReadOnly()) return ["valid" => false, "value" => null, "error" => "A read-only storage location takes no new files"];
+        if ($location?->isBackup()) return ["valid" => false, "value" => null, "error" => $location->whyNoNewFiles()];
+        if ($location !== null and $location->isPublic()) return ["valid" => false, "value" => null, "error" => "A public storage location only holds the kinds of file rules send there"];
+        $valid = $location !== null;
+        return ["valid" => $valid, "value" => $value, "error" => $valid ? '' : "Invalid option selected"];
       }
     ],
     "specialRequest" => false,
@@ -945,7 +950,10 @@ $configStructureArray = [
         $kinds = json_decode($value, true);
         if (!is_array($kinds)) return ["valid" => false, "value" => null, "error" => "Not a list of kinds of file"];
         foreach ($kinds as $kind => $driver) {
-          if (!isset(FileStorage::KINDS[$kind]) or !in_array($driver, FileStorage::DRIVERS, true)) return ["valid" => false, "value" => null, "error" => "Unknown kind of file or storage driver"];
+          if (FileStorage::find($driver)?->isReadOnly()) return ["valid" => false, "value" => null, "error" => "A read-only storage location takes no new files"];
+          if (FileStorage::find($driver)?->isBackup()) return ["valid" => false, "value" => null, "error" => FileStorage::find($driver)->whyNoNewFiles()];
+          if (isset(FileStorage::KINDS[$kind]) and FileStorage::find($driver)?->accepts($kind) === false) return ["valid" => false, "value" => null, "error" => FileStorage::KINDS[$kind] . " need a login, so can't be kept in a public storage location"];
+          if (!isset(FileStorage::KINDS[$kind]) or FileStorage::find($driver) === null) return ["valid" => false, "value" => null, "error" => "Unknown kind of file or storage driver"];
         }
         return ["valid" => true, "value" => json_encode((object) $kinds), "error" => ''];
       }
@@ -986,11 +994,16 @@ $configStructureArray = [
       "group" => "File Storage Rules",
       "description" => "Where files of at least the size of a large file are kept.",
       "required" => false,
-      "maxlength" => 5,
-      "minlength" => 2,
+      "maxlength" => 10,
+      "minlength" => 1,
       "options" => ["S3", "Local"],
       "verifyMatch" => function ($value, $options) {
-        return ["valid" => in_array($value, $options), "value" => $value, "error" => in_array($value, $options) ? '' : "Invalid option selected"];
+        $location = FileStorage::find($value); //One of the options, or the id of a storage location
+        if ($location?->isReadOnly()) return ["valid" => false, "value" => null, "error" => "A read-only storage location takes no new files"];
+        if ($location?->isBackup()) return ["valid" => false, "value" => null, "error" => $location->whyNoNewFiles()];
+        if ($location !== null and $location->isPublic()) return ["valid" => false, "value" => null, "error" => "A public storage location only holds the kinds of file rules send there"];
+        $valid = $location !== null;
+        return ["valid" => $valid, "value" => $value, "error" => $valid ? '' : "Invalid option selected"];
       }
     ],
     "specialRequest" => false,
@@ -1005,7 +1018,7 @@ $configStructureArray = [
       },
       "name" => "File transfer mode",
       "group" => "File Storage",
-      "description" => "Direct: browsers upload to and download from the storage bucket themselves, using the browser endpoint. Server: every upload and download goes through AnthroRMS, which talks to the bucket using the server endpoint, so the bucket never needs to be reachable from (or visible to) browsers. Server mode limits uploads to 25MB and uses more of this server's bandwidth.",
+      "description" => "Direct: browsers upload to and download from the storage bucket themselves, using the browser endpoint. Server: every upload and download goes through AnthroRMS, which talks to the bucket using the server endpoint, so the bucket never needs to be reachable from (or visible to) browsers. Server mode uses more of this server's bandwidth.",
       "required" => false,
       "maxlength" => 6,
       "minlength" => 6,
@@ -1017,6 +1030,50 @@ $configStructureArray = [
     "specialRequest" => false,
     "default" => "Direct",
     "envFallback" => "CONFIG_FILES_TRANSFER_MODE",
+  ],
+  "FILES_UPLOAD_MAX_MB" => [
+    "form" => [
+      "type" => "number",
+      "default" => function () {
+        return "1024";
+      },
+      "name" => "Largest file uploaded through the server, in megabytes",
+      "group" => "File Storage",
+      "description" => "The largest file that can be uploaded through AnthroRMS, for files that don't go straight from the browser to a bucket. Files over 25MB are sent in parts, which are put together in this server's temporary folder, so it needs that much free space for each file being uploaded. 25 turns uploads in parts off.",
+      "required" => false,
+      "maxlength" => 24,
+      "minlength" => 1,
+      "options" => [],
+      "verifyMatch" => function ($value, $options) {
+        if (!is_numeric($value) or $value < 25 or $value > 1048576) return ["valid" => false, "value" => null, "error" => "The largest file must be a number of megabytes from 25 to 1048576"];
+        return ["valid" => true, "value" => (string) (float) $value, "error" => ''];
+      }
+    ],
+    "specialRequest" => false,
+    "default" => "1024",
+    "envFallback" => "CONFIG_FILES_UPLOAD_MAX_MB",
+  ],
+  "FILES_UPLOAD_PART_MB" => [
+    "form" => [
+      "type" => "number",
+      "default" => function () {
+        return "10";
+      },
+      "name" => "Size of each part of a large upload, in megabytes",
+      "group" => "File Storage",
+      "description" => "How much of a large file is sent in one request, when it is uploaded through AnthroRMS. Lower it if a proxy in front of the server refuses requests of this size. PHP's upload_max_filesize and post_max_size settings can make parts smaller than this, but not larger.",
+      "required" => false,
+      "maxlength" => 24,
+      "minlength" => 1,
+      "options" => [],
+      "verifyMatch" => function ($value, $options) {
+        if (!is_numeric($value) or $value < 0.1 or $value > 1024) return ["valid" => false, "value" => null, "error" => "The size of a part must be a number of megabytes from 0.1 to 1024"];
+        return ["valid" => true, "value" => (string) (float) $value, "error" => ''];
+      }
+    ],
+    "specialRequest" => false,
+    "default" => "10",
+    "envFallback" => "CONFIG_FILES_UPLOAD_PART_MB",
   ],
   "AWS_S3_KEY" => [
     "form" => [

@@ -45,8 +45,11 @@ RUN apt-get update && apt-get install -y \
     libicu-dev \ 
     libzip-dev \
     libpng-dev \
+    libjpeg62-turbo-dev \
+    libwebp-dev \
     libonig-dev \
     && rm -rf /var/lib/apt/lists/* \
+    && docker-php-ext-configure gd --with-jpeg --with-webp \
     && docker-php-ext-install -j$(nproc) gd pdo pdo_mysql mysqli intl zip mbstring opcache
 
 # Start from PHP's recommended production settings, then add our own (upload limits, OPcache and so on)

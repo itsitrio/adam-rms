@@ -281,6 +281,7 @@ const sections: [string, string][] = [
   ["Configuration", "/server/config.php"],
   ["Branding", "/server/branding.php"],
   ["File storage", "/server/fileStorage.php"],
+  ["Stored files", "/server/files.php"],
   ["Businesses", "/server/instances.php"],
   ["Users", "/server/users.php"],
   ["Permissions", "/server/permissions.php"],

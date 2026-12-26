@@ -13,6 +13,14 @@ export const BASE_URL = `http://127.0.0.1:${PORT}`;
 export const FAKE_S3_PORT = process.env.E2E_FAKE_S3_PORT ?? "9100";
 export const FAKE_S3_URL = `http://127.0.0.1:${FAKE_S3_PORT}`;
 
+/** A stand-in WebDAV server (e2e/setup/fakeWebdav.php) and a stand-in for Azure Blob Storage (e2e/setup/fakeAzure.php), with what each lets in */
+export const FAKE_WEBDAV_PORT = process.env.E2E_FAKE_WEBDAV_PORT ?? "9102";
+export const FAKE_WEBDAV_URL = `http://127.0.0.1:${FAKE_WEBDAV_PORT}`;
+export const FAKE_WEBDAV_ENV = { FAKE_WEBDAV_USER: "e2e dav", FAKE_WEBDAV_PASSWORD: " e2eNeverShown dav+/pässword " };
+export const FAKE_AZURE_PORT = process.env.E2E_FAKE_AZURE_PORT ?? "9103";
+export const FAKE_AZURE_URL = `http://127.0.0.1:${FAKE_AZURE_PORT}`;
+export const FAKE_AZURE_ENV = { FAKE_AZURE_ACCOUNT: "e2eaccount", FAKE_AZURE_KEY: Buffer.from("e2eNeverShown azure key, as long as a real one is: 64 bytes ....").toString("base64") };
+
 /** A stand-in for Google's side of "Login with Google" (e2e/setup/fakeOAuth.php) */
 export const FAKE_OAUTH_PORT = process.env.E2E_FAKE_OAUTH_PORT ?? "9101";
 export const FAKE_OAUTH_URL = `http://127.0.0.1:${FAKE_OAUTH_PORT}`;

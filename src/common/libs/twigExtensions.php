@@ -249,6 +249,10 @@ $TWIG->addFunction(new \Twig\TwigFunction('fileUploadRoute', function ($kind = n
     global $AUTH;
     return FileStorage::uploadRoute($kind, (isset($AUTH) and $AUTH->login and $AUTH->data['instance']) ? $AUTH->data['instance']['instances_id'] : null);
 }));
+// The sizes in bytes of the largest file a browser sends in one request ("single"), and of the largest it can send through this server at all ("total"): see PartUpload
+$TWIG->addFunction(new \Twig\TwigFunction('fileUploadLimits', function () {
+    return ["single" => PartUpload::singleBytes(), "total" => PartUpload::maxBytes()];
+}));
 $TWIG->addFunction(new \Twig\TwigFunction('regionChoices', function () {
     return regionChoices();
 }));

@@ -886,10 +886,13 @@ function purchaseOrderStoreFile(array $upload, int $type, int $id, string $name)
     $filename = time() . "-" . random_int(1000000000, 9999999999);
     $storage = FileStorage::forUpload($type, $AUTH->data['instance']['instances_id'], $upload['size']);
     if (!$storage->put($path . "/" . $filename . "." . $extension, $upload['tmp_name'], $bCMS->s3ContentType($extension)['type'])) return false;
-    return (bool) $DBLIB->insert("s3files", [
-        "s3files_extension" => $extension, "s3files_path" => $path, "s3files_storage" => $storage->name(), "s3files_meta_size" => $upload['size'],
+    $id = $DBLIB->insert("s3files", [
+        "s3files_extension" => $extension, "s3files_path" => $path, "s3files_meta_size" => $upload['size'],
         "s3files_meta_type" => $type, "s3files_meta_subType" => $id, "users_userid" => $AUTH->data['users_userid'],
         "s3files_original_name" => mb_substr($bCMS->sanitizeString($upload['name']), 0, 500), "s3files_filename" => $filename, "s3files_name" => $name,
         "s3files_meta_public" => 0, "instances_id" => $AUTH->data['instance']['instances_id'],
-    ]);
+    ] + $storage->fileColumns());
+    if (!$id) return false;
+    FileStorage::stored($id, $upload['tmp_name']);
+    return true;
 }

@@ -11,6 +11,7 @@
  */
 require_once(__DIR__ . '/../../vendor/autoload.php'); //Composer
 require_once __DIR__ . '/libs/Config/Config.php';
+require_once __DIR__ . '/libs/FileStorage/FileStorage.php';
 
 use Aws\S3\S3Client;
 use Aws\S3\Exception\S3Exception;
@@ -103,8 +104,6 @@ require_once __DIR__ . '/libs/Documents/contract.php';
 require_once __DIR__ . '/libs/Documents/invoices.php';
 require_once __DIR__ . '/libs/Documents/documentImport.php';
 $GLOBALS['bCMS'] = new bCMS;
-require_once __DIR__ . '/libs/FileStorage/FileStorage.php';
-$CONFIG['FILES_STORAGE_DRIVER'] = FileStorage::configured()->name(); //So every check of it (in Twig and the upload endpoints) agrees with the driver actually used
 
 if (getenv('DEV_MODE') != "true" and $CONFIG['ERRORS_PROVIDERS_SENTRY'] and strlen($CONFIG['ERRORS_PROVIDERS_SENTRY']) > 0) {
     Sentry\init([
@@ -1019,20 +1018,8 @@ if ($CONFIG['CSP_ENABLED'] === "Enabled") {
 
     // Browsers upload to and show files from the file storage, wherever this installation keeps it (AWS S3, MinIO, Backblaze B2, Cloudflare R2 etc.)
     $CSPStorageSources = [];
-    $CSPStorageBucket = $CONFIGCLASS->get('AWS_S3_BUCKET');
-    if ($CSPStorageBucket) { //Whichever driver new uploads use, older files may still be in the bucket
-        $CSPStorageURLs = [$CONFIGCLASS->get('AWS_S3_BROWSER_ENDPOINT')];
-        if ($CONFIGCLASS->get('AWS_CLOUDFRONT_ENABLED') === 'Enabled') $CSPStorageURLs[] = $CONFIGCLASS->get('AWS_CLOUDFRONT_ENDPOINT');
-        foreach ($CSPStorageURLs as $index => $CSPStorageURL) {
-            $CSPStorageURL = parse_url((string) $CSPStorageURL);
-            if (!is_array($CSPStorageURL) or !isset($CSPStorageURL['scheme'], $CSPStorageURL['host'])) continue;
-            $CSPStoragePort = isset($CSPStorageURL['port']) ? ":" . $CSPStorageURL['port'] : "";
-            $CSPStorageSources[] = $CSPStorageURL['scheme'] . "://" . $CSPStorageURL['host'] . $CSPStoragePort;
-            // Unless path-style requests are on, the bucket is reached at a subdomain of the endpoint
-            if ($index === 0) $CSPStorageSources[] = $CSPStorageURL['scheme'] . "://" . $CSPStorageBucket . "." . $CSPStorageURL['host'] . $CSPStoragePort;
-        }
-    }
-    // Images can be resized through an image transform domain whichever storage driver holds them, Local included
+    foreach (FileStorage::locations() as $CSPLocation) $CSPStorageSources = array_merge($CSPStorageSources, $CSPLocation->browserOrigins()); //Wherever new uploads go, older files may still be in any of them
+    // Images can be resized through an image transform domain wherever they are kept, folders on the server included
     $CSPTransformURL = parse_url((string) $CONFIGCLASS->get('CLOUDFLARE_IMAGE_TRANSFORM_DOMAIN'));
     if (is_array($CSPTransformURL) and isset($CSPTransformURL['scheme'], $CSPTransformURL['host'])) {
         $CSPStorageSources[] = $CSPTransformURL['scheme'] . "://" . $CSPTransformURL['host'] . (isset($CSPTransformURL['port']) ? ":" . $CSPTransformURL['port'] : "");

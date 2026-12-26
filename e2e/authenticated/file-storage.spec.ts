@@ -53,7 +53,7 @@ async function upload(session: Session, fields: Record<string, string | number>,
   return { status: response.status(), body, json };
 }
 
-type FileRow = { s3files_id: number; s3files_path: string; s3files_filename: string; s3files_extension: string; s3files_storage: string; s3files_meta_size: number; s3files_name: string; s3files_original_name: string; instances_id: number };
+type FileRow = { s3files_id: number; storageLocations_id: number | null; s3files_path: string; s3files_filename: string; s3files_extension: string; s3files_storage: string; s3files_meta_size: number; s3files_name: string; s3files_original_name: string; instances_id: number };
 function fileRow(id: number) {
   return dbQuery<FileRow>("SELECT * FROM s3files WHERE s3files_id = ?", [id])[0];
 }
@@ -87,7 +87,7 @@ test.describe("Local file storage", () => {
     expect(succeeded(uploaded), uploaded.body.slice(0, 500)).toBe(true);
     const file = fileRow(uploaded.json.response.id);
     expect(file).toMatchObject({
-      s3files_storage: "Local", s3files_path: "uploads/ASSET-TYPE-FILE", s3files_extension: "png", s3files_meta_size: PNG.length,
+      s3files_storage: "Local", storageLocations_id: 2, s3files_path: "uploads/ASSET-TYPE-FILE", s3files_extension: "png", s3files_meta_size: PNG.length,
       s3files_name: "Rider", s3files_original_name: "Rider.png", instances_id: a.instanceId,
     });
     expect(fs.readFileSync(onDisk(file)).equals(PNG)).toBe(true);
@@ -439,7 +439,7 @@ test.describe("Moving files between S3 and local storage", () => {
   });
 
   /**
-   * The rules that send some new files to the other driver (FileStorage::nameFor), saved from the page. New uploads
+   * The rules that send some new files to the other driver (FileStorage::forUpload), saved from the page. New uploads
    * go to the local folder here, and the bucket is reached straight from browsers (FILES_TRANSFER_MODE = Direct).
    */
   test.describe("storage rules", () => {
@@ -454,7 +454,7 @@ test.describe("Moving files between S3 and local storage", () => {
     });
     const clearRules = () => {
       dbQuery(`DELETE FROM config WHERE config_key IN (${RULE_KEYS.map(() => "?").join(",")})`, RULE_KEYS);
-      dbQuery("UPDATE instances SET instances_storageDriver = NULL");
+      dbQuery("UPDATE instances SET instances_storageDriver = NULL, instances_storageLocation = NULL");
     };
     test.afterEach(clearRules);
 
@@ -644,6 +644,165 @@ test.describe("Moving files between S3 and local storage", () => {
       // Put back, so the files left for other tests are all in the folder again
       clearRules();
       await move({ to: "Local", business: b.instanceId, kind: 3, maxSize: BETWEEN, deleteSource: 1 });
+    });
+
+    /** A storage location besides the built-in two (storageLocations): another bucket, with settings of its own */
+    test.describe("with a second bucket", () => {
+      const SECOND = "e2e-second-bucket";
+      const secondHolds = async (key: string) => {
+        const response = await fetch(`${FAKE_S3_URL}/${SECOND}/${key}`);
+        return response.status === 200 ? Buffer.from(await response.arrayBuffer()) : null;
+      };
+      let second: number;
+      const setSecond = (values: Record<string, string | number | null>) => dbQuery(`UPDATE storageLocations SET ${Object.keys(values).map((column) => `storageLocations_${column} = ?`).join(", ")} WHERE storageLocations_id = ?`, [...Object.values(values), second]);
+      const setConfig = (key: string, value: string) => dbQuery("REPLACE INTO config (config_key, config_value) VALUES (?, ?)", [key, value]);
+      const settings = { bucket: SECOND, key: "e2e-second", secret: "e2e-second", region: "us-east-1", serverEndpoint: FAKE_S3_URL, browserEndpoint: FAKE_S3_URL, pathStyle: "Enabled" };
+
+      test.beforeEach(() => {
+        dbQuery("INSERT INTO storageLocations (storageLocations_name, storageLocations_type, storageLocations_settings) VALUES ('E2E archive', 'S3', ?)", [JSON.stringify(settings)]);
+        second = dbQuery<{ id: number }>("SELECT MAX(storageLocations_id) id FROM storageLocations")[0].id;
+      });
+      test.afterEach(() => {
+        dbQuery("DELETE FROM s3files WHERE storageLocations_id = ?", [second]);
+        dbQuery("DELETE FROM storageLocations WHERE storageLocations_id = ?", [second]);
+        dbQuery("DELETE FROM config WHERE config_key = 'CSP_ENABLED'");
+        setConfig("FILES_STORAGE_DRIVER", "Local");
+      });
+
+      test("a rule sends files there, however they are uploaded, and they are read back and moved", async ({ asA, tenants: { a } }) => {
+        expect((await saveRules(admin, { kinds: { 3: String(second) } })).status).toBe(302);
+        const page = await admin.page("/server/fileStorage.php");
+        expect(page.body.slice(page.body.indexOf('id="rule-kind-3"')).match(/<option value="([^"]*)" selected/)?.[1]).toBe(String(second));
+        const fields = { typeid: 3, subtype: a.assetTypeId };
+
+        // Through the app's uploader, and read straight from the second bucket
+        const uploaded = await upload(asA, { ...fields, filename: "Rider.png", typename: "E2E-SECOND" });
+        expect(succeeded(uploaded), uploaded.body.slice(0, 500)).toBe(true);
+        const file = fileRow(uploaded.json.response.id);
+        expect(file).toMatchObject({ storageLocations_id: second, s3files_storage: "S3" });
+        expect((await secondHolds(keyOf(file)))?.equals(PNG)).toBe(true);
+        expect(await bucketHolds(keyOf(file))).toBeNull();
+        const link = await linkFor(asA, file.s3files_id);
+        expect(link).toContain(`/${SECOND}/${keyOf(file)}?`);
+        expect((await (await asA.request.get(link)).body()).equals(PNG)).toBe(true);
+        expect((await (await asA.request.get(`/api/file/original.php?s3files_id=${file.s3files_id}`)).body()).equals(PNG)).toBe(true);
+        expect((await asA.api("/api/file/dimensions.php", { "s3files_ids[]": file.s3files_id })).json?.response?.dimensions).toEqual({ [file.s3files_id]: { width: 1, height: 1 } });
+
+        // Straight from the browser
+        const ask = async (size: number) => (await asA.request.post("/api/s3files/generateSignatureUppy.php", { data: { filename: "uploads/E2E-SECOND/x.png", contentType: "image/png", typeid: 3, size } })).json();
+        const record = async (key: string) => {
+          const recorded = await asA.api("/api/s3files/uploadSuccess.php", { ...fields, name: key, public: 0, originalName: "Rider.png" });
+          expect(succeeded(recorded), recorded.body.slice(0, 300)).toBe(true);
+          return fileRow(recorded.json.response.id);
+        };
+        const direct = await ask(PNG.length);
+        expect(direct.url).toContain(`/${SECOND}/${direct.key}?`);
+        expect((await asA.request.put(direct.url, { data: PNG, headers: { "content-type": "image/png" } })).status()).toBe(200);
+        expect((await record(direct.key)).storageLocations_id).toBe(second);
+
+        // With its own delivery and upload method, though the server's configuration is Direct
+        setSecond({ delivery: "server", upload: "server" });
+        const throughServer = await asA.upload("/api/s3files/upload.php", { typeid: "3", subtype: String(a.assetTypeId), type: "E2E-SECOND", file: { name: "Rider.png", mimeType: "image/png", buffer: PNG } });
+        expect(succeeded(throughServer), throughServer.body.slice(0, 300)).toBe(true);
+        const served = fileRow(throughServer.json.response.id);
+        expect(served.storageLocations_id).toBe(second);
+        const stream = await linkFor(asA, served.s3files_id);
+        expect(stream).toContain("/api/file/stream.php?");
+        expect((await (await asA.request.get(stream)).body()).equals(PNG)).toBe(true);
+        // Where only some files of a kind go straight to a bucket, the others are posted to this server for it. The configured location is the second here, by its id
+        clearRules();
+        setConfig("FILES_STORAGE_DRIVER", String(second));
+        // The configuration page offers it though it isn't one of the setting's options, so saving the page keeps it
+        const configuration = (await admin.page("/server/config.php")).body;
+        expect(configuration.slice(configuration.indexOf('id="config-FILES_STORAGE_DRIVER"')).match(/<option value="([^"]*)" selected/)?.[1]).toBe(String(second));
+        expect((await saveRules(admin, { largeMb: "1", largeDriver: "S3" })).status).toBe(302);
+        expect((await ask(2 * 1048576)).url).toContain(`/${BUCKET}/`);
+        const posted = await ask(PNG.length);
+        expect(posted.url).toBe(`${BASE_URL}/api/s3files/localUpload.php`);
+        expect((await asA.request.post(posted.url, { multipart: { key: posted.key, file: { name: "x.png", mimeType: "image/png", buffer: PNG } } })).status()).toBe(200);
+        expect((await record(posted.key)).storageLocations_id).toBe(second);
+        expect((await secondHolds(posted.key))?.equals(PNG)).toBe(true);
+        setConfig("FILES_STORAGE_DRIVER", "Local");
+        clearRules();
+
+        // To the first bucket, to the folder, and back again
+        const move = async (to: string) => {
+          for (let after = 0, remaining = 1; remaining > 0; ) {
+            const response = await admin.api("/api/server/fileStorageMove.php", { to, business: a.instanceId, kind: 3, deleteSource: 1, after });
+            expect(succeeded(response), response.body.slice(0, 500)).toBe(true);
+            ({ after, remaining } = response.json.response);
+          }
+          return fileRow(file.s3files_id);
+        };
+        expect(await move("S3")).toMatchObject({ storageLocations_id: 1, s3files_storage: "S3" });
+        expect((await bucketHolds(keyOf(file)))?.equals(PNG)).toBe(true);
+        expect(await secondHolds(keyOf(file)), "the original was deleted from the second bucket").toBeNull();
+        expect(await move("Local")).toMatchObject({ storageLocations_id: 2, s3files_storage: "Local" });
+        expect(fs.readFileSync(onDisk(file)).equals(PNG)).toBe(true);
+        // A link made while the second bucket held a file still works
+        expect((await (await asA.request.get(stream)).body()).equals(PNG)).toBe(true);
+        expect(await move(String(second))).toMatchObject({ storageLocations_id: second, s3files_storage: "S3" });
+        expect(fs.existsSync(onDisk(file))).toBe(false);
+        // A second location for the bucket a file is already in: moving it there mustn't delete the only copy
+        setSecond({ settings: JSON.stringify({ ...settings, bucket: BUCKET }) });
+        await move("Local");
+        dbQuery("UPDATE s3files SET storageLocations_id = ?, s3files_storage = 'S3' WHERE s3files_id = ?", [second, file.s3files_id]);
+        await fetch(`${FAKE_S3_URL}/${BUCKET}/${keyOf(file)}`, { method: "PUT", body: new Uint8Array(PNG) });
+        expect(await move("S3")).toMatchObject({ storageLocations_id: 1 });
+        expect((await bucketHolds(keyOf(file)))?.equals(PNG)).toBe(true);
+        await move("Local");
+      });
+
+      test("a rule for a location that doesn't exist is passed over, and files keep the location they were put in", async ({ request, asA, tenants: { a } }) => {
+        const stored = async () => {
+          const uploaded = await upload(asA, { typeid: 3, subtype: a.assetTypeId, filename: "Rider.png", typename: "E2E-RULES" });
+          expect(succeeded(uploaded), uploaded.body.slice(0, 500)).toBe(true);
+          return fileRow(uploaded.json.response.id);
+        };
+        // Deleting a location stops new files going there, but what it holds is still read from it
+        setConfig("FILES_STORAGE_KINDS", JSON.stringify({ 3: second }));
+        const kept = await stored();
+        expect(kept.storageLocations_id).toBe(second);
+        setSecond({ deleted: 1 });
+        expect((await stored()).storageLocations_id).toBe(2);
+        expect(await linkFor(asA, kept.s3files_id)).toContain(`/${SECOND}/`);
+
+        // Ids there have never been, in every rule: the storage driver decides, and the bucket is the default for that
+        setConfig("FILES_STORAGE_KINDS", '{"3":"999999"}');
+        setConfig("FILES_STORAGE_LARGE_MB", "0.00001");
+        setConfig("FILES_STORAGE_LARGE_DRIVER", "999999");
+        dbQuery("UPDATE instances SET instances_storageLocation = 999999 WHERE instances_id = ?", [a.instanceId]);
+        expect((await stored()).storageLocations_id).toBe(2);
+        setConfig("FILES_STORAGE_DRIVER", "999999");
+        const byDefault = await stored();
+        expect(byDefault).toMatchObject({ storageLocations_id: 1, s3files_storage: "S3" });
+        // The names from before there were locations, spelt any way
+        setConfig("FILES_STORAGE_KINDS", '{"3":" local"}');
+        const local = await stored();
+        expect(local).toMatchObject({ storageLocations_id: 2, s3files_storage: "Local" });
+
+        // The migration made these two, and a file with no location recorded is in the one for its driver
+        expect(dbQuery("SELECT storageLocations_id id, storageLocations_type type, storageLocations_builtIn builtIn, storageLocations_settings settings FROM storageLocations WHERE storageLocations_id IN (1, 2) ORDER BY storageLocations_id")).toEqual([
+          { id: 1, type: "S3", builtIn: 1, settings: null },
+          { id: 2, type: "Local", builtIn: 1, settings: null },
+        ]);
+        dbQuery("UPDATE s3files SET storageLocations_id = NULL WHERE s3files_id IN (?, ?)", [byDefault.s3files_id, local.s3files_id]);
+        expect(await linkFor(asA, byDefault.s3files_id)).toContain(`/${BUCKET}/${keyOf(byDefault)}?`);
+        const localLink = await linkFor(asA, local.s3files_id);
+        expect(localLink).toContain("/api/file/local.php?");
+        expect((await asA.request.get(localLink)).status()).toBe(200);
+
+        // The Content-Security-Policy allows a bucket that browsers reach, and not one that is only reached by the server
+        setSecond({ deleted: 0, settings: JSON.stringify({ ...settings, browserEndpoint: "https://second.example" }) });
+        setConfig("CSP_ENABLED", "Enabled");
+        const policy = async () => (await request.get("/login/")).headers()["content-security-policy"];
+        expect(await policy()).toContain(`https://second.example https://${SECOND}.second.example`);
+        setSecond({ delivery: "server", upload: "server" });
+        expect(await policy()).not.toContain("second.example");
+        // Left where other tests expect their files
+        await fetch(`${FAKE_S3_URL}/${BUCKET}/${keyOf(byDefault)}`, { method: "DELETE" });
+        dbQuery("DELETE FROM s3files WHERE s3files_id = ?", [byDefault.s3files_id]);
+      });
     });
   });
 });

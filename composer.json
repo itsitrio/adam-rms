@@ -36,7 +36,8 @@
     "spomky-labs/otphp": "^11.5",
     "web-auth/webauthn-lib": "^5.3",
     "league/commonmark": "^2.7",
-    "symfony/yaml": "^7.4"
+    "symfony/yaml": "^7.4",
+    "phpseclib/phpseclib": "^3.0"
   },
   "require-dev": {
     "zircote/swagger-php": "^3.3.7"

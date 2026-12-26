@@ -35,6 +35,7 @@ $newTabAllowed = [
     "project/project_files.twig" => ["/project/noteExport.php"], // print view of a note
     "reports/reports_report.twig" => ["format=print"], // print view of the report
     "cms/cms_edit.twig" => ["/cms/?p="], // previews; leaving the editor would lose unsaved work
+    "server/files.twig" => ["/api/server/storedFile.php"], // a stored file, not a page: files open in a new tab everywhere
     "maintenance/barcode.twig" => ["/asset.php"], // leaving the scanner would end the scanning session
     "public/embed/jobsPublic.twig" => ["/project/crew/vacancies.php"], // shown in other sites' iframes, so must open outside the frame
 ];

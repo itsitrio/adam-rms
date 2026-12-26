@@ -113,6 +113,9 @@ class Config
       } catch (ConfigValueNotSet) {
         $formArray[$key]['value'] = null;
       }
+      // A value that is valid without being one of the options (a storage location's id) is offered too, so saving the form keeps it
+      $current = $formArray[$key]['value'];
+      if ($value['form']['type'] === 'select' and is_string($current) and $current !== '' and !in_array($current, $value['form']['options']) and $value['form']['verifyMatch']($current, $value['form']['options'])['valid']) $formArray[$key]['form']['options'][] = $current;
     }
     return $formArray;
   }

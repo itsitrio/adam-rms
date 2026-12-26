@@ -21,15 +21,17 @@ x-amz-meta-size
     <script src="https://cdnjs.cloudflare.com/ajax/libs/uppy/1.24.0/uppy.min.js" integrity="sha512-zq6u0SjqBwEZJP4C6JwFW9ecWKNLFY1kv+fHk4E26eHTlDh2oQlXjusT5iCGKq4jPC7zVFmA5B7s+K+QNcnxBg==" crossorigin="anonymous"></script>
     {% set thisElementID = ('uppy' ~ random()) %}
     {# How files of this kind are uploaded (FileStorage::uploadRoute), which follows where they are kept:
-       "server": with FILES_TRANSFER_MODE = Server, to api/s3files/upload.php, which names them and stores them in the bucket
-       "app": to api/s3files/appUploader.php, which stores each on the server or in the bucket as the storage rules say
-       "direct": each file is sent where api/s3files/generateSignatureUppy.php says: straight to the bucket, or to api/s3files/localUpload.php if it is kept on the server #}
+       "server": to api/s3files/upload.php, which names them and stores them in a bucket browsers don't reach (as with FILES_TRANSFER_MODE = Server)
+       "app": to api/s3files/appUploader.php, which stores each in the location the storage rules say
+       "direct": each file is sent where api/s3files/generateSignatureUppy.php says: straight to a bucket, or to api/s3files/localUpload.php if it goes through the server #}
     {% set uploadRoute = fileUploadRoute(typeId) %}
     {% set localStorage = (uploadRoute == "app") %}
     {% set serverTransfer = (uploadRoute == "server") %}
+    {% set uploadLimits = fileUploadLimits() %}
     {% include 'assets/templates/imageOptions.twig' with {'idPrefix': thisElementID} only %}
     <div id="{{ thisElementID }}"></div>
     {% include 'assets/templates/imageTools.twig' %}
+    <script src="{{ CONFIG.ROOTURL }}/static-assets/js/partUpload.js"></script>
     <script>
         var {{ thisElementID }}Keys = {}; // The key the server chose for each file, which uploadSuccess.php needs
         function getExtension(fileName) {
@@ -42,8 +44,8 @@ x-amz-meta-size
             allowMultipleUploads: true,
             autoProceed: false,
             restrictions: {
-                {% if serverTransfer %}
-                maxFileSize: 26214400,
+                {% if uploadRoute != "direct" %}
+                maxFileSize: {{ uploadLimits.total }},
                 {% endif %}
                 {% if fileLimit is defined %}
                 maxNumberOfFiles: {{  fileLimit }},
@@ -203,8 +205,9 @@ x-amz-meta-size
                 }
             };
             {% if localStorage or serverTransfer %}
-            uploadRecorded(response.body); // appUploader.php or upload.php has stored and recorded it already
+            uploadRecorded(response.body); // appUploader.php, upload.php or partUploadFinish.php has stored and recorded it already
             {% else %}
+            if (response.sentInParts) return uploadRecorded(response.body); // So has partUploadFinish.php
             $.ajax({
                 url: "{{ CONFIG.ROOTURL }}/api/s3files/uploadSuccess.php",
                 type: "JSON",
@@ -226,6 +229,9 @@ x-amz-meta-size
             });
             {% endif %}
         })
+
+        // Files too large for one request go through this server in parts, unless they go straight to a bucket
+        sendLargeFilesInParts({{ thisElementID }}, {{ thisElementID }}.getPlugin('{{ uploadRoute == "direct" ? "AwsS3" : "XHRUpload" }}'), '{{ CONFIG.ROOTURL }}/api/s3files/', {{ uploadLimits.single }});
 
         // Resize and remove the background of images, if asked to, once the upload button is pressed
         ;(function (uppy, resizeSelect, backgroundBox, gapsBox) {
