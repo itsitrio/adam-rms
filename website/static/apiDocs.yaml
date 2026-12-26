@@ -3148,7 +3148,7 @@ paths:
       tags:
         - file_uploads
       summary: 'Download a locally stored file'
-      description: "Serves a file kept by the Local storage driver. Links are signed and expire, and come from /file/index.php rather than being built by clients.\n"
+      description: "Serves a file kept in a folder on the server, or in any other storage location but a bucket. Links are signed and expire, and come from /file/index.php rather than being built by clients.\n"
       operationId: getLocalFile
       parameters:
         -
@@ -3187,7 +3187,9 @@ paths:
         '403':
           description: 'The link has expired or its signature is wrong'
         '404':
-          description: 'The file does not exist, has been deleted, or is not stored locally'
+          description: 'The file does not exist, has been deleted, or is kept in a bucket'
+        '502':
+          description: "The server that keeps the file couldn't be reached, or refused"
   /file/original.php:
     get:
       tags:
@@ -12134,6 +12136,117 @@ paths:
                 properties:
                   result: { description: 'Whether the request was successful', type: boolean }
                 type: object
+  /s3files/partUpload.php:
+    post:
+      tags:
+        - s3files
+      summary: 'Upload a part'
+      description: 'Send the next part of an upload partUploadStart.php started (multipart/form-data). Answers with how many bytes have been received, which is where the next part must start: a part that starts anywhere else is ignored'
+      operationId: partUpload
+      parameters:
+        -
+          name: upload
+          in: query
+          description: "The upload's id"
+          required: 'true'
+          schema:
+            type: string
+        -
+          name: offset
+          in: query
+          description: 'Where in the file the part starts, in bytes'
+          required: 'true'
+          schema:
+            type: integer
+        -
+          name: part
+          in: query
+          description: 'The part, no larger than partUploadStart.php said'
+          required: 'true'
+          schema:
+            type: string
+            format: binary
+      responses:
+        '200':
+          description: Success
+  /s3files/partUploadFinish.php:
+    post:
+      tags:
+        - s3files
+      summary: 'Finish an upload in parts'
+      description: "Store and record a file whose parts have all been sent to partUpload.php. Answers with the file's id and link. If busy is returned, it is still being stored: ask again. If received is returned, the file isn't all there: send the rest"
+      operationId: partUploadFinish
+      parameters:
+        -
+          name: upload
+          in: query
+          description: "The upload's id"
+          required: 'true'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+  /s3files/partUploadStart.php:
+    post:
+      tags:
+        - s3files
+      summary: 'Start an upload in parts'
+      description: "Start uploading a file through the server in parts, for one too large for a single request, or carry on with one this session started. Answers with the upload's id, how many bytes have been received and the size of each part, or with direct if the file goes straight to a bucket (generateSignatureUppy.php). Then send the parts to partUpload.php, and call partUploadFinish.php"
+      operationId: partUploadStart
+      parameters:
+        -
+          name: name
+          in: query
+          description: "The file's name"
+          required: 'true'
+          schema:
+            type: string
+        -
+          name: size
+          in: query
+          description: "The file's size in bytes"
+          required: 'true'
+          schema:
+            type: integer
+        -
+          name: modified
+          in: query
+          description: 'When the file was last changed, to tell it from another of the same name'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: typeid
+          in: query
+          description: 'File type ID'
+          required: 'true'
+          schema:
+            type: integer
+        -
+          name: subtype
+          in: query
+          description: 'ID of the record the file is attached to'
+          required: 'false'
+          schema:
+            type: integer
+        -
+          name: typename
+          in: query
+          description: 'Folder name for the file, e.g. ASSET-FILE'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: public
+          in: query
+          description: '1 if the file is public'
+          required: 'false'
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Success
   /s3files/upload.php:
     post:
       tags:
@@ -12354,13 +12467,13 @@ paths:
       tags:
         - server
       summary: 'Move Stored Files'
-      description: "Move stored files from one storage driver (S3 or Local) to the other: all of them, those of a business, a kind or a size, or those that aren't where the storage rules put them. Each call moves files for a few seconds: call again with the returned after until remaining is 0\nRequires Server Permission CONFIG:SET\n"
+      description: "Move stored files from one storage location to another: all of them, those of a business, a kind or a size, or those that aren't where the storage rules put them. A public location only takes the kinds of file that are shown without a login. A read-only location takes none, and its files can only be copied elsewhere: the originals are never deleted. Each call moves files for a few seconds: call again with the returned after until remaining is 0\nRequires Server Permission CONFIG:SET\n"
       operationId: moveStoredFiles
       parameters:
         -
           name: to
           in: query
-          description: 'The driver to move files to: S3 or Local. Or rules, to move each file to the driver the storage rules give it'
+          description: 'The storage location to move files to: S3 or Local for the built-in ones, or its ID. Or rules, to move each file to the location the storage rules give it'
           required: 'true'
           schema:
             type: string
@@ -12395,7 +12508,7 @@ paths:
         -
           name: deleteSource
           in: query
-          description: '1 to delete each file from the driver it came from once it has been copied'
+          description: '1 to delete each file from the location it came from once it has been copied'
           required: 'false'
           schema:
             type: number
@@ -12421,7 +12534,39 @@ paths:
               schema:
                 properties:
                   result: { description: 'Whether the request was successful', type: boolean }
-                  response: { description: "moved: how many files this call moved. failed: the files that couldn't be moved. notDeleted: the files moved whose originals couldn't be deleted. remaining: how many files are left to try. after: the last file tried", type: object }
+                  response: { description: "moved: how many files this call moved. failed: the files that couldn't be moved. notDeleted: the files moved whose originals couldn't be deleted, each with a reason. remaining: how many files are left to try. after: the last file tried", type: object }
+                type: object
+  /server/fileStorageTask.php:
+    post:
+      tags:
+        - server
+      summary: 'Look After Stored Files'
+      description: "Do something to the files already stored. Each call works for a few seconds: call again with the returned after until remaining is 0\nRequires Server Permission CONFIG:SET\n"
+      operationId: fileStorageTask
+      parameters:
+        -
+          name: task
+          in: query
+          description: "thumbnails, to make the smaller copies of pictures that don't have them, backup, to copy the files that have no backup copy, or check, to look for every file where it should be"
+          required: 'true'
+          schema:
+            type: string
+        -
+          name: after
+          in: query
+          description: 'Only files with an ID above this: the after from the previous call'
+          required: 'false'
+          schema:
+            type: number
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
+                  response: { description: "done: how many files this call dealt with. failed: the files it couldn't, each with a reason. remaining: how many files are left to try. after: the last file tried", type: object }
                 type: object
   /server/importDocuments.php:
     post:
@@ -12442,6 +12587,426 @@ paths:
           name: numbering
           in: query
           description: "next for the business's next numbers, oldest first, or none"
+          required: 'true'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
+                type: object
+  /server/storageLocationBackup.php:
+    post:
+      tags:
+        - server
+      summary: 'Choose Backup Location'
+      description: "Choose the storage location that holds a backup copy of every file. It must be private, writable, hold no files of its own and share its place with no other location. Copies already made elsewhere stay where they are\nRequires Server Permission CONFIG:SET\n"
+      operationId: storageLocationBackup
+      parameters:
+        -
+          name: storageLocations_id
+          in: query
+          description: 'The location, or empty for no backup copies'
+          required: 'true'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
+                type: object
+  /server/storageLocationDelete.php:
+    post:
+      tags:
+        - server
+      summary: 'Delete Storage Location'
+      description: "Delete a storage location that holds no files and that no rule sends files to. The bucket or folder itself is left alone\nRequires Server Permission CONFIG:SET\n"
+      operationId: deleteStorageLocation
+      parameters:
+        -
+          name: storageLocations_id
+          in: query
+          description: 'Storage location ID'
+          required: 'true'
+          schema:
+            type: number
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
+                type: object
+  /server/storageLocationSave.php:
+    post:
+      tags:
+        - server
+      summary: 'Save Storage Location'
+      description: "Add a storage location, or change one. A location can only be given public links if it holds, and is used for, nothing but the kinds of file shown without a login, and can only become read-only if nothing sends new files to it\nRequires Server Permission CONFIG:SET\n"
+      operationId: saveStorageLocation
+      parameters:
+        -
+          name: storageLocations_id
+          in: query
+          description: 'The location to change. Leave out to add one'
+          required: 'false'
+          schema:
+            type: number
+        -
+          name: type
+          in: query
+          description: "S3 for a bucket, Local for a folder on the server, or WebDAV, SFTP or Azure. Can't be changed later"
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: name
+          in: query
+          description: 'What to call it. Not for a built-in location'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: delivery
+          in: query
+          description: 'How browsers get files from a bucket: server, signed or public, or empty to follow the file transfer mode setting'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: upload
+          in: query
+          description: 'How browsers send files to a bucket: server or direct, or empty to follow the file transfer mode setting'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: publicUrl
+          in: query
+          description: "The address a bucket's files are at, for public delivery"
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: preset
+          in: query
+          description: "A bucket's provider: r2, aws, b2, spaces, wasabi, gcs or other"
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: account
+          in: query
+          description: 'The account ID, for r2'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: bucket
+          in: query
+          description: "The bucket's name"
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: region
+          in: query
+          description: "The bucket's region, or empty for the provider's default"
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: key
+          in: query
+          description: 'The access key ID'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: secret
+          in: query
+          description: 'The secret access key. Empty keeps the saved one'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: serverEndpoint
+          in: query
+          description: "The address of the S3 API, or empty for the provider's"
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: browserEndpoint
+          in: query
+          description: "The address browsers reach the S3 API at, or empty if it's the same"
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: pathStyle
+          in: query
+          description: "Whether to send path-style requests: Enabled or Disabled, or empty for the provider's default"
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: path
+          in: query
+          description: "A folder's absolute path, outside the web root"
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: readOnly
+          in: query
+          description: '1 for a location that files are only read from, never added to or deleted from. Left out, it stays as it is'
+          required: 'false'
+          schema:
+            type: number
+        -
+          name: url
+          in: query
+          description: "A WebDAV folder's address"
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: username
+          in: query
+          description: 'The username, for WebDAV and SFTP'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: password
+          in: query
+          description: 'The password, for WebDAV and SFTP. Empty keeps the saved one'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: host
+          in: query
+          description: "An SFTP server's host name or IP address"
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: port
+          in: query
+          description: "An SFTP server's port, or empty for 22"
+          required: 'false'
+          schema:
+            type: number
+        -
+          name: auth
+          in: query
+          description: 'What to log in to an SFTP server with: password or key'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: private_key
+          in: query
+          description: 'The private key for an SFTP server. Empty keeps the saved one'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: key_passphrase
+          in: query
+          description: "The passphrase of the private key given, if it has one. It unlocks the key, and isn't kept"
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: base_path
+          in: query
+          description: 'The folder on an SFTP server, or empty for the one logging in leads to'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: fingerprint
+          in: query
+          description: "The SHA-256 fingerprint an SFTP server's host key must have, or empty not to check"
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: storage_account
+          in: query
+          description: "An Azure storage account's name"
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: container
+          in: query
+          description: "An Azure container's name"
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: account_key
+          in: query
+          description: "An Azure storage account's key. Empty keeps the saved one"
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: endpoint
+          in: query
+          description: "An Azure storage account's Blob service address, if it isn't the usual one"
+          required: 'false'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
+                  response: { description: "storageLocations_id: the location. problem: why files can't be stored there yet, or null", type: object }
+                type: object
+  /server/storageLocationScan.php:
+    post:
+      tags:
+        - server
+      summary: 'Look For Unlinked Files'
+      description: "Look through a storage location for files AnthroRMS has no record of. Each call looks for a few seconds: call again with the returned cursor until it is null\nRequires Server Permission CONFIG:SET\n"
+      operationId: storageLocationScan
+      parameters:
+        -
+          name: storageLocations_id
+          in: query
+          description: 'The location'
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: cursor
+          in: query
+          description: 'The cursor from the previous call'
+          required: 'false'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
+                  response: { description: 'objects: those without a record, each with its key, size and modified time, and whether it is usable (can be downloaded and deleted here). looked: how many were looked at. copies: how many have a record that says the file is elsewhere or was removed. recent: how many were stored less than an hour ago, so may be about to get a record. cursor: null once everything has been looked at', type: object }
+                type: object
+  /server/storageLocationTest.php:
+    post:
+      tags:
+        - server
+      summary: 'Test Storage Location'
+      description: "Store a small file in a storage location, read it back and delete it. For a location with public links, also fetch the file by its public link. A read-only location is only read from\nRequires Server Permission CONFIG:SET\n"
+      operationId: testStorageLocation
+      parameters:
+        -
+          name: storageLocations_id
+          in: query
+          description: 'Storage location ID'
+          required: 'true'
+          schema:
+            type: number
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the test ran', type: boolean }
+                  response: { description: 'working: whether every step worked. steps: each step tried, with step (write, read, list, public or delete), ok, and message (what went wrong)', type: object }
+                type: object
+  /server/storedFile.php:
+    get:
+      tags:
+        - server
+      summary: 'Open Any Stored File'
+      description: "Redirects to a link to a stored file of any business, which lasts a minute. Each use is recorded in the audit log\nRequires Server Permission CONFIG:SET\n"
+      operationId: storedFile
+      parameters:
+        -
+          name: s3files_id
+          in: query
+          description: 'The file'
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: download
+          in: query
+          description: '1 to download the file rather than show it'
+          required: 'false'
+          schema:
+            type: number
+      responses:
+        '302':
+          description: 'The link'
+  /server/storedObject.php:
+    get:
+      tags:
+        - server
+      summary: 'Download An Unlinked File'
+      description: "Download something in a storage location that AnthroRMS has no record of. Each use is recorded in the audit log\nRequires Server Permission CONFIG:SET\n"
+      operationId: getStoredObject
+      parameters:
+        -
+          name: storageLocations_id
+          in: query
+          description: 'The location'
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: key
+          in: query
+          description: 'What it is stored under'
+          required: 'true'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 'The file'
+    post:
+      tags:
+        - server
+      summary: 'Delete An Unlinked File'
+      description: "Delete something from a storage location that AnthroRMS has no record of. This can't be undone. Refused for a read-only location, and for anything that belongs to a file\nRequires Server Permission CONFIG:SET\n"
+      operationId: deleteStoredObject
+      parameters:
+        -
+          name: storageLocations_id
+          in: query
+          description: 'The location'
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: key
+          in: query
+          description: 'What it is stored under'
           required: 'true'
           schema:
             type: string
