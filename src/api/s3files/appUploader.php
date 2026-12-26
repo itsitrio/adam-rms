@@ -1,5 +1,5 @@
 <?php
-//Uploads a file through the server, to whichever storage driver should hold it (FileStorage::forUpload). Used by the app, and by the browser uploader (assets/templates/uppy.twig) with the Local driver. Very similar code in uploader for PDF invoices from projects
+//Uploads a file through the server, to whichever storage location should hold it (FileStorage::forUpload). Used by the app, and by the browser uploader (assets/templates/uppy.twig) when files are kept on the server. Very similar code in uploader for PDF invoices from projects
 require_once __DIR__ . '/../apiHeadSecure.php';
 if ($CONFIG['FILES_ENABLED'] !== "Enabled") {
     finish(false, ["code" => null, "message" => "File uploads are disabled"]);
@@ -33,7 +33,6 @@ if (!$storage->put($path . "/" . $filename . "." . $extension, $_FILES['file']['
 $fileData = [
     "s3files_extension" => $extension,
     "s3files_path" => $path,
-    "s3files_storage" => $storage->name(),
     "s3files_meta_size" => $_FILES['file']['size'],
     "s3files_meta_type" => $_POST['typeid'],
     "s3files_meta_subType" => is_numeric($_POST['subtype'] ?? null) ? $bCMS->sanitizeString($_POST['subtype']) : null,
@@ -43,10 +42,11 @@ $fileData = [
     "s3files_name" => pathinfo($bCMS->sanitizeString($originalName), PATHINFO_FILENAME),
     "s3files_meta_public" => filter_var($_POST['public'] ?? false, FILTER_VALIDATE_BOOLEAN) ? 1 : 0, //"false" from an app is not public
     "instances_id" => $AUTH->data['instance']['instances_id']
-];
+] + $storage->fileColumns();
 $id = $DBLIB->insert("s3files", $fileData);
 if (!$id) finish(false, ["code" => null, "message" => "Error"]);
-else finish(true, null, ["id" => $id, "resize" => false, "url" => $CONFIG['ROOTURL'] . '/api/file/?f=' . $id]);
+FileStorage::stored($id, $_FILES['file']['tmp_name']);
+finish(true, null, ["id" => $id, "resize" => false, "url" => $CONFIG['ROOTURL'] . '/api/file/?f=' . $id]);
 
 /** @OA\Post(
  *     path="/s3files/appUploader.php", 

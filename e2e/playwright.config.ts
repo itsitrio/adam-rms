@@ -1,7 +1,7 @@
 import fs from "fs";
 import { defineConfig, devices } from "@playwright/test";
 import { specsInOtherShards } from "./ci/shard";
-import { APP_ENV, BASE_URL, FAKE_OAUTH_PORT, FAKE_OAUTH_URL, FAKE_S3_PORT, FAKE_S3_URL, PHP_BINARY, PORT } from "./env";
+import { APP_ENV, BASE_URL, FAKE_AZURE_ENV, FAKE_AZURE_PORT, FAKE_AZURE_URL, FAKE_OAUTH_PORT, FAKE_OAUTH_URL, FAKE_S3_PORT, FAKE_S3_URL, FAKE_WEBDAV_ENV, FAKE_WEBDAV_PORT, FAKE_WEBDAV_URL, PHP_BINARY, PORT } from "./env";
 
 /**
  * E2E Test Configuration
@@ -95,6 +95,18 @@ export default defineConfig({
     {
       command: `${PHP_BINARY} -S 127.0.0.1:${FAKE_S3_PORT} setup/fakeS3.php`,
       url: `${FAKE_S3_URL}/_log`,
+      reuseExistingServer: !process.env.CI,
+    },
+    {
+      command: `${PHP_BINARY} -S 127.0.0.1:${FAKE_WEBDAV_PORT} setup/fakeWebdav.php`,
+      url: `${FAKE_WEBDAV_URL}/_log`,
+      env: FAKE_WEBDAV_ENV,
+      reuseExistingServer: !process.env.CI,
+    },
+    {
+      command: `${PHP_BINARY} -S 127.0.0.1:${FAKE_AZURE_PORT} setup/fakeAzure.php`,
+      url: `${FAKE_AZURE_URL}/_log`,
+      env: FAKE_AZURE_ENV,
       reuseExistingServer: !process.env.CI,
     },
     {

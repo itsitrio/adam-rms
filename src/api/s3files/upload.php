@@ -1,11 +1,11 @@
 <?php
-// Uploads a file through this server, for installations whose files go through it (FILES_TRANSFER_MODE = Server).
+// Uploads a file through this server, for files kept in a bucket that browsers upload to through it (as with FILES_TRANSFER_MODE = Server).
 // The browser sends the file here; the server names it, stores it in the bucket and records it.
 require_once __DIR__ . '/../apiHeadSecure.php';
 if ($CONFIG['FILES_ENABLED'] !== "Enabled") {
     finish(false, ["code" => null, "message" => "File uploads are disabled"]);
 }
-if (!$bCMS->s3ServerTransfer()) finish(false, ["code" => null, "message" => "Files are uploaded straight to storage on this installation"]);
+if (!FileStorage::anyBucketUploads("server")) finish(false, ["code" => null, "message" => "Files are uploaded straight to storage on this installation"]);
 if (FileStorage::uploadRoute($_POST['typeid'] ?? null, $AUTH->data['instance']['instances_id']) !== "server") finish(false, ["code" => null, "message" => "Uploads go through appUploader.php with this storage driver"]); //Server transfer is for files kept in a bucket
 if (!$bCMS->s3SubTypeIsInInstance($_POST['typeid'] ?? null, $_POST['subtype'] ?? null)) finish(false, ["code" => null, "message" => "Record not found"]);
 projectTypeRefuseFile($_POST['typeid'] ?? null, $_POST['subtype'] ?? null);
@@ -27,16 +27,8 @@ if ($storageCapacity > 0 and $storageCapacity < $bCMS->s3StorageUsed($AUTH->data
 $folder = preg_replace('/[^A-Za-z0-9_\-]/', '', (string) ($_POST['type'] ?? ''));
 if ($folder === '') $folder = "FILE";
 $key = "uploads/" . $folder . "/" . round(microtime(true) * 1000) . "-" . random_int(10000000000, PHP_INT_MAX) . "." . $extension;
-try {
-    $bCMS->s3ServerClient()->putObject([
-        'Bucket' => $CONFIGCLASS->get('AWS_S3_BUCKET'),
-        'Key' => $key,
-        'SourceFile' => $upload['tmp_name'],
-        'ContentType' => $bCMS->s3ContentType($extension)['type'],
-    ]);
-} catch (Exception $e) {
-    finish(false, ["code" => null, "message" => "The file couldn't be stored - please try again"]);
-}
+$storage = FileStorage::forUpload($_POST['typeid'], $AUTH->data['instance']['instances_id'], $upload['size']);
+if (!$storage->put($key, $upload['tmp_name'], $bCMS->s3ContentType($extension)['type'])) finish(false, ["code" => null, "message" => "The file couldn't be stored - please try again"]);
 
 $originalName = $bCMS->sanitizeString((string) $upload['name']);
 $id = $DBLIB->insert("s3files", [
@@ -51,9 +43,10 @@ $id = $DBLIB->insert("s3files", [
     "s3files_name" => pathinfo($originalName, PATHINFO_FILENAME),
     "s3files_meta_public" => (isset($_POST['public']) and $_POST['public'] == 1) ? 1 : 0,
     "instances_id" => $AUTH->data['instance']['instances_id']
-]);
+] + $storage->fileColumns());
 if (!$id) finish(false, ["code" => null, "message" => "Error"]);
-else finish(true, null, ["id" => $id, "resize" => false, "url" => $CONFIG['ROOTURL'] . '/api/file/?f=' . $id]);
+FileStorage::stored($id, $upload['tmp_name']);
+finish(true, null, ["id" => $id, "resize" => false, "url" => $CONFIG['ROOTURL'] . '/api/file/?f=' . $id]);
 
 /** @OA\Post(
  *     path="/s3files/upload.php",

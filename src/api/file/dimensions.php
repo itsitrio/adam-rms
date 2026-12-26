@@ -1,7 +1,7 @@
 <?php
 /*
  * The width and height of stored pictures the user may reprocess, for the business's "Reprocess Images" page. They
- * aren't recorded when a file is uploaded, so the start of each file is read from the bucket, which is enough to find
+ * aren't recorded when a file is uploaded, so the start of each file is read from storage, which is enough to find
  * them in almost every image. Pictures that can't be read, or that the user may not reprocess, are left out.
  *  Parameters
  *      s3files_ids (required) - up to 50 file ids
@@ -13,25 +13,15 @@ if (!$bCMS->s3ReprocessTypes()) finish(false, ["code" => "AUTH-ERROR", "message"
 $ids = $_POST['s3files_ids'] ?? null;
 if (!is_array($ids) or count($ids) > 50) finish(false, ["code" => "PARAM-ERROR", "message" => "No data for action"]);
 
-$client = $bCMS->s3ServerClient();
 $dimensions = [];
 foreach ($ids as $id) {
     $file = $bCMS->s3ReprocessableFile($id);
     if (!$file) continue;
-    if (FileStorage::forFile($file)->name() !== "S3") {
-        //Kept by the Local storage driver, so read from disk
-        $size = @getimagesizefromstring((string) FileStorage::forFile($file)->get(FileStorage::key($file)));
-        if ($size) $dimensions[$file['s3files_id']] = ["width" => $size[0], "height" => $size[1]];
-        continue;
-    }
-    $request = ['Bucket' => $CONFIGCLASS->get('AWS_S3_BUCKET'), 'Key' => $bCMS->s3ObjectKey($file)];
-    try {
-        $size = @getimagesizefromstring((string) $client->getObject($request + ['Range' => 'bytes=0-262143'])['Body']);
-        // The size is usually near the start, but can follow a large block of camera data in a JPEG
-        if (!$size and $file['s3files_meta_size'] > 262144 and $file['s3files_meta_size'] <= bCMS::S3_SERVER_UPLOAD_MAX_BYTES) $size = @getimagesizefromstring((string) $client->getObject($request)['Body']);
-    } catch (Exception $e) {
-        continue;
-    }
+    $storage = FileStorage::forFile($file);
+    $key = FileStorage::key($file);
+    $size = @getimagesizefromstring((string) $storage->get($key, 262144));
+    // The size is usually near the start, but can follow a large block of camera data in a JPEG
+    if (!$size and $file['s3files_meta_size'] > 262144 and ($storage->type() === "Local" or $file['s3files_meta_size'] <= bCMS::S3_SERVER_UPLOAD_MAX_BYTES)) $size = @getimagesizefromstring((string) $storage->get($key));
     if ($size) $dimensions[$file['s3files_id']] = ["width" => $size[0], "height" => $size[1]];
 }
 finish(true, null, ["dimensions" => (object) $dimensions]);

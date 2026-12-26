@@ -19,7 +19,6 @@ function storeGeneratedPdf($upload, $path, $kind, $type, $subType, $name)
     $id = $DBLIB->insert("s3files", [
         "s3files_extension" => "pdf",
         "s3files_path" => $path,
-        "s3files_storage" => $storage->name(),
         "s3files_meta_size" => $upload['size'],
         "s3files_meta_type" => $type,
         "s3files_meta_subType" => $subType,
@@ -29,6 +28,8 @@ function storeGeneratedPdf($upload, $path, $kind, $type, $subType, $name)
         "s3files_name" => $name,
         "s3files_meta_public" => 0,
         "instances_id" => $AUTH->data['instance']['instances_id'],
-    ]);
-    return $id ?: "Error";
+    ] + $storage->fileColumns());
+    if (!$id) return "Error";
+    FileStorage::stored($id, $upload['tmp_name']);
+    return $id;
 }
