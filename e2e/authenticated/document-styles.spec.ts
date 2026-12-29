@@ -313,6 +313,43 @@ test("quotes, invoices and delivery notes can be made in each of the boxed layou
   expect(errors).toEqual([]);
 });
 
+test("a delivery note can leave out who prepared it", async ({ page, asA, tenants: { a, password } }) => {
+  const id = await project(asA, a, "04-07");
+  await cacheCdn(page.context());
+  await login(page, a.users.full.email, password);
+  await page.addInitScript(capturePdf);
+  await settings(asA, { layout: "ruled" });
+  expect(await printed(page, url(id, "deliveryNote", "&preview=1&preparedBy=on"))).toContain(`|Prepared by|Date|Status|Full ${a.marker} user|`);
+  expect(await printed(page, url(id, "deliveryNote", "&preview=1"))).not.toMatch(/Prepared by|Full /);
+
+  const option = page.locator('#pdfGenerateModal input[name="preparedBy"]');
+  const generate = async (name: string) => {
+    await page.goto(`/project/?id=${id}`, { waitUntil: "domcontentloaded" });
+    await page.locator('.nav-link[href="#file-view"]').click();
+    await page.getByRole("button", { name: `Create ${name}`, exact: true }).click();
+    await expect(page.locator("#pdfGenerateModal .modal-title")).toHaveText(`Create ${name}`);
+  };
+  // Only a delivery note says who prepared it, and does unless told not to
+  await generate("Quote");
+  await expect(option).toBeHidden();
+  await expect(option).not.toBeChecked();
+  await generate("Delivery Note");
+  await expect(option).toBeVisible();
+  await expect(option).toBeChecked();
+
+  // Left off by default for the whole business
+  await option.uncheck();
+  await page.locator("#pdfSaveDefaults").click();
+  await expect(page.locator("#pdfSaveDefaults")).not.toHaveText("Save these options as the default for everyone");
+  await generate("Delivery Note");
+  await expect(option).not.toBeChecked();
+
+  // The Current layout never prints it, so doesn't offer it
+  await settings(asA, { layout: "current" });
+  await generate("Delivery Note");
+  await expect(option).toHaveCount(0);
+});
+
 test("change orders and call sheets can be made in every layout", async ({ page, asA, tenants: { a, password } }) => {
   const { id } = await fullProject(asA, a);
   await generate(asA, id, "quote");

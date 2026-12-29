@@ -1074,6 +1074,12 @@
                                 <input class="form-check-input" type="checkbox" name="pmdetails" checked>
                                 <label class="form-check-label">Project Manager</label>
                             </div>
+                            {% if documentSettings().layout != 'current' %}
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="preparedBy" id="pdfPreparedBy" checked>
+                                <label class="form-check-label" for="pdfPreparedBy" title="Prints the name of whoever generates the delivery note">{{ documentSettings().labels.preparedBy }}</label>
+                            </div>
+                            {% endif %}
                             <div class="form-check" id="pdfRevisionNoteOptions">
                                 <input class="form-check-input" type="checkbox" name="revisionNote" id="pdfRevisionNote" checked>
                                 <label class="form-check-label" for="pdfRevisionNote" title="From the second revision, prints which one it is and which it replaces">Revision Note</label>
@@ -1349,6 +1355,7 @@
                 $('#pdfPaymentsReceivedOptions').toggle($('#pdfGenerateModal input[name="type"]').val() == "quote").find("input").prop("checked", false);
                 var forClient = $('#pdfGenerateModal input[name="type"]').val() != "deliveryNote";
                 $('#pdfGenerateModal input[name="groupCrew"]').prop('checked', forClient).parent().toggle(forClient);
+                $('#pdfGenerateModal input[name="preparedBy"]').prop('checked', !forClient).parent().toggle(!forClient);
                 $("#pdfNameOptions").toggle(forClient).find("select").val("");
                 {% if documentSettings().layout != 'current' %}
                 //In the boxed layouts a delivery note has columns for its tags and notes and boxes to tick them out and in, unless they are turned off
