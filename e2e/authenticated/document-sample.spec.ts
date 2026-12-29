@@ -13,7 +13,7 @@ const NOT_FOUND = "Oops! Page not found.";
 const LAYOUTS = ["current", "ruled", "accent", "soft"];
 const PURCHASE_ORDERS = ["labor", "subrental", "service", "goods"];
 /** What the settings page asks for with nothing changed */
-const OPTIONS = "instancelogo clientAddress clientEmail clientPhone clientWebsite ourAddress ourEmail ourPhone ourWebsite pmdetails totalmass totalvalue venue invoiceNotes assets masses publishedNames finance prices discounts subHires sales staff groupCrew paymentTerms paymentStamp".split(" ");
+const OPTIONS = "instancelogo clientAddress clientEmail clientPhone clientWebsite ourAddress ourEmail ourPhone ourWebsite pmdetails preparedBy totalmass totalvalue venue invoiceNotes assets masses publishedNames finance prices discounts subHires sales staff groupCrew paymentTerms paymentStamp".split(" ");
 
 function address(type: string) {
   if (PURCHASE_ORDERS.includes(type)) return `/purchaseOrderPdf.php?id=sample-${type}&preview=1`;
