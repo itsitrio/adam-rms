@@ -1,0 +1,159 @@
+{# What every PDF shares, whatever its layout: include it once in a page's script, before the document is put together. It needs DOCUMENTS (documentSettings()).
+
+   docSetup.part({reference, names: [text], date}, content) - one document's pages (a list of pdfmake content). Any of them after its first gets a line at the top saying
+                                                              which document it carries on, and a signature in it stays on the page of what it signs
+   docSetup.running(page, node)                             - a page's header or footer (or null for none), with that line where the page needs it
+   docSetup.pageBreakBefore                                 - for the document's pageBreakBefore: keeps a heading with the text under it
+   docSetup.style(more)                                     - for the document's defaultStyle
+
+   It also draws the tables and quotes of text a business wrote (DocumentFormattedText) #}
+var docSetup = (function () {
+    var STRIP = 20; //The height kept at the top of each page of a part for the line saying what it carries on
+    var MARGIN = 40; //The page's margins
+    var KEPT = 1200; //How many characters of text can be kept on the page of the signature under it
+    var parts = [];
+    var ids = 0;
+    function none() { return 0; }
+    pdfMake.tableLayouts = Object.assign(pdfMake.tableLayouts || {}, {
+        documentTable: {
+            hLineWidth: function () { return 0.6; }, vLineWidth: function () { return 0.6; },
+            hLineColor: function () { return "#000000"; }, vLineColor: function () { return "#000000"; },
+            paddingLeft: function () { return 5; }, paddingRight: function () { return 5; }, paddingTop: function () { return 4; }, paddingBottom: function () { return 4; }
+        },
+        documentQuote: {
+            hLineWidth: none, vLineWidth: function (i) { return i === 0 ? 2.5 : 0; }, vLineColor: function () { return "#BBBBBB"; },
+            paddingLeft: function () { return 10; }, paddingRight: none, paddingTop: none, paddingBottom: none
+        },
+        documentPart: { hLineWidth: none, vLineWidth: none, paddingLeft: none, paddingRight: none, paddingTop: none, paddingBottom: none }
+    });
+
+    /** Runs `each` for every node in content, and gives it the list it is in */
+    function walk(content, each) {
+        if (Array.isArray(content)) {
+            for (var i = 0; i < content.length; i++) {
+                if (Array.isArray(content[i])) walk(content[i], each);
+                else if (each(content[i], content, i) !== false) walk(content[i], each);
+            }
+        } else if (content && typeof content === "object") {
+            [content.stack, content.columns, content.ul, content.ol, content.table && content.table.body].forEach(function (inside) { if (inside) walk(inside, each); });
+        }
+    }
+    /** Names every piece of text in something that can't be split over two pages. pdfmake lays one out before it knows which
+        page it goes on, and only tells a named piece of text the page afterwards */
+    function name(content, prefix) {
+        walk(content, function (node, list, i) {
+            if (!node || typeof node !== "object" || !node.unbreakable) return;
+            walk([node], function (inside, insideList, at) {
+                if (typeof inside === "string" || typeof inside === "number") inside = insideList[at] = { text: String(inside) };
+                if (inside && typeof inside === "object" && inside.text !== undefined && !inside.id) inside.id = prefix + (++ids);
+            });
+            return false;
+        });
+    }
+    function size(node) {
+        if (node === null || node === undefined) return 0;
+        if (typeof node !== "object") return String(node).length;
+        if (Array.isArray(node)) return node.reduce(function (sum, inside) { return sum + size(inside); }, 0);
+        return size(node.text) + size(node.stack) + size(node.columns) + size(node.ul) + size(node.ol) + (node.table ? size(node.table.body) + 60 * node.table.body.length : 0) + (node.canvas ? 80 : 0) + 40;
+    }
+    /** The text a business wrote that `node` holds, as a list of pdfmake content, and what makes a copy of `node` holding other content */
+    function written(node) {
+        if (!node || typeof node !== "object" || node.unbreakable) return null;
+        if (Array.isArray(node.stack)) return { nodes: node.stack, around: function (nodes) { return Object.assign({}, node, { stack: nodes }); } };
+        var body = node.table && node.table.body;
+        if (body && body.length === 1 && body[0].length === 1 && body[0][0] && Array.isArray(body[0][0].stack)) {
+            return { nodes: body[0][0].stack, around: function (nodes) { return Object.assign({}, node, { table: Object.assign({}, node.table, { body: [[Object.assign({}, body[0][0], { stack: nodes })]] }) }); } };
+        }
+        return null;
+    }
+    /** Puts each signature block (a node with `signature: true`) in one piece with what is above it: the totals, or the end of the text it signs */
+    function keepSignatures(content) {
+        walk(content, function (node, list, i) {
+            if (!node || typeof node !== "object" || !node.signature || i === 0) return;
+            var above = list[i - 1];
+            if (above && above.unbreakable) {
+                list.splice(i - 1, 2, { stack: [above, node], unbreakable: true });
+                return false;
+            }
+            var text = written(above);
+            if (!text) {
+                //Anything else short enough to stay in one piece, such as a table of totals
+                if (above && typeof above === "object" && !above.pageBreak && size(above) <= KEPT * 2) list.splice(i - 1, 2, { stack: [above, node], unbreakable: true });
+                return false;
+            }
+            var kept = [], length = 0;
+            while (text.nodes.length > 0) {
+                var last = text.nodes[text.nodes.length - 1];
+                //Not past a new page, nor more than fits comfortably on one - but never leaving a heading behind without its text
+                var heading = kept.length > 0 && last && last.headlineLevel;
+                if (!last || last.pageBreak || (!heading && length + size(last) > KEPT)) break;
+                length += size(last);
+                kept.unshift(text.nodes.pop());
+                delete kept[0].headlineLevel;
+            }
+            if (kept.length === 0) return false;
+            var end = text.around(kept);
+            if (text.nodes.length > 0) end.margin = [0, 0, 0, 0];
+            list.splice(text.nodes.length > 0 ? i : i - 1, text.nodes.length > 0 ? 1 : 2, { stack: [end, node], unbreakable: true });
+            return false;
+        });
+    }
+    function short(text, length) {
+        text = String(text === null || text === undefined ? "" : text);
+        return text.length > length ? text.slice(0, length - 1).trim() + "…" : text;
+    }
+    /** The part that `page` carries on from an earlier page, if it does */
+    function continued(page) {
+        return parts.find(function (part) {
+            var pages = (part.node.positions || []).map(function (position) { return position.pageNumber; });
+            return pages.length > 0 && page > Math.min.apply(null, pages) && page <= Math.max.apply(null, pages);
+        });
+    }
+    function strip(about) {
+        var names = (about.names || []).filter(function (text) { return text; }).map(function (text) { return short(text, 34); });
+        return [
+            { relativePosition: { x: 0, y: MARGIN + 2 }, margin: [MARGIN, 0, MARGIN, 0], fontSize: 8, columnGap: 14, columns: [
+                { text: short(about.reference, 40) + " (" + {{ DOCUMENTS.labels.continued|jsString }} + ")", bold: true, width: "auto" },
+                { text: names.join("  ·  "), width: "*" },
+                { text: about.date || "", width: "auto" }
+            ] },
+            { relativePosition: { x: MARGIN, y: MARGIN + 14 }, canvas: [{ type: "line", x1: 0, y1: 0, x2: {{ DOCUMENTS.contentWidth }}, y2: 0, lineWidth: 0.6, lineColor: "#999999" }] }
+        ];
+    }
+
+    return {
+        part: function (about, content) {
+            keepSignatures(content);
+            name(content, "part");
+            //A table with one heading row, which pdfmake repeats on each page: an empty one, the height of the line that running() prints there. It starts that much higher, so nothing shows on the first page
+            var node = {
+                table: { headerRows: 1, widths: ["*"], body: [[{ text: "", margin: [0, STRIP, 0, 0] }], [{ stack: content }]] },
+                layout: "documentPart", margin: [0, -STRIP, 0, 0]
+            };
+            parts.push({ node: node, about: about });
+            return node;
+        },
+        running: function (page, node) {
+            var part = continued(page);
+            var stack = (part ? strip(part.about) : []).concat(node ? [node] : []);
+            if (stack.length === 0) return null;
+            //Named, so pageBreakBefore can tell headers and footers from what is on the page
+            var running = { stack: stack };
+            walk([running], function (inside, list, at) {
+                if (typeof inside === "string") inside = list[at] = { text: inside };
+                if (inside && typeof inside === "object") inside.id = "running" + (++ids);
+            });
+            return running;
+        },
+        pageBreakBefore: function (node, following, onNextPage) {
+            //A heading with nothing under it on its page goes to the next one, with its text
+            if (!node.headlineLevel) return false;
+            function printed(nodes) { return nodes.filter(function (other) { return !(typeof other.id === "string" && other.id.indexOf("running") === 0); }); }
+            return printed(following).length === 0 && printed(onNextPage).length > 0;
+        },
+        style: function (more) {
+            //Without ligatures: pdfmake draws "fi" and "fl" as one glyph each, which some PDF readers then can't search for or copy
+            return Object.assign({ fontFeatures: { liga: false } }, more || {});
+        }
+    };
+})();

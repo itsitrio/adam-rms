@@ -62,7 +62,7 @@ Ruled, Accent and Soft share the same arrangement: your logo and address at the 
 - **Dates** and **Times**: how they're written, such as "31 Jan 2030" or "Jan 31, 2030", and 12 or 24 hour times. "As the business's region writes them" follows the business's [region](./business-settings#basic-settings), and for times its choice of 12-hour or 24-hour clock; changing the region also moves documents still using the old region's formats onto the new one's.
 - **Logo position** (left, centre or right) and **Logo size** (small, medium or large). The logo is set in [Branding](./business-settings#branding).
 - **Accent colour**: used for the heading bands and the rule under the title. Untick it for none.
-- **Running header and footer**: the text at the **Top left of each page** (your business's name if left empty) and **Bottom right of each page**, and whether to **Show the page header and footer on the first page too**.
+- **Running header and footer**: the text at the **Top left of each page** (your business's name if left empty) and **Bottom right of each page**, and whether to **Show the page header and footer on the first page too**. They're on every other page, and a cover page never has them. The top right of each page has the client, the project and the document's number and revision, so a page that gets separated can be put back.
 - **Cover page**: what a cover page **Shows** ("The project, who it is for, then my text", or "Only my logo and my text") and how its **Text is** aligned. Each document's own cover page text is on its tab.
 
 ### Names on quotes and invoices {#names}
@@ -79,7 +79,7 @@ Each document's tab has:
 - **Called**: what the document is called, such as "Estimate" instead of "Quotation", or "Manifest" instead of "Delivery Note". The name is used on the PDF and on the buttons that create it.
 - **Number prefix**: what's printed before the document's [number](#numbers), such as "INV-". It can be empty, and up to 20 characters.
 - **Reference**: your own pattern to print as its reference. `{prefix}` and `{number}` are the document's own, `{project}` is the project's number and `{version}` counts up each time the document is generated, so `{prefix}{number}-{version}` gives "INV-1042-2". Leave it empty to print the version in the Current layout, and only the document's number in the others.
-- **Signature line**: a line to sign and date at the end, with the label you give it, such as "Accepted by". Leave it empty for none.
+- **Signature line**: a line to sign and date at the end, with the label you give it, such as "Accepted by". Leave it empty for none. A quote also has lines for the signer's printed name and title.
 - **Parties printed at the top**: which of **Bill to**, **Ship to** and **Carrier** are named at the top. See [below](#parties) for what each prints.
 - **Opening text**: printed at the start of the document.
 - **Footer**: printed at the end. On quotes and invoices it's printed when payment terms are ticked while generating the document. The preview shows the quote and invoice footers as they were last saved.
@@ -112,15 +112,32 @@ The **Invoice** tab also has **Mail payments to**: which of your addresses invoi
 
 ### Formatting the text
 
-The opening text, footers and cover page text can be formatted. Click **Formatting help** beside a box to see how:
+The opening text, footers and cover page text are written in Markdown. Click **Formatting help** beside a box for a reminder:
 
-- `# Heading` and `## Smaller heading`
-- `**bold**` and `*italic*`
-- `- list item`
+- `# Heading`, `## Smaller heading` and so on down to `###### Smallest heading`. A heading is never left at the bottom of a page without the text under it.
+- `**bold**`, `*italic*` and `[a link](https://example.com)`
+- `- list item` or `1. numbered item`. A numbered list starts from the number you give its first item. Start a line with three spaces to put it inside the item above, as a list within a list or more text.
+- `> a quote`
 - `---` for a line, and `===` to start a new page
-- an empty line between paragraphs
+- an empty line between paragraphs. A new line in a paragraph is a new line on the page.
+- a run of underscores, such as `Signed: ________`, is a blank to fill in
 
-These are replaced with the project's details: `{project}`, `{client}`, `{business}`, `{manager}`, `{managerEmail}`, `{document}`, `{date}`, `{number}` (the project's number), `{documentNumber}` and `{reference}`.
+For a table, write a line for each row with `|` between its cells, and a line of dashes under the headings:
+
+```
+| Item        | Qty | Notes |
+|:------------|:---:|------:|
+| Radio       |  4  |       |
+|             |     |       |
+```
+
+The more dashes a column has in that line, the wider it is. The colons set which side each column's text is on: `:--` for left, `:-:` for center and `--:` for right. Leave cells empty for a form to fill in by hand, and leave every heading empty for a table without a heading row. A row is never split over two pages, and the headings are repeated at the top of each page the table runs onto.
+
+These are replaced with the project's details, anywhere in the text: `{project}`, `{client}`, `{business}`, `{manager}`, `{managerEmail}`, `{document}`, `{date}`, `{number}` (the project's number), `{documentNumber}` and `{reference}`.
+
+### Pages after the first {#continuation}
+
+When a document runs onto more pages, each later page starts with a line saying what it carries on: the document's number and revision with "(continued)", the project, the client and the date. The headings of its columns are printed again above the lines on each page. Lines to sign stay on the same page as the totals or the text they sign for.
 
 ## Purchase orders {#purchase-orders}
 

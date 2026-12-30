@@ -44,7 +44,7 @@ const PRINTED: Record<string, string[]> = {
   ],
   deliveryNote: [...PARTIES.slice(2), "Sample Ship-To Client|", "Sample delivery notes", "SAMPLE-1", "Sample note", ...EQUIPMENT, "Subrental Items|", "Video projector", "Gaffer tape", "Total Items|"],
   changeOrder: [
-    ...PARTIES, "Changes to Q-", "Dates changed|Collect|", "Price effect of the new dates", "Added|6|Sample Brand - Stage Deck|", "Removed|1|Sample Brand - Fog Machine|£80.00", "Changed|", "Video projector|", "2 x £300.00 to 2 x £350.00|", "|£600.00|£700.00|+£100.00",
+    ...PARTIES, "Changes to Q-", "Dates changed|Pickup|", "Price effect of the new dates", "Added|6|Sample Brand - Stage Deck|", "Removed|1|Sample Brand - Fog Machine|£80.00", "Changed|", "Video projector|", "2 x £300.00 to 2 x £350.00|", "|£600.00|£700.00|+£100.00",
     "Previous Contract Total|£4,137.00|Net Change|+£1,196.00|Revised Contract Total|£5,333.00",
   ],
   callSheet: ["Venue|Sample Venue|", "Contacts|Sample Venue Management|555-0103", "Client|Sample Client|", "Sample call sheet notes", "Lighting technician|", "555-0104", "Audio engineer|", "Sample Engineer", "Time to be confirmed|", "Stagehand|", "Open|"],

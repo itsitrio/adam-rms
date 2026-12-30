@@ -148,6 +148,7 @@
                                     <input type="hidden" name="firstPage" value="false">
                                     <input class="form-check-input" type="checkbox" name="firstPage" value="true" id="documentsFirstPage" {{ documents.firstPage ? 'checked' }}>
                                     <label class="form-check-label" for="documentsFirstPage">Show the page header and footer on the first page too</label>
+                                    <small class="form-text text-muted">They are on every other page. A cover page never has them.</small>
                                 </div>
                             </div>
                             <h6 class="documentsHeading text-muted text-uppercase font-weight-bold mt-2">Names on quotes and invoices</h6>
@@ -349,7 +350,8 @@
                     </div>
                     {# One copy of the formatting help, moved under whichever box's "Formatting help" was clicked #}
                     <div class="callout callout-info small mt-2 mb-0" id="documentsFormattingHelp" style="display: none;">
-                        <b>Formatting:</b> <code># Heading</code>, <code>## Smaller heading</code>, <code>**bold**</code>, <code>*italic*</code>, <code>- list item</code>, <code>---</code> for a line, <code>===</code> to start a new page, and an empty line between paragraphs.<br/>
+                        <b>Formatting</b> is Markdown: <code># Heading</code> to <code>###### Smallest heading</code>, <code>**bold**</code>, <code>*italic*</code>, <code>[a link](https://example.com)</code>, <code>- list item</code> or <code>1. numbered item</code> (start a line with three spaces to put it inside the item above), <code>&gt; a quote</code>, <code>---</code> for a line, <code>===</code> to start a new page, and an empty line between paragraphs. A run of underscores (<code>____</code>) is a blank to fill in.<br/>
+                        <b>Tables:</b> a line for each row with <code>|</code> between its cells, and a line of dashes under the headings: <code>| Item | Qty |</code> then <code>|------|:---:|</code>. More dashes make a column wider, and colons set which side its text is on (<code>:--</code> left, <code>:-:</code> center, <code>--:</code> right). Leave cells empty for a form to fill in, and the heading row too if it needs none.<br/>
                         These are swapped for the project's details: <code>{project}</code> <code>{client}</code> <code>{business}</code> <code>{manager}</code> <code>{managerEmail}</code> <code>{document}</code> <code>{date}</code> <code>{number}</code> (the project's number) <code>{documentNumber}</code> <code>{reference}</code>
                     </div>
                 </div>

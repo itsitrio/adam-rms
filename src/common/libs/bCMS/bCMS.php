@@ -845,11 +845,11 @@ const DOCUMENT_TIME_FORMATS = ["", "h:ia", "g:i A", "H:i"];
 const DOCUMENT_LOGO_WIDTHS = ["small" => 120, "medium" => 200, "large" => 300];
 //Wording on the documents that a business can change, and what it is otherwise
 const DOCUMENT_LABELS = [
-  "reference" => "Our Reference", "deliver" => "Deliver", "start" => "Start", "finish" => "Finish", "collect" => "Collect", "invoiceDate" => "Invoice Date", "paymentDue" => "Payment Due",
+  "reference" => "Our Reference", "deliver" => "Deliver", "start" => "Start", "finish" => "Finish", "collect" => "Pickup", "invoiceDate" => "Invoice Date", "paymentDue" => "Payment Due",
   "massEstimate" => "Mass Estimate", "valueEstimate" => "Value Estimate", "venue" => "Venue", "notes" => "Notes",
   "equipment" => "Equipment", "item" => "Item", "mass" => "Mass", "price" => "Price", "discount" => "After Disc", "otherItems" => "Other Items",
   "shipTo" => "Ship to", "carrier" => "Carrier", "totalItems" => "Total Items", "additionalHires" => "Subrental Items", "sales" => "Sales", "staff" => "Staff", "summary" => "Summary",
-  "grandTotal" => "Grand Total", "grandTotalOutstanding" => "Grand Total Outstanding", "signature" => "Signature", "date" => "Date", "preparedFor" => "Prepared for", "preparedBy" => "Prepared by",
+  "grandTotal" => "Grand Total", "grandTotalOutstanding" => "Grand Total Outstanding", "signature" => "Signature", "date" => "Date", "printedName" => "Printed name", "signerTitle" => "Title", "continued" => "continued", "preparedFor" => "Prepared for", "preparedBy" => "Prepared by",
   "stampPaid" => "Paid", "stampCredit" => "In Credit", "stampNoBalance" => "No Balance Due", "stampPartPaid" => "Part Paid", "stampOverdue" => "Overdue", "stampPaidOn" => "Paid on", "stampCreditOf" => "Credit of",
   "mailPaymentsTo" => "Mail payments to",
   "estimate" => "Estimate", "estimateNote" => "Lines marked Estimate are our best estimate; you will be billed for actual hours worked.",
@@ -1278,61 +1278,10 @@ function documentPartyBoxes($project, $type, $settings, $showVenue, $mailPayment
   return $boxes;
 }
 /**
- * One line of formatted text as pdfmake text runs: **bold**, *italic* (or _italic_) and ***both***
- */
-function documentFormattedRuns($line)
-{
-  $runs = [];
-  foreach (preg_split('/(\*\*\*.+?\*\*\*|\*\*.+?\*\*|\*[^*\s](?:.*?[^*\s])?\*|(?<![\w])_[^_\s](?:.*?[^_\s])?_(?![\w]))/u', $line, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY) as $part) {
-    if (preg_match('/^\*\*\*(.+)\*\*\*$/us', $part, $match)) $runs[] = ["text" => $match[1], "bold" => true, "italics" => true];
-    elseif (preg_match('/^\*\*(.+)\*\*$/us', $part, $match)) $runs[] = ["text" => $match[1], "bold" => true];
-    elseif (preg_match('/^[*_](.+)[*_]$/us', $part, $match) and strlen($part) > 2) $runs[] = ["text" => $match[1], "italics" => true];
-    else $runs[] = ["text" => $part];
-  }
-  return $runs;
-}
-/**
- * Text a business wrote with simple formatting, as pdfmake content. It understands a little Markdown - # headings
- * (to ###), **bold**, *italic*, lists (- or 1.), a rule (---), a new page (===) and blank lines between paragraphs - and swaps
- * {placeholders} for $values. Everything ends up as text in a JSON structure, so nothing typed can do more than that.
+ * Text a business wrote with Markdown, as pdfmake content, with {placeholders} swapped for $values. See
+ * DocumentFormattedText (Documents/formattedText.php) for what it understands.
  */
 function documentFormattedText($text, $values = [], $width = 515, $colour = "#000000")
 {
-  $text = strtr(str_replace("\r", "", (string) $text), $values);
-  $nodes = [];
-  $paragraph = [];
-  $list = null;
-  $flush = function () use (&$nodes, &$paragraph, &$list) {
-    if (count($paragraph) > 0) $nodes[] = ["text" => $paragraph, "margin" => [0, 0, 0, 8]];
-    if ($list !== null) $nodes[] = [$list['type'] => $list['items'], "margin" => [0, 0, 0, 8]];
-    $paragraph = [];
-    $list = null;
-  };
-  foreach (explode("\n", $text) as $line) {
-    $line = rtrim($line);
-    if (preg_match('/^(#{1,3})\s+(.+)$/u', $line, $match)) {
-      $flush();
-      $nodes[] = ["text" => documentFormattedRuns($match[2]), "fontSize" => [1 => 28, 2 => 20, 3 => 15][strlen($match[1])], "bold" => true, "margin" => [0, 6, 0, 8]];
-    } elseif (preg_match('/^={3,}$/', $line)) {
-      //A new page
-      $flush();
-      $nodes[] = ["text" => "", "pageBreak" => "after"];
-    } elseif (preg_match('/^(-{3,}|\*{3,})$/', $line)) {
-      $flush();
-      $nodes[] = ["canvas" => [["type" => "line", "x1" => 0, "y1" => 4, "x2" => $width, "y2" => 4, "lineWidth" => 1.5, "lineColor" => $colour]], "margin" => [0, 4, 0, 12]];
-    } elseif (preg_match('/^\s*(?:([-*])|(\d+)[.)])\s+(.+)$/u', $line, $match)) {
-      $type = $match[1] !== "" ? "ul" : "ol";
-      if (count($paragraph) > 0 or ($list !== null and $list['type'] != $type)) $flush();
-      if ($list === null) $list = ["type" => $type, "items" => []];
-      $list['items'][] = ["text" => documentFormattedRuns($match[3])];
-    } elseif (trim($line) === "") {
-      $flush();
-    } else {
-      if ($list !== null) $flush();
-      if (count($paragraph) > 0) $paragraph[] = ["text" => "\n"];
-      $paragraph = array_merge($paragraph, documentFormattedRuns($line));
-    }
-  }
-  $flush();
-  return $nodes;
+  return DocumentFormattedText::nodes($text, $values, $width, $colour);
 }
