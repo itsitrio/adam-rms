@@ -62,7 +62,7 @@ const flag = (project: number) => dbQuery<{ f: number }>("SELECT projects_shipTo
 async function parties(session: Session, project: number, type: "invoice" | "quote" | "deliveryNote", options = ALL_OPTIONS) {
   const page = await session.page(`/project/projectInvoice.php?id=${project}&type=${type}${options.map((o) => `&${o}=on`).join("")}`);
   expect(page.status, `opening the ${type}`).toBe(200);
-  const start = page.body.indexOf("stack: [");
+  const start = page.body.indexOf("stack: [", page.body.indexOf("content: ["));
   const end = page.body.indexOf('width: "50%"', start);
   expect(start, "the parties block").toBeGreaterThan(-1);
   return [...page.body.slice(start, end).matchAll(/"(?:[^"\\]|\\.)*"/g)].map((m) => JSON.parse(m[0]) as string);
