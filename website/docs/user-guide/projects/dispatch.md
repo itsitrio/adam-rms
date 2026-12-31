@@ -9,31 +9,53 @@ Each asset on a project has an **asset status** that tracks where it's up to, su
 
 You can set statuses from the Assets List (the **Set status** button, see [Assets on a Project](./assets#changing-assets)), but the **Asset Dispatch** tab is made for it. To change a status you need the **Projects - Project Assets: Edit - Assignment Status** permission.
 
-## The dispatch board
+## The Asset Dispatch tab
 
-The **Asset Dispatch** tab shows a column for each status, with the project's assets in the column of the status they're at. Assets that haven't been given a status yet are in the first column.
+Statuses are grouped into the parts of the equipment's journey: **In the warehouse** until the status that sends it out, then **Out on the job**, then **Back in the warehouse** from the status that brings it back. (A status that moves equipment to one of your locations starts a part named after that location.) The buttons at the top of the tab show how many assets are in each part. Click one to see its statuses; the tab opens on the first part that has assets in it.
 
-![The Asset Dispatch board, with columns from Pending pick through Picked, Prepping, Tested, Packed and Dispatched, and a card for each asset with « and » buttons](/img/screenshots/project-dispatch.png)
+![The Asset Dispatch tab as a board: the In the warehouse, Out on the job and Back in the warehouse buttons, the scan box, and a column for each warehouse status with a card for each asset](/img/screenshots/project-dispatch.png)
 
-To move an asset on, click **»** on its card, or **«** to move it back. You can also drag a card to another column.
+Assets that haven't been given a status yet are at the first status. **Search tag or name** narrows what's shown to the assets you type.
 
-A card shows the asset's tag (click it to open the asset) and, if the asset is held, a badge: an orange flag for a hold that warns, a red no-entry sign for one that blocks. Hover over the badge to see why, or click it to open the maintenance job.
+An asset shows its tag (click it to open the asset) and, if the asset is held, a badge: an orange flag for a hold that warns, a red no-entry sign for one that blocks. Hover over the badge to see why, or click it to open the maintenance job.
 
-If the project has equipment from more than one business, each business has its own tab and board.
+If the project has equipment from more than one business, each business has its own tab.
 
-## Quick Dispatch
+### Board and List
 
-For setting many assets at once by their tag:
+On a computer or tablet, **Board** and **List** at the top right switch between two views. Your choice is remembered on that device.
 
-1. Click the truck button beside the business's tab (**Quick Dispatch**).
-2. Choose the status under **Set Asset Status to**.
-3. Type an **Asset Tag** and press Enter. Repeat for each asset.
+- **Board** has a column for each status in the part you're looking at. A status with nothing at it is a narrow strip, and a dashed strip at the right is the first status of the next part. Drag a card to another column or strip to move it there, or click **›** on the card to send it to the next status. Click the dashed strip to go to that part.
+- **List** has a row for each asset, with its status, how far through the statuses it is, any holds, and a button named after the next status. Click a status above the list to see only the assets at it.
 
-## Barcode Dispatch
+A phone always shows the list, with the assets under a heading for each status.
 
-1. Click the barcode button beside the business's tab (**Barcode Dispatch**).
-2. Choose the status under **Set Asset Status to**.
-3. Scan each asset's barcode with your device's camera, or with a USB or Bluetooth scanner (or type the barcode in). Each asset you scan is moved to that status.
+A next-status button is filled in when it takes the asset into the next part of the journey, for example out of the warehouse.
+
+### Moving several assets at once
+
+1. Tick the assets. On the board the tick box appears when you point at a card. **Select all** ticks every asset shown.
+2. In the bar at the bottom, choose where they go in **Move to**. If the assets you ticked are all at the same status, the next one is already chosen.
+3. Click **Move assets**.
+
+This is also how to move an asset back a status in the list.
+
+## Scanning assets
+
+Scanning sets each asset you scan to the status you choose, so you can work through a pile of equipment without finding each one on the screen.
+
+On a computer or tablet, use the scan box at the top of the tab:
+
+1. Choose the status after **moves it to**.
+2. Click in **Scan or type a tag**, then scan a barcode with a USB or Bluetooth scanner, or type an asset's tag or barcode and press Enter. Repeat for each asset.
+
+The line under the box says what the scan did. Click **Undo** on it to put the asset back where it was.
+
+To scan with the device's camera, click **Use camera** (on a phone, **Scan assets** at the bottom of the screen):
+
+1. Choose the status under **Each scan moves the asset to**. The line below says how many of the project's assets have got that far.
+2. Click **Start Camera Scanning** and point the camera at each barcode, or use the text box.
+3. Each scan is listed, newest first, with **Undo**. Click **Done** when you've finished.
 
 See [Asset Barcodes](../assets/asset-barcodes) for the ways to scan.
 

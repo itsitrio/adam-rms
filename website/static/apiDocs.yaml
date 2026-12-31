@@ -7931,6 +7931,67 @@ paths:
                 type: object
         '404':
           description: 'Permission Error'
+  /projects/builder/crew/addRole.php:
+    post:
+      tags:
+        - projects
+      summary: 'Add Unfilled Crew Roles'
+      description: "Add a role to a project's crew that nobody has yet, for the Quote Builder. It can have times, a cost and a price as in projects/crew/assign.php, and is on the quote if it has a price. Requires Instance Permission PROJECTS:PROJECT_CREW:CREATE"
+      operationId: builderAddCrewRole
+      parameters:
+        -
+          name: formData
+          in: query
+          description: 'The role, as a list of names and values: projects_id, crewAssignments_role and any of the others projects/crew/assign.php takes'
+          required: 'true'
+          schema:
+            type: object
+        -
+          name: count
+          in: query
+          description: 'How many people the role needs, each of which is a line. 1 unless given'
+          required: 'false'
+          schema:
+            type: number
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
+                  response: { properties: { crewAssignments: { description: 'The IDs of the roles added', type: array, items: { type: number } } }, type: object }
+                type: object
+  /projects/builder/crew/fill.php:
+    post:
+      tags:
+        - projects
+      summary: 'Fill a Crew Role'
+      description: "Give a role on a project's crew that nobody has yet to someone, for the Quote Builder. Its times, cost and price stay as they are, and they are emailed as if they had been added. Requires Instance Permissions PROJECTS:PROJECT_CREW:CREATE and PROJECTS:PROJECT_CREW:EDIT"
+      operationId: builderFillCrewRole
+      parameters:
+        -
+          name: crewAssignments_id
+          in: query
+          description: "The role's crew assignment"
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: person
+          in: query
+          description: "The user's ID, or the name of someone who doesn't have an account"
+          required: 'true'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
   /projects/changeBrand.php:
     post:
       tags:

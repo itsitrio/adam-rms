@@ -142,6 +142,7 @@ export const businessPages: PageCase[] = [
   { url: (t) => `/project/?id=${t.projectId}&list` },
   { url: (t) => `/project/?id=${t.subProjectId}` },
   { url: (t) => `/project/builder.php?id=${t.projectId}`, ...withBeta("quote-builder") },
+  { url: (t) => `/project/builder.php?id=${t.projectId}&lens=crew#crew`, ...withBeta("quote-builder") }, // "lens" only makes it another address, so that it loads again
   { url: (t) => `/project/builderPrint.php?id=${t.projectId}&type=quote`, ...withBeta("quote-builder") },
   { url: (t) => `/project/builderPrint.php?id=${t.projectId}&type=callSheet`, ...withBeta("quote-builder") },
   { url: (t) => `/project/builderPdf.php?id=${t.projectId}&type=quote`, ...withBeta("quote-builder") },

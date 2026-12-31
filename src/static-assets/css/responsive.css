@@ -1126,3 +1126,410 @@
     box-shadow: inset 4px 0 0 #007bff;
     background-color: rgba(0, 123, 255, .15);
 }
+
+
+/* ---- Project page: the Asset Dispatch tab (project/twigIncludes/assetBoard/board.twig, js/assetDispatch.js) ---- */
+.dispatch {
+    padding: .75rem;
+}
+.dispatch [hidden] {
+    display: none !important;
+}
+.dispatch-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem .75rem;
+    margin-bottom: .75rem;
+}
+.dispatch-phase.active,
+.dispatch-view.active,
+.dispatch-chip[aria-pressed="true"] {
+    background-color: var(--theme-accent);
+    border-color: var(--theme-accent);
+    color: var(--theme-accent-text);
+}
+.dispatch-phaseCount {
+    font-weight: 700;
+}
+.dispatch-search {
+    flex: 1 1 180px;
+    max-width: 280px;
+    margin-left: auto;
+}
+.dispatch-scan {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+    padding: .5rem .75rem;
+    margin-bottom: .75rem;
+    border: 1px solid var(--theme-border);
+    border-radius: .5rem;
+    background-color: var(--theme-surface-raised);
+}
+.dispatch-scanInput {
+    flex: 1 1 200px;
+    max-width: 280px;
+}
+.dispatch-target,
+.dispatch-bulkTarget {
+    flex: 0 1 auto;
+    width: auto;
+    max-width: 14rem;
+}
+.dispatch-scanResult {
+    flex: 1 1 100%;
+}
+.dispatch-scanResult:empty {
+    display: none;
+}
+.dispatch-scanResult .alert,
+#dispatchScanLog .alert {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    margin: .25rem 0 0;
+    padding: .4rem .75rem;
+}
+.dispatch-scanResult .alert .btn,
+#dispatchScanLog .alert .btn {
+    margin-left: auto;
+    flex: 0 0 auto;
+}
+.dispatch-chips {
+    display: flex;
+    gap: .4rem;
+    margin-bottom: .75rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+.dispatch-chips::-webkit-scrollbar {
+    display: none;
+}
+.dispatch-chip {
+    flex: 0 0 auto;
+    border: 1px solid var(--theme-border);
+    border-radius: 999px;
+    background-color: var(--theme-surface);
+    color: var(--theme-text);
+    white-space: nowrap;
+}
+.dispatch-chipCount {
+    margin-left: .25rem;
+    font-weight: 400;
+}
+.dispatch-head {
+    display: none;
+}
+.dispatch-stageHead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    margin: .75rem 0 .4rem;
+    font-size: .9rem;
+    font-weight: 700;
+}
+.dispatch-stage:first-child .dispatch-stageHead {
+    margin-top: 0;
+}
+.dispatch-stagePhase,
+.dispatch-gate {
+    display: none;
+}
+.dispatch-stageCount {
+    font-weight: 400;
+    color: var(--theme-text-muted);
+}
+.assetDispatchAssetList-card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "check tag next" "check name next" "check holds next";
+    column-gap: .6rem;
+    align-items: center;
+    margin-bottom: .4rem;
+    padding: .5rem .6rem;
+    border: 1px solid var(--theme-border);
+    border-radius: .4rem;
+    background-color: var(--theme-surface);
+}
+.assetDispatchAssetList-card.is-selected {
+    border-color: var(--theme-accent);
+    box-shadow: inset 3px 0 0 var(--theme-accent);
+}
+.dispatch-check {
+    grid-area: check;
+    width: 1.15rem;
+    height: 1.15rem;
+    margin: 0;
+}
+.dispatch-tag {
+    grid-area: tag;
+    font-size: .85rem;
+    overflow-wrap: anywhere;
+}
+.dispatch-name {
+    grid-area: name;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+.dispatch-holds {
+    grid-area: holds;
+}
+.dispatch-status {
+    grid-area: status;
+    display: none;
+}
+.dispatch-holdText {
+    display: none;
+}
+.assetDispatchAssetList-statusNextButton {
+    grid-area: next;
+    max-width: 11rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.dispatch-hint {
+    display: none;
+    margin: .5rem 0 0;
+    font-size: .85rem;
+}
+/* What can be done with the assets ticked, kept in sight at the foot of the screen */
+.dispatch-bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    margin: .75rem -.75rem -.75rem;
+    padding: .5rem .75rem;
+    border-top: 1px solid var(--theme-border);
+    border-radius: 0 0 .25rem .25rem;
+    background-color: var(--theme-surface);
+}
+.dispatch-barIdle,
+.dispatch-barSelected {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+}
+.dispatch-barIdle .dispatch-camera {
+    flex: 1 1 auto;
+}
+@media (min-width: 768px) {
+    /* The scan box is always there on a wide screen, so the bar is only for a selection */
+    .dispatch-bar:not(.is-selecting) {
+        display: none;
+    }
+    .dispatch[data-view="list"] .dispatch-stageHead {
+        display: none;
+    }
+    .dispatch[data-view="list"] .dispatch-head,
+    .dispatch[data-view="list"] .assetDispatchAssetList-card {
+        display: grid;
+        grid-template-columns: 1.5rem 6.5rem minmax(0, 2.4fr) minmax(0, 2fr) minmax(0, 1.2fr) minmax(8rem, auto);
+        grid-template-areas: "check tag name status holds next";
+        column-gap: .75rem;
+        align-items: center;
+        padding: .5rem .75rem;
+    }
+    .dispatch[data-view="list"] .dispatch-head {
+        font-size: .85rem;
+        color: var(--theme-text-muted);
+        border-bottom: 1px solid var(--theme-border);
+    }
+    .dispatch[data-view="list"] .assetDispatchAssetList-card {
+        margin: 0;
+        border-width: 0 0 1px;
+        border-radius: 0;
+    }
+    .dispatch[data-view="list"] .dispatch-status {
+        display: flex;
+        align-items: center;
+        gap: .5rem;
+        min-width: 0;
+    }
+    .dispatch-progress {
+        flex: 0 0 4.5rem;
+        height: .4rem;
+        border-radius: 1rem;
+        background-color: var(--theme-border);
+        overflow: hidden;
+    }
+    .dispatch-progress > span {
+        display: block;
+        height: 100%;
+        background-color: var(--theme-success);
+    }
+    .dispatch[data-view="list"] .dispatch-holdText {
+        display: inline;
+    }
+    .dispatch[data-view="list"] .dispatch-holds .badge {
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .dispatch[data-view="list"] .assetDispatchAssetList-statusNextButton {
+        justify-self: end;
+    }
+    /* The board: a column for each status of this part of the journey */
+    .dispatch[data-view="board"] .dispatch-chips {
+        display: none;
+    }
+    .dispatch[data-view="board"] .dispatch-hint {
+        display: block;
+    }
+    .dispatch[data-view="board"] .dispatch-stages {
+        display: flex;
+        align-items: stretch;
+        gap: .6rem;
+        overflow-x: auto;
+        padding-bottom: .25rem;
+    }
+    .dispatch[data-view="board"] .dispatch-stage {
+        position: relative;
+        flex: 1 1 170px;
+        min-width: 150px;
+        display: flex;
+        flex-direction: column;
+        border: 1px solid var(--theme-border);
+        border-radius: .5rem;
+        background-color: var(--theme-surface-raised);
+    }
+    .dispatch[data-view="board"] .dispatch-stageHead {
+        margin: 0;
+        padding: .55rem .65rem;
+        border-bottom: 1px solid var(--theme-border);
+    }
+    .dispatch[data-view="board"] .assetDispatchAssetList {
+        flex: 1 1 auto;
+        min-height: 5rem;
+        padding: .5rem;
+    }
+    .dispatch[data-view="board"] .assetDispatchAssetList-card {
+        cursor: grab;
+    }
+    .dispatch[data-view="board"] .dispatch-nextLabel {
+        display: none;
+    }
+    .dispatch[data-view="board"] .dispatch-check {
+        opacity: 0;
+    }
+    .dispatch[data-view="board"] .assetDispatchAssetList-card:hover .dispatch-check,
+    .dispatch[data-view="board"] .dispatch-check:focus,
+    .dispatch[data-view="board"] .dispatch-check:checked {
+        opacity: 1;
+    }
+    /* A status with nothing in it, and the first status of the next part, are narrow strips cards can be dropped on */
+    .dispatch[data-view="board"] .dispatch-stage.is-rail,
+    .dispatch[data-view="board"] .dispatch-stage.is-gate {
+        flex: 0 0 3.5rem;
+        min-width: 3.5rem;
+        min-height: 12rem;
+    }
+    .dispatch[data-view="board"] .is-rail .assetDispatchAssetList,
+    .dispatch[data-view="board"] .is-gate .assetDispatchAssetList {
+        position: absolute;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        padding: 0;
+    }
+    .dispatch[data-view="board"] .is-rail .assetDispatchAssetList-card:not(.ui-sortable-helper):not(.ui-sortable-placeholder),
+    .dispatch[data-view="board"] .is-gate .assetDispatchAssetList-card:not(.ui-sortable-helper):not(.ui-sortable-placeholder) {
+        display: none;
+    }
+    .dispatch[data-view="board"] .is-rail .dispatch-stageHead,
+    .dispatch[data-view="board"] .dispatch-gate {
+        flex-direction: row-reverse;
+        justify-content: flex-end;
+        gap: .6rem;
+        padding: .65rem 0;
+        border: 0;
+        writing-mode: vertical-rl;
+    }
+    .dispatch[data-view="board"] .is-rail .dispatch-stageHead {
+        color: var(--theme-text-muted);
+        font-weight: 400;
+    }
+    .dispatch[data-view="board"] .is-gate {
+        border-style: dashed;
+        border-color: var(--theme-link);
+        background-color: transparent;
+    }
+    .dispatch[data-view="board"] .is-gate .dispatch-stageHead {
+        display: none;
+    }
+    .dispatch[data-view="board"] .is-gate .dispatch-gate {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        align-items: center;
+        flex: 1 1 auto;
+        width: 100%;
+        background: transparent;
+        color: var(--theme-link);
+        font-weight: 600;
+    }
+    .dispatch-gatePhase {
+        font-size: .85rem;
+        font-weight: 400;
+        color: var(--theme-text-muted);
+    }
+}
+@media (min-width: 768px) and (pointer: coarse) {
+    .dispatch[data-view="board"] .dispatch-check {
+        opacity: 1;
+    }
+}
+@media (max-width: 767.98px) {
+    .dispatch-phases {
+        flex: 1 1 100%;
+        display: flex;
+    }
+    .dispatch-phase {
+        flex: 1 1 0;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: .35rem .25rem;
+        font-size: .8rem;
+        line-height: 1.2;
+        white-space: normal;
+    }
+    .dispatch-phaseCount {
+        font-size: 1.15rem;
+    }
+    .dispatch-search {
+        flex-basis: 100%;
+        max-width: none;
+    }
+    /* Phones scan from the bar at the foot of the screen, and always get the list */
+    .dispatch-views,
+    .dispatch-scan {
+        display: none;
+    }
+    .dispatch-bar {
+        bottom: calc(57px + env(safe-area-inset-bottom)); /* above the phone's bottom bar */
+    }
+    .assetDispatchAssetList-statusNextButton {
+        max-width: 9.5rem;
+    }
+    .dispatch-barSelected .dispatch-bulkTarget {
+        flex: 1 1 8rem;
+        max-width: none;
+    }
+    #dispatchScanModal .modal-dialog {
+        max-width: none;
+        min-height: 100%;
+        margin: 0;
+    }
+    #dispatchScanModal .modal-content {
+        min-height: 100vh;
+        border: 0;
+        border-radius: 0;
+    }
+}

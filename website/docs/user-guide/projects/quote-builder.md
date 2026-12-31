@@ -9,7 +9,7 @@ The Quote Builder is a new way to work on a project's quote, with its equipment,
 It works on the same project as the classic tabs. Nothing is copied or converted, and you can switch between the two at any time.
 
 :::note
-For now the Quote Builder only shows the quote. To change its equipment, crew or layout, switch back to classic. Editing arrives in a later update.
+For now you can change a project's crew here, but only look at the quote. To change its equipment or layout, switch back to classic. Editing arrives in a later update.
 :::
 
 ## Turn it on and off
@@ -30,9 +30,21 @@ If your server has a feedback address, **Send feedback** beside that button open
 
 **Totals** adds up the equipment, subrentals, sales and labor, less any project discounts. You only see the prices your permissions allow, and a type of project without finance has none.
 
-## Gear and Crew
+## Crew
 
-**Gear** and **Crew** are coming in a later beta update.
+**Crew** has everyone on the project's crew, with their calls, what they cost and are charged at, and their status. It is the same crew as on the classic **Crew** tab, so see [Crew](./crew) for how times, prices and overtime work.
+
+- **Add crew** adds people, by searching for them or typing a name. Leave **People** empty to add a role nobody has yet, with as many places as you need.
+- **Assign…** gives an unfilled role to someone. They are told by email, and its cost and price don't change, unless weekly overtime applies to them.
+- The pencil edits a line's role, times, cost and price, and the bin removes it. Drag a line by its dots to change the order.
+- Tick lines to mute them or request quotes for them, or click **Create labor PO** to make [purchase orders](../business/purchase-orders) from them.
+- **Email crew** and **Call Sheet** work as on the classic tab.
+
+**Vacancies** lists the project's open [crew vacancies](./crew-vacancies). If you recruit crew, it shows how many applicants are waiting, with links to review them and to manage the vacancies.
+
+## Gear
+
+**Gear** is coming in a later beta update.
 
 ## Print or send
 
