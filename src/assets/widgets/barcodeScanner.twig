@@ -9,6 +9,7 @@
                        where value is the barcode text and type is the barcode format name 
                        (e.g. 'QR_CODE', 'CODE_128') or 'UNKNOWN' for USB/Bluetooth text input.
     - scannerIdSuffix: Unique suffix for HTML element IDs to allow multiple scanners on a page (default: '')
+    - scannerTextHelp, scannerTextPlaceholder: What the text box says it takes, where that is more than a barcode
 #}
 {% set suffix = scannerIdSuffix|default('') %}
 <script src="{{ CONFIG.ROOTURL }}/static-assets/libs/zxing-js/v0.21.min.js"></script>
@@ -92,9 +93,9 @@
                 <h3 class="card-title"><i class="fas fa-keyboard"></i> USB/Bluetooth Scanner</h3>
             </div>
             <div class="card-body">
-                <p>Use a USB or Bluetooth barcode scanner, or type a barcode value manually and press Enter.</p>
+                <p>{{ scannerTextHelp|default('Use a USB or Bluetooth barcode scanner, or type a barcode value manually and press Enter.') }}</p>
                 <div class="input-group">
-                    <input type="text" class="form-control" id="barcodeScanTextInput{{ suffix }}" placeholder="Scan or type barcode value">
+                    <input type="text" class="form-control" id="barcodeScanTextInput{{ suffix }}" placeholder="{{ scannerTextPlaceholder|default('Scan or type barcode value') }}">
                     <div class="input-group-append">
                         <button class="btn btn-primary" type="button" id="barcodeScanTextButton{{ suffix }}">
                             <i class="fas fa-arrow-right"></i>

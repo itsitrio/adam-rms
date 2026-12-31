@@ -1,26 +1,99 @@
-<div class="p-2 scrolling-head h-100" >
-    {% for status in instanceAssets %}
-        {% if status.instances_id == instanceid %}
-        <div class="col-2 pageAssetSortable">
-            <div class="card">
-                <div class="card-header">
-                    <h3 class="card-title">{{ status['assetsAssignmentsStatus_name'] }}{% if status['assetsAssignmentsStatus_deleted'] %} <span class="badge badge-secondary" title="This status has been deleted">Deleted</span>{% endif %}</h3>
-                </div>
-                <div class="card-body assetDispatchAssetList" data-statusid="{{ status['assetsAssignmentsStatus_id'] }}" data-instance="{{ instanceid }}" data-deleted="{{ status['assetsAssignmentsStatus_deleted'] ? 'true' : 'false' }}">
-                    {% for asset in status['assets'] %}
-                        <div class="row align-middle p-2 border border-secondary border-2 rounded mt-auto mb-2 assetDispatchAssetList-card" data-currentstatus="{{ status['assetsAssignmentsStatus_id'] }}" data-assignment="{{ asset['assetsAssignments_id'] }}" data-instance="{{ instanceid }}" data-asset="{{ asset['assets_id'] }}">
-                            {% if "PROJECTS:PROJECT_ASSETS:EDIT:ASSIGNMENT_STATUS"|instancePermissions%}
-                                <button class="btn btn-outline-secondary assetDispatchAssetList-statusPrevButton col-1" data-nextstatus="" style="display: none;">«</button>
-                            {% endif %}
-                            <h6 class="col my-auto "><i>(<a href="{{ CONFIG.ROOTURL }}/asset.php?id={{ asset['assetTypes_id'] }}&asset={{ asset['assets_id'] }}&instance={{ instanceid }}">{{ asset['assets_tag'] }}</a>)</i>{% for hold in asset['boardHolds'] %} <a class="badge badge-{{ hold.mode == 'BLOCK' ? 'danger' : 'warning' }} assetDispatchAssetList-hold" data-holdmode="{{ hold.mode }}" href="{{ hold.maintenanceJobs_id ? CONFIG.ROOTURL ~ '/maintenance/job.php?id=' ~ hold.maintenanceJobs_id : CONFIG.ROOTURL ~ '/asset.php?id=' ~ asset['assetTypes_id'] ~ '&asset=' ~ asset['assets_id'] ~ '&instance=' ~ instanceid ~ '#assetHolds' }}" title="{{ hold.title }}{{ hold.description ? ': ' ~ hold.description }}"><i class="fas {{ hold.mode == 'BLOCK' ? 'fa-ban' : 'fa-flag' }}"></i></a>{% endfor %}<br>{% if asset['assetsAssignments_quantity'] > 1 %}{{ asset['assetsAssignments_quantity'] }}x {% endif %}{{ asset['assetTypes_name'] }}</h6>
-                            {% if "PROJECTS:PROJECT_ASSETS:EDIT:ASSIGNMENT_STATUS"|instancePermissions%}
-                                <button class="btn btn-outline-secondary assetDispatchAssetList-statusNextButton col-1" data-nextstatus="" style="display: none;">»</button>
-                            {% endif %}
-                        </div>
-                    {% endfor %}
-                </div>
-            </div>
+{#
+    One business's assets on the Asset Dispatch tab: a section for each status, in the status's part of the journey
+    (its phase: in the warehouse, out on the job, back in the warehouse), drawn as a board of columns or as a list by
+    static-assets/js/assetDispatch.js. Phones always get the list.
+#}
+{% set canEdit = "PROJECTS:PROJECT_ASSETS:EDIT:ASSIGNMENT_STATUS"|instancePermissions %}
+{% set phases = [] %}
+{% set total = 0 %}
+{% for status in instanceAssets %}
+    {% if status.phase == phases|length %}{% set phases = phases|merge([status.phaseName]) %}{% endif %}
+    {% set total = total + status['assets']|length %}
+{% endfor %}
+{% macro targets(instanceAssets, phases) %}
+    {% for phaseName in phases %}
+        {% set phase = loop.index0 %}
+        {% set options %}{% for status in instanceAssets|filter(s => s.phase == phase and not s['assetsAssignmentsStatus_deleted']) %}<option value="{{ status['assetsAssignmentsStatus_id'] }}">{{ status['assetsAssignmentsStatus_name'] }}</option>{% endfor %}{% endset %}
+        {% if options|trim %}{% if phases|length > 1 %}<optgroup label="{{ phaseName }}">{{ options }}</optgroup>{% else %}{{ options }}{% endif %}{% endif %}
+    {% endfor %}
+{% endmacro %}
+<div class="dispatch" data-instance="{{ instanceid }}" data-view="list">
+    <div class="dispatch-toolbar">
+        {% if phases|length > 1 %}
+        <div class="btn-group dispatch-phases" role="group" aria-label="Where the equipment is">
+            {% for phaseName in phases %}
+            <button type="button" class="btn btn-default dispatch-phase" data-phase="{{ loop.index0 }}" aria-pressed="false"><span class="dispatch-phaseCount">0</span> <span class="dispatch-phaseName">{{ phaseName }}</span></button>
+            {% endfor %}
         </div>
         {% endif %}
-    {% endfor %}
+        <input type="search" class="form-control dispatch-search" placeholder="Search tag or name" aria-label="Search this project's assets by tag or name">
+        <div class="btn-group dispatch-views" role="group" aria-label="View">
+            <button type="button" class="btn btn-default dispatch-view" data-view="board" aria-pressed="false"><i class="fas fa-columns"></i> Board</button>
+            <button type="button" class="btn btn-default dispatch-view" data-view="list" aria-pressed="false"><i class="fas fa-list"></i> List</button>
+        </div>
+    </div>
+    {% if canEdit %}
+    <form class="dispatch-scan">
+        <i class="fas fa-barcode" aria-hidden="true"></i>
+        <input type="text" class="form-control dispatch-scanInput" placeholder="Scan or type a tag" aria-label="Scan or type an asset's tag or barcode" autocomplete="off">
+        <label class="mb-0 font-weight-normal" for="dispatchTarget{{ instanceid }}">moves it to</label>
+        <select class="form-control dispatch-target" id="dispatchTarget{{ instanceid }}">{{ _self.targets(instanceAssets, phases) }}</select>
+        <button type="submit" class="btn btn-primary dispatch-scanGo" title="Move the asset with this tag"><i class="fas fa-arrow-right"></i><span class="sr-only">Move</span></button>
+        <button type="button" class="btn btn-default dispatch-camera"><i class="fas fa-camera"></i> Use camera</button>
+        <div class="dispatch-scanResult" aria-live="polite"></div>
+    </form>
+    {% endif %}
+    <div class="dispatch-chips" role="group" aria-label="Status">
+        <button type="button" class="btn btn-sm dispatch-chip" data-statusid="" aria-pressed="true">All <span class="dispatch-chipCount">0</span></button>
+        {% for status in instanceAssets %}
+        <button type="button" class="btn btn-sm dispatch-chip" data-statusid="{{ status['assetsAssignmentsStatus_id'] }}" data-phase="{{ status.phase }}" aria-pressed="false">{{ status['assetsAssignmentsStatus_name'] }} <span class="dispatch-chipCount">0</span></button>
+        {% endfor %}
+    </div>
+    <div class="dispatch-head">
+        <span>{% if canEdit %}<input type="checkbox" class="dispatch-checkAll" aria-label="Select every asset shown">{% endif %}</span><span>Tag</span><span>Asset</span><span>Status</span><span>Holds</span><span class="text-right">{% if canEdit %}Next step{% endif %}</span>
+    </div>
+    <div class="dispatch-stages">
+        {% for status in instanceAssets %}
+        {% if status.instances_id == instanceid %}
+        <section class="dispatch-stage" data-phase="{{ status.phase }}" data-phasename="{{ status.phaseName }}" data-statusid="{{ status['assetsAssignmentsStatus_id'] }}">
+            <button type="button" class="dispatch-gate" hidden><span class="dispatch-stageCount">{{ status['assets']|length }}</span><span class="dispatch-gateName">{{ status['assetsAssignmentsStatus_name'] }} ›</span><span class="dispatch-gatePhase">{{ status.phaseName }}</span></button>
+            <h3 class="dispatch-stageHead">
+                <span class="dispatch-stageName">{{ status['assetsAssignmentsStatus_name'] }}{% if status['assetsAssignmentsStatus_deleted'] %} <span class="badge badge-secondary" title="This status has been deleted">Deleted</span>{% endif %}</span>
+                <span class="dispatch-stagePhase">{{ status.phaseName }}</span>
+                <span class="dispatch-stageCount">{{ status['assets']|length }}</span>
+            </h3>
+            <div class="assetDispatchAssetList" data-statusid="{{ status['assetsAssignmentsStatus_id'] }}" data-instance="{{ instanceid }}" data-deleted="{{ status['assetsAssignmentsStatus_deleted'] ? 'true' : 'false' }}">
+                {% for asset in status['assets'] %}
+                <div class="assetDispatchAssetList-card" data-currentstatus="{{ status['assetsAssignmentsStatus_id'] }}" data-assignment="{{ asset['assetsAssignments_id'] }}" data-instance="{{ instanceid }}" data-asset="{{ asset['assets_id'] }}">
+                    {% if canEdit %}<input type="checkbox" class="dispatch-check" aria-label="Select {{ asset['assets_tag'] }}">{% endif %}
+                    <span class="dispatch-tag"><i>(<a href="{{ CONFIG.ROOTURL }}/asset.php?id={{ asset['assetTypes_id'] }}&asset={{ asset['assets_id'] }}&instance={{ instanceid }}">{{ asset['assets_tag'] }}</a>)</i></span>
+                    <span class="dispatch-name">{% if asset['assetsAssignments_quantity'] > 1 %}{{ asset['assetsAssignments_quantity'] }}x {% endif %}{{ asset['assetTypes_name'] }}</span>
+                    <span class="dispatch-status"><span class="dispatch-progress"><span></span></span> <span class="dispatch-statusName">{{ status['assetsAssignmentsStatus_name'] }}</span></span>
+                    <span class="dispatch-holds">{% for hold in asset['boardHolds'] %}<a class="badge badge-{{ hold.mode == 'BLOCK' ? 'danger' : 'warning' }} assetDispatchAssetList-hold" data-holdmode="{{ hold.mode }}" href="{{ hold.maintenanceJobs_id ? CONFIG.ROOTURL ~ '/maintenance/job.php?id=' ~ hold.maintenanceJobs_id : CONFIG.ROOTURL ~ '/asset.php?id=' ~ asset['assetTypes_id'] ~ '&asset=' ~ asset['assets_id'] ~ '&instance=' ~ instanceid ~ '#assetHolds' }}" title="{{ hold.title }}{{ hold.description ? ': ' ~ hold.description }}"><i class="fas {{ hold.mode == 'BLOCK' ? 'fa-ban' : 'fa-flag' }}"></i><span class="dispatch-holdText"> {{ hold.title }}</span></a> {% endfor %}</span>
+                    {% if canEdit %}
+                    <button type="button" class="btn btn-sm assetDispatchAssetList-statusNextButton" data-nextstatus="" hidden><span class="dispatch-nextLabel"></span> <span aria-hidden="true">›</span></button>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+        {% endif %}
+        {% endfor %}
+    </div>
+    <p class="dispatch-none text-muted" hidden>No assets here.</p>
+    {% if canEdit %}<p class="dispatch-hint text-muted">Drag a card to another status, or use › to send it to the next one. A dashed strip is the first step of the next part of the journey: drop a card on it, or click it to go there.</p>
+    <div class="dispatch-bar">
+        <div class="dispatch-barIdle">
+            <button type="button" class="btn btn-primary dispatch-camera"><i class="fas fa-barcode"></i> Scan assets</button>
+            <button type="button" class="btn btn-default dispatch-selectAll">Select all <span class="dispatch-shownCount">0</span></button>
+        </div>
+        <div class="dispatch-barSelected" hidden>
+            <button type="button" class="btn btn-default dispatch-clear" title="Clear the selection"><i class="fas fa-times"></i><span class="sr-only">Clear the selection</span></button>
+            <b class="dispatch-selectedCount" aria-live="polite">0 selected</b>
+            <label class="mb-0 font-weight-normal" for="dispatchBulkTarget{{ instanceid }}">Move to</label>
+            <select class="form-control dispatch-bulkTarget" id="dispatchBulkTarget{{ instanceid }}">{{ _self.targets(instanceAssets, phases) }}</select>
+            <button type="button" class="btn btn-primary dispatch-bulkMove">Move</button>
+        </div>
+    </div>
+    {% endif %}
 </div>

@@ -214,10 +214,9 @@ test.describe("holds on assets", () => {
     const dispatch = async () => {
       await page.goto(`/project/?id=${project}`);
       await openTab(page, "#assets-board");
-      await page.locator("#navItemQuickDispatch button").click();
-      await page.locator(".assetStatusSelectorQuickDispatch:visible").selectOption(String(out));
-      await page.locator("#assetTagQuickDispatch").fill(tag);
-      await page.locator("#goQuickDispatch").click();
+      await page.locator(".dispatch-target:visible").selectOption(String(out));
+      await page.locator(".dispatch-scanInput:visible").fill(tag);
+      await page.locator(".dispatch-scanGo:visible").click();
     };
     await dispatch();
     const dialog = page.locator(".bootbox.modal.show");
@@ -320,10 +319,9 @@ test.describe("holds on assets", () => {
       const go = async () => {
         await page.goto(`/project/?id=${project}`);
         await openTab(page, "#assets-board");
-        await page.locator("#navItemQuickDispatch button").click();
-        await page.locator(".assetStatusSelectorQuickDispatch:visible").selectOption(String(ids.returns));
-        await page.locator("#assetTagQuickDispatch").fill(tag);
-        await page.locator("#goQuickDispatch").click();
+        await page.locator(".dispatch-target:visible").selectOption(String(ids.returns));
+        await page.locator(".dispatch-scanInput:visible").fill(tag);
+        await page.locator(".dispatch-scanGo:visible").click();
       };
       await go();
       const dialog = page.locator(".bootbox.modal.show");
