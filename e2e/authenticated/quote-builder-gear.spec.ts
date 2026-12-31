@@ -125,6 +125,26 @@ test("someone changes, swaps and removes assets in the lens, and the classic Ass
     await expect(row(cables)).toHaveCount(1);
   });
 
+  await test.step("under a quote heading, several at once", async () => {
+    const under = () => dbQuery("SELECT assetsAssignments_id a, projectsQuoteSections_id s, projectsQuoteAllocations_quantity q FROM projectsQuoteAllocations WHERE assetsAssignments_id IN (?, ?, ?) AND projectsQuoteAllocations_quantity > 0 ORDER BY 1", [first, second, third]);
+    const choose = async (heading: string) => {
+      await button("Quote heading").click();
+      await page.locator(".bootbox-input").selectOption({ label: heading });
+      await reloads(() => page.locator(".bootbox-accept").click());
+      if (await row(first).isHidden()) await page.locator("#builderGearExpand").click(); // Its line is another one there
+    };
+    await page.getByLabel(`Select every ${a.marker} manufacturer - Gear light ${id}`).check();
+    await choose("Front of house");
+    expect(under()).toEqual([first, second, third].map((line) => ({ a: line, s: section, q: 1 })));
+    await expect(page.locator(`#builderGearTable tbody[data-group="heading${section}"]`)).toContainText(/Front of house[^]*8 units/);
+    await select(lights[1].tag).check();
+    await select(lights[2].tag).check();
+    await choose("No heading - print under the asset's category");
+    expect(under(), "only those selected").toEqual([{ a: first, s: section, q: 1 }]);
+    await expect(type).toContainText("2x");
+    await ok(asA, "/api/projects/quote/allocate.php", { assetsAssignments: [second, third], projectsQuoteSections_id: section }); // Together again for what is next
+  });
+
   await test.step("hidden and not charged for", async () => {
     await select(cable.tag).check();
     await button("Hide from quote").click();
@@ -139,13 +159,23 @@ test("someone changes, swaps and removes assets in the lens, and the classic Ass
     await answer("7");
     await expect(row(cables)).toContainText("7x");
 
-    const [{ status, name }] = dbQuery<{ status: number; name: string }>("SELECT assetsAssignmentsStatus_id status, assetsAssignmentsStatus_name name FROM assetsAssignmentsStatus WHERE instances_id = ? AND assetsAssignmentsStatus_deleted = 0 ORDER BY assetsAssignmentsStatus_order LIMIT 1, 1", [a.instanceId]);
-    await select(lights[1].tag).check();
-    await button("Set status").click();
-    await page.locator(".bootbox-input").selectOption(String(status));
-    await reloads(() => page.locator(".bootbox-accept").click());
-    await expect(row(second).locator(".builderGearStatus")).toContainText(name);
-    expect(assignment(first).assetsAssignmentsStatus_id, "only the one selected").not.toBe(status);
+    const statuses = dbQuery<{ id: number; name: string }>("SELECT assetsAssignmentsStatus_id id, assetsAssignmentsStatus_name name FROM assetsAssignmentsStatus WHERE instances_id = ? AND assetsAssignmentsStatus_deleted = 0 ORDER BY assetsAssignmentsStatus_order LIMIT 2", [a.instanceId]);
+    const setStatus = async ({ id, name }: { id: number; name: string }, title: string, lines: number[]) => {
+      await button("Set status").click();
+      await expect(page.locator(".bootbox .modal-title")).toHaveText(title);
+      await page.locator(".bootbox-input").selectOption(String(id));
+      await reloads(() => page.locator(".bootbox-accept").click());
+      for (const line of lines) await expect(row(line).locator(".builderGearStatus")).toContainText(name);
+    };
+    const stored = () => [first, second, third, cables].map((line) => assignment(line).assetsAssignmentsStatus_id);
+    const everything = "Set status of every asset on this project";
+    expect(stored()).not.toContain(statuses[1].id);
+    await setStatus(statuses[1], everything, [first, second, third, cables]);
+    expect(stored(), "nothing was selected, so all of them").toEqual(Array(4).fill(statuses[1].id));
+    await select(lights[0].tag).check();
+    await select(cable.tag).check();
+    await setStatus(statuses[0], "Set status of the selected assets", [first, cables]);
+    expect(stored(), "only those selected").toEqual([statuses[0].id, statuses[1].id, statuses[1].id, statuses[0].id]);
 
     await page.getByRole("button", { name: `Swap ${lights[2].tag}`, exact: true }).click();
     await page.locator(".bootbox-input").selectOption({ label: lights[3].tag });
@@ -161,20 +191,31 @@ test("someone changes, swaps and removes assets in the lens, and the classic Ass
 
   await test.step("published names", async () => {
     dbQuery("UPDATE assets SET assets_publishedName = 'Follow spot' WHERE assets_id = ?", [lights[0].id]);
+    const stored = () => [dbQuery<{ whole: number }>("SELECT projects_publishedNames whole FROM projects WHERE projects_id = ?", [id])[0].whole, assignment(first).assetsAssignments_publishedName, assignment(third).assetsAssignments_publishedName];
+    await button("Published names").click();
+    await expect(page.locator(".bootbox")).toContainText("To choose assets one by one, select them first.");
+    await page.getByLabel("For this whole project").selectOption("Use published names for every asset");
+    await reloads(() => page.getByRole("button", { name: "Save" }).click());
+    await expect(row(first)).toContainText("Shown as Follow spot");
+    await expect(row(third), "it has none").not.toContainText("Shown as");
+    expect(stored()).toEqual([1, 0, 0]);
+    // Both settings at once: no longer for them all, but for one
     await select(lights[0].tag).check();
     await button("Published names").click();
+    await expect(page.getByLabel("For this whole project")).toHaveValue("1");
+    await page.getByLabel("For this whole project").selectOption("0");
     await page.getByLabel("For the 1 selected").selectOption("1");
     await reloads(() => page.getByRole("button", { name: "Save" }).click());
     await expect(row(first)).toContainText("Shown as Follow spot");
+    expect(stored()).toEqual([0, 1, 0]);
   });
 
   await test.step("it fits a phone", async () => {
     await page.setViewportSize(PHONE);
     await expect(row(first)).toBeVisible();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "once the sidebar has slid away").toBe(true);
     expect(await page.locator("#builderGearTable").evaluate((table) => table.parentElement!.scrollWidth <= table.parentElement!.clientWidth), "nor does the table scroll").toBe(true);
   });
-  await context.close();
 
   resetBetas();
   const { body } = await asA.page(`/project/?id=${id}&list`);
@@ -182,10 +223,24 @@ test("someone changes, swaps and removes assets in the lens, and the classic Ass
     const from = body.indexOf(`id="assetRow${assignmentId}"`);
     return from < 0 ? null : body.slice(from, body.indexOf("</tr>", from)).replace(/<[^>]*>/g, " ");
   };
-  expect(classic(first)).toMatch(new RegExp(`${lights[0].tag}[^]*£20\\.00[^]*£10\\.00[^]*50`));
+  const [picked, unused] = dbQuery<{ name: string }>("SELECT assetsAssignmentsStatus_name name FROM assetsAssignmentsStatus WHERE instances_id = ? AND assetsAssignmentsStatus_deleted = 0 ORDER BY assetsAssignmentsStatus_order LIMIT 2", [a.instanceId]);
+  expect(classic(first)).toMatch(new RegExp(`${lights[0].tag}[^]*Front of house[^]*Follow spot[^]*${picked.name}/[^]*£20\\.00[^]*£10\\.00[^]*50`));
   expect(classic(second)).toBeNull();
-  expect(classic(third)).toContain(lights[3].tag);
-  expect(classic(cables)).toMatch(/7x[^]*Front of house[^]*Hidden[^]*Not charged/);
+  expect(classic(third)).toMatch(new RegExp(`${lights[3].tag}[^]*Front of house[^]*${unused.name}/`));
+  expect(classic(cables)).toMatch(new RegExp(`7x[^]*Front of house[^]*Hidden[^]*${picked.name}/[^]*Not charged`));
+
+  await test.step("all of it is removed at once", async () => {
+    setServer("all");
+    setBusiness(a.instanceId, "on");
+    await page.getByLabel("Select every asset").check();
+    await button("Remove from project").click();
+    await expect(page.locator(".bootbox")).toContainText("Remove these 3 assets");
+    await reloads(() => page.locator(".bootbox-accept").click());
+    await expect(page.locator("#builderGear")).toContainText("No equipment on this project yet.");
+    expect([first, second, third, cables].map((line) => assignment(line).assetsAssignments_deleted)).toEqual([1, 1, 1, 1]);
+    await expectFinances(asA, a, id, { subTotal: 0, discounts: 0, total: 0, received: 0, sales: 0, subHire: 0, staff: 0, grandTotal: 0, value: 0, mass: 0 });
+  });
+  await context.close();
 });
 
 test("each change is only offered to those who can make it, and prices only where the project has finances", async ({ asA, asLimitedA, tenants: { a } }) => {

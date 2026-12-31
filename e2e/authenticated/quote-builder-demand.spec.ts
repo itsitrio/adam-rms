@@ -118,6 +118,14 @@ test("someone picks assets by tag, notes what is short, and adds it once it is f
     await page.locator(".bootbox-input-number").fill("1");
     await page.locator(".bootbox-accept").click();
     await expect(shortLine.last().locator(".builderQuantity")).toHaveText("1");
+    await page.getByLabel("Add to").selectOption("Unplaced");
+    await shortLine.last().getByRole("button", { name: "Options for" }).click();
+    await page.getByRole("button", { name: "Choose which assets…" }).click();
+    await expect(page.locator(".builderAddItem"), "only what the line is for").toHaveCount(1);
+    await expect(item("speaker").locator(".builderAddUnits li")).toHaveCount(2);
+    await expect(page.getByLabel("Add to")).toHaveValue(String(audio));
+    await search.fill(`pick ${project}`);
+    await expect(page.locator(".builderAddItem")).toHaveCount(2);
     await shortLine.first().getByRole("button", { name: "Options for" }).click();
     await shortLine.first().getByRole("button", { name: "Dismiss" }).click();
     await expect(shortLine).toHaveCount(1);

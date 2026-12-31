@@ -158,6 +158,23 @@ test("it has classic's options and actions for each document, and the numbers an
     await expect(page.locator('input[name="coverPage"]')).not.toBeChecked();
     await expect(page.locator('input[name="checkboxes"]')).toBeChecked();
     await expect(page.locator("#pdfClearMyDefaults")).toBeHidden();
+
+    await page.locator('input[name="pmdetails"]').uncheck();
+    await page.locator("#pdfSaveDefaults").click();
+    await expect(page.locator("#pdfSaveDefaults")).toHaveText("Saved as the default for everyone");
+    const [{ settings }] = dbQuery<{ settings: any }>("SELECT instances_config_documents settings FROM instances WHERE instances_id = ?", [a.instanceId]);
+    expect((typeof settings === "string" ? JSON.parse(settings) : settings).defaults.quote).toMatchObject({ pmdetails: false, checkboxes: true, coverPage: false });
+  });
+  await test.step("Generate PDF makes the document and keeps it on the project's Documents tab", async () => {
+    await page.locator("#pdfNumberingSelect").selectOption("revise");
+    const [tab] = await Promise.all([page.waitForEvent("popup"), page.getByRole("button", { name: "Generate PDF" }).click()]);
+    await tab.waitForEvent("close");
+    const made = dbQuery<{ number: number; revision: number; file: number; size: number }>("SELECT documents_number number, documents_revision revision, s3files_id file, s3files_meta_size size FROM documents JOIN s3files USING (s3files_id) WHERE projects_id = ? AND documents_type = 'quote' ORDER BY documents_revision DESC", [id]);
+    expect(made.map(({ revision }) => revision)).toEqual([3, 2, 1]);
+    expect(made[0].size, "a real document").toBeGreaterThan(5000);
+    await page.goto(`/project/?id=${id}#file-view`);
+    await expect(page.locator("#projectQuotes li").first()).toContainText(`Q-${made[0].number} R3`);
+    await expect(page.locator("#projectQuotes li").first()).toBeVisible();
   });
   await test.step("an invoice can bill part of the project", async () => {
     await page.goto(`/project/builderPrint.php?id=${id}&type=invoice`);
@@ -167,6 +184,26 @@ test("it has classic's options and actions for each document, and the numbers an
     await page.locator("#pdfInvoicePercent").fill("50");
     await expect(page.locator("#pdfInvoiceResult")).toContainText("This invoice:");
     await asked;
+  });
+  await test.step("a call sheet's notes are kept", async () => {
+    await page.goto(`/project/builderPrint.php?id=${id}&type=callSheet`);
+    await page.locator("#callSheetNotes").fill("Park behind the hall");
+    await expect(page.getByRole("button", { name: "Generate PDF" }), "until they are saved").toBeDisabled();
+    await expect(page.locator("#callSheetNotesState")).toContainText("Saved for this project's next call sheet.");
+    await expect(page.getByRole("button", { name: "Generate PDF" })).toBeEnabled();
+    expect(dbQuery("SELECT projects_callSheetNotes notes FROM projects WHERE projects_id = ?", [id])).toEqual([{ notes: "Park behind the hall" }]);
+  });
+  await test.step("one group is only a draft", async () => {
+    const { projectsQuoteGroups_id: group } = await ok(asA, "/api/projects/builder/newGroup.php", { projects_id: id, projectsQuoteGroups_name: "Main stage" });
+    await ok(asA, "/api/projects/builder/newSection.php", { projectsQuoteGroups_id: group, projectsQuoteSections_name: "Risers" });
+    await page.goto(`/project/builderPrint.php?id=${id}&type=quote`);
+    const previewed = page.waitForRequest((request) => new RegExp(`builderPdf\\.php.*[?&]group=${group}&.*preview=1`).test(request.url()));
+    await page.getByLabel("Print one group only").selectOption("Main stage");
+    await previewed;
+    await expect(page.getByRole("button", { name: "Generate PDF" })).toBeDisabled();
+    await expect(page.locator("#pdfNumberingSelect")).toBeDisabled();
+    await page.getByLabel("Print one group only").selectOption("The whole project");
+    await expect(page.getByRole("button", { name: "Generate PDF" })).toBeEnabled();
   });
   await test.step("it fits a phone", async () => {
     await page.setViewportSize(PHONE);

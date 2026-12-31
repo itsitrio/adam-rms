@@ -166,6 +166,27 @@ test("groups are made, moved and saved as templates in the lens", async ({ brows
   });
   await expect(group("Main stage").locator(".builderGroupHead")).toContainText(/2 headings · 3 lines\s+£13\.00/);
 
+  await test.step("a group is duplicated, renamed, and a heading taken out of it", async () => {
+    await group("Main stage").getByRole("button", { name: "Duplicate" }).click();
+    await expect(page.locator(".bootbox input")).toHaveValue("Main stage copy");
+    await answer("Main stage 2");
+    const headings = (await group("Main stage").locator("h3").allInnerTexts()).join(", ");
+    expect(await groups(asA, project)).toEqual([`Main stage: ${headings}`, `Main stage 2: ${headings}`]);
+    await expect(group("Main stage 2").locator(".builderGroupHead")).toContainText(/2 headings · 0 lines\s+£0\.00/);
+    await expect(group("Main stage").locator(".builderGroupHead"), "the lines stay where they were").toContainText(/2 headings · 3 lines\s+£13\.00/);
+    await menu(group("Main stage 2").locator(".builderGroupMenu"), "Rename…");
+    await answer("Spare");
+    await saved(() => menu(heading("Video", group("Spare")).locator(".builderSectionMenu"), "Outside a group"));
+    await expect(page.locator('#builderSections > .builderSection[data-name="Video"]')).toHaveCount(1);
+    expect(await groups(asA, project)).toEqual([`Main stage: ${headings}`, "Spare: Audio", "Video"]);
+    expect(flat(project), "classic has the headings in the same order").toEqual([...headings.split(", "), "Audio", "Video"]);
+    const id = async (of: Locator, name: string) => Number(await of.getAttribute(name));
+    await builder(asA, "deleteGroup", { projectsQuoteGroups_id: await id(group("Spare"), "data-group"), deleteSections: 1 });
+    await ok(asA, "/api/projects/quote/deleteSection.php", { projectsQuoteSections_id: await id(page.locator('#builderSections > .builderSection[data-name="Video"]'), "data-section") });
+    await saved(() => page.evaluate(() => (window as any).quoteLens.refresh()));
+    await expect(page.locator("#builderSections > *")).toHaveCount(1);
+  });
+
   await test.step("a template is saved, used and deleted", async () => {
     await menu(group("Main stage").locator(".builderGroupMenu"), "Save as a template…");
     await answer("E2E stage");
