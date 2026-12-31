@@ -94,6 +94,35 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SimpleResponse'
+  /account/betaFeature.php:
+    post:
+      tags:
+        - account
+      summary: 'Switch a Beta Feature On or Off'
+      description: "Set whether you use a beta feature in the current business, or turn down the invitation to try it. Refused if it isn't offered to you there, or if everyone in the business has it without a choice"
+      operationId: betaFeatureChoice
+      parameters:
+        -
+          name: beta
+          in: query
+          description: "The beta feature's ID, such as quote-builder"
+          required: 'true'
+          schema:
+            type: string
+        -
+          name: choice
+          in: query
+          description: 'in, out or dismiss'
+          required: 'true'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
   /account/calendar-export.php:
     get:
       tags:
@@ -4106,6 +4135,51 @@ paths:
                 properties:
                   result: { description: 'Whether the request was successful', type: boolean }
                 type: object
+  /instances/betaFeature.php:
+    post:
+      tags:
+        - instances
+      summary: 'Set Who Has a Beta Feature'
+      description: 'Set whether the current business offers a beta feature, and to whom. Requires Instance Permission BUSINESS:BUSINESS_SETTINGS:EDIT, and the server to allow the beta for the business'
+      operationId: instanceBetaFeature
+      parameters:
+        -
+          name: beta
+          in: query
+          description: "The beta feature's ID, such as quote-builder"
+          required: 'true'
+          schema:
+            type: string
+        -
+          name: mode
+          in: query
+          description: 'off, offer (people are invited to try it) or on (everyone has it until they switch back)'
+          required: 'true'
+          schema:
+            type: string
+        -
+          name: to
+          in: query
+          description: 'Who it is offered to: everyone, roles or people. Leave it out to keep what is set'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: ids
+          in: query
+          description: 'Array of the instancePositions_ids or users_userids it is offered to'
+          required: 'false'
+          schema:
+            type: array
+            items:
+              type: number
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
   /instances/calendar-export.php:
     post:
       tags:
