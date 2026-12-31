@@ -121,7 +121,8 @@
                         <div class="dropdown-menu"></div>
                     </div>{% endif %}
                     {% if can.discount %}<button type="button" class="btn btn-sm btn-default" id="builderSelectedDiscount">Discount…</button>{% endif %}
-                    {% if can.remove %}<button type="button" class="btn btn-sm btn-default" id="builderSelectedRemove">Remove</button>{% endif %}
+                    {% if can.layout %}<button type="button" class="btn btn-sm btn-default d-none" id="builderSelectedHide">Hide on quote</button>{% endif %}
+                    {% if can.remove %}<button type="button" class="btn btn-sm btn-default" id="builderSelectedRemove">Remove from project</button>{% endif %}
                     <button type="button" class="btn btn-sm btn-default" id="builderSelectedClear">Clear</button>
                 </div>
             {% endif %}

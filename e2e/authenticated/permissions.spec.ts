@@ -80,7 +80,7 @@ const writeCases: ApiCase[] = [
     ["newGroupTemplate", (a: Tenant) => ({ projectsQuoteGroups_id: a.quoteGroupId, projectsQuoteGroupTemplates_name: "Template by e2e" })],
     ["deleteGroupTemplate", (a: Tenant) => ({ projectsQuoteGroupTemplates_id: a.quoteGroupTemplateId })],
   ] as const).map(([name, params]) => ({
-    endpoint: `/api/projects/builder/${name}.php`, permission: name.endsWith("Template") ? "BUSINESS:BUSINESS_SETTINGS:EDIT" : "PROJECTS:PROJECT_ASSETS:EDIT:QUOTE_SECTIONS_AND_LINES", params, ...withBeta("quote-builder"),
+    endpoint: `/api/projects/builder/${name}.php`, permission: "PROJECTS:PROJECT_ASSETS:EDIT:QUOTE_SECTIONS_AND_LINES", params, ...withBeta("quote-builder"),
   })),
   { endpoint: "/api/projects/builder/addEquipment.php", permission: "PROJECTS:PROJECT_ASSETS:CREATE:ASSIGN_AND_UNASSIGN", params: (a) => ({ projects_id: a.projectId, assetTypes_id: a.assetTypeId }), ...withBeta("quote-builder") },
   // Assets

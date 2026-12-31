@@ -26,7 +26,7 @@ finish(true, null, ["projectsQuoteGroupTemplates_id" => $id]);
  *  @OA\Post(
  *      path="/projects/builder/newGroupTemplate.php",
  *      summary="Save a Group as a Template",
- *      description="Save the names of a group's quote headings as a template for the business. Requires Instance Permission BUSINESS:BUSINESS_SETTINGS:EDIT. Part of the Quote Builder beta, and refused to anyone who doesn't have it",
+ *      description="Save the names of a group's quote headings as a template for the business. Requires Instance Permission PROJECTS:PROJECT_ASSETS:EDIT:QUOTE_SECTIONS_AND_LINES. Part of the Quote Builder beta, and refused to anyone who doesn't have it",
  *      operationId="projectQuoteBuilderNewGroupTemplate",
  *      tags={"project_quote"},
  *      @OA\Response(
