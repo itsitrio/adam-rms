@@ -1,7 +1,7 @@
 {#
     The Quote lens: every line where the quote prints it, to lay out and price, and what it all comes to (quoteLens() in
     common/libs/QuoteBuilder/quoteLens.php). quoteBuilderQuote.js runs it, and draws it again from
-    api/projects/builder/quoteLens.php after each change. A column to the left of the lines goes first in .builderLayout.
+    api/projects/builder/quoteLens.php after each change. The column to its left, addPanel.twig, is outside it so that isn't redrawn.
 #}
 {# A value that can be changed where it is: its button becomes a field (quoteBuilderQuote.js) #}
 {% macro cell(row, field, class, text, label, empty) %}
@@ -105,6 +105,7 @@
         <div class="card" id="builderQuote">
             <div class="builderTools">
                 <input type="search" class="form-control" id="builderFilter" placeholder="Filter lines" aria-label="Filter lines by name">
+                {% if project.features.assets and "PROJECTS:PROJECT_ASSETS:CREATE:ASSIGN_AND_UNASSIGN"|instancePermissions %}<button type="button" class="btn btn-primary builderAddEquipment"><i class="fas fa-plus" aria-hidden="true"></i> Equipment</button>{% endif %}
                 {% if can.layout %}
                     <button type="button" class="btn btn-default builderNewSection" id="builderNewSection"><i class="fas fa-plus" aria-hidden="true"></i> Heading</button>
                     <button type="button" class="btn btn-default builderNewGroup"><i class="fas fa-plus" aria-hidden="true"></i> Group</button>

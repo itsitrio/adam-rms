@@ -33,6 +33,10 @@ $PAGEDATA['builderCrew'] = quoteBuilderCrew($PAGEDATA);
 require_once __DIR__ . '/../common/libs/QuoteBuilder/gear.php';
 $PAGEDATA['builderGear'] = quoteBuilderGear($PAGEDATA);
 
+//The "Add equipment" panel
+require_once __DIR__ . '/../common/libs/QuoteBuilder/addPanel.php';
+$PAGEDATA['builderAdd'] = quoteBuilderAddPanel($PAGEDATA['project']);
+
 //Whether the classic page has a Comments & History tab
 $DBLIB->where("auditLog_deleted", 0);
 $DBLIB->where("projects_id", $PAGEDATA['project']['projects_id']);

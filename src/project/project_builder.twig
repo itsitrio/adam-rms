@@ -62,7 +62,10 @@
         {% for lens in lenses %}
             <div class="tab-pane{{ loop.first ? ' active' }}" id="{{ lens.id }}" role="tabpanel" aria-labelledby="lens-{{ lens.id }}-tab">
                 {% if lens.id == "quote" %}
-                    {% include 'project/twigIncludes/quoteBuilder/quoteLens.twig' %}
+                    <div class="builderWithAdd" id="builderWithAdd">
+                        <div class="builderAddColumn" id="builderAddColumn"></div>
+                        {% include 'project/twigIncludes/quoteBuilder/quoteLens.twig' %}
+                    </div>
                 {% elseif lens.id == "crew" %}
                     {% include 'project/twigIncludes/quoteBuilder/crewLens.twig' with builderCrew %}
                 {% elseif lens.id == "gear" %}
@@ -71,4 +74,5 @@
             </div>
         {% endfor %}
     </div>
+    {% if builderAdd %}{% include 'project/twigIncludes/quoteBuilder/addPanel.twig' %}{% endif %}
 {% endblock %}
