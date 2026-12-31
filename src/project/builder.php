@@ -3,9 +3,6 @@
  * The Quote Builder, in beta: a project's equipment, crew and quote on one screen, for those who have it (see
  * BetaFeatures). It works on the same records as the classic project page (index.php), which stays as it is.
  */
-use Money\Currency;
-use Money\Money;
-
 require_once __DIR__ . '/../common/headSecure.php';
 if (!$AUTH->instancePermissionCheck("PROJECTS:VIEW") or !isset($_GET['id']) or !is_string($_GET['id'])) die($TWIG->render('404.twig', $PAGEDATA));
 $classicUrl = $CONFIG['ROOTURL'] . "/project/?id=" . intval($_GET['id']);
@@ -25,13 +22,8 @@ BetaFeatures::used("quote-builder");
 $PAGEDATA['classicUrl'] = $classicUrl;
 
 //The lines, where the quote prints them
-require_once __DIR__ . '/../common/libs/bCMS/quoteLayout.php';
-$PAGEDATA['quoteBoard'] = quoteBoard($PAGEDATA['project'], $PAGEDATA['FINANCIALS']);
-//What the lines under no heading come to, as each heading has a total
-$PAGEDATA['unplacedTotal'] = new Money(0, new Currency($AUTH->data['instance']['instances_config_currency']));
-foreach ($PAGEDATA['quoteBoard']['unplaced'] as $group) foreach ($group['rows'] as $row) {
-    if ($row['price'] !== null and $row['hidden'] === null) $PAGEDATA['unplacedTotal'] = $PAGEDATA['unplacedTotal']->add($row['price']);
-}
+require_once __DIR__ . '/../common/libs/QuoteBuilder/quoteLens.php';
+$PAGEDATA['quoteLens'] = quoteLens($PAGEDATA['project'], $PAGEDATA['FINANCIALS'], $classicUrl);
 
 //The Crew lens
 require_once __DIR__ . '/../common/libs/QuoteBuilder/crew.php';

@@ -27,6 +27,9 @@ type ReadCase = {
   /** Endpoints that read $_GET rather than $_POST */
   method?: "GET";
   fixme?: string;
+  /** Turns on a setting the endpoint is behind for the caller's business, and `after` puts it back */
+  before?: (a: Tenant) => void;
+  after?: () => void;
 };
 
 type WriteCase = {
@@ -60,6 +63,7 @@ type PageCase = { file: string; label?: string; url: (t: Tenant) => string; show
 
 const readCases: ReadCase[] = [
   { endpoint: "/api/projects/list.php", params: () => ({}) },
+  { endpoint: "/api/projects/builder/quoteLens.php", params: (t) => ({ projects_id: t.projectId }), ...withBeta("quote-builder") },
   { endpoint: "/api/projects/data.php", params: (t) => ({ id: t.projectId }), shows: (t) => `${t.marker} project description` },
   { endpoint: "/api/projects/documents/compare.php", params: (t) => ({ projects_id: t.projectId, from: t.quoteDocumentId, to: "current" }), shows: (t) => `${t.marker} asset type` },
   { endpoint: "/api/projects/documents/imported.php", params: (t) => ({ documents_id: t.importedQuoteId }), shows: (t) => `${t.marker} project` },
@@ -268,6 +272,15 @@ const writeCases: WriteCase[] = [
   { endpoint: "/api/projects/quote/deleteLine.php", params: (t) => ({ projectsQuoteLines_id: t.quoteLineId }) },
   { endpoint: "/api/projects/quote/allocate.php", params: (t) => ({ assetsAssignments: [t.assignmentId], projectsQuoteSections_id: t.quoteSectionId }) },
   { endpoint: "/api/projects/quote/place.php", params: (t) => ({ projects_id: t.projectId, projectsQuoteSections_id: t.quoteSectionId, items: `asset:${t.assignmentId},crew:${t.crewAssignmentId}`, order: `note:${t.quoteLineId}|asset:${t.assignmentId}` }) },
+  ...([
+    ["newGroup", (t: Tenant) => ({ projects_id: t.projectId, projectsQuoteGroups_name: "Group by e2e" })],
+    ["editGroup", (t: Tenant) => ({ projectsQuoteGroups_id: t.quoteGroupId, projectsQuoteGroups_name: "Renamed by e2e" })],
+    ["deleteGroup", (t: Tenant) => ({ projectsQuoteGroups_id: t.quoteGroupId, deleteSections: 1 })],
+    ["arrange", (t: Tenant) => ({ projects_id: t.projectId, order: `0:${t.quoteSectionId}|${t.quoteGroupId}:` })],
+    ["newSection", (t: Tenant) => ({ projectsQuoteGroups_id: t.quoteGroupId, projectsQuoteSections_name: "Section by e2e" })],
+    ["newGroupTemplate", (t: Tenant) => ({ projectsQuoteGroups_id: t.quoteGroupId, projectsQuoteGroupTemplates_name: "Template by e2e" })],
+    ["deleteGroupTemplate", (t: Tenant) => ({ projectsQuoteGroupTemplates_id: t.quoteGroupTemplateId })],
+  ] as const).map(([name, params]) => ({ endpoint: `/api/projects/builder/${name}.php`, params, ...withBeta("quote-builder") })),
   { endpoint: "/api/projects/quote/orderSections.php", params: (t) => ({ projects_id: t.projectId, order: String(t.quoteSectionId) }) },
   // Assets
   { endpoint: "/api/assets/editAsset.php", params: (t) => ({ assets_id: t.assetId, assets_notes: "Changed by e2e", assets_value: "9999.00" }) },
@@ -520,9 +533,11 @@ const maybeFixme = (fixme: string | undefined) => (fixme ? test.fixme : test);
 test.describe("reading another business's records", () => {
   for (const c of readCases) {
     maybeFixme(c.fixme)(`${c.endpoint} returns nothing of B's${c.label ? ` (${c.label})` : ""}`, async ({ asA, tenants: { a, b } }) => {
+      c.before?.(a);
       const control = await asA.api(c.endpoint, c.params(a), c.method);
-      expect(mentions(control, (c.shows ?? ((t) => t.marker))(a)), `control: A's own data\n${control.body.slice(0, 500)}`).toBe(true);
       const response = await asA.api(c.endpoint, c.params(b), c.method);
+      c.after?.();
+      expect(mentions(control, (c.shows ?? ((t) => t.marker))(a)), `control: A's own data\n${control.body.slice(0, 500)}`).toBe(true);
       expect(mentions(response, (c.hides ?? ((t) => t.marker))(b)), response.body.slice(0, 1000)).toBe(false);
     });
   }

@@ -118,7 +118,7 @@ test("someone changes, swaps and removes assets in the lens, and the classic Ass
   await test.step("under a quote heading, some units of one", async () => {
     await select(cable.tag).check();
     await button("Quote heading").click();
-    await page.getByLabel("Front of house").fill("2");
+    await page.locator(`.builderGearAllocation[data-heading="${section}"]`).fill("2");
     await reloads(() => page.getByRole("button", { name: "Save" }).click());
     const heading = page.locator(`#builderGearTable tbody[data-group="heading${section}"]`);
     await expect(heading).toContainText(/Front of house[^]*5 units[^]*Gear cable[^]*Front of house: 2/);

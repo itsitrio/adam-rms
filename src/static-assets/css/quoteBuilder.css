@@ -27,20 +27,6 @@
     margin: 0;
     min-width: 0;
 }
-#builderLines {
-    table-layout: fixed;
-}
-#builderLines .builderName {
-    overflow-wrap: anywhere;
-}
-#builderLines .builderQuantity {
-    width: 4em;
-    text-align: right;
-}
-#builderLines .builderPrice {
-    width: 8em;
-    text-align: right;
-}
 .builderTotal {
     display: flex;
     justify-content: space-between;
@@ -53,17 +39,4 @@
     border-top: 1px solid var(--theme-border);
     font-size: 1.15rem;
     font-weight: bold;
-}
-@media (max-width: 575.98px) {
-    #builderLines .builderQuantity {
-        width: 2.75em;
-    }
-    #builderLines .builderPrice {
-        width: 6em;
-    }
-    #builderLines .builderKind {
-        display: block;
-        width: max-content;
-        margin-bottom: .15rem;
-    }
 }

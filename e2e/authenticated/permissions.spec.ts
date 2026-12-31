@@ -71,6 +71,17 @@ const writeCases: ApiCase[] = [
     ["place", (a: Tenant) => ({ projects_id: a.projectId, projectsQuoteSections_id: a.quoteSectionId, items: `asset:${a.assignmentId}` })],
     ["orderSections", (a: Tenant) => ({ projects_id: a.projectId, order: String(a.quoteSectionId) })],
   ] as const).map(([name, params]) => ({ endpoint: `/api/projects/quote/${name}.php`, permission: "PROJECTS:PROJECT_ASSETS:EDIT:QUOTE_SECTIONS_AND_LINES", params })),
+  ...([
+    ["newGroup", (a: Tenant) => ({ projects_id: a.projectId, projectsQuoteGroups_name: "Group by e2e" })],
+    ["editGroup", (a: Tenant) => ({ projectsQuoteGroups_id: a.quoteGroupId, projectsQuoteGroups_name: "Renamed by e2e" })],
+    ["deleteGroup", (a: Tenant) => ({ projectsQuoteGroups_id: a.quoteGroupId })],
+    ["arrange", (a: Tenant) => ({ projects_id: a.projectId, order: `0:${a.quoteSectionId}|${a.quoteGroupId}:` })],
+    ["newSection", (a: Tenant) => ({ projectsQuoteGroups_id: a.quoteGroupId, projectsQuoteSections_name: "Section by e2e" })],
+    ["newGroupTemplate", (a: Tenant) => ({ projectsQuoteGroups_id: a.quoteGroupId, projectsQuoteGroupTemplates_name: "Template by e2e" })],
+    ["deleteGroupTemplate", (a: Tenant) => ({ projectsQuoteGroupTemplates_id: a.quoteGroupTemplateId })],
+  ] as const).map(([name, params]) => ({
+    endpoint: `/api/projects/builder/${name}.php`, permission: name.endsWith("Template") ? "BUSINESS:BUSINESS_SETTINGS:EDIT" : "PROJECTS:PROJECT_ASSETS:EDIT:QUOTE_SECTIONS_AND_LINES", params, ...withBeta("quote-builder"),
+  })),
   // Assets
   { endpoint: "/api/assets/newAssetFromType.php", permission: "ASSETS:CREATE", params: (a) => ({ formData: formData({ assetTypes_id: a.assetTypeId }) }) },
   { endpoint: "/api/assets/editAsset.php", permission: "ASSETS:EDIT", params: (a) => ({ assets_id: a.assetId, assets_notes: "Changed by e2e" }) },
