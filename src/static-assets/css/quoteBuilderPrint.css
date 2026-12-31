@@ -1,0 +1,68 @@
+/* Print or send, in the Quote Builder (project/project_builderPrint.twig) */
+.builderPrintBar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .75rem 1.25rem;
+}
+.builderPrintTitle {
+    min-width: 0;
+}
+#pdfNumbering {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 .5rem;
+}
+#pdfNumbering label {
+    margin: 0;
+}
+#pdfNumbering select {
+    width: auto;
+    max-width: 100%;
+}
+#pdfNumberingProblem {
+    flex-basis: 100%;
+}
+#pdfNumberingProblem:empty {
+    display: none;
+}
+.builderPrintActions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    margin-left: auto;
+}
+.builderPrintGroups {
+    column-width: 16rem;
+    column-gap: 1rem;
+}
+.builderPrintGroup {
+    break-inside: avoid;
+    margin-bottom: 1rem;
+}
+.builderPrintGroup > summary {
+    display: list-item;
+    padding: .5rem .75rem;
+    cursor: pointer;
+}
+.builderPrintGroup > .card-body {
+    padding: .5rem .75rem;
+}
+#pdfPreviewFrame {
+    position: sticky;
+    top: 4.5rem;
+    width: 100%;
+    height: calc(100vh - 6rem);
+    border: 1px solid var(--theme-border);
+    background-color: #fff;
+}
+@media (max-width: 575.98px) {
+    .builderPrintActions {
+        width: 100%;
+        margin-left: 0;
+    }
+    .builderPrintActions .btn {
+        flex: 1;
+    }
+}

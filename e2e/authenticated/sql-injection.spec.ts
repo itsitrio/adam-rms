@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { BASE_URL, TEST_USER } from "../env";
+import { resetBetas, withBeta } from "../betaFeatures";
 import { businessPages, placeholders, prepared, serverPages } from "../pages";
 import { dbQuery, expect, newSession, type Params, seedTenants, Session, test, type Tenant } from "../tenants";
 
@@ -160,6 +161,9 @@ test.describe("logged in as business A's full user", () => {
       const takesCode = file === "instances/addUserFromCode.php";
       if (takesCode) test.slow();
       if (file.startsWith("vendors/paperwork/")) dbQuery("UPDATE instances SET instances_config_documents = '{\"vendorPaperwork\":true}' WHERE instances_id = ?", [a.instanceId]);
+      // The Quote Builder's endpoints refuse before reading anything unless the beta is on
+      const builder = file.startsWith("projects/builder/");
+      if (builder) withBeta("quote-builder").before(a);
       const context = await playwright.request.newContext({ baseURL: BASE_URL });
       const session = await newSession(context, seeded.a.users.full.email, seeded.password);
       const broken: string[] = [];
@@ -175,6 +179,7 @@ test.describe("logged in as business A's full user", () => {
       });
       if (SQL_ERROR.test(named.body)) broken.push(`a field named ${PAYLOAD_NAME}: ${named.body.match(/[^\n]*(SQL syntax|Unknown column)[^\n]*/)?.[0]}`);
       await context.dispose();
+      if (builder) resetBetas();
       if (file.startsWith("vendors/paperwork/")) dbQuery("UPDATE instances SET instances_config_documents = NULL WHERE instances_id = ?", [a.instanceId]);
       expect(broken).toEqual([]);
     });

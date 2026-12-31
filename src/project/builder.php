@@ -25,6 +25,10 @@ $PAGEDATA['classicUrl'] = $classicUrl;
 require_once __DIR__ . '/../common/libs/QuoteBuilder/quoteLens.php';
 $PAGEDATA['quoteLens'] = quoteLens($PAGEDATA['project'], $PAGEDATA['FINANCIALS'], $classicUrl);
 
+//The Crew lens
+require_once __DIR__ . '/../common/libs/QuoteBuilder/crew.php';
+$PAGEDATA['builderCrew'] = quoteBuilderCrew($PAGEDATA);
+
 //Whether the classic page has a Comments & History tab
 $DBLIB->where("auditLog_deleted", 0);
 $DBLIB->where("projects_id", $PAGEDATA['project']['projects_id']);
