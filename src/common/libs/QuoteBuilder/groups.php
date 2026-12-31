@@ -11,8 +11,8 @@
 
 /** The permission to change groups, and to start one from a template, as for the headings themselves */
 const QUOTE_GROUP_PERMISSION = "PROJECTS:PROJECT_ASSETS:EDIT:QUOTE_SECTIONS_AND_LINES";
-/** The permission to save and delete the business's templates */
-const QUOTE_GROUP_TEMPLATE_PERMISSION = "BUSINESS:BUSINESS_SETTINGS:EDIT";
+/** The permission to save and delete the business's templates: anyone who can lay out a quote. The only place to change if that should be fewer people, with its test in permissions.spec.ts */
+const QUOTE_GROUP_TEMPLATE_PERMISSION = QUOTE_GROUP_PERMISSION;
 
 /** A project's headings that haven't been deleted, in the order they are printed: [projectsQuoteSections_id, projectsQuoteSections_name] */
 function quoteGroupSections(int $projectId): array

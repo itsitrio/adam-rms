@@ -22,7 +22,7 @@ finish(true);
  *  @OA\Post(
  *      path="/projects/builder/deleteGroupTemplate.php",
  *      summary="Delete a Template for Groups",
- *      description="Delete one of the business's templates for groups of quote headings. Requires Instance Permission BUSINESS:BUSINESS_SETTINGS:EDIT. Part of the Quote Builder beta, and refused to anyone who doesn't have it",
+ *      description="Delete one of the business's templates for groups of quote headings. Requires Instance Permission PROJECTS:PROJECT_ASSETS:EDIT:QUOTE_SECTIONS_AND_LINES. Part of the Quote Builder beta, and refused to anyone who doesn't have it",
  *      operationId="projectQuoteBuilderDeleteGroupTemplate",
  *      tags={"project_quote"},
  *      @OA\Response(

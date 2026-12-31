@@ -2,6 +2,7 @@ import type { Browser, Locator, Page } from "@playwright/test";
 import { resetBetas, setBusiness, setServer } from "../betaFeatures";
 import { cacheCdn } from "../cdn";
 import { BASE_URL } from "../env";
+import { printedPage } from "../documents";
 import { loggedInState } from "../fixtures";
 import { PHONE } from "../pages";
 import { assign, expectFinances, newAsset, newProject } from "../projects";
@@ -246,4 +247,93 @@ test("people only get the controls their permissions let them use", async ({ asA
   expect(await lens(asA, b.projectId)).toMatchObject({ result: false, error: { message: "Cannot find project" } });
   setBusiness(a.instanceId, "off");
   expect(await lens(asA)).toMatchObject({ result: false, error: { code: "BETA-OFF" } });
+});
+
+test("equipment is hidden on the quote and stays on the project", async ({ browser, asA, asLimitedA, tenants: { a } }) => {
+  const { project, assignment } = await show(asA, a);
+  const page = await open(browser, project);
+  const type = new RegExp(`${a.marker} asset type`);
+  const total = page.locator("#builderTotal-total span").last();
+  const hidden = () => one<number>("SELECT assetsAssignments_hidden v FROM assetsAssignments WHERE assetsAssignments_id = ? AND assetsAssignments_deleted = 0", [assignment]);
+  /** Which lines the client's quote names */
+  const printed = async () => {
+    const { body } = await asA.page(`/project/builderPdf.php?id=${project}&type=quote&preview=1&finance=on&assets=on&prices=on&subHires=on`);
+    const { text } = printedPage(body);
+    return { equipment: text.includes(`${a.marker} asset type`), subrental: text.includes("LED wall panels") };
+  };
+
+  await test.step("from a line's menu, beside the one that takes it off the project", async () => {
+    expect(await printed()).toEqual({ equipment: true, subrental: true });
+    await line(page, type).locator(".builderLineMenu > .btn").click();
+    await expect(line(page, type).locator(".dropdown-item").filter({ hasText: /quote|project/ })).toHaveText(["Hide on quote", "Remove from project…"]);
+    await saved(page, () => line(page, type).getByText("Hide on quote").click());
+    await expect(line(page, type).locator(".badge-warning")).toHaveText("Hidden");
+    expect(hidden(), "it is still on the project").toBe(1);
+    await expect(total, "and charged for").toHaveText("£505.00");
+    expect(await printed()).toEqual({ equipment: false, subrental: true });
+    await saved(page, () => lineMenu(page, type, "Show on quote"));
+    await expect(line(page, type).locator(".badge-warning")).toHaveCount(0);
+    expect(hidden()).toBe(0);
+    expect(await printed()).toEqual({ equipment: true, subrental: true });
+    await line(page, "LED wall panels").locator(".builderLineMenu > .btn").click();
+    await expect(line(page, "LED wall panels").locator(".dropdown-menu.show")).not.toContainText("on quote"); // A subrental is muted instead, which also stops charging for it
+    await page.keyboard.press("Escape");
+  });
+
+  await test.step("for several lines", async () => {
+    const button = page.locator("#builderSelectedHide");
+    await line(page, "LED wall panels").locator(".builderCheck").check();
+    await expect(button).toBeHidden();
+    await line(page, type).locator(".builderCheck").check();
+    await expect(button).toHaveText("Hide on quote");
+    await saved(page, () => button.click());
+    expect(hidden()).toBe(1);
+    await line(page, type).locator(".builderCheck").check();
+    await expect(button).toHaveText("Show on quote");
+    await saved(page, () => button.click());
+    expect(hidden()).toBe(0);
+  });
+
+  await test.step("some units are split off, and both parts moved to the same heading are one line again", async () => {
+    await lineMenu(page, type, "Split…");
+    await answer(page, "4", "Split");
+    await expect(line(page, type).locator(".builderQuantity")).toHaveText(["4", "6"]);
+    expect(await under(page, "Audio")).toHaveLength(2);
+    // Hiding is of the whole booking, wherever its units are
+    await saved(page, () => menu(line(heading(page, "Audio"), type).locator(".builderLineMenu"), "Hide on quote"));
+    await expect(line(page, type).locator(".badge-warning")).toHaveCount(2);
+    await saved(page, () => menu(line(heading(page, "Unplaced"), type).locator(".builderLineMenu"), "Audio"));
+    await expect(line(page, type)).toHaveCount(1);
+    await expect(line(page, type).locator(".builderQuantity")).toHaveText("10");
+  });
+
+  await test.step("published names for the whole project, and the length of its dates again", async () => {
+    dbQuery("UPDATE assets SET assets_publishedName = 'Wash light' WHERE assets_id = (SELECT assets_id FROM assetsAssignments WHERE assetsAssignments_id = ?)", [assignment]);
+    await saved(page, () => page.locator('label[for="builderPublished"]').click());
+    await expect(line(page, "Wash light")).toHaveCount(1);
+    await saved(page, () => page.locator('label[for="builderPublished"]').click());
+    await expect(line(page, "Wash light")).toHaveCount(0);
+    for (const [button, period, price] of [["Save", "2 days", "£200.00"], ["Use the project's dates (1 day)", "1 day", "£100.00"]]) {
+      await page.locator("#builderPeriodChange").click();
+      await page.locator("#builderPeriodDays").fill("2");
+      await saved(page, () => page.locator(".bootbox").getByRole("button", { name: button }).click());
+      await expect(page.locator(".bootbox, .modal-backdrop")).toHaveCount(0);
+      await expect(page.locator("#builderPeriod")).toHaveText(period);
+      await expect(line(page, type).locator(".builderPrice")).toHaveText(price);
+    }
+  });
+  await page.context().close();
+
+  await test.step("someone who can only lay out the quote can hide lines and manage templates, but not remove equipment", async () => {
+    const [{ actions }] = dbQuery<{ actions: string }>("SELECT instancePositions_actions actions FROM instancePositions WHERE instancePositions_id = ?", [a.positions.limited]);
+    try {
+      dbQuery("UPDATE instancePositions SET instancePositions_actions = ? WHERE instancePositions_id = ?", ["PROJECTS:VIEW,PROJECTS:PROJECT_ASSETS:EDIT:QUOTE_SECTIONS_AND_LINES", a.positions.limited]);
+      const { html } = await ok(asLimitedA, "/api/projects/builder/quoteLens.php", { projects_id: project }) as { html: string };
+      expect(html).toContain("builderSelectedHide");
+      expect(html).toMatch(/id="builderTemplates" data-manage="1"/);
+      expect(html).toMatch(/data-kind="equipment"[^>]*&quot;remove&quot;:null/);
+    } finally {
+      dbQuery("UPDATE instancePositions SET instancePositions_actions = ? WHERE instancePositions_id = ?", [actions, a.positions.limited]);
+    }
+  });
 });

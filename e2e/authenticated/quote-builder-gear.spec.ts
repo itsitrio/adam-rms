@@ -3,7 +3,7 @@ import { cacheCdn } from "../cdn";
 import { BASE_URL } from "../env";
 import { loggedInState } from "../fixtures";
 import { PHONE } from "../pages";
-import { assign, newProject } from "../projects";
+import { assign, expectFinances, newProject } from "../projects";
 import { dbQuery, expect, formData, type Params, type Session, type Tenant, test } from "../tenants";
 
 /**
@@ -247,4 +247,93 @@ test("another business's assets and blocked ones are shown as they are", async (
   expect(theirs).toContain(b.assetTag);
   expect(theirs).toContain("Linked");
   expect(theirs).toContain(`instance=${b.instanceId}`);
+});
+
+test("updating to the current rates re-prices the project, as the classic Assets List does", async ({ browser, asA, tenants: { a } }) => {
+  const WEEK_AND_2_DAYS = [{ start: "2036-08-11 09:00:00", end: "2036-08-19 18:00:00" }, { start: "2036-09-11 09:00:00", end: "2036-09-19 18:00:00" }];
+  const [mine, classic] = [await newProject(asA, a, a.users.full.id, WEEK_AND_2_DAYS[0]), await newProject(asA, a, a.users.full.id, WEEK_AND_2_DAYS[1])];
+  const lights = await newType(asA, a, `Rerate light ${mine}`, [{}, {}, {}, {}, {}]);
+  const [cable] = await newType(asA, a, `Rerate cable ${mine}`, [{ assets_unserialized: "1", assets_quantity: "8" }]);
+  const types = dbQuery<Record<string, string>>("SELECT assetTypes_id, assetTypes_name, manufacturers_id, assetCategories_id FROM assetTypes WHERE assetTypes_id IN (SELECT assetTypes_id FROM assets WHERE assets_id IN (?, ?))", [lights[0].id, cable.id]);
+  const rates = async (day: string, week: string) => {
+    for (const type of types) await ok(asA, "/api/assets/editAssetType.php", { formData: formData({ ...type, assetTypes_mass: "2", assetTypes_dayRate: day, assetTypes_weekRate: week }) });
+  };
+  await rates("10.00", "40.00");
+  for (const project of [mine, classic]) await ok(asA, "/api/projects/changeProjectFinanceDurationMaths.php", { projects_id: project, projects_dates_finances_weeks: 1, projects_dates_finances_days: 2 });
+  // The same on both: one at its rates, one with 25% off, one with a price of its own, one with both, one not charged for, and three of a counted one
+  const book = async (project: number) => {
+    const lines: number[] = [];
+    for (const { id } of lights) lines.push(await put(asA, a, project, id));
+    lines.push(await put(asA, a, project, cable.id, 3));
+    const [, discounted, custom, both, free] = lines;
+    await ok(asA, "/api/projects/assets/setPrice.php", { assetsAssignments: [custom], assetsAssignments_customPrice: "80" });
+    await ok(asA, "/api/projects/assets/setPrice.php", { assetsAssignments: [both], assetsAssignments_customPrice: "100" });
+    await ok(asA, "/api/projects/assets/setDiscount.php", { assetsAssignments: [discounted], assetsAssignments_discount: "25" });
+    await ok(asA, "/api/projects/assets/setDiscount.php", { assetsAssignments: [both], assetsAssignments_discount: "50" });
+    await ok(asA, "/api/projects/assets/setHidden.php", { assetsAssignments: [free], assetsAssignments_excludedFromTotals: 1 });
+    return lines;
+  };
+  const [[plain, discounted, custom, both, free, cables]] = [await book(mine), await book(classic)];
+  const none = { received: 0, sales: 0, subHire: 0, staff: 0, value: 0, mass: 16 };
+  const before = { ...none, subTotal: 48000, discounts: 6500, total: 41500, grandTotal: 41500 };
+  // A week and two days of the new rates is £74.00: 74 + (74 less 25%) + 80 + (100 less 50%) + 0 + 3 x 74
+  const after = { ...none, subTotal: 55000, discounts: 6850, total: 48150, grandTotal: 48150 };
+  for (const project of [mine, classic]) await expectFinances(asA, a, project, before);
+  await rates("12.00", "50.00");
+  for (const project of [mine, classic]) await expectFinances(asA, a, project, before); // Until they are updated
+
+  const context = await browser.newContext({ baseURL: BASE_URL, ignoreHTTPSErrors: !!(process.env.HTTPS_PROXY ?? process.env.https_proxy), viewport: { width: 1280, height: 900 }, storageState: state });
+  await cacheCdn(context);
+  const page = await context.newPage();
+  const dialog = page.locator(".bootbox.modal");
+  /** Presses a view's button and accepts, and gives what it said would change. The page works out the finances again as it reloads, so they are checked first */
+  const update = async (project: number, button: string) => {
+    await page.locator(button).click();
+    await expect(dialog.locator(".refreshRatesLines tbody tr")).toHaveCount(6);
+    const said = await dialog.locator(".refreshRatesLines tbody tr, .refreshRatesTotals tbody tr").allInnerTexts();
+    let checked: Promise<void> | undefined;
+    await page.route("**/project/*", async (route) => {
+      checked ??= expectFinances(asA, a, project, after);
+      await checked.catch(() => {}); // It fails the test below
+      await route.continue();
+    });
+    await Promise.all([page.waitForEvent("load"), dialog.locator(".bootbox-accept").click()]);
+    await page.unroute("**/project/*");
+    expect(checked).toBeDefined();
+    await checked;
+    return said;
+  };
+
+  await page.goto(`/project/builder.php?id=${mine}#gear`);
+  const totals = page.locator("#builderGearTotals");
+  const row = (assignmentId: number) => page.locator(`#builderGearTable tr[data-assignment="${assignmentId}"]`);
+  await expect(totals).toHaveText("8 assets · 16.00kg · £415.00");
+  const said = await update(mine, "#builderGear .refreshProjectAssetRates");
+  await expect(totals).toHaveText("8 assets · 16.00kg · £481.50");
+  await page.locator("#builderGearExpand").click();
+  await expect(row(plain)).toContainText("£74.00");
+  await expect(row(discounted), "the same percentage off the new price").toContainText(/£55\.50[^]*£74\.00 less 25%/);
+  await expect(row(custom), "a price of its own is kept").toContainText(/£80\.00[^]*Custom price/);
+  await expect(row(both)).toContainText(/£50\.00[^]*£100\.00 less 50%[^]*Custom price/);
+  await expect(row(free)).toContainText(/£0\.00[^]*Not charged/);
+  await expect(row(cables)).toContainText(/3x[^]*£222\.00/);
+
+  await test.step("the Quote lens has the new prices", async () => {
+    await page.locator("#lens-quote-tab").click();
+    await expect(page.locator("#builderPeriod")).toHaveText("1 week and 2 days");
+    await expect(page.locator(".builderLine", { hasText: "Rerate light" }).locator(".builderPrice")).toHaveText("£259.50");
+    await expect(page.locator(".builderLine", { hasText: "Rerate cable" }).locator(".builderPrice")).toHaveText("£222.00");
+    await expect(page.locator("#builderTotal-equipment")).toContainText("£481.50");
+    await expect(page.locator("#builderTotal-total")).toContainText("£481.50");
+  });
+
+  await test.step("the classic Assets List says and does the same", async () => {
+    resetBetas();
+    await page.goto(`/project/?id=${classic}&list`);
+    expect(await update(classic, ".refreshProjectAssetRates")).toEqual(said);
+    const saved = (project: number) => dbQuery("SELECT assets_id, assetsAssignments_quantity, assetsAssignments_dayRate, assetsAssignments_weekRate, assetsAssignments_customPrice, assetsAssignments_discount, assetsAssignments_excludedFromTotals FROM assetsAssignments WHERE projects_id = ? AND assetsAssignments_deleted = 0 ORDER BY assets_id", [project]);
+    expect(saved(mine)).toEqual(saved(classic));
+    expect(saved(mine)[0]).toMatchObject({ assetsAssignments_dayRate: 1200, assetsAssignments_weekRate: 5000 });
+  });
+  await context.close();
 });
