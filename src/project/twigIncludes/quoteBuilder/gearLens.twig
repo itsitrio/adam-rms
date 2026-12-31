@@ -1,0 +1,166 @@
+{# The Gear lens: the quote's equipment, opened up to the assets on it, with everything the classic Assets List (project_assets.twig) shows and does. Given groups, total and blocked (QuoteBuilder/gear.php). Its buttons are in static-assets/js/quoteBuilderGear.js #}
+{% set hasFinance = project.features.finance %}
+{% set canComment = "PROJECTS:PROJECT_ASSETS:EDIT:ASSIGNMNET_COMMENT"|instancePermissions %}
+{% set canDiscount = hasFinance and "PROJECTS:PROJECT_ASSETS:EDIT:DISCOUNT"|instancePermissions %}
+{% set canPrice = hasFinance and "PROJECTS:PROJECT_ASSETS:EDIT:CUSTOM_PRICE"|instancePermissions %}
+{% set canLayout = "PROJECTS:PROJECT_ASSETS:EDIT:QUOTE_SECTIONS_AND_LINES"|instancePermissions %}
+{% set canStatus = "PROJECTS:PROJECT_ASSETS:EDIT:ASSIGNMENT_STATUS"|instancePermissions %}
+{% set canAssign = "PROJECTS:PROJECT_ASSETS:CREATE:ASSIGN_AND_UNASSIGN"|instancePermissions %}
+{% set canSelect = canComment or canDiscount or canPrice or canLayout or canStatus or canAssign %}
+{% set columns = 4 + (hasFinance ? 1 : 0) + (canAssign ? 1 : 0) %}
+{% macro statuses(statuses) %}
+    {% for name, units in statuses %}<span class="badge badge-secondary">{{ statuses|length > 1 ? units ~ " " }}{{ name ?: "No status" }}</span> {% endfor %}
+{% endmacro %}
+{% macro price(row, percent) %}
+    <b>{{ row.discountPrice|money }}</b>{% if row.discountPrice|money != row.price|money or percent %} <small class="text-muted d-md-block">{{ row.price|money }}{{ percent ? " less " ~ (percent + 0) ~ "%" : " before discount" }}</small>{% endif %}
+{% endmacro %}
+<link rel="stylesheet" href="{{ CONFIG.ROOTURL }}/static-assets/css/quoteBuilderGear.css">
+{% if project.projectsStatuses_assetsReleased %}
+    <div class="alert alert-danger">
+        <h5>Assets not locked - assets are released</h5>
+        Because of this project's status, its assets can also be put on other projects at the same time. Change the project's status before confirming with the client.
+    </div>
+{% endif %}
+{% if blocked %}
+    <div class="alert alert-danger" id="builderGearBlocked">
+        <h5><i class="fas fa-ban" aria-hidden="true"></i> Blocked assets</h5>
+        <ul class="mb-0 pl-3">
+            {% for item in blocked %}{% for block in item.blocks %}
+                <li><a href="{{ block.maintenanceJobs_id ? CONFIG.ROOTURL ~ '/maintenance/job.php?id=' ~ block.maintenanceJobs_id : CONFIG.ROOTURL ~ '/asset.php?id=' ~ item.asset.assetTypes_id ~ '&asset=' ~ item.asset.assets_id ~ '&instance=' ~ item.asset.instanceId ~ '#assetHolds' }}">{{ item.asset.assets_tag|aTag }}</a> {{ item.asset.assetTypes_name }}: {{ block.maintenanceJobs_title }}{% if block.maintenanceJobs_faultDescription %} - {{ block.maintenanceJobs_faultDescription }}{% endif %}</li>
+            {% endfor %}{% endfor %}
+        </ul>
+    </div>
+{% endif %}
+<div class="card" id="builderGear" data-project="{{ project.projects_id }}" data-headings="{{ FINANCIALS.quote.sections|map(section => {'value': section.projectsQuoteSections_id, 'text': section.projectsQuoteSections_name})|json_encode }}" data-statuses="{{ assetsAssignmentsStatus|map(status => {'value': status.assetsAssignmentsStatus_id, 'text': status.assetsAssignmentsStatus_name})|json_encode }}" data-publishednames="{{ project.projects_publishedNames ? 1 : 0 }}" data-canlayout="{{ canLayout ? 1 : 0 }}" data-canprice="{{ canPrice ? 1 : 0 }}">
+    <div class="card-header builderGearHead">
+        <div>
+            <h3 class="card-title">Gear</h3>
+            <div class="builderGearSummary text-muted">
+                <span id="builderGearTotals">{{ FINANCIALS.assetsAssignedQuantity }} asset{{ FINANCIALS.assetsAssignedQuantity == 1 ? "" : "s" }} · {{ FINANCIALS.mass|mass }}{% if hasFinance %} · {{ total|money }}{% endif %}</span>
+                {%- if hasFinance %} · priced for {{ FINANCIALS.priceMaths.weeks }} week{{ FINANCIALS.priceMaths.weeks == 1 ? "" : "s" }} and {{ FINANCIALS.priceMaths.days }} day{{ FINANCIALS.priceMaths.days == 1 ? "" : "s" }}{% if "PROJECTS:EDIT:DATES"|instancePermissions %} (<a href="{{ classicUrl }}#details-view">change</a>){% endif %}{% endif %}
+            </div>
+        </div>
+        <div class="builderGearActions">
+            <span id="builderGearAddEquipment">{# "Add equipment" goes here, with the panel that searches for it #}</span>
+            {% if groups %}
+                <button type="button" class="btn btn-default btn-sm" id="builderGearExpand" aria-expanded="false">Expand all</button>
+                {% if canPrice %}<button type="button" class="btn btn-default btn-sm refreshProjectAssetRates" title="Assets are priced at the rates in effect when they were added">Update to current rates</button>{% endif %}
+                <a class="btn btn-default btn-sm" href="{{ classicUrl }}#assets-board">Asset Dispatch</a>
+            {% endif %}
+        </div>
+    </div>
+    {% if canSelect and groups %}
+    <div class="builderGearBar" id="builderGearBar" role="group" aria-label="Change the selected assets">
+        <label class="mb-0 font-weight-normal"><input type="checkbox" class="align-middle" id="builderGearAll" aria-label="Select every asset"> <b id="builderGearSelected" aria-live="polite">None selected</b></label>
+        {# Those marked "always" also do something with nothing selected #}
+        {% if canStatus %}<button type="button" class="btn btn-default btn-sm" data-gear-action="status" data-always>Set status</button>{% endif %}
+        {% if canComment %}<button type="button" class="btn btn-default btn-sm" data-gear-action="comment">Comment</button>{% endif %}
+        {% if canPrice %}<button type="button" class="btn btn-default btn-sm" data-gear-action="price">Custom price</button>{% endif %}
+        {% if canDiscount %}<button type="button" class="btn btn-default btn-sm" data-gear-action="discount">Discount</button>{% endif %}
+        {% if canLayout %}<button type="button" class="btn btn-default btn-sm" data-gear-action="heading">Quote heading</button>{% endif %}
+        {% if canLayout or canPrice %}<button type="button" class="btn btn-default btn-sm" data-gear-action="hide">Hide from quote</button>{% endif %}
+        {% if canLayout %}<button type="button" class="btn btn-default btn-sm" data-gear-action="published" data-always>Published names</button>{% endif %}
+        {% if canAssign %}<button type="button" class="btn btn-danger btn-sm" data-gear-action="remove">Remove</button>{% endif %}
+    </div>
+    {% endif %}
+    <div class="card-body p-0">
+        {% if not groups %}
+            <p class="text-muted p-3 mb-0">No equipment on this project yet.</p>
+        {% else %}
+        <div class="table-responsive">
+        <table class="table table-stack mb-0" id="builderGearTable">
+            <thead>
+                <tr>
+                    <th>Asset</th>
+                    <th>Comment and details</th>
+                    <th>Status and location</th>
+                    <th class="text-right">Weight</th>
+                    {% if hasFinance %}<th class="text-right">Price</th>{% endif %}
+                    {% if canAssign %}<th><span class="sr-only">Actions</span></th>{% endif %}
+                </tr>
+            </thead>
+            {% for group in groups %}
+            <tbody data-group="{{ group.id }}">
+                <tr class="table-active builderGearGroup">
+                    <td class="stack-title" colspan="{{ columns }}">
+                        <div class="builderGearGroupLine">
+                            <b>{% if group.icon %}<i class="{{ group.icon }} mr-1" aria-hidden="true"></i> {% endif %}{{ group.name }}</b>
+                            <small class="text-muted">{{ group.quantity }} unit{{ group.quantity == 1 ? "" : "s" }}{% if group.mass > 0 %} · {{ group.mass|mass }}{% endif %}</small>
+                            <span class="builderGearGroupStatus">{{ _self.statuses(group.statuses) }}</span>
+                        </div>
+                    </td>
+                </tr>
+                {% for type in group.types %}
+                {% set several = type.assets|length > 1 %}
+                {% if several %}
+                <tr class="builderGearType" data-type="{{ type.key }}">
+                    <td class="stack-title builderGearName">
+                        {% if canSelect %}<input type="checkbox" class="builderGearTypeCheck align-middle" aria-label="Select every {{ type.name }}"> {% endif %}
+                        <button type="button" class="btn btn-link builderGearToggle" aria-expanded="false"><i class="fas fa-chevron-right" aria-hidden="true"></i> {{ type.quantity }}x {{ type.name }}</button>
+                        {% if type.business and group.heading %}<small class="text-muted d-block">{{ type.business }}</small>{% endif %}
+                    </td>
+                    <td class="stack-hide"></td>
+                    <td class="stack-meta">{{ _self.statuses(type.statuses) }}</td>
+                    <td class="text-md-right" data-label="Weight">{{ type.mass > 0 ? type.mass|mass }}</td>
+                    {% if hasFinance %}<td class="text-md-right" data-label="Price"><span>{{ _self.price(type, null) }}</span></td>{% endif %}
+                    {% if canAssign %}<td class="stack-hide"></td>{% endif %}
+                </tr>
+                {% endif %}
+                {% for asset in type.assets %}
+                {% set tag = asset.assets_tag|aTag %}
+                {% set assetUrl = CONFIG.ROOTURL ~ "/asset.php?id=" ~ asset.assetTypes_id ~ "&asset=" ~ asset.assets_id ~ "&instance=" ~ asset.instanceId %}
+                <tr class="builderGearAsset{{ several ? ' builderGearNested d-none' }}" data-assignment="{{ asset.assetsAssignments_id }}"{% if several %} data-of="{{ type.key }}"{% endif %}>
+                    <td class="stack-title builderGearName">
+                        {% if canSelect %}<input type="checkbox" class="builderGearCheck align-middle" value="{{ asset.assetsAssignments_id }}" data-quantity="{{ asset.assetsAssignments_quantity }}" data-comment="{{ asset.assetsAssignments_comment }}" data-allocations="{{ asset.quoteAllocationsBySection|json_encode }}" aria-label="Select {{ tag }}"> {% endif %}
+                        {% if not several %}{{ type.name }} {% endif %}
+                        {% if asset.assetsAssignments_quantity > 1 or asset.assets_unserialized %}
+                            {% if canAssign %}<button type="button" class="btn btn-default btn-sm builderGearQuantity" title="Change how many units this project needs" aria-label="{{ asset.assetsAssignments_quantity }} units of {{ tag }}: change" data-quantity="{{ asset.assetsAssignments_quantity }}" data-held="{{ asset.assets_quantity }}">{{ asset.assetsAssignments_quantity }}x</button>{% else %}<span class="badge badge-secondary" title="Units this project needs">{{ asset.assetsAssignments_quantity }}x</span>{% endif %}
+                        {% endif %}
+                        <a href="{{ assetUrl }}">{{ tag }}</a>
+                        {% if not several and type.business and group.heading %}<small class="text-muted d-block">{{ type.business }}</small>{% endif %}
+                        <div class="builderGearBadges">
+                        {% for kind, look in {"BLOCK": ["danger", "fa-ban"], "FLAG": ["warning", "fa-flag"]} %}{% for flag in asset.flagsblocks[kind] %}
+                            <a class="badge badge-{{ look[0] }}" href="{{ flag.maintenanceJobs_id ? CONFIG.ROOTURL ~ '/maintenance/job.php?id=' ~ flag.maintenanceJobs_id : assetUrl ~ '#assetHolds' }}"><i class="fas {{ look[1] }}" aria-hidden="true"></i> {{ flag.maintenanceJobs_title ?: (kind == "BLOCK" ? "Blocked" : "Flagged") }}</a>
+                        {% endfor %}{% endfor %}
+                        {% set placed = asset.quoteAllocations|filter(allocation => allocation.projectsQuoteAllocations_quantity > 0) %}
+                        {% if placed and asset.assetsAssignments_quantity > 1 %}{% for allocation in placed %}
+                            <span class="badge badge-info" title="Units under this heading on quotes">{{ allocation.projectsQuoteSections_name }}: {{ allocation.projectsQuoteAllocations_quantity }}</span>
+                        {% endfor %}{% endif %}
+                        {% if asset.assetsAssignments_linkedTo %}<span class="badge badge-secondary" title="Added automatically, because it's linked to another asset"><i class="fas fa-link" aria-hidden="true"></i> Linked</span>{% endif %}
+                        {% if asset.assetsAssignments_hidden == 1 %}<span class="badge badge-warning" title="Left off quotes and invoices - still shown on delivery notes">Hidden</span>{% endif %}
+                        {% if asset.publishedName %}<span class="badge badge-info" title="Shown on documents by its published name">Shown as {{ asset.publishedName }}</span>{% elseif asset.assetsAssignments_publishedName == 1 %}<span class="badge badge-warning" title="Set to show its published name, but this asset doesn't have one, so it's shown as it is">No published name</span>{% endif %}
+                        </div>
+                    </td>
+                    {# On one line, as an empty cell isn't shown on a phone #}
+                    <td class="stack-meta builderGearDetails">{% if asset.assetsAssignments_comment %}<div class="builderGearComment">{{ asset.assetsAssignments_comment }}</div>{% endif %}{% for field in asset.fields %}<small class="text-muted d-block">{{ field[0] }}: {{ field[1] }}</small>{% endfor %}</td>
+                    <td class="stack-meta builderGearStatus">
+                        <span class="badge badge-secondary">{{ asset.statusName ?: "No status" }}</span>
+                        {% if asset.latestScan %}{% set scan = asset.latestScan %}
+                            {% set place = scan.locations_name ?: (scan.assetTypes_name ? "Inside " ~ scan.assetTypes_name : scan.assetsBarcodes_customLocation) %}
+                            <small class="text-muted d-block" title="{{ scan.assetsBarcodesScans_barcodeWasScanned == 1 ? 'Scanned' : 'Location set by hand' }} by {{ scan.users_name1 }} {{ scan.users_name2 }}{{ scan.assetsBarcodesScans_validation ? '. ' ~ scan.assetsBarcodesScans_validation }}">{{ place ? place ~ " · " }}{{ scan.assetsBarcodesScans_timestamp|localDate("datetime") }}</small>
+                        {% endif %}
+                    </td>
+                    <td class="text-md-right" data-label="Weight">{{ asset.mass > 0 ? asset.mass|mass }}</td>
+                    {% if hasFinance %}
+                    <td class="text-md-right" data-label="Price"><span>{{ _self.price(asset, asset.assetsAssignments_discount) }}{% if asset.assetsAssignments_customPrice > 0 %} <span class="badge badge-info">Custom price</span>{% endif %}{% if asset.assetsAssignments_excludedFromTotals == 1 %} <span class="badge badge-secondary" title="Left out of the project's totals - would otherwise be {{ asset.chargeablePrice|money }}">Not charged</span>{% endif %}</span></td>
+                    {% endif %}
+                    {% if canAssign %}
+                    <td class="text-right text-nowrap stack-end">
+                        <button type="button" class="btn btn-sm btn-default builderGearSwap" title="Swap for another of the same type" aria-label="Swap {{ tag }}">Swap</button>
+                        <button type="button" class="btn btn-sm btn-danger builderGearRemove" title="Remove from the project" aria-label="Remove {{ tag }}"><i class="fa fa-trash" aria-hidden="true"></i></button>
+                    </td>
+                    {% endif %}
+                </tr>
+                {% endfor %}
+                {% endfor %}
+            </tbody>
+            {% endfor %}
+        </table>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% if groups %}
+{% include 'project/twigIncludes/refreshRatesScript.twig' %}
+<script src="{{ CONFIG.ROOTURL }}/static-assets/js/quoteBuilderGear.js"></script>
+{% endif %}

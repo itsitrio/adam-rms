@@ -9,7 +9,7 @@ The Quote Builder is a new way to work on a project's quote, with its equipment,
 It works on the same project as the classic tabs. Nothing is copied or converted, and you can switch between the two at any time.
 
 :::note
-For now you can change a project's crew here, but only look at the quote. To change its equipment or layout, switch back to classic. Editing arrives in a later update.
+For now you can change a project's crew and the equipment already on it here, but only look at the quote. To add equipment or change the layout, switch back to classic. That arrives in a later update.
 :::
 
 ## Turn it on and off
@@ -44,7 +44,14 @@ If your server has a feedback address, **Send feedback** beside that button open
 
 ## Gear
 
-**Gear** is coming in a later beta update.
+**Gear** opens the quote's equipment up to the assets on it. It is the same equipment as on the classic **Assets List** tab, so see [Assets on a Project](./assets) for how prices, discounts and statuses work.
+
+Equipment is grouped under your quote headings, then by category for what is under none. Click a line to see its assets, or **Expand all** to open every line. Each asset shows its tag, comment, custom fields, any flags or blocks, dispatch status, where it was last scanned, weight and price. If the units of one asset are split between headings, it is listed under the first, with how many are under each.
+
+- Tick assets, or a whole line, and use the buttons above the list to set their status, comment, custom price, discount or quote heading, to hide them from the quote, or to remove them. With nothing ticked, **Set status** changes every asset on the project.
+- **Swap** replaces an asset with another of the same type that is free, and the bin removes it.
+- For an [unserialized asset](../assets/unserialized-assets), click the number of units to change how many the project needs.
+- **Update to current rates** and **Asset Dispatch** work as on the classic tabs.
 
 ## Print or send
 

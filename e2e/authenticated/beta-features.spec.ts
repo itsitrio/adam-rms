@@ -232,11 +232,9 @@ test("the Quote lens shows a project's lines under its headings and what they co
   await expect(page.locator("#builderTotal-subHire")).toContainText("£400.00");
   await expect(page.locator("#builderTotal-total")).toContainText("£415.00");
 
-  await test.step("the lens that isn't there yet says it is coming", async () => {
-    for (const lens of ["Gear"]) {
-      await page.locator("#quoteBuilderLenses").getByText(lens).click();
-      await expect(page.locator(`#${lens.toLowerCase()}`)).toContainText(`${lens} is coming in a later beta update`);
-    }
+  await test.step("another lens opens, and stays open", async () => {
+    await page.locator("#quoteBuilderLenses").getByText("Gear").click();
+    await expect(page.locator("#gear")).toContainText(`${a.marker} asset type`);
     await page.reload();
     await expect(page.locator("#gear"), "the lens open is in the address").toBeVisible();
   });
