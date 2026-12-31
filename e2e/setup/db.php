@@ -24,7 +24,7 @@ if ($argv[1] !== "snapshot") exit("Unknown command\n");
 $instance = (int) $argv[2];
 $byInstance = ["instancePositions", "clients", "clientsBrands", "instancesAddresses", "crewRates", "locations", "manufacturers", "assetCategoriesGroups", "assetCategories", "assetTypes",
     "assetGroups", "assets", "projectsTypes", "projectsStatuses", "assetsAssignmentsStatus", "projects", "maintenanceJobs",
-    "maintenanceJobsStatuses", "assetHolds", "assetsMovements", "cmsPages", "modules", "signupCodes", "s3files", "usersPersonas", "expenses", "liabilities", "dashboardLayouts", "sidebarLayouts", "betaFeaturesInstances", "betaFeaturesUsers", "projectsListViews", "documents", "vendors", "purchaseOrders", "purchaseOrderTemplates", "vendorBills", "vendorPayments"];
+    "maintenanceJobsStatuses", "assetHolds", "assetsMovements", "cmsPages", "modules", "signupCodes", "s3files", "usersPersonas", "expenses", "liabilities", "dashboardLayouts", "sidebarLayouts", "betaFeaturesInstances", "betaFeaturesUsers", "projectsListViews", "projectsQuoteGroupTemplates", "documents", "vendors", "purchaseOrders", "purchaseOrderTemplates", "vendorBills", "vendorPayments"];
 $children = [ // table => SQL picking the rows that belong to the business through a parent row
     "assetsBarcodes" => "assets_id IN (SELECT assets_id FROM assets WHERE instances_id = ?)",
     "vendorPaperwork" => "vendors_id IN (SELECT vendors_id FROM vendors WHERE instances_id = ?)",
@@ -40,6 +40,8 @@ $children = [ // table => SQL picking the rows that belong to the business throu
     "payments" => "projects_id IN (SELECT projects_id FROM projects WHERE instances_id = ?)",
     "liabilityTransactions" => "liabilities_id IN (SELECT liabilities_id FROM liabilities WHERE instances_id = ?)",
     "projectsQuoteSections" => "projects_id IN (SELECT projects_id FROM projects WHERE instances_id = ?)",
+    "projectsQuoteGroups" => "projects_id IN (SELECT projects_id FROM projects WHERE instances_id = ?)",
+    "projectsQuoteSectionGroups" => "projectsQuoteSections_id IN (SELECT projectsQuoteSections_id FROM projectsQuoteSections JOIN projects USING (projects_id) WHERE instances_id = ?)",
     "projectsQuoteLines" => "projects_id IN (SELECT projects_id FROM projects WHERE instances_id = ?)",
     "projectsQuoteAllocations" => "projectsQuoteSections_id IN (SELECT projectsQuoteSections_id FROM projectsQuoteSections JOIN projects USING (projects_id) WHERE instances_id = ?)",
     "projectsQuotePlacements" => "projects_id IN (SELECT projects_id FROM projects WHERE instances_id = ?)",

@@ -5,6 +5,7 @@
  * themselves are made by the classic endpoints, so this asks for the same permissions as each of those.
  */
 require_once __DIR__ . '/../bCMS/quoteLayout.php';
+require_once __DIR__ . '/groups.php';
 
 use Money\Currencies\ISOCurrencies;
 use Money\Currency;
@@ -35,8 +36,10 @@ function quoteLensPeriod(array $priceMaths): string
  *                 remove     what the endpoint needs to take it off the project, or null if they can't
  *                 tab        where else it is changed [url, name], or null
  *             and each section its count of lines
+ *   items     The board's sections in their groups (quoteGroups()): [id, name, sections], and each group also has its lines and
+ *             its total. grouped is whether there are any groups, and templates are what one can be started from
  *   can       What they can do: layout (headings, and where lines are), period (how long equipment is charged for), and
- *             discount, remove and select, if there are any lines to do that to
+ *             discount, remove and select, if there are any lines to do that to. templates is saving and deleting them
  *   period    How long equipment is charged for, or null if that doesn't apply. periodDates is whether that is from the project's dates
  *   unplacedTotal, margin (Money, and marginPercent) if they can see what the project costs
  *   checks    What to look at before sending it: [id, text, detail, targets (the lines or headings it is about)]
@@ -152,6 +155,13 @@ function quoteLens(array $project, array $financials, string $classicUrl): array
         $board['unplacedLines'] += count($group['rows']);
         $board['unplaced'][$index] = $group;
     }
+    $items = quoteGroups((int) $project['projects_id'], $board['sections'], "id");
+    foreach ($items as $index => $item) if ($item['id']) {
+        $items[$index]['lines'] = array_sum(array_column($item['sections'], "lines"));
+        $items[$index]['total'] = array_reduce($item['sections'], fn($total, $section) => $total->add($section['total']), new Money(0, $currency));
+        $items[$index]['partTotal'] = in_array(true, array_column($item['sections'], "partTotal"));
+    }
+    $can['templates'] = ($can['layout'] and $AUTH->instancePermissionCheck(QUOTE_GROUP_TEMPLATE_PERMISSION));
     $can['select'] = ($can['layout'] or $can['discount'] or $can['remove']);
     //Every line is under no heading if there are none, which is how a quote without them is printed
     if (count($board['sections']) < 1) $checks['unplaced'] = [];
@@ -169,7 +179,7 @@ function quoteLens(array $project, array $financials, string $classicUrl): array
         ];
     }
 
-    $lens = ["board" => $board, "can" => $can, "period" => ($project['features']['assets'] and $hasFinance) ? $period : null,
+    $lens = ["board" => $board, "items" => $items, "grouped" => count(array_filter(array_column($items, "id"))) > 0, "templates" => $can['layout'] ? quoteGroupTemplates() : [], "can" => $can, "period" => ($project['features']['assets'] and $hasFinance) ? $period : null,
         "periodDates" => ($project['projects_dates_finances_days'] === null and $project['projects_dates_finances_weeks'] === null), "unplacedTotal" => $unplacedTotal, "checks" => $list];
     //What the Finance tab says the project costs, off what the client is charged
     if (isset($financials['costs'])) {

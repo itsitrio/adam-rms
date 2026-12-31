@@ -32,10 +32,11 @@ $(document).ready(function () {
     function plural(count, name) {
         return count + " " + name + (count === 1 ? "" : "s");
     }
-    /** The headings, as [{value, text}] */
+    /** The headings, as [{value, text}], with the group they are in */
     function sections() {
         return $("#builderSections .builderSection").map(function () {
-            return { value: $(this).attr("data-section"), text: $(this).attr("data-name") };
+            var group = $(this).closest(".builderGroup").attr("data-name");
+            return { value: $(this).attr("data-section"), text: (group ? group + " › " : "") + $(this).attr("data-name") };
         }).get();
     }
 
@@ -49,16 +50,26 @@ $(document).ready(function () {
         $(".builderSection").each(function () {
             $(this).toggleClass("builderFilteredOut", wanted !== "" && $(this).find(".builderLine:not(.builderFilteredOut)").length < 1);
         });
+        $(".builderGroup").each(function () {
+            $(this).toggleClass("builderFilteredOut", wanted !== "" && $(this).find(".builderSection:not(.builderFilteredOut)").length < 1);
+        });
         $(".builderKindLines").each(function () {
             $(this).prev(".builderKindName").toggleClass("builderFilteredOut", wanted !== "" && $(this).children(".builderLine:not(.builderFilteredOut)").length < 1);
         });
     }
+    /** What a heading or group is called among those that are shut */
+    function closedName(part) {
+        return part.is(".builderGroup") ? "group" + part.attr("data-group") : part.attr("data-section");
+    }
     function applyClosed() {
-        $(".builderSection").each(function () {
-            var isClosed = closed[$(this).attr("data-section")] === true;
+        var open = 0;
+        $(".builderSection, .builderGroup").each(function () {
+            var isClosed = closed[closedName($(this))] === true;
+            if (!isClosed && !$(this).is(".builderUnplaced")) open++;
             $(this).toggleClass("builderClosed", isClosed);
-            $(this).children(".builderSectionHead").find(".builderToggle").attr("aria-expanded", isClosed ? "false" : "true").find("i").toggleClass("fa-chevron-down", !isClosed).toggleClass("fa-chevron-right", isClosed);
+            $(this).children(".builderSectionHead, .builderGroupHead").find(".builderToggle").attr("aria-expanded", isClosed ? "false" : "true").find("i").toggleClass("fa-chevron-down", !isClosed).toggleClass("fa-chevron-right", isClosed);
         });
+        $("#builderCloseAll").text(open ? "Collapse all" : "Expand all").attr("data-close", open ? 1 : 0);
         try { sessionStorage.setItem(closedKey, JSON.stringify(closed)); } catch (e) { /* They open again next time */ }
     }
     /** Draws the lens again. focus is where to put the focus back: {items, field} */
@@ -106,13 +117,18 @@ $(document).ready(function () {
         var items = lineItems(lines);
         save([placeCall(items, section, lineItems(quantity ? linesUnder(section) : linesUnder(section).not(lines)).concat(items), quantity)]);
     }
-    function saveSectionOrder() {
-        save([["projects/quote/orderSections.php", { "projects_id": project, "order": sections().map(function (section) { return section.value; }).join(",") }]]);
+    /** Saves the order the headings and groups are in on the screen, and which headings are in which group */
+    function saveArrangement() {
+        var order = $("#builderSections").children().map(function () {
+            if (!$(this).is(".builderGroup")) return "0:" + $(this).attr("data-section");
+            return $(this).attr("data-group") + ":" + $(this).find(".builderSection").map(function () { return $(this).attr("data-section"); }).get().join(",");
+        }).get().join("|");
+        save([["projects/builder/arrange.php", { "projects_id": project, "order": order }]]);
     }
-    /** Asks for the name of a heading, and calls back with it */
-    function askSectionName(title, name, callback) {
+    /** Asks for the name of a heading or whatever message says, and calls back with it */
+    function askName(title, name, callback, message) {
         bootbox.prompt({
-            title: title, value: name, message: "E.g. Video, Audio or Lighting", maxlength: 255,
+            title: title, value: name, message: message || "E.g. Video, Audio or Lighting", maxlength: 255,
             callback: function (result) {
                 if (result === null) return;
                 if (result.trim() === "") return false;
@@ -120,16 +136,24 @@ $(document).ready(function () {
             }
         });
     }
-    function newSectionCall(name) {
+    /** The call that makes a heading, at the end of a group if one is given */
+    function newSectionCall(name, group) {
+        if (group) return ["projects/builder/newSection.php", { "projectsQuoteGroups_id": group, "projectsQuoteSections_name": name }];
         return ["projects/quote/newSection.php", { "projects_id": project, "projectsQuoteSections_name": name }];
     }
-    $(document).on("click", "#builderNewSection", function () {
-        askSectionName("New heading", "", function (name) { save([newSectionCall(name)]); });
+    $(document).on("click", ".builderNewSection", function () {
+        askName("New heading", "", function (name) { save([newSectionCall(name)]); });
     });
     $(document).on("click", ".builderToggle", function () {
-        var id = $(this).closest(".builderSection").attr("data-section");
-        if (closed[id]) delete closed[id];
-        else closed[id] = true;
+        var name = closedName($(this).closest(".builderSection, .builderGroup"));
+        if (closed[name]) delete closed[name];
+        else closed[name] = true;
+        applyClosed();
+    });
+    $(document).on("click", "#builderCloseAll", function () {
+        var close = $(this).attr("data-close") == "1";
+        closed = {};
+        if (close) $("#builderSections").find(".builderSection, .builderGroup").each(function () { closed[closedName($(this))] = true; });
         applyClosed();
     });
     $(document).on("input", "#builderFilter", applyFilter);
@@ -147,11 +171,16 @@ $(document).ready(function () {
                 }
             });
         });
-        Sortable.create($("#builderSections")[0], {
-            group: "builderSections", handle: ".builderSectionGrip", draggable: ".builderSection", animation: 150,
-            onEnd: function (event) {
-                if (event.oldDraggableIndex !== event.newDraggableIndex) saveSectionOrder();
-            }
+        var arranged = function (event) {
+            if (event.from !== event.to || event.oldDraggableIndex !== event.newDraggableIndex) saveArrangement();
+        };
+        //A heading can go into a group or out of one, but a group can't go in another
+        Sortable.create($("#builderSections")[0], { group: "builderSections", handle: ".builderSectionGrip, .builderGroupGrip", draggable: ">.builderSection, .builderGroup", animation: 150, onEnd: arranged });
+        $(".builderGroupSections").each(function () {
+            Sortable.create(this, {
+                group: { name: "builderSections", put: function (to, from, dragged) { return !$(dragged).is(".builderGroup") && $(dragged).is(".builderSection"); } },
+                handle: ".builderSectionGrip", draggable: ".builderSection", animation: 150, onEnd: arranged
+            });
         });
     }
 
@@ -324,15 +353,16 @@ $(document).ready(function () {
     }
     /** The places lines can be moved to */
     function moveChoices(menu, lines, from) {
+        var group = lines.first().closest(".builderGroup").attr("data-group");
         menu.append('<h6 class="dropdown-header">Move to…</h6>');
         sections().forEach(function (section) {
             if (section.value != from) menuChoice(menu, section.text, "fa-layer-group", function () { moveLines(lines, section.value); });
         });
         if (from != "0") menuChoice(menu, "Unplaced", "fa-inbox", function () { moveLines(lines, "0"); });
         menuChoice(menu, "New heading…", "fa-plus", function () {
-            askSectionName("New heading", "", function (name) {
+            askName("New heading", "", function (name) {
                 var items = lineItems(lines);
-                save([newSectionCall(name), function (response) { return placeCall(items, response.projectsQuoteSections_id, items); }]);
+                save([newSectionCall(name, group), function (response) { return placeCall(items, response.projectsQuoteSections_id, items); }]);
             });
         });
     }
@@ -386,22 +416,91 @@ $(document).ready(function () {
             }
         });
     }
+    /** Moves a heading or group past the one before or after it */
+    function upAndDown(menu, part) {
+        if (part.prev().length) menuChoice(menu, "Move up", "fa-arrow-up", function () { part.prev().before(part); saveArrangement(); });
+        if (part.next().length) menuChoice(menu, "Move down", "fa-arrow-down", function () { part.next().after(part); saveArrangement(); });
+    }
     $(document).on("show.bs.dropdown", ".builderSectionMenu", function () {
         var menu = $(this).children(".dropdown-menu").empty(), section = $(this).closest(".builderSection"), id = section.attr("data-section");
         menuChoice(menu, "Rename…", "fa-pencil-alt", function () {
-            askSectionName("Rename heading", section.attr("data-name"), function (name) {
+            askName("Rename heading", section.attr("data-name"), function (name) {
                 save([["projects/quote/editSection.php", { "projectsQuoteSections_id": id, "projectsQuoteSections_name": name }]]);
             });
         });
         menuChoice(menu, "Add note line…", "fa-comment-alt", function () { noteDialog(id); });
-        if (section.prev(".builderSection").length) menuChoice(menu, "Move up", "fa-arrow-up", function () { section.prev().before(section); saveSectionOrder(); });
-        if (section.next(".builderSection").length) menuChoice(menu, "Move down", "fa-arrow-down", function () { section.next().after(section); saveSectionOrder(); });
+        upAndDown(menu, section);
+        var group = section.closest(".builderGroup"), others = $(".builderGroup").not(group);
+        if (group.length || others.length) {
+            divide(menu);
+            menu.append('<h6 class="dropdown-header">Move to group…</h6>');
+            others.each(function () {
+                var other = $(this);
+                menuChoice(menu, other.attr("data-name"), "fa-object-group", function () { other.children(".builderGroupSections").append(section); saveArrangement(); });
+            });
+            if (group.length) menuChoice(menu, "Outside a group", "fa-sign-out-alt", function () { group.after(section); saveArrangement(); });
+        }
         divide(menu);
         menuChoice(menu, "Delete…", "fa-trash", function () {
             bootbox.confirm({
                 title: "Delete heading", message: "Delete <b>" + escapeHTML(section.attr("data-name")) + "</b>? Its lines will be unplaced, not removed.", buttons: { confirm: { label: "Delete", className: "btn-danger" }, cancel: { label: "Cancel", className: "btn-default" } },
                 callback: function (result) { if (result) save([["projects/quote/deleteSection.php", { "projectsQuoteSections_id": id }]]); }
             });
+        });
+    });
+
+    /* Groups of headings */
+    var groupExample = "E.g. Main stage, or whatever the headings under it are for";
+    function newGroupCall(name, data) {
+        return ["projects/builder/newGroup.php", $.extend({ "projects_id": project, "projectsQuoteGroups_name": name }, data)];
+    }
+    function duplicate(group) {
+        askName("Duplicate " + escapeHTML(group.attr("data-name")), group.attr("data-name") + " copy", function (name) { save([newGroupCall(name, { "copy": group.attr("data-group") })]); },
+            "Makes a group with the same headings, empty. Its lines aren't copied, as that would book the equipment and crew twice.");
+    }
+    function newSectionIn(group) {
+        askName("New heading in " + escapeHTML(group.attr("data-name")), "", function (name) { save([newSectionCall(name, group.attr("data-group"))]); });
+    }
+    $(document).on("click", ".builderNewGroup", function () {
+        askName("New group", "", function (name) { save([newGroupCall(name)]); }, groupExample);
+    });
+    $(document).on("click", ".builderGroupNewSection", function () { newSectionIn($(this).closest(".builderGroup")); });
+    $(document).on("click", ".builderGroupDuplicate", function () { duplicate($(this).closest(".builderGroup")); });
+    $(document).on("show.bs.dropdown", ".builderGroupMenu", function () {
+        var menu = $(this).children(".dropdown-menu").empty(), group = $(this).closest(".builderGroup"), id = group.attr("data-group"), name = group.attr("data-name");
+        var count = group.find(".builderSection").length;
+        menuChoice(menu, "Rename…", "fa-pencil-alt", function () {
+            askName("Rename group", name, function (name) { save([["projects/builder/editGroup.php", { "projectsQuoteGroups_id": id, "projectsQuoteGroups_name": name }]]); }, groupExample);
+        });
+        menuChoice(menu, "Add heading…", "fa-plus", function () { newSectionIn(group); });
+        menuChoice(menu, "Duplicate…", "fa-clone", function () { duplicate(group); });
+        if (count && $("#builderTemplates").attr("data-manage") == "1") menuChoice(menu, "Save as a template…", "fa-save", function () {
+            askName("Save " + escapeHTML(name) + " as a template", name, function (name) {
+                save([["projects/builder/newGroupTemplate.php", { "projectsQuoteGroups_id": id, "projectsQuoteGroupTemplates_name": name }]]);
+            }, "Saves the names of its headings, for everyone in your business to start groups from.");
+        });
+        upAndDown(menu, group);
+        divide(menu);
+        menuChoice(menu, "Delete…", "fa-trash", function () {
+            var remove = function (sections) { save([["projects/builder/deleteGroup.php", { "projectsQuoteGroups_id": id, "deleteSections": sections }]]); };
+            var buttons = { cancel: { label: "Cancel", className: "btn-default" } };
+            if (count) buttons.both = { label: "Delete its headings too", className: "btn-danger", callback: function () { remove(1); } };
+            buttons.group = { label: count ? "Delete the group only" : "Delete", className: count ? "btn-primary" : "btn-danger", callback: function () { remove(0); } };
+            bootbox.dialog({
+                title: "Delete group", buttons: buttons,
+                message: "Delete <b>" + escapeHTML(name) + "</b>?" + (count ? " Its headings can stay, outside a group. If they are deleted too, their lines will be unplaced, not removed." : "")
+            });
+        });
+    });
+    $(document).on("click", ".builderTemplateUse", function () {
+        var template = $(this).closest(".builderTemplate");
+        askName("New group from " + escapeHTML(template.attr("data-name")), template.attr("data-name"), function (name) { save([newGroupCall(name, { "projectsQuoteGroupTemplates_id": template.attr("data-template") })]); }, groupExample);
+    });
+    $(document).on("click", ".builderTemplateDelete", function () {
+        var template = $(this).closest(".builderTemplate");
+        bootbox.confirm({
+            title: "Delete template", message: "Delete the template <b>" + escapeHTML(template.attr("data-name")) + "</b> for everyone in your business? Groups made from it stay as they are.", buttons: { confirm: { label: "Delete", className: "btn-danger" }, cancel: { label: "Cancel", className: "btn-default" } },
+            callback: function (result) { if (result) save([["projects/builder/deleteGroupTemplate.php", { "projectsQuoteGroupTemplates_id": template.attr("data-template") }]]); }
         });
     });
 
@@ -496,19 +595,26 @@ $(document).ready(function () {
         $("#builderPeriodDays").val(button.attr("data-days"));
     });
 
-    /* Before you send: shows the lines or headings something is about */
-    $(document).on("click", ".builderCheckShow", function () {
-        var targets = JSON.parse($(this).attr("data-targets"));
+    /* Outline and Before you send: show the lines, headings or groups something is about */
+    function show(found, block) {
         $("#builderFilter").val("");
         applyFilter();
-        var found = $(".builderLine").filter(function () { return targets.indexOf($(this).attr("data-items")) >= 0; })
-            .add($(".builderSection").filter(function () { return targets.indexOf("section:" + $(this).attr("data-section")) >= 0; }));
-        found.closest(".builderSection").each(function () { delete closed[$(this).attr("data-section")]; });
+        found.each(function () {
+            $(this).closest(".builderSection").add($(this).closest(".builderGroup")).each(function () { delete closed[closedName($(this))]; });
+        });
         applyClosed();
         if (!found.length) return;
         found.addClass("builderFound");
-        found[0].scrollIntoView({ block: "center" });
+        found[0].scrollIntoView({ block: block });
         setTimeout(function () { found.removeClass("builderFound"); }, 3000);
+    }
+    $(document).on("click", ".builderJump", function () {
+        show($("#" + $(this).attr("data-target")), "start");
+    });
+    $(document).on("click", ".builderCheckShow", function () {
+        var targets = JSON.parse($(this).attr("data-targets"));
+        show($(".builderLine").filter(function () { return targets.indexOf($(this).attr("data-items")) >= 0; })
+            .add($(".builderSection").filter(function () { return targets.indexOf("section:" + $(this).attr("data-section")) >= 0; })), "center");
     });
 
     applyClosed();

@@ -35,6 +35,19 @@ If your server has a feedback address, **Send feedback** beside that button open
 - The **⋯** menu of a line does the same without dragging, and **Split** puts some of its units under another heading.
 - The **⋯** menu of a heading renames, moves or deletes it. Deleting a heading leaves its lines, as **Unplaced**.
 
+### Groups
+
+A group holds several headings, such as **Main stage** with Video, Audio and Lighting in it. Each group shows its own total, and headings can stay outside a group.
+
+- **Group** adds one. **Add heading to** at the end of a group adds a heading to it.
+- Drag a heading into a group or out of it, or use **Move to group** in its **⋯** menu. Drag a group to move everything in it.
+- **Duplicate** makes a group with the same headings, empty. Lines aren't copied, as that would book the equipment twice.
+- Deleting a group keeps its headings, outside a group, unless you choose to delete them too.
+- **Start from a template** adds a group with your usual headings. **Save as a template** in a group's **⋯** menu makes one for everyone in your business, and needs permission to edit business settings.
+- **Outline** lists the groups and headings with their totals. Click one to go to it.
+
+Only the Quote Builder has groups. The classic tabs and printed documents show the same headings in the same order, without them.
+
 ### Prices
 
 Click a value with a dashed outline to change it, then press Enter. **Edit** in the line's **⋯** menu has those and the rest: the printed name, whether it is charged for or hidden, and its comment.

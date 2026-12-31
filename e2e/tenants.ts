@@ -54,6 +54,8 @@ export type Tenant = {
   liabilityTransactionId: number;
   quoteSectionId: number;
   quoteLineId: number;
+  quoteGroupId: number;
+  quoteGroupTemplateId: number;
   /** A role on the business's crew rate card, with an hourly cost of 20.00 and price of 30.00 */
   crewRateId: number;
   crewAssignmentId: number;

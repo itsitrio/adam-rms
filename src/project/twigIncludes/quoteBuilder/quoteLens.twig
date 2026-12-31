@@ -70,6 +70,31 @@
         </div>
     </section>
 {% endmacro %}
+{# A group of headings, which only the Quote Builder has (QuoteBuilder/groups.php) #}
+{% macro group(group, hasFinance, can) %}
+    <section class="builderGroup" data-group="{{ group.id }}" data-name="{{ group.name }}" id="builderGroup-{{ group.id }}">
+        <div class="builderGroupHead bg-primary">
+            {% if can.layout %}<span class="builderGrip builderGroupGrip" title="Drag to move this group"><i class="fas fa-grip-vertical" aria-hidden="true"></i></span>{% endif %}
+            <button type="button" class="btn btn-sm builderToggle" aria-expanded="true" aria-label="Show or hide {{ group.name }}"><i class="fas fa-chevron-down" aria-hidden="true"></i></button>
+            <div class="builderName">
+                <h2>{{ group.name }}</h2>
+                <small>{{ group.sections|length }} heading{{ group.sections|length != 1 ? 's' }} · {{ group.lines }} line{{ group.lines != 1 ? 's' }}</small>
+            </div>
+            {% if hasFinance %}<div class="builderPrice"{% if group.partTotal %} title="Doesn't include the lines you can't see the price of"{% endif %}>{{ group.total|money }}</div>{% endif %}
+            {% if can.layout %}
+                <button type="button" class="btn btn-sm btn-default builderGroupDuplicate">Duplicate</button>
+                {{ _self.menu("builderGroupMenu", "Options for the group " ~ group.name) }}
+            {% endif %}
+        </div>
+        <div class="builderGroupSections">
+            {% for section in group.sections %}{{ _self.section(section, hasFinance, can) }}{% endfor %}
+        </div>
+        {% if can.layout %}<div class="builderGroupAdd"><button type="button" class="btn btn-sm btn-link p-0 builderGroupNewSection"><i class="fas fa-plus" aria-hidden="true"></i> Add heading to {{ group.name }}</button></div>{% endif %}
+    </section>
+{% endmacro %}
+{% macro outline(id, name, total, class) %}
+    <div class="builderTotal {{ class }}"><button type="button" class="btn btn-link p-0 text-left builderJump" data-target="{{ id }}">{{ name }}</button>{% if total %}<span>{{ total }}</span>{% endif %}</div>
+{% endmacro %}
 {% macro total(name, amount, id) %}
     <div class="builderTotal" id="{{ id }}"><span>{{ name }}</span><span>{{ amount }}</span></div>
 {% endmacro %}
@@ -82,9 +107,11 @@
             <div class="builderTools">
                 <input type="search" class="form-control" id="builderFilter" placeholder="Filter lines" aria-label="Filter lines by name">
                 {% if can.layout %}
-                    <button type="button" class="btn btn-default" id="builderNewSection"><i class="fas fa-plus" aria-hidden="true"></i> Heading</button>
+                    <button type="button" class="btn btn-default builderNewSection" id="builderNewSection"><i class="fas fa-plus" aria-hidden="true"></i> Heading</button>
+                    <button type="button" class="btn btn-default builderNewGroup"><i class="fas fa-plus" aria-hidden="true"></i> Group</button>
                     <button type="button" class="btn btn-default" id="builderNewNote"><i class="fas fa-plus" aria-hidden="true"></i> Note line</button>
                 {% endif %}
+                {% if board.sections %}<button type="button" class="btn btn-default" id="builderCloseAll">Collapse all</button>{% endif %}
             </div>
             {% if can.select %}
                 <div class="builderSelected bg-primary d-none" id="builderSelected">
@@ -127,8 +154,14 @@
                     {% if can.select %}<div class="builderActions"></div>{% endif %}
                 </div>
                 <div id="builderSections">
-                    {% for section in board.sections %}{{ _self.section(section, hasFinance, can) }}{% endfor %}
+                    {% for item in quoteLens.items %}{% if item.id %}{{ _self.group(item, hasFinance, can) }}{% else %}{{ _self.section(item.sections[0], hasFinance, can) }}{% endif %}{% endfor %}
                 </div>
+                {% if can.layout %}
+                    <div class="builderAdd">
+                        <button type="button" class="btn btn-sm btn-link p-0 builderNewGroup"><i class="fas fa-plus" aria-hidden="true"></i> Add group</button>
+                        <button type="button" class="btn btn-sm btn-link p-0 builderNewSection"><i class="fas fa-plus" aria-hidden="true"></i> Add heading{{ quoteLens.grouped ? ' outside a group' }}</button>
+                    </div>
+                {% endif %}
                 <section class="builderSection builderUnplaced" data-section="0" data-name="Unplaced" id="builderSection-0">
                     <div class="builderSectionHead">
                         {% if can.select %}<div class="builderSelect"></div>{% endif %}
@@ -184,6 +217,18 @@
                 </div>
             </div>
         {% endif %}
+        {% if board.sections or quoteLens.grouped %}
+            <div class="card" id="builderOutline">
+                <div class="card-header"><h3 class="card-title">Outline</h3></div>
+                <div class="card-body">
+                    {% for item in quoteLens.items %}
+                        {% if item.id %}{{ _self.outline("builderGroup-" ~ item.id, item.name, hasFinance ? item.total|money, "builderOutlineGroup") }}{% endif %}
+                        {% for section in item.sections %}{{ _self.outline("builderSection-" ~ section.id, section.name, hasFinance ? section.total|money, item.id ? "builderOutlineInside") }}{% endfor %}
+                    {% endfor %}
+                    {% if board.unplacedLines %}{{ _self.outline("builderSection-0", "Unplaced", hasFinance ? quoteLens.unplacedTotal|money, "") }}{% endif %}
+                </div>
+            </div>
+        {% endif %}
         <div class="card" id="builderChecks">
             <div class="card-header"><h3 class="card-title">Before you send{% if quoteLens.checks %} <span class="badge badge-warning">{{ quoteLens.checks|length }}</span>{% endif %}</h3></div>
             <div class="card-body">
@@ -197,5 +242,19 @@
                 {% endfor %}
             </div>
         </div>
+        {% if can.layout %}
+            <div class="card" id="builderTemplates" data-manage="{{ can.templates ? 1 : 0 }}">
+                <div class="card-header"><h3 class="card-title">Start from a template</h3></div>
+                <div class="card-body">
+                    {% for template in quoteLens.templates %}
+                        <div class="builderTemplate" data-template="{{ template.id }}" data-name="{{ template.name }}">
+                            <button type="button" class="btn btn-sm btn-default text-left builderTemplateUse"><b>{{ template.name }}</b><br><small>{{ template.sections|join(", ") }}</small></button>
+                            {% if can.templates %}<button type="button" class="btn btn-sm btn-default builderTemplateDelete" aria-label="Delete the template {{ template.name }}" title="Delete this template"><i class="fas fa-trash" aria-hidden="true"></i></button>{% endif %}
+                        </div>
+                    {% endfor %}
+                    <p class="text-muted small mb-0">{% if quoteLens.templates %}Adds a group with these headings in it.{% else %}A template adds a group with your usual headings already in it.{% endif %}{% if can.templates %} To make one, choose <b>Save as a template</b> in a group's menu.{% elseif not quoteLens.templates %} Your business doesn't have any yet.{% endif %}</p>
+                </div>
+            </div>
+        {% endif %}
     </div>
 </div>

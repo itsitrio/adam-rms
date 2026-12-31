@@ -79,6 +79,7 @@
   "authenticated/purchase-order-emails.spec.ts": 10,
   "authenticated/purchase-orders.spec.ts": 11,
   "authenticated/purchasing-reports.spec.ts": 16,
+  "authenticated/quote-builder-groups.spec.ts": 12,
   "authenticated/quote-builder-lens.spec.ts": 15,
   "authenticated/quote-layout.spec.ts": 17,
   "authenticated/quote-revisions.spec.ts": 25,

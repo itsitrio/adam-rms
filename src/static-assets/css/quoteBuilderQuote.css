@@ -52,6 +52,9 @@
 .builderHasFinance.builderCanSelect #builderLines {
     --builderColumns: 3.25rem minmax(0, 1fr) 4.5rem 7.5rem 4.75rem 7.5rem 3rem;
 }
+#builderLines:has(.dropdown-menu.show) {
+    z-index: 6; /* Over the bar for the selected lines, too */
+}
 .builderReady {
     display: none;
 }
@@ -112,11 +115,85 @@
     padding: 0 .35rem;
     color: inherit;
 }
-.builderSection.builderClosed .builderBucket {
+.builderSection.builderClosed .builderBucket,
+.builderGroup.builderClosed > .builderGroupSections,
+.builderGroup.builderClosed > .builderGroupAdd {
     display: none;
 }
-.builderFiltering .builderClosed .builderBucket {
+.builderFiltering .builderClosed .builderBucket,
+.builderFiltering .builderGroup.builderClosed > .builderGroupSections {
     display: block;
+}
+/* A group of headings: a band, with an edge down to the end of what is in it */
+.builderGroup {
+    margin-top: .75rem;
+    border-left: .3rem solid var(--theme-primary);
+    border-bottom: 1px solid var(--theme-border);
+}
+.builderGroup + .builderSection {
+    margin-top: .75rem;
+}
+.builderGroupHead {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .4rem .5rem .4rem .2rem;
+}
+.builderGroupHead .builderName {
+    flex: 1 1 0;
+}
+.builderGroupHead h2 {
+    display: inline;
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: bold;
+}
+.builderGroupHead .builderPrice {
+    font-weight: bold;
+}
+.builderGroupHead .builderGrip,
+.builderGroupHead .builderToggle {
+    color: inherit;
+}
+.builderGroupSections {
+    min-height: .5rem; /* Somewhere to drop the first heading */
+}
+.builderGroupAdd,
+.builderAdd {
+    padding: .5rem .75rem;
+    border-top: 1px solid var(--theme-border);
+}
+.builderAdd {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem 1.25rem;
+}
+.builderUnplaced {
+    margin-top: .75rem;
+}
+.builderGroup,
+.builderSection {
+    scroll-margin-top: 7rem;
+}
+.builderJump {
+    overflow-wrap: anywhere;
+}
+.builderOutlineGroup,
+.builderOutlineGroup .builderJump {
+    font-weight: bold;
+}
+.builderOutlineInside {
+    padding-left: 1rem;
+}
+.builderTemplate {
+    display: flex;
+    gap: .35rem;
+    margin-bottom: .5rem;
+}
+.builderTemplateUse {
+    flex: 1 1 0;
+    min-width: 0;
+    white-space: normal;
 }
 .builderFilteredOut,
 .builderFiltering .builderEmpty {
@@ -192,6 +269,9 @@
     .builderLine {
         padding: .4rem .25rem;
         column-gap: .25rem;
+    }
+    .builderGroupDuplicate {
+        display: none; /* It is in the group's menu too */
     }
     .builderSelect {
         display: flex;

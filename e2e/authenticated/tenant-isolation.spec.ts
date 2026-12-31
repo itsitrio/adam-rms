@@ -269,6 +269,15 @@ const writeCases: WriteCase[] = [
   { endpoint: "/api/projects/quote/deleteLine.php", params: (t) => ({ projectsQuoteLines_id: t.quoteLineId }) },
   { endpoint: "/api/projects/quote/allocate.php", params: (t) => ({ assetsAssignments: [t.assignmentId], projectsQuoteSections_id: t.quoteSectionId }) },
   { endpoint: "/api/projects/quote/place.php", params: (t) => ({ projects_id: t.projectId, projectsQuoteSections_id: t.quoteSectionId, items: `asset:${t.assignmentId},crew:${t.crewAssignmentId}`, order: `note:${t.quoteLineId}|asset:${t.assignmentId}` }) },
+  ...([
+    ["newGroup", (t: Tenant) => ({ projects_id: t.projectId, projectsQuoteGroups_name: "Group by e2e" })],
+    ["editGroup", (t: Tenant) => ({ projectsQuoteGroups_id: t.quoteGroupId, projectsQuoteGroups_name: "Renamed by e2e" })],
+    ["deleteGroup", (t: Tenant) => ({ projectsQuoteGroups_id: t.quoteGroupId, deleteSections: 1 })],
+    ["arrange", (t: Tenant) => ({ projects_id: t.projectId, order: `0:${t.quoteSectionId}|${t.quoteGroupId}:` })],
+    ["newSection", (t: Tenant) => ({ projectsQuoteGroups_id: t.quoteGroupId, projectsQuoteSections_name: "Section by e2e" })],
+    ["newGroupTemplate", (t: Tenant) => ({ projectsQuoteGroups_id: t.quoteGroupId, projectsQuoteGroupTemplates_name: "Template by e2e" })],
+    ["deleteGroupTemplate", (t: Tenant) => ({ projectsQuoteGroupTemplates_id: t.quoteGroupTemplateId })],
+  ] as const).map(([name, params]) => ({ endpoint: `/api/projects/builder/${name}.php`, params, ...withBeta("quote-builder") })),
   { endpoint: "/api/projects/quote/orderSections.php", params: (t) => ({ projects_id: t.projectId, order: String(t.quoteSectionId) }) },
   // Assets
   { endpoint: "/api/assets/editAsset.php", params: (t) => ({ assets_id: t.assetId, assets_notes: "Changed by e2e", assets_value: "9999.00" }) },

@@ -399,6 +399,14 @@ function tenant(string $letter): array {
     ], $remembered['quoteLineId'] ?? null);
     $db->prepare("DELETE FROM projectsQuoteAllocations WHERE projectsQuoteSections_id = ?")->execute([$t['quoteSectionId']]);
     $db->prepare("DELETE FROM projectsQuotePlacements WHERE projects_id = ?")->execute([$t['projectId']]);
+    // The Quote Builder's group with that heading in it, and a template for groups
+    $t['quoteGroupId'] = upsert("projectsQuoteGroups", "projectsQuoteGroups_id", ["projects_id" => $t['projectId'], "projectsQuoteGroups_name" => "$marker quote group"], [
+        "projectsQuoteGroups_sectionsBefore" => 0, "projectsQuoteGroups_rank" => 0, "projectsQuoteGroups_deleted" => 0,
+    ], $remembered['quoteGroupId'] ?? null);
+    $db->prepare("REPLACE INTO projectsQuoteSectionGroups (projectsQuoteSections_id, projectsQuoteGroups_id) VALUES (?, ?)")->execute([$t['quoteSectionId'], $t['quoteGroupId']]);
+    $t['quoteGroupTemplateId'] = upsert("projectsQuoteGroupTemplates", "projectsQuoteGroupTemplates_id", ["instances_id" => $instance, "projectsQuoteGroupTemplates_name" => "$marker group template"], [
+        "projectsQuoteGroupTemplates_sections" => json_encode(["$marker template heading"]), "projectsQuoteGroupTemplates_deleted" => 0,
+    ], $remembered['quoteGroupTemplateId'] ?? null);
     $t['crewRateId'] = upsert("crewRates", "crewRates_id", ["instances_id" => $instance, "crewRates_name" => "$marker rate card role"], [
         "crewRates_costHour" => 2000, "crewRates_priceHour" => 3000, "crewRates_costDay" => null, "crewRates_priceDay" => null, "crewRates_costWeek" => null, "crewRates_priceWeek" => null,
         "crewRates_overtime" => null, "crewRates_rank" => 5, "crewRates_deleted" => 0,
