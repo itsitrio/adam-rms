@@ -243,7 +243,6 @@
 {# Only its call sheet dialog, which is all it has without a contract #}
 {% if hasCrew %}{% include 'project/twigIncludes/quoteRevisionModals.twig' with {'contract': null} %}{% endif %}
 {% if purchaseLines|length > 0 or canAdd %}{% include 'project/twigIncludes/purchaseOrderFromLines.twig' %}{% endif %}
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.6/Sortable.min.js" integrity="sha512-csIng5zcB+XpulRUa+ev1zKo7zRNGpEaVfNB9On1no9KYTEY/rLGAEEpvgdw6nim1WdTuihZY1eqZ31K7/fZjw==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script>
 $(document).ready(function () {
     // Purchase orders made from several people at once are listed on the project's Documents tab

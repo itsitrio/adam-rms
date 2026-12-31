@@ -37,7 +37,7 @@
             <h3 class="card-title">Gear</h3>
             <div class="builderGearSummary text-muted">
                 <span id="builderGearTotals">{{ FINANCIALS.assetsAssignedQuantity }} asset{{ FINANCIALS.assetsAssignedQuantity == 1 ? "" : "s" }} · {{ FINANCIALS.mass|mass }}{% if hasFinance %} · {{ total|money }}{% endif %}</span>
-                {%- if hasFinance %} · priced for {{ FINANCIALS.priceMaths.weeks }} week{{ FINANCIALS.priceMaths.weeks == 1 ? "" : "s" }} and {{ FINANCIALS.priceMaths.days }} day{{ FINANCIALS.priceMaths.days == 1 ? "" : "s" }}{% if "PROJECTS:EDIT:DATES"|instancePermissions %} (<a href="{{ classicUrl }}#details-view">change</a>){% endif %}{% endif %}
+                {%- if hasFinance %} · priced for {{ quoteLens.period|lower }}{% if "PROJECTS:EDIT:DATES"|instancePermissions %} (<a href="{{ classicUrl }}#details-view">change</a>){% endif %}{% endif %}
             </div>
         </div>
         <div class="builderGearActions">

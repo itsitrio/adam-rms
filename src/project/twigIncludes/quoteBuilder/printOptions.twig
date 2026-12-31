@@ -83,7 +83,7 @@
             {{ print.box({}, "groupSummary", "Summary of groups on the first page", not isDelivery) }}
             {% if not isDelivery %}
                 {{ print.box({}, "groupSubtotals", "Subtotal for each group", true) }}
-                {{ print.box({}, "sectionSubtotals", "Subtotal for each section", true) }}
+                {{ print.box({}, "sectionSubtotals", "Subtotal for each heading", true) }}
             {% endif %}
             {{ print.box({}, "groupPageBreaks", "Start each group on a new page", false) }}
             {% if canPrintOneGroup %}

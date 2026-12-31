@@ -36,6 +36,7 @@
                         </div>
                     {% endif %}
                     <div class="builderPrintActions">
+                        <button type="button" class="btn btn-default" id="builderPrintPreview" aria-pressed="false">Preview</button>
                         <button type="submit" name="draft" value="true" class="btn btn-default">Draft Printout</button>
                         <button type="submit" name="upload" value="true" class="btn btn-success">Generate PDF</button>
                     </div>
@@ -43,7 +44,7 @@
             </div>
             {% if type == 'invoice' and projectInvoices.canChoose %}<div class="card"><div class="card-body pb-1">{% include 'project/twigIncludes/invoiceGenerateOptions.twig' %}</div></div>{% endif %}
             <div class="row">
-                <div class="col-lg-6 col-xl-5">
+                <div class="col-lg-6 col-xl-5 builderPrintOptions">
                     {% if hasOptions %}
                         {% include 'project/twigIncludes/quoteBuilder/printOptions.twig' %}
                     {% else %}
@@ -54,7 +55,7 @@
                         {% if project.features.purchasing and "PURCHASE_ORDERS:VIEW"|instancePermissions %}<a href="{{ classicUrl }}#file-view" id="builderPrintPurchaseOrders">Purchase orders</a> are printed from their own pages.{% endif %}
                     </p>
                 </div>
-                <div class="col-lg-6 col-xl-7 d-none d-lg-block">
+                <div class="col-lg-6 col-xl-7 builderPrintPane">
                     <iframe id="pdfPreviewFrame" title="Preview"></iframe>
                 </div>
             </div>

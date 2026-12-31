@@ -32,7 +32,7 @@ If your server has a feedback address, **Send feedback** beside that button open
 
 - **Heading** and **Note line** add one. A note line can have a price, or just say something.
 - Drag a line by its handle to put it under a heading, or in another order. Drag a heading by its handle to move it with its lines.
-- The **⋯** menu of a line does the same without dragging, and **Split** puts some of its units under another heading.
+- The **⋯** menu of a line does the same without dragging, which is how it is done on a phone, and **Split** puts some of its units under another heading.
 - The **⋯** menu of a heading renames, moves or deletes it. Deleting a heading leaves its lines, as **Unplaced**.
 
 ### Groups
@@ -57,7 +57,7 @@ Click a value with a dashed outline to change it, then press Enter. **Edit** in 
 - **Disc.** is a percentage off the line.
 - **Price** is the line's total. Changing it sets the price of each one. Clear it to go back to the usual rates.
 
-Crew are priced on the **Crew** tab, which their **⋯** menu opens.
+Crew are priced in [**Crew**](#crew), which their **⋯** menu opens.
 
 Tick several lines to move, discount or remove them together. Removing equipment takes it off the project, not only its quote.
 
@@ -92,7 +92,7 @@ Equipment is grouped under your quote headings, then by category for what is und
 
 ## Print or send
 
-**Print or send...** at the top of the Quote Builder makes the project's quotes, invoices, delivery notes, change orders and call sheets. Pick the document at the top, then choose what it shows. On a large screen, a preview beside the options updates as you change them.
+**Print or send...** at the top of the Quote Builder makes the project's quotes, invoices, delivery notes, change orders and call sheets. Pick the document at the top, then choose what it shows. On a large screen, a preview beside the options updates as you change them. On a phone, tap **Preview** to see it and **Options** to go back, if your browser can show PDFs.
 
 The options are the same as in classic, and so are the defaults: options you save as your default here are ticked in classic too. See [Documents](./documents) for what they do.
 
@@ -102,7 +102,7 @@ The options are the same as in classic, and so are the defaults: options you sav
 If the project's headings are in groups, **Groups** sets how they are printed:
 
 - **Summary of groups on the first page** lists what each group comes to. A document without prices lists how many items are in each.
-- **Subtotal for each group** and **Subtotal for each section** add totals after them.
+- **Subtotal for each group** and **Subtotal for each heading** add totals after them.
 - **Start each group on a new page** suits handing each part of an event to a different person.
 - **Print one group only** leaves out everything else on the project. For a quote this is only a draft printout, as a quote's number is for the whole project.
 

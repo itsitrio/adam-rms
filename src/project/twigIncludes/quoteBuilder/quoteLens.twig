@@ -27,7 +27,6 @@
             <span class="builderLineName">{{ row.name }}</span>
             {% if row.detail %}<small class="text-muted d-block">{{ row.detail }}</small>{% endif %}
             {% if row.notes %}<small class="text-muted d-block">{{ row.notes|join(" · ") }}</small>{% endif %}
-            {% if row.shortNotes %}<small class="text-muted builderNarrowOnly">{{ row.shortNotes|join(" · ") }}</small>{% endif %}
             {% if row.comment %}<small class="text-muted d-block builderComment"><i class="far fa-comment" aria-hidden="true"></i> {{ row.comment }}</small>{% endif %}
         </div>
         {{ _self.cell(row, "quantity", "builderQuantity", row.quantity, "Quantity", "") }}
@@ -190,6 +189,13 @@
                 </section>
             </div>
         </div>
+        {% if hasFinance and project.crewMoney.seePrice %}
+            {# Phones only, where the totals are a long way below the lines #}
+            <div class="builderPhoneTotal">
+                <button type="button" class="btn btn-link builderJump" data-target="builderTotals">Total <b>{{ FINANCIALS.payments.subTotal|money }}</b>{% if quoteLens.marginPercent|default %} <small class="text-muted">Margin {{ quoteLens.marginPercent }}</small>{% endif %}</button>
+                {% if quoteLens.checks %}<button type="button" class="btn btn-sm btn-default builderJump" data-target="builderChecks">{{ quoteLens.checks|length }} to check</button>{% endif %}
+            </div>
+        {% endif %}
     </div>
     <div class="builderRail">
         {% if hasFinance %}

@@ -28,13 +28,12 @@ function quoteLensPeriod(array $priceMaths): string
  *   board     quoteBoard(). Each row also has
  *                 charge     what it is charged for: how long, a set price, or nothing
  *                 discount   its discount as text ("10%"), or "" for none
- *                 shortNotes those of its notes that its columns already say, for screens too narrow for them
  *                 comment    the comments of its assets
  *                 fields     what can be changed of it, and its value now (false if its units differ): any of quantity, price
  *                            (each), discount, charge, name, comment, hidden and publishedUsed
  *                 edit       what the endpoints need to change those: its kind and ids
  *                 remove     what the endpoint needs to take it off the project, or null if they can't
- *                 tab        where else it is changed [url, name], or null
+ *                 tab        where else it is changed, or null: [url, name] of a classic tab, or [lens, name] of another lens
  *             and each section its count of lines
  *   items     The board's sections in their groups (quoteGroups()): [id, name, sections], and each group also has its lines and
  *             its total. grouped is whether there are any groups, and templates are what one can be started from
@@ -75,7 +74,7 @@ function quoteLens(array $project, array $financials, string $classicUrl): array
 
     $row = function ($row) use ($assignments, $payments, $percent, $shared, $period, $canPayment, $canAssign, $canComment, $canDeletePayment, $hasFinance, $classicUrl) {
         $edit = $row['edit'] ?? [];
-        $row += ["charge" => "", "discount" => "", "shortNotes" => [], "comment" => "", "fields" => [], "remove" => null, "tab" => null];
+        $row += ["charge" => "", "discount" => "", "comment" => "", "fields" => [], "remove" => null, "tab" => null];
         $row['edit'] = null;
         $items = quoteItemsParse($row['items']);
         if ($row['kind'] == "equipment") {
@@ -86,9 +85,8 @@ function quoteLens(array $project, array $financials, string $classicUrl): array
             $row['discount'] = $discount === false ? "Mixed" : ($discount > 0 ? $percent($discount) : "");
             $charge = $shared(array_map(fn($asset) => $asset['assetsAssignments_excludedFromTotals'] == 1 ? "Not charged" : ($asset['assetsAssignments_customPrice'] != null ? "Set price" : $period), $assets));
             $row['charge'] = $charge === false ? "Mixed" : $charge;
-            //Its other notes, such as a set price or whose published name it has, are said nowhere else
-            $row['shortNotes'] = array_values(array_filter($row['notes'], fn($note) => preg_match('/ off$|^Some discounted$|^(Not|Some not) charged for$/', $note)));
-            $row['notes'] = array_values(array_diff($row['notes'], $row['shortNotes']));
+            //Only the notes that its columns don't say, such as a set price or whose published name it has
+            $row['notes'] = array_values(array_filter($row['notes'], fn($note) => !preg_match('/ off$|^Some discounted$|^(Not|Some not) charged for$/', $note)));
             $comment = $shared(array_map(fn($asset) => trim((string) $asset['assetsAssignments_comment']), $assets));
             $row['comment'] = implode(" · ", array_unique(array_filter(array_map(fn($asset) => trim((string) $asset['assetsAssignments_comment']), $assets), fn($text) => $text !== "")));
             $whole = array_sum(array_column($assets, "assetsAssignments_quantity"));
@@ -113,10 +111,10 @@ function quoteLens(array $project, array $financials, string $classicUrl): array
         }
         $payment = $payments[implode(":", array_slice($items[0], 0, 2))];
         if ($row['price'] !== null and $payment['payments_discount'] > 0) $row['discount'] = $percent($payment['payments_discount']);
-        [$row['shortNotes'], $row['notes']] = [$row['notes'], []];
+        $row['notes'] = []; //Its discount, which has a column
         if ($payment['crewAssignments_id'] !== null) {
-            //Worked out from the Crew tab. Only here if they can see what crew are charged at
-            if ($edit) $row['tab'] = ["url" => $classicUrl . $edit['tab'], "name" => $edit['tabName']];
+            //Worked out from the crew. Only here if they can see what crew are charged at
+            if ($edit) $row['tab'] = $edit['tab'] == "#crew-view" ? ["lens" => "crew", "name" => "Crew"] : ["url" => $classicUrl . $edit['tab'], "name" => $edit['tabName']];
             return $row;
         }
         if ($row['price'] !== null) $row['charge'] = "Fixed";
