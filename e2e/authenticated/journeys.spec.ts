@@ -206,8 +206,8 @@ test("updating a project to the current rates from its assets list or its Financ
     .toEqual([{ dayRate: 200 }]);
 });
 
-test("dispatching an asset on the Asset Dispatch board, with the arrows and by typing its tag", async ({ page, asA, tenants: { a } }) => {
-  // Two statuses of our own, after the business's others, so the "»" arrow on the first goes to the second
+test("dispatching an asset on the Asset Dispatch board, with its button and by typing its tag", async ({ page, asA, tenants: { a } }) => {
+  // Two statuses of our own, after the business's others, so the button on a card at the first sends it to the second
   const statuses = ["Journey out", "Journey back"].map((name, i) => {
     dbQuery("INSERT INTO assetsAssignmentsStatus (instances_id, assetsAssignmentsStatus_name, assetsAssignmentsStatus_order, assetsAssignmentsStatus_deleted) VALUES (?, ?, ?, 0)",
       [a.instanceId, name, 900 + i]);
@@ -230,10 +230,9 @@ test("dispatching an asset on the Asset Dispatch board, with the arrows and by t
     await expect(page.locator(`.assetDispatchAssetList[data-statusid="${statuses[1]}"]`)).toContainText(tag);
     await expect.poll(status).toBe(statuses[1]);
 
-    await page.locator("#navItemQuickDispatch button").click();
-    await page.locator(".assetStatusSelectorQuickDispatch:visible").selectOption(String(statuses[0]));
-    await page.locator("#assetTagQuickDispatch").fill(tag);
-    await page.locator("#goQuickDispatch").click();
+    await page.locator(".dispatch-target:visible").selectOption(String(statuses[0]));
+    await page.locator(".dispatch-scanInput:visible").fill(tag);
+    await page.locator(".dispatch-scanInput:visible").press("Enter");
     await expect.poll(status).toBe(statuses[0]);
   } finally {
     dbQuery(`UPDATE assetsAssignmentsStatus SET assetsAssignmentsStatus_deleted = 1 WHERE assetsAssignmentsStatus_id IN (${statuses.join(",")})`);
