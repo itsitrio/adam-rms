@@ -80,6 +80,7 @@
   "authenticated/purchase-orders.spec.ts": 11,
   "authenticated/purchasing-reports.spec.ts": 16,
   "authenticated/quote-builder-crew.spec.ts": 14,
+  "authenticated/quote-builder-gear.spec.ts": 16,
   "authenticated/quote-builder-print.spec.ts": 28,
   "authenticated/quote-layout.spec.ts": 17,
   "authenticated/quote-revisions.spec.ts": 25,

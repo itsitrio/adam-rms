@@ -37,6 +37,10 @@ foreach ($PAGEDATA['quoteBoard']['unplaced'] as $group) foreach ($group['rows'] 
 require_once __DIR__ . '/../common/libs/QuoteBuilder/crew.php';
 $PAGEDATA['builderCrew'] = quoteBuilderCrew($PAGEDATA);
 
+//The Gear lens
+require_once __DIR__ . '/../common/libs/QuoteBuilder/gear.php';
+$PAGEDATA['builderGear'] = quoteBuilderGear($PAGEDATA);
+
 //Whether the classic page has a Comments & History tab
 $DBLIB->where("auditLog_deleted", 0);
 $DBLIB->where("projects_id", $PAGEDATA['project']['projects_id']);
