@@ -1,7 +1,10 @@
 {% extends "assets/template.twig" %}
 {% block htmlIncludes %}
     <link rel="stylesheet" href="{{ CONFIG.ROOTURL }}/static-assets/css/quoteBuilder.css">
+    <link rel="stylesheet" href="{{ CONFIG.ROOTURL }}/static-assets/css/quoteBuilderQuote.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.6/Sortable.min.js" integrity="sha512-csIng5zcB+XpulRUa+ev1zKo7zRNGpEaVfNB9On1no9KYTEY/rLGAEEpvgdw6nim1WdTuihZY1eqZ31K7/fZjw==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="{{ CONFIG.ROOTURL }}/static-assets/js/quoteBuilder.js"></script>
+    <script src="{{ CONFIG.ROOTURL }}/static-assets/js/quoteBuilderQuote.js"></script>
 {% endblock %}
 {% block content %}
     {% set quoteBuilder = betaFeature('quote-builder') %}

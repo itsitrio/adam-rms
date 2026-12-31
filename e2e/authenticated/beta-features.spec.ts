@@ -223,10 +223,10 @@ test("the Quote lens shows a project's lines under its headings and what they co
   const page = await open(browser, `/project/builder.php?id=${id}`);
   await expect(page.locator("#quoteBuilderFeedback")).toHaveAttribute("href", "mailto:beta@example.com");
   const audio = page.locator(`.builderSection[data-section="${section}"]`);
-  await expect(audio.locator("tr").first()).toContainText(/Audio\s*£5\.00/);
-  await expect(audio.locator(".builderLine")).toHaveText([/Note\s+Tested on site\s+1\s+£5\.00/]);
+  await expect(audio.locator(".builderSectionHead")).toContainText(/Audio[^]*£5\.00/);
+  await expect(audio.locator(".builderLine")).toHaveText([/Note\s+Tested on site\s+1\s+Fixed\s+£5\.00/]);
   const unplaced = page.locator('.builderSection[data-section="0"]');
-  await expect(unplaced.locator("tr").first()).toContainText(/Unplaced[^]*£410\.00/);
+  await expect(unplaced.locator(".builderSectionHead")).toContainText(/Unplaced[^]*£410\.00/);
   await expect(unplaced.locator(".builderLine")).toHaveText([new RegExp(`Equipment\\s+[^]*${a.marker} asset type[^]*£10\\.00`), /Subrental\s+LED wall panels[^]*£400\.00/]);
   await expect(page.locator("#builderTotal-equipment")).toContainText("£15.00");
   await expect(page.locator("#builderTotal-subHire")).toContainText("£400.00");

@@ -1,5 +1,3 @@
-import fs from "fs";
-import path from "path";
 import { login } from "../fixtures";
 import { resetBetas, setBusiness, setServer } from "../betaFeatures";
 import { cacheCdn } from "../cdn";
@@ -206,53 +204,44 @@ test("it offers what the type of project has and the person can see, and is only
   }
 });
 
-// Stands in for where groups are kept, until the builder has them. Then this makes them the way the builder does
-const GROUPS = path.join(__dirname, "../../src/common/libs/QuoteBuilder/groups.php");
-async function withGroups(groups: { id: number; name: string; sections: number[] }[], run: () => Promise<void>) {
-  if (fs.existsSync(GROUPS)) throw new Error("groups.php is here now: make real groups in this test in place of the stand-in for it");
-  fs.writeFileSync(GROUPS, `<?php function quoteBuilderGroups(int $projectId): array { return json_decode('${JSON.stringify(groups)}', true); }`);
-  try {
-    await run();
-  } finally {
-    fs.rmSync(GROUPS);
-  }
-}
 test("a project's groups are printed around their headings, or one by itself", async ({ asA, tenants: { a } }) => {
   const { id, sections: [audio, video, trucking] } = await show(asA, a);
   const pdf = (type: string, options: string) => asA.page(`/project/builderPdf.php?id=${id}&type=${type}${options}`);
   const quote = async (options: string) => printedPage((await pdf("quote", `&preview=1&assets=on&prices=on&sales=on&staff=on${options}`)).body);
-  // Audio and Trucking are together under Main stage, wherever they are on the quote
-  await withGroups([{ id: 7, name: "Main stage", sections: [audio, trucking] }, { id: 8, name: "Second stage", sections: [video] }], async () => {
-    for (const layout of ["current", "ruled"]) {
-      await ok(asA, "/api/instances/editInstanceDocuments.php", { layout });
-      await test.step(layout, async () => {
-        const all = await quote("&groupSubtotals=on&sectionSubtotals=on&groupSummary=on");
-        expect(all.text).toMatch(/Main stage.*Audio Total.*Trucking Total.*Main stage Total £50\.00.*Second stage.*Video Total.*Second stage Total £45\.00/s);
-        // 4 at £10.00 with two notes, 2 with a note and the tape, and everything else that is printed: 4 and 20 hours of crew
-        expect(all.rows).toEqual(expect.arrayContaining(["Main stage | £50.00", "Second stage | £45.00", "Other Items | £940.00"]));
+  const group = async (name: string) => (await ok(asA, "/api/projects/builder/newGroup.php", { projects_id: id, projectsQuoteGroups_name: name })).projectsQuoteGroups_id;
+  const [main, second] = [await group("Main stage"), await group("Second stage")];
+  await ok(asA, "/api/projects/builder/arrange.php", { projects_id: id, order: `${main}:${audio},${trucking}|${second}:${video}` });
+  // Audio and Trucking are together under Main stage, wherever the classic page puts them on the quote
+  await ok(asA, "/api/projects/quote/orderSections.php", { projects_id: id, order: `${audio},${video},${trucking}` });
+  for (const layout of ["current", "ruled"]) {
+    await ok(asA, "/api/instances/editInstanceDocuments.php", { layout });
+    await test.step(layout, async () => {
+      const all = await quote("&groupSubtotals=on&sectionSubtotals=on&groupSummary=on");
+      expect(all.text).toMatch(/Main stage.*Audio Total.*Trucking Total.*Main stage Total £50\.00.*Second stage.*Video Total.*Second stage Total £45\.00/s);
+      // 4 at £10.00 with two notes, 2 with a note and the tape, and everything else that is printed: 4 and 20 hours of crew
+      expect(all.rows).toEqual(expect.arrayContaining(["Main stage | £50.00", "Second stage | £45.00", "Other Items | £940.00"]));
 
-        const plain = await quote("");
-        expect(plain.text).toContain("Main stage");
-        expect(plain.text, "no subtotals").not.toMatch(/(Audio|stage) Total/);
-        const breaks = (made: { definition: any }) => (JSON.stringify(made.definition.content).match(/"pageBreak":"before"/g) ?? []).length;
-        expect(breaks(await quote("&groupPageBreaks=on")), "the first group starts where it is").toBe(breaks(plain) + 1);
+      const plain = await quote("");
+      expect(plain.text).toContain("Main stage");
+      expect(plain.text, "no subtotals").not.toMatch(/(Audio|stage) Total/);
+      const breaks = (made: { definition: any }) => (JSON.stringify(made.definition.content).match(/"pageBreak":"before"/g) ?? []).length;
+      expect(breaks(await quote("&groupPageBreaks=on")), "the first group starts where it is").toBe(breaks(plain) + 1);
 
-        const one = await quote("&group=8&finance=on&totalvalue=on");
-        expect(one.text).toContain("Second stage only");
-        expect(one.text).toMatch(/Video.*Second stage Total £45\.00/s);
-        expect(one.text, "nothing else of the project").not.toMatch(/Audio|Trucking|Stagehand|Main stage|Grand Total/);
-      });
-    }
-    const problem = async (type: string, options: string) => (await pdf(type, options)).body.match(/id="pdfProblem">([^<]*)/)?.[1];
-    const numbers = () => dbQuery("SELECT documents_id FROM documents WHERE projects_id = ?", [id]).length;
-    expect(await problem("quote", "&upload=true&group=8")).toContain("can only be a draft printout");
-    expect(await problem("invoice", "&preview=1&group=8")).toContain("Only a quote or delivery note");
-    expect(await problem("quote", "&preview=1&group=9")).toContain("isn&#039;t on this project");
-    expect(numbers(), "no number was taken").toBe(0);
-    expect(printedPage((await pdf("deliveryNote", "&upload=true&group=8")).body).text).toContain("Second stage only");
-    expect(numbers()).toBe(1);
-    const screen = (await asA.page(`/project/builderPrint.php?id=${id}&type=quote`)).body;
-    for (const option of ["groupSummary", "groupSubtotals", "sectionSubtotals", "groupPageBreaks", "group"]) expect(screen).toContain(`name="${option}"`);
-    expect((await asA.page(`/project/projectInvoice.php?id=${id}&type=quote&preview=1&assets=on&groupSummary=on`)).body, "classic knows nothing of them").not.toContain("Main stage");
-  });
+      const one = await quote(`&group=${second}&finance=on&totalvalue=on`);
+      expect(one.text).toContain("Second stage only");
+      expect(one.text).toMatch(/Video.*Second stage Total £45\.00/s);
+      expect(one.text, "nothing else of the project").not.toMatch(/Audio|Trucking|Stagehand|Main stage|Grand Total/);
+    });
+  }
+  const problem = async (type: string, options: string) => (await pdf(type, options)).body.match(/id="pdfProblem">([^<]*)/)?.[1];
+  const numbers = () => dbQuery("SELECT documents_id FROM documents WHERE projects_id = ?", [id]).length;
+  expect(await problem("quote", `&upload=true&group=${second}`)).toContain("can only be a draft printout");
+  expect(await problem("invoice", `&preview=1&group=${second}`)).toContain("Only a quote or delivery note");
+  expect(await problem("quote", `&preview=1&group=${a.quoteGroupId}`)).toContain("isn&#039;t on this project");
+  expect(numbers(), "no number was taken").toBe(0);
+  expect(printedPage((await pdf("deliveryNote", `&upload=true&group=${second}`)).body).text).toContain("Second stage only");
+  expect(numbers()).toBe(1);
+  const screen = (await asA.page(`/project/builderPrint.php?id=${id}&type=quote`)).body;
+  for (const option of ["groupSummary", "groupSubtotals", "sectionSubtotals", "groupPageBreaks", "group"]) expect(screen).toContain(`name="${option}"`);
+  expect((await asA.page(`/project/projectInvoice.php?id=${id}&type=quote&preview=1&assets=on&groupSummary=on`)).body, "classic knows nothing of them").not.toContain("Main stage");
 });
