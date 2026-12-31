@@ -14,7 +14,7 @@
    docBlocks.styledTable(node)                                              - puts any pdfmake table node, with one header row, in the style
 
    lineTable's columns are [{key, label, width, align}]; one without a width takes what is left. Its rows are {cells: {key: text}} (cells for columns that aren't there are
-   left out, so rows needn't know which columns are shown; `sub: true` makes one smaller), {section: text, level: 1 or 2}
+   left out, so rows needn't know which columns are shown; `sub: true` makes one smaller), {section: text, level: 0, 1 or 2}
    for a heading across the table, or {total: text, cells: {...}} for a total, whose label takes the columns before its first cell. #}
 var docBlocks = (function () {
     var layout = {{ DOCUMENTS.layout|jsString }};
@@ -128,6 +128,10 @@ var docBlocks = (function () {
                 return cells;
             }
             rows.forEach(function (row) {
+                if (row.section !== undefined && row.level === 0) { //A group, which has sections under it
+                    body.push(across({ text: row.section, bold: true, fontSize: 13, color: look.headText, fillColor: look.headFill }, columns.length));
+                    return;
+                }
                 if (row.section !== undefined) {
                     body.push(across({ text: row.section, bold: true, fontSize: row.level === 2 ? 9 : 10, color: look.sectionText, fillColor: look.sectionFill }, columns.length));
                     return;

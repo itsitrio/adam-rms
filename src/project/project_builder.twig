@@ -53,6 +53,7 @@
                 <li class="nav-item"><a class="nav-link{{ loop.first ? ' active' }}" id="lens-{{ lens.id }}-tab" data-toggle="pill" href="#{{ lens.id }}" role="tab" aria-controls="{{ lens.id }}" aria-selected="{{ loop.first ? 'true' : 'false' }}"><i class="fas {{ lens.icon }}" aria-hidden="true"></i> {{ lens.name }}</a></li>
             {% endfor %}
         </ul>
+        {% include 'project/twigIncludes/quoteBuilder/printButton.twig' %}
     </div>
     <div class="tab-content">
         {% for lens in lenses %}

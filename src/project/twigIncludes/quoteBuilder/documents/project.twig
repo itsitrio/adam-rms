@@ -1,4 +1,5 @@
-{# One project's part of a PDF - pdf.twig shows it for the project, then for each of its sub-projects if asked to #}
+{# One project's part of a PDF - pdf.twig shows it for the project, then for each of its sub-projects if asked to. As classic's
+   pdfProject.twig, with the project's groups (quoteDocumentGrouped()) around its headings if it has any #}
     {% if INSTANCELOGO %}
     {
         image: "{{ INSTANCELOGO|escape("js") }}",
@@ -148,6 +149,7 @@
         { text: "{{ (DOCUMENTS.names.deliveryNote != "" ? DOCUMENTS.names.deliveryNote ~ " Notes" : "Delivery Notes")|escape("js") }}", style: { fontSize: 20, bold: true }, margin: [ 0, 20, 0, 0 ] },
         "{{ project.projects_deliveryNotes|escape("js") }}",
     {% endif %}
+    {% if FINANCIALS.quote.groupSummary ?? [] %}{% include 'project/twigIncludes/quoteBuilder/documents/groupSummary.twig' with {byPrice: project.projectsTypes_config_finance == 1 and (GET['prices'] or discountColumn)} %}{% endif %}
     {% if GET['assets'] and project.projectsTypes_config_assets == 1 %}
         { text: {{ DOCUMENTS.labels.equipment|jsString }}, style: { fontSize: 20, bold: true }, pageBreak: 'before' },
         {% if GET['rateBreakdown'] and GET['prices'] and project.projectsTypes_config_finance == 1 %}
@@ -189,6 +191,12 @@
 
         {# The project's own headings, in the order it gives them #}
         {% for section in FINANCIALS.quote.sections %}{% if section.rows|length > 0 %}
+            {% set group = section.group ?? null %}
+            {% if group.starts ?? false %}
+                { text: {{ group.name|jsString }}, style: { fontSize: 18, bold: true }, headlineLevel: 1, margin: [ 0, 10, 0, 0 ]{% if group.newPage %}, pageBreak: 'before'{% endif %} },
+            {% elseif group.newPage ?? false %}
+                { text: "", pageBreak: 'before' },
+            {% endif %}
             {
                 table: {
                     headerRows: 2,
@@ -215,7 +223,7 @@
                                 {% include 'project/twigIncludes/quoteBuilder/documents/lineItem.twig' with {"line": row.line} %}
                             {% endif %}
                         {% endfor %}
-                        {% if priceColumnCount > 0 %}
+                        {% if priceColumnCount > 0 and (group is null or group.subtotal) %}
                             [
                                 {
                                     text: "{{ section.projectsQuoteSections_name|escape("js") }} Total",
@@ -232,6 +240,17 @@
                 layout: 'lightHorizontalLines',
                 margin: [ 0, 10, 0, 10 ]
             },
+            {% if priceColumnCount > 0 and (group.total ?? null) %}
+                {
+                    columns: [
+                        { width: '*', text: {{ (group.name ~ " Total")|jsString }}, style: { bold: true, fontSize: 14, alignment: 'right' } },
+                        {% if GET['prices'] %}{ width: 'auto', text: {{ group.total.price|money|jsString }}, style: { bold: true, fontSize: 14 } },{% endif %}
+                        {% if discountColumn %}{ width: 'auto', text: {{ group.total.discountPrice|money|jsString }}, style: { bold: true, fontSize: 14 } },{% endif %}
+                    ],
+                    columnGap: 10,
+                    margin: [ 0, 0, 0, 10 ]
+                },
+            {% endif %}
         {% endif %}{% endfor %}
 
         {# Everything not under a heading, under its asset category #}

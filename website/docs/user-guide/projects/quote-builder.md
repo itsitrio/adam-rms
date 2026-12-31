@@ -1,7 +1,7 @@
 ---
 sidebar_position: 10
 title: Quote Builder (Beta)
-help_for: [project/builder.php]
+help_for: [project/builder.php, project/builderPrint.php]
 ---
 
 The Quote Builder is a new way to work on a project's quote, with its equipment, crew and layout on one screen. It is in **beta**: it is still being built, and you only see it if your business has turned it on (see [Beta features](../business/business-settings#beta-features)).
@@ -33,3 +33,21 @@ If your server has a feedback address, **Send feedback** beside that button open
 ## Gear and Crew
 
 **Gear** and **Crew** are coming in a later beta update.
+
+## Print or send
+
+**Print or send...** at the top of the Quote Builder makes the project's quotes, invoices, delivery notes, change orders and call sheets. Pick the document at the top, then choose what it shows. On a large screen, a preview beside the options updates as you change them.
+
+The options are the same as in classic, and so are the defaults: options you save as your default here are ticked in classic too. See [Documents](./documents) for what they do.
+
+- **Draft Printout** opens the document marked as a draft, without a number.
+- **Generate PDF** gives the document its number and keeps it on the project's **Documents** tab, with those made in classic. You then send it to your client yourself.
+
+If the project's headings are in groups, **Groups** sets how they are printed:
+
+- **Summary of groups on the first page** lists what each group comes to. A document without prices lists how many items are in each.
+- **Subtotal for each group** and **Subtotal for each section** add totals after them.
+- **Start each group on a new page** suits handing each part of an event to a different person.
+- **Print one group only** leaves out everything else on the project. For a quote this is only a draft printout, as a quote's number is for the whole project.
+
+These aren't saved with your defaults.

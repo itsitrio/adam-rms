@@ -31,6 +31,7 @@ $problems = ["php" => [], "includes" => [], "twig" => [], "templates" => [], "ne
 $newTabAllowed = [
     "project/project_index.twig" => ["/project/projectInvoice.php"], // generated document; the dialog stays open behind it
     "project/twigIncludes/quoteRevisionModals.twig" => ["/project/projectInvoice.php"], // the same, for change orders and call sheets
+    "project/project_builderPrint.twig" => ["/project/builderPdf.php"], // the same, for all of them
     "purchaseOrder.twig" => ["/purchaseOrderPdf.php"], // generated document; the purchase order stays open behind it
     "project/project_files.twig" => ["/project/noteExport.php"], // print view of a note
     "reports/reports_report.twig" => ["format=print"], // print view of the report

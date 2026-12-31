@@ -1,5 +1,6 @@
 {# One project's part of a PDF in the boxed layouts (Ruled, Accent and Soft), in place of project.twig. It prints the same
-   figures with the same options; blocks.twig draws them. A delivery note never has prices here #}
+   figures with the same options; blocks.twig draws them. A delivery note never has prices here. As classic's pdfProjectBoxed.twig,
+   with the project's groups (quoteDocumentGrouped()) around its headings if it has any #}
 {% set labels = DOCUMENTS.labels %}
 {% set isDelivery = documentType == 'deliveryNote' %}
 {% set hasFinance = project.projectsTypes_config_finance == 1 %}
@@ -87,7 +88,8 @@ stack: [
 
     {% set units = 0 %}{# On a delivery note: how many things there are to count #}
     {% set linked = false %}{# Whether any line is marked [L] #}
-    docBlocks.lineTable([
+    {% if FINANCIALS.quote.groupSummary ?? [] %}{% include 'project/twigIncludes/quoteBuilder/documents/groupSummary.twig' with {byPrice: showPrices or showDiscounts} %}{% endif %}
+    {% set lineColumns %}[
         {% if GET['checkboxes'] and not isDelivery %}{ key: "tick", label: "", width: 9, align: "center" },{% endif %}
         { key: "quantity", label: {{ labels.quantity|jsString }}, width: 24, align: "center" },
         { key: "item", label: {{ labels.description|jsString }}, width: "*" },
@@ -97,10 +99,15 @@ stack: [
         {% if showPrices %}{ key: "each", label: {{ labels.price|jsString }}, width: 54, align: "right" }, { key: "price", label: {{ labels.priceExtended|jsString }}, width: 66, align: "right" },{% endif %}
         {% if showDiscounts %}{ key: "discount", label: {{ labels.discount|jsString }}, width: 56, align: "right" },{% endif %}
         {% if GET['checkboxes'] and isDelivery %}{ key: "out", label: {{ labels.checkedOut|jsString }}, width: 18, align: "center" }, { key: "in", label: {{ labels.checkedIn|jsString }}, width: 18, align: "center" },{% endif %}
-    ], [
+    ]{% endset %}
+    docBlocks.lineTable({{ lineColumns }}, [
         {% if showEquipment %}
             {# The project's own headings, in the order it gives them #}
             {% for section in FINANCIALS.quote.sections %}{% if section.rows|length > 0 %}
+                {% set group = section.group ?? null %}
+                {# A new page is a new table, as pdfmake can't start one part way through a table #}
+                {% if group.newPage ?? false %}]), { text: "", pageBreak: "before" }, docBlocks.lineTable({{ lineColumns }}, [{% endif %}
+                {% if group.starts ?? false %}{ section: {{ group.name|jsString }}, level: 0 },{% endif %}
                 { section: {{ section.projectsQuoteSections_name|jsString }} },
                 {# In the order of the Quote Layout tab. Subrentals, sales and staff placed under a heading are here instead of with their kind below #}
                 {% for row in section.rows %}
@@ -112,8 +119,11 @@ stack: [
                         {% include 'project/twigIncludes/quoteBuilder/documents/lineItemBoxed.twig' with {line: row.line} %}{% set units = units + row.line.projectsQuoteLines_quantity %}
                     {% endif %}
                 {% endfor %}
-                {% if showPrices or showDiscounts %}
+                {% if (showPrices or showDiscounts) and (group is null or group.subtotal) %}
                     { total: {{ (section.projectsQuoteSections_name ~ " Total")|jsString }}, cells: { {% if showPrices %}price: {{ section.totals.price|money|jsString }},{% endif %}{% if showDiscounts %}discount: {{ section.totals.discountPrice|money|jsString }},{% endif %} } },
+                {% endif %}
+                {% if (showPrices or showDiscounts) and (group.total ?? null) %}
+                    { total: {{ (group.name ~ " Total")|jsString }}, cells: { {% if showPrices %}price: {{ group.total.price|money|jsString }},{% endif %}{% if showDiscounts %}discount: {{ group.total.discountPrice|money|jsString }},{% endif %} } },
                 {% endif %}
             {% endif %}{% endfor %}
             {# Everything not under a heading, under its asset category: this business's equipment, then other businesses' #}

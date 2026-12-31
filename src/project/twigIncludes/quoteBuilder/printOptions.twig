@@ -1,0 +1,174 @@
+{# Print or send: the options of a quote, invoice or delivery note. The same options, in the same groups, as the dialog on the classic
+   page (#pdfGenerateModal in project_index.twig): an option added there is needed here too, which quote-builder-print.spec.ts checks.
+   Each starts as `saved` has it (the business's defaults with the person's own on top), or otherwise as given here #}
+{% macro box(saved, name, label, checked, title, indent, disabled) %}
+    <div class="form-check{{ indent ? ' ml-3' }}">
+        <input class="form-check-input" type="checkbox" name="{{ name }}" id="pdfOption_{{ name }}"{{ not disabled and (saved[name] ?? checked) ? ' checked' }}{{ disabled ? ' disabled' }}>
+        <label class="form-check-label" for="pdfOption_{{ name }}"{% if title %} title="{{ title }}"{% endif %}>{{ label }}</label>
+    </div>
+{% endmacro %}
+{% macro group(name, options, id) %}
+    {% if options|trim %}
+        <details class="card builderPrintGroup"{% if id %} id="{{ id }}"{% endif %} open>
+            <summary class="card-header font-weight-bold">{{ name }}</summary>
+            <div class="card-body">{{ options }}</div>
+        </details>
+    {% endif %}
+{% endmacro %}
+{% import _self as print %}
+{% set isQuote = type == 'quote' %}
+{% set isInvoice = type == 'invoice' %}
+{% set isDelivery = type == 'deliveryNote' %}
+{% set boxedLayout = documentSettings().layout != 'current' %}
+{% set features = project.features %}
+{% set seesPayments = "PROJECTS:PROJECT_PAYMENTS:VIEW"|instancePermissions %}
+{# The money on a quote is for those who can see quotes, and on the others for those who can see payments #}
+{% set seesMoney = features.finance and (isQuote ? contract is not null : seesPayments) %}
+<div class="builderPrintGroups">
+    {% set options %}
+        {{ print.box(saved, "coverPage", "Cover Page", false) }}
+        {{ print.box(saved, "instancelogo", "Business Logo", true, "", false, not USERDATA.instance.instances_logo) }}
+        {% for side, title in (features.client or features.delivery) ? {client: features.client ? "Client details" : "Ship-to details", our: "Our details"} : {our: "Our details"} %}
+            <div>{{ title }}</div>
+            <div class="pl-3 mb-1 small">
+                {% for detail in ["Address", "Email", "Phone", "Website"] %}
+                    <div class="form-check form-check-inline">
+                        <input class="form-check-input" type="checkbox" name="{{ side ~ detail }}" id="pdfOption_{{ side ~ detail }}"{{ saved[side ~ detail] ?? true ? ' checked' }}>
+                        <label class="form-check-label" for="pdfOption_{{ side ~ detail }}">{{ detail }}</label>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endfor %}
+        {# Changing it here changes this document only #}
+        {% set ourAddresses = businessAddresses() %}
+        {% if ourAddresses|length > 0 %}
+            <div class="form-group mb-2">
+                <label for="pdfBusinessAddress" class="small mb-0">Our address on this document</label>
+                <select class="form-control form-control-sm" name="businessAddress" id="pdfBusinessAddress">
+                    <option value="main">Main address</option>
+                    {% for address in ourAddresses %}
+                        <option value="{{ address.instancesAddresses_id }}"{{ address.instancesAddresses_id == project.instancesAddresses_id ? ' selected' }}>{{ address.instancesAddresses_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        {% endif %}
+        {{ print.box(saved, "pmdetails", "Project Manager", true) }}
+        {% if isDelivery and boxedLayout %}{{ print.box(saved, "preparedBy", documentSettings().labels.preparedBy, true, "Prints the name of whoever generates the delivery note") }}{% endif %}
+        {% if isQuote %}{{ print.box(saved, "revisionNote", "Revision Note", true, "From the second revision, prints which one it is and which it replaces") }}{% endif %}
+        {% if project.subProjects|length > 0 and features.subprojects %}{{ print.box({}, "subProjects", "Include Sub-Projects (" ~ project.subProjects|length ~ "), with a Summary Page", false) }}{% endif %}
+        {% if features.venue %}{{ print.box(saved, "venue", "Venue", true) }}{% endif %}
+        {% if features.finance %}{{ print.box(saved, "invoiceNotes", "Invoice Notes", true) }}{% endif %}
+    {% endset %}
+    {{ print.group("Header & contact details", options) }}
+
+    {% set options %}
+        {% if features.assets %}
+            {{ print.box(saved, "assets", "Equipment List", true) }}
+            {{ print.box(saved, "showAll", "Individual Items in Equipment List", isDelivery and boxedLayout) }}
+            {% if not isDelivery %}{{ print.box(saved, "flagsBlocks", "Flags & Blocks in Equipment List", false) }}{% endif %}
+            {# In the boxed layouts a delivery note has columns for its tags and notes and boxes to tick them out and in, unless they are turned off #}
+            {{ print.box(saved, "checkboxes", "Equipment Checkboxes", isDelivery and boxedLayout) }}
+            {{ print.box(saved, "comments", "Equipment Comments", isDelivery and boxedLayout) }}
+            {{ print.box(saved, "masses", "Equipment Masses", true) }}
+            {{ print.box(saved, "publishedNames", "Published Line Item Names", true, "Lines set to use their published name show it instead of their make, model, asset ID and custom fields") }}
+            {{ print.box(saved, "mergePublishedNames", "Merge Lines with the Same Published Name", false, "Lines with the same published name are shown together as one line") }}
+            {{ print.box(saved, "totalmass", "Total Mass", true) }}
+            {{ print.box(saved, "totalvalue", "Total Value", true) }}
+        {% endif %}
+    {% endset %}
+    {{ print.group("Equipment list", options) }}
+
+    {% set options %}
+        {% if groups %}
+            {{ print.box({}, "groupSummary", "Summary of groups on the first page", not isDelivery) }}
+            {% if not isDelivery %}
+                {{ print.box({}, "groupSubtotals", "Subtotal for each group", true) }}
+                {{ print.box({}, "sectionSubtotals", "Subtotal for each section", true) }}
+            {% endif %}
+            {{ print.box({}, "groupPageBreaks", "Start each group on a new page", false) }}
+            {% if canPrintOneGroup %}
+                <div class="form-group mt-2 mb-1">
+                    <label for="pdfOnlyGroup" class="small mb-0">Print one group only</label>
+                    <select class="form-control form-control-sm" name="group" id="pdfOnlyGroup">
+                        <option value="">The whole project</option>
+                        {% for group in groups %}<option value="{{ group.id }}">{{ group.name }}</option>{% endfor %}
+                    </select>
+                    {% if isQuote %}<small class="form-text text-muted">One group is a draft printout, as a {{ documentTypes.quote|lower }}'s number is for the whole project.</small>{% endif %}
+                </div>
+            {% endif %}
+            <small class="form-text text-muted">These aren't saved with your defaults.</small>
+        {% endif %}
+    {% endset %}
+    {{ print.group("Groups", options, "pdfGroupOptions") }}
+
+    {% if seesMoney %}
+        {% set options %}
+            {% if not isDelivery %}
+                {{ print.box(saved, "finance", "Financial Totals", true) }}
+                {% if features.assets or features.subrentals or features.sales or features.crew %}
+                    {{ print.box(saved, "prices", "Prices", true) }}
+                    {{ print.box(saved, "discounts", "Discounts", true) }}
+                {% endif %}
+                {% if features.assets %}{{ print.box(saved, "rateBreakdown", "Rate Breakdown", false, "Shows how each line's price was worked out from the project's duration and the item's week and day rates") }}{% endif %}
+            {% endif %}
+            {% if isQuote and seesPayments %}{{ print.box(saved, "paymentsReceived", "Show Payments Received", false, "Takes payments already received off the quote's total and lists them above it, as an invoice does. Otherwise the total is for everything quoted") }}{% endif %}
+            {% if isInvoice %}
+                {{ print.box(saved, "paymentStamp", "Payment Status Stamp", false, "Shows Paid, Part Paid, Overdue, No Balance Due or In Credit by the title, worked out from the payments received. Nothing is shown when nothing has been paid and it isn't due yet") }}
+                {{ print.box(saved, "dueDate", "Invoice & Payment Due Dates", true) }}
+                {% if "PROJECTS:EDIT:PAYMENT_COLLECTION"|instancePermissions %}
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="lockDueDate" id="pdfOption_lockDueDate"{{ project.projects_invoiceDueDate ? ' checked disabled' }}>
+                        <label class="form-check-label" for="pdfOption_lockDueDate" title="Keeps the invoice date and due date on the project, so later changes to the project's dates or the payment terms don't move them. Applies when you generate the PDF, not for a draft printout">{% if project.projects_invoiceDueDate %}Due date locked in ({{ project.projects_invoiceDueDate|localDate("date") }}){% else %}Lock in the due date when generating the PDF{% endif %}</label>
+                    </div>
+                {% endif %}
+            {% endif %}
+        {% endset %}
+        {{ print.group("Prices & totals", options) }}
+
+        {% set options %}
+            {% if features.subrentals %}
+                {{ print.box(saved, "subHires", subrentalLabel('Subrentals'), true) }}
+                {{ print.box(saved, "subHiresAsEquipment", "Don't identify them as " ~ subrentalLabel('subrentals'), false, "Lists them under Other Items without who supplies them, and counts them in the equipment's totals, so nothing on the document says they were subrented", true) }}
+            {% endif %}
+            {% if features.sales %}{{ print.box(saved, "sales", "Sales", true) }}{% endif %}
+            {{ print.box(saved, "staff", "Staff", true) }}
+            {% if not isDelivery %}
+                {% if features.crew %}{{ print.box(saved, "groupCrew", "Group Identical Crew", true, "Crew with the same role, time and rate are printed as one line with how many there are, and their totals added up") }}{% endif %}
+                {# Whose names the client sees on this document. The defaults for these are in the document settings #}
+                <div class="form-row mb-2">
+                    {% for option, label in features.crew ? {crewNames: "Crew names", supplierNames: "Supplier names"} : {supplierNames: "Supplier names"} %}
+                        <div class="col-6">
+                            <label for="pdf_{{ option }}" class="small mb-0">{{ label }}</label>
+                            <select class="form-control form-control-sm" name="{{ option }}" id="pdf_{{ option }}">
+                                <option value="">{{ option == "crewNames" ? "As set for each person" : "Business default" }}</option>
+                                <option value="show">Show all</option>
+                                <option value="hide">Hide all</option>
+                            </select>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endset %}
+        {{ print.group(subrentalLabel('Subrentals') ~ ", sales & staff", options) }}
+
+        {% set options %}
+            {{ print.box(saved, "paymentTerms", "Footer Text", true) }}
+            {% if isInvoice %}
+                {# What an invoice prints about the project's other invoices, for information #}
+                <div id="pdfInvoiceSections">
+                    {% for section, label in {projectAccount: "Project Account Summary", previouslyInvoiced: "Previously Invoiced", previouslyInvoicedLines: "Lines of Previous Invoices", notYetInvoiced: "Not Yet Invoiced"} %}{{ print.box(saved, section, label, false) }}{% endfor %}
+                </div>
+            {% endif %}
+        {% endset %}
+        {{ print.group(isInvoice ? "Footer & invoice extras" : "Footer", options) }}
+    {% endif %}
+</div>
+<div class="mb-3">
+    {% if USERDATA.instance.userInstances_id %}
+        <button type="button" class="btn btn-link btn-sm p-0 d-block" id="pdfSaveMyDefaults">Save these options as my default</button>
+        <button type="button" class="btn btn-link btn-sm p-0 {{ documentUserDefaults()[type] ?? {} ? 'd-block' : 'd-none' }}" id="pdfClearMyDefaults">Go back to the business's defaults</button>
+    {% endif %}
+    {% if "BUSINESS:BUSINESS_SETTINGS:EDIT"|instancePermissions %}
+        <button type="button" class="btn btn-link btn-sm p-0 d-block" id="pdfSaveDefaults">Save these options as the default for everyone</button>
+    {% endif %}
+</div>
