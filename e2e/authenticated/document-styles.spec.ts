@@ -157,6 +157,71 @@ test("the prefix and the reference pattern are the business's own", async ({ asA
   expect((await asA.api("/api/instances/editInstanceDocuments.php", { layout: "fancy" })).json).toMatchObject({ result: false });
 });
 
+test("a long quote keeps its headings, signature and bearings from page to page", async ({ page, asA, tenants: { a, password } }) => {
+  const id = await project(asA, a, "04-07");
+  dbQuery("UPDATE projects SET projects_name = 'Long project', clients_id = ? WHERE projects_id = ?", [a.clientId, id]);
+  for (let i = 0; i < 45; i++) dbQuery("INSERT INTO payments (payments_amount, payments_quantity, payments_type, payments_date, payments_supplier, payments_comment, projects_id) VALUES (1000, 1, 2, '2037-01-01 00:00:00', 'Supplier Ltd', ?, ?)", [`Sale line ${i}`, id]);
+  const sentence = "The client confirmed the final floor plan and payment is due within thirty days of the invoice. ";
+  const cover = ["# Proposal", "===", ...Array.from({ length: 12 }, (_, i) => [`## Section ${i + 1}`, sentence.repeat(4 + (i % 4)), "", `### Part ${i + 1}.1`, sentence.repeat(3), ""]).flat()].join("\n");
+  const terms = dbQuery<{ terms: string }>("SELECT instances_quoteTerms terms FROM instances WHERE instances_id = ?", [a.instanceId])[0].terms;
+  dbQuery("UPDATE instances SET instances_quoteTerms = ? WHERE instances_id = ?", [`## Acceptance\n${sentence.repeat(3)}\n\nBy signing below you accept these terms.`, a.instanceId]);
+  await cacheCdn(page.context());
+  await login(page, a.users.full.email, password);
+  await page.addInitScript(capturePdf);
+
+  /** Where everything was printed: each piece of text with its page and how far down it, and each page's header */
+  const laidOut = async (options: string) => {
+    await page.goto(url(id, "quote", `&preview=1&sales=on&finance=on&prices=on${options}`), { waitUntil: "load" });
+    await page.waitForSelector("body[data-preview-bytes]", { state: "attached" });
+    return page.evaluate(() => {
+      const pieces: { text: string; page: number; top: number; heading: boolean }[] = [];
+      const flat = (text: any): string => (Array.isArray(text) ? text.map(flat).join("") : typeof text === "object" && text ? flat(text.text) : String(text ?? ""));
+      let signedWith = "";
+      const walk = (node: any, inside?: any) => {
+        if (Array.isArray(node)) return node.forEach((each) => walk(each, inside));
+        if (!node || typeof node !== "object") return;
+        // The lines to sign are in one piece, which pdfmake won't split, with what is above them
+        if (node.signature && inside?.unbreakable && inside.stack?.[1] === node) signedWith = JSON.stringify(inside.stack[0], (key, value) => (key.startsWith("_") || key === "positions" ? undefined : value));
+        if (node.text !== undefined && node.positions?.length && flat(node.text).trim() !== "") pieces.push({ text: flat(node.text), page: node.positions[0].pageNumber, top: node.positions[0].top, heading: !!node.headlineLevel });
+        for (const key of ["stack", "columns", "ul", "ol", "table", "body"]) if (node[key] !== undefined) walk(node[key], node);
+      };
+      walk((window as any).pdfDefinition.content);
+      return { pieces, signedWith, headers: (window as any).pdfHeaders as Record<number, string> };
+    });
+  };
+  const pageOf = (pieces: { text: string; page: number }[], text: string) => pieces.find((piece) => piece.text.startsWith(text))?.page;
+  try {
+    for (const layout of ["ruled", "current"]) {
+      await settings(asA, { layout, cover_quote: cover, coverLayout: "custom", coverAlign: "left", signature_quote: "Accepted By", firstPage: "false" });
+      const { pieces, headers, signedWith } = await laidOut("&coverPage=on&paymentTerms=on");
+      const pages = Math.max(...pieces.map((piece) => piece.page));
+      // No heading is the last thing on its page
+      const headings = pieces.filter((piece) => piece.heading);
+      expect(headings.length, layout).toBeGreaterThanOrEqual(24);
+      for (const heading of headings) expect(pieces.some((piece) => piece.page === heading.page && piece.top > heading.top), `${layout}: "${heading.text}" has text under it on page ${heading.page}`).toBe(true);
+      // Every page after the cover's first has the header, with the document's number beside the client and project
+      expect(headers[1], layout).toBe("null");
+      for (let number = 2; number <= pages; number++) expect(headers[number], `${layout} page ${number}`).toMatch(/ - Long project.*Q-####/);
+      // The quote's own pages after its first start by saying what they carry on, and no others do
+      const [first, last] = [pageOf(pieces, "Sale line 0")!, pageOf(pieces, "Printed name")!];
+      expect(last, layout).toBeGreaterThan(first);
+      for (let number = 2; number <= pages; number++) expect(headers[number].includes("Q-#### (continued)"), `${layout} page ${number}`).toBe(number > first && number <= last);
+      expect(headers[last], layout).toContain("Long project");
+      // The lines to sign are on the page of the text they sign for
+      expect(pageOf(pieces, "Accepted By"), layout).toBe(pageOf(pieces, "By signing below"));
+      expect(pageOf(pieces, "Printed name"), layout).toBe(pageOf(pieces, "Accepted By"));
+      expect(signedWith, layout).toContain("By signing below");
+    }
+    // And on the page of the total when there is no text between them
+    const { pieces, signedWith } = await laidOut("");
+    expect(signedWith).toContain("Grand Total");
+    expect(pageOf(pieces, "Accepted By")).toBe(pageOf(pieces, "Grand Total"));
+    expect(pageOf(pieces, "Title")).toBe(pageOf(pieces, "Grand Total"));
+  } finally {
+    dbQuery("UPDATE instances SET instances_quoteTerms = ? WHERE instances_id = ?", [terms, a.instanceId]);
+  }
+});
+
 /** A project with everything a document can print: two assets of one type (one discounted) and one of another, a line from each ledger and a payment */
 async function fullProject(session: Session, t: Tenant) {
   const id = await project(session, t, "04-05");
@@ -180,6 +245,14 @@ function capturePdf() {
     const createPdf = value.createPdf;
     value.createPdf = (definition: any, ...rest: any[]) => {
       (window as any).pdfContent = JSON.stringify(definition.content);
+      // And kept as pdfmake leaves it, with where each piece was printed and what each page's header said
+      const header = definition.header, headers: Record<number, string> = {};
+      definition.header = (page: number, ...more: any[]) => {
+        const made = header(page, ...more);
+        headers[page] = JSON.stringify(made, (key, value) => (key.startsWith("_") || key === "positions" ? undefined : value)) ?? "";
+        return made;
+      };
+      Object.assign(window, { pdfDefinition: definition, pdfHeaders: headers });
       return createPdf.call(value, definition, ...rest);
     };
     pdfMake = value;
@@ -231,7 +304,7 @@ test("quotes, invoices and delivery notes can be made in each of the boxed layou
   const quote = text["ruled quote"];
   expect(quote).toMatch(/\|Quotation\|Quotation Number: Q-####\|Styled project\|Client\|/);
   for (const piece of [
-    "|Venue|", "|Deliver|Start|Finish|Collect|", "|Terms|", "|30 days|", "|Notes|Bring the long cables|", "|Qty|Description|Weight|Price|Price Extended|After Disc|",
+    "|Venue|", "|Deliver|Start|Finish|Pickup|", "|Terms|", "|30 days|", "|Notes|Bring the long cables|", "|Qty|Description|Weight|Price|Price Extended|After Disc|",
     "|2.00kg|£10.00|£20.00|£15.00|", "|Hired generator|£30.00|£30.00|£30.00|", "|4|Gaffer tape|£2.50|£10.00|£10.00|", "|2|Stage hand|£20.00|£40.00|£40.00|",
     "|Equipment Subtotal|£20.00|Discounts|-£5.00|Equipment Total|£15.00|Subrental Items|£30.00|Sales|£10.00|Staff|£40.00|Grand Total|£95.00|", "|Accepted by|Date",
   ]) expect(quote).toContain(piece);

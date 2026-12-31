@@ -23,20 +23,20 @@ export function printedPage(body: string) {
   const text = (node: any): string => {
     if (node === null || node === undefined) return "";
     if (Array.isArray(node)) return node.map(text).filter(Boolean).join(" ");
-    if (typeof node === "object") return [node.text, node.stack, node.columns, node.table?.body].map(text).filter(Boolean).join(" ");
+    if (typeof node === "object") return [node.text, node.stack, node.columns, node.ul, node.ol, node.table?.body].map(text).filter(Boolean).join(" ");
     return String(node);
   };
   const rows: string[] = [];
   const walk = (node: any) => {
     if (Array.isArray(node)) node.forEach(walk);
     else if (node && typeof node === "object") {
-      // As one line for each row, without the tables that only lay the page out
-      for (const row of node.table?.body ?? []) rows.push(row.map(text).filter(Boolean).join(" | "));
+      // As one line for each row, without the table that holds a whole document's pages (docSetup.part)
+      if (node.layout !== "documentPart") for (const row of node.table?.body ?? []) rows.push(row.map(text).filter(Boolean).join(" | "));
       Object.values(node).forEach(walk);
     }
   };
   walk(definition.content);
-  return { rows, text: text(definition.content) };
+  return { rows, text: text(definition.content), definition };
 }
 
 /** Keeps files in a folder made for the test while it runs, so documents are stored and numbered. Returns what puts it back */

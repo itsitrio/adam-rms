@@ -202,6 +202,6 @@ stack: [
     {% if isDelivery %}
         docBlocks.signatures([{{ (DOCUMENTS.signature.deliveryNote ?: labels.receivedBy)|jsString }}, {{ labels.dateTime|jsString }}, {{ labels.returnedTo|jsString }}, {{ labels.dateTime|jsString }}]),
     {% elseif DOCUMENTS.signature[documentType] != "" %}
-        docBlocks.signatures([{{ DOCUMENTS.signature[documentType]|jsString }}, {{ labels.date|jsString }}]),
+        docBlocks.signatures([{{ DOCUMENTS.signature[documentType]|jsString }}, {{ labels.date|jsString }}]{% if documentType == 'quote' %}, [{{ labels.printedName|jsString }}, {{ labels.signerTitle|jsString }}]{% endif %}),
     {% endif %}
 ] },

@@ -8,7 +8,8 @@
    docBlocks.lineTable(columns, rows)                                       - see below
    docBlocks.totals([{label, value, grand}], beside)                        - totals at the right, `beside` (a list) to their left
    docBlocks.note(title, content)                                           - a small heading over text (either can be left out)
-   docBlocks.signatures([label])                                            - lines to sign on, side by side
+   docBlocks.signatures([label], [label])                                   - lines to sign on, side by side, and as many more under them if given. docSetup.part()
+                                                                              keeps them on the page of what is above them
    docBlocks.tickBox()                                                      - an empty box to tick
    docBlocks.styledTable(node)                                              - puts any pdfmake table node, with one header row, in the style
 
@@ -167,17 +168,27 @@ var docBlocks = (function () {
             if (title) stack.unshift({ text: title, bold: true, fontSize: 10 });
             return { stack: stack, margin: [0, 4, 0, 4] };
         },
-        signatures: function (labels) {
+        signatures: function (labels, under) {
             var GAP = 14;
-            var widths = [], cells = [];
+            var widths = [];
             labels.forEach(function (label, i) {
-                if (i > 0) { widths.push(GAP); cells.push({ text: "", border: [false, false, false, false] }); }
+                if (i > 0) widths.push(GAP);
                 widths.push("*");
-                cells.push({ text: label, border: [false, true, false, false] });
             });
+            function line(labels) {
+                var cells = [];
+                labels.forEach(function (label, i) {
+                    if (i > 0) cells.push({ text: "", border: [false, false, false, false] });
+                    cells.push({ text: label, border: [false, true, false, false] });
+                });
+                return cells;
+            }
+            var body = [line(labels)];
+            //A second line to write on under the first, with room above it
+            if (under) body.push(line(labels).map(function () { return { text: "", border: [false, false, false, false], margin: [0, 26, 0, 0] }; }), line(under));
             return {
-                table: { widths: widths, body: [cells] }, fontSize: 8, margin: [0, 40, 0, 0], unbreakable: true,
-                layout: { hLineWidth: function (i) { return i === 0 ? RULE : 0; }, vLineWidth: function () { return 0; }, paddingLeft: function () { return 0; }, paddingRight: function () { return 0; } }
+                table: { widths: widths, body: body, dontBreakRows: true }, fontSize: 8, margin: [0, 40, 0, 0], unbreakable: true, signature: true,
+                layout: { hLineWidth: function () { return RULE; }, vLineWidth: function () { return 0; }, paddingLeft: function () { return 0; }, paddingRight: function () { return 0; } }
             };
         },
         tickBox: function () {

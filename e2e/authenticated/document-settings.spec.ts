@@ -48,7 +48,8 @@ test("a business's documents use its names, page size, header and footer", async
   expect(before).toContain('text: "Delivery\\u0020Note"');
   expect(before).toContain("pageSize: 'A4'");
   expect(before).toContain("Generated\\u0020by\\u0020AnthroRMS");
-  expect(before).toContain("if (currentPage === coverPages + 1 && !false) return null;");
+  // Not on the first page unless the business asks, and on every page after it
+  expect(before).toContain("currentPage === 1 && !false ? null");
 
   await ok(asA.api("/api/instances/editInstanceDocuments.php", {
     pageSize: "LETTER", name_deliveryNote: "Manifest", name_quote: "Estimate", headerText: "Header by e2e", footerText: "Footer by e2e",
@@ -62,7 +63,7 @@ test("a business's documents use its names, page size, header and footer", async
   expect(manifest).toContain(jsEscaped("Header by e2e"));
   expect(manifest).toContain(jsEscaped("Footer by e2e"));
   expect(manifest).not.toContain("Generated\\u0020by\\u0020AnthroRMS");
-  expect(manifest).toContain("if (currentPage === coverPages + 1 && !true) return null;");
+  expect(manifest).toContain("currentPage === 1 && !true ? null");
   expect(manifest).toContain('"text":"Received by: ____"');
   expect(await document(asA, a, "quote")).toContain('text: "Estimate"');
   // Names that weren't set keep their default, and the delivery note's footer stays off other documents
@@ -390,14 +391,14 @@ test("a document can start with a cover page", async ({ asA, tenants: { a } }) =
   const without = (await asA.page(url)).body;
   expect(without).not.toContain('"Prepared for"');
   expect(without).not.toContain("Cover text by e2e");
-  expect(without).toContain("var coverPages = 0;");
+  expect(without).toContain("currentPage === 1 && !true ? null");
 
   const withCover = (await asA.page(`${url}&coverPage=on`)).body;
   expect(withCover).toContain('"Prepared for"');
   expect(withCover).toContain('"text":"Cover text by e2e"');
-  // The cover comes before the rest, and has no page header or footer
+  // The cover comes before the rest, and has no page header or footer, whatever the business chose for first pages
   expect(withCover.indexOf('"Prepared for"')).toBeLessThan(withCover.indexOf('"Our Reference:"'));
-  expect(withCover).toContain("var coverPages = 1;");
+  expect(withCover).toContain("currentPage === 1 && !false ? null");
   // Its text is the quote's alone
   expect((await asA.page(`/project/projectInvoice.php?id=${a.projectId}&type=invoice&coverPage=on`)).body).not.toContain("Cover text by e2e");
 });
@@ -433,13 +434,54 @@ test("footers are formatted too, and keep what was typed as text", async ({ asA,
   }
 });
 
-test("the cover's text can start new pages, which are part of the cover", async ({ asA, tenants: { a } }) => {
+test("the cover's text can start new pages", async ({ asA, tenants: { a } }) => {
   await ok(asA.api("/api/instances/editInstanceDocuments.php", { cover_quote: "Welcome\n===\n## Terms\nPay on time\n===\nMore terms", coverLayout: "custom", coverAlign: "left" }), "saving the cover");
   const body = (await asA.page(`/project/projectInvoice.php?id=${a.projectId}&type=quote&coverPage=on`)).body;
   const stack = JSON.parse(body.match(/\{ stack: (\[.*\]), alignment: 'left' \},/)![1]);
   expect(stack.map((node: any) => node.pageBreak ?? null)).toEqual([null, "after", null, null, "after", null]);
-  // Three pages of cover without the page header and footer
-  expect(body).toContain("var coverPages = 3;");
+  // Only the first of them is without the page header and footer
+  expect(body).toContain("currentPage === 1 && !false ? null");
+});
+
+test("the text is Markdown, with tables, and keeps its blanks, rules and placeholders", async ({ asA, tenants: { a } }) => {
+  const text = [
+    "Total", "---", "1. One", "After the list", "", "3. Three", "   - inside", "", "> Quoted for {client}", "",
+    "| Item | Qty | Sign |", "|:-----|:-:|--------:|", "| {project} | 2 | ____ |", "| | | |", "",
+    "| | |", "|--|--|", "| Name | |", "",
+    "#### For {client}", "Signed: ________ on __/__/____ at the_snake_case_place", "___", "[Email us](mailto:{managerEmail}) or [not this](javascript:alert(1))",
+  ].join("\n");
+  await ok(asA.api("/api/instances/editInstanceDocuments.php", { cover_quote: text, coverLayout: "custom", coverAlign: "left" }), "saving the cover");
+  const body = (await asA.page(`/project/projectInvoice.php?id=${a.projectId}&type=quote&coverPage=on`)).body;
+  const stack = JSON.parse(body.match(/\{ stack: (\[.*\]), alignment: 'left' \},/)![1]);
+  const empty = { text: " " };
+  expect(stack).toMatchObject([
+    // A line of dashes is a rule, not what makes the line above it a heading
+    { text: [{ text: "Total" }] }, { canvas: [{ type: "line" }] },
+    // Text after a list isn't part of its last item, and a list starts from its own number
+    { ol: [{ text: [{ text: "One" }] }] }, { text: [{ text: "After the list" }] },
+    { ol: [{ stack: [{ text: [{ text: "Three" }] }, { ul: [{ text: [{ text: "inside" }] }] }] }], start: 3 },
+    { table: { body: [[{ stack: [{ text: [{ text: `Quoted for ${a.marker} client` }] }] }]] }, layout: "documentQuote" },
+    // Its rows aren't split over pages and its headings are printed again on each; the dashes say how wide and which side
+    { table: { headerRows: 1, dontBreakRows: true, keepWithHeaderRows: 1, widths: ["33.33%", "16.67%", "50%"], body: [
+      [{ text: [{ text: "Item" }], bold: true, alignment: "left" }, { text: [{ text: "Qty" }], bold: true, alignment: "center" }, { text: [{ text: "Sign" }], bold: true, alignment: "right" }],
+      [{ text: [{ text: `${a.marker} project` }] }, { text: [{ text: "2" }] }, { text: [{ text: "____" }] }],
+      [empty, empty, empty],
+    ] }, layout: "documentTable" },
+    // With no headings, only its rows are printed
+    { table: { dontBreakRows: true, widths: ["50%", "50%"], body: [[{ text: [{ text: "Name" }] }, empty]] } },
+    { text: [{ text: `For ${a.marker} client` }], fontSize: 13, bold: true, headlineLevel: 4 },
+    // Underscores are blanks to write on, never emphasis or a rule; a link only opens a web page, an email or a call
+    { text: [
+      { text: "Signed: ________ on __/__/____ at the_snake_case_place" }, { text: "\n" }, { text: "___" }, { text: "\n" },
+      { text: "Email us", link: expect.stringMatching(/^mailto:[^{}]+@[^{}]+$/) }, { text: " or " }, { text: "not this" },
+    ] },
+  ]);
+  expect(stack[2].start ?? 1).toBe(1);
+  expect(stack[7].table.headerRows).toBeUndefined();
+  expect(stack[9].text[6].link).toBeUndefined();
+  // Copying "fi" and "fl" out of the PDF needs them printed as two letters
+  expect(body).toContain("defaultStyle: docSetup.style()");
+  expect(body).toContain("fontFeatures: { liga: false }");
 });
 
 test("a cover can hold pages of terms", async ({ asA, tenants: { a } }) => {
@@ -532,7 +574,7 @@ test.describe("previewing the settings", () => {
     const named = async (type: string, settings: Record<string, string>) => {
       const { body } = await asA.api(`/project/projectInvoice.php?id=${project}&type=${type}&preview=1&venue=on`, settings);
       const boxed = body.indexOf("docBlocks.partyBoxes([");
-      const start = boxed > -1 ? boxed : body.indexOf("stack: [");
+      const start = boxed > -1 ? boxed : body.indexOf("stack: [", body.indexOf("content: ["));
       const top = body.slice(start, body.indexOf(boxed > -1 ? "docBlocks.strip([" : 'width: "50%"', start));
       const text = [...top.matchAll(/"(?:[^"\\]|\\.)*"/g)].map((match) => JSON.parse(match[0]) as string);
       return text.filter((piece) => piece.trim() !== "" && (boxed === -1 || !/^(font|bold)/.test(piece))).join("|");

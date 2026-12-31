@@ -101,6 +101,7 @@ require_once __DIR__ . '/libs/bCMS/projectTypes.php';
 require_once __DIR__ . '/libs/bCMS/projectTypeData.php';
 require_once __DIR__ . '/libs/Documents/DocumentNumbers.php';
 require_once __DIR__ . '/libs/Documents/contract.php';
+require_once __DIR__ . '/libs/Documents/formattedText.php';
 require_once __DIR__ . '/libs/Documents/invoices.php';
 require_once __DIR__ . '/libs/Documents/documentImport.php';
 $GLOBALS['bCMS'] = new bCMS;

@@ -37,7 +37,7 @@ const PURCHASE_ORDER_STATUSES = [
     "partReceived" => ["name" => "Part received", "badge" => "warning", "issued" => true, "editable" => true, "next" => ["confirmed", "received", "closed"]],
     "received" => ["name" => "Received", "badge" => "success", "issued" => true, "editable" => true, "next" => ["confirmed", "partReceived", "closed"]],
     "closed" => ["name" => "Closed", "badge" => "dark", "issued" => true, "editable" => false, "next" => []],
-    "cancelled" => ["name" => "Cancelled", "badge" => "danger", "issued" => false, "editable" => false, "next" => []],
+    "cancelled" => ["name" => "Canceled", "badge" => "danger", "issued" => false, "editable" => false, "next" => []],
 ];
 //The text a user can set, with its longest value (the notes are TEXT columns, counted in bytes) and what to call it
 const PURCHASE_ORDER_TEXTS = [
