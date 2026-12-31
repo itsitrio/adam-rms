@@ -64,7 +64,7 @@ type PageCase = { file: string; label?: string; url: (t: Tenant) => string; show
 const readCases: ReadCase[] = [
   { endpoint: "/api/projects/list.php", params: () => ({}) },
   { endpoint: "/api/projects/builder/quoteLens.php", params: (t) => ({ projects_id: t.projectId }), ...withBeta("quote-builder") },
-  { endpoint: "/api/projects/builder/equipment.php", params: (t) => ({ projects_id: t.projectId }), shows: (t) => `${t.marker} asset type`, ...withBeta("quote-builder") },
+  { endpoint: "/api/projects/builder/equipment.php", params: (t) => ({ projects_id: t.projectId, search: `${t.marker} asset type` }), shows: (t) => `${t.marker} asset type`, ...withBeta("quote-builder") },
   { endpoint: "/api/projects/data.php", params: (t) => ({ id: t.projectId }), shows: (t) => `${t.marker} project description` },
   { endpoint: "/api/projects/documents/compare.php", params: (t) => ({ projects_id: t.projectId, from: t.quoteDocumentId, to: "current" }), shows: (t) => `${t.marker} asset type` },
   { endpoint: "/api/projects/documents/imported.php", params: (t) => ({ documents_id: t.importedQuoteId }), shows: (t) => `${t.marker} project` },
