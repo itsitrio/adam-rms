@@ -1,0 +1,222 @@
+/* The Quote Builder's Quote lens (project/twigIncludes/quoteBuilder/quoteLens.twig). Colors come from the theme (themes.css) */
+.builderLayout {
+    display: grid;
+    gap: 0 1rem;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+}
+@media (min-width: 1200px) {
+    .builderLayout {
+        grid-template-columns: minmax(0, 1fr) 18rem;
+    }
+}
+.builderBusy #builderQuote {
+    opacity: .6;
+    pointer-events: none;
+}
+.builderTools,
+.builderSettings,
+.builderSelected {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+    padding: .75rem;
+}
+.builderTools #builderFilter {
+    flex: 1 1 12rem;
+    width: auto;
+}
+.builderSettings {
+    gap: .25rem 1.5rem;
+    padding-top: 0;
+}
+.builderSelected {
+    position: sticky;
+    top: calc(3.5rem + 1px); /* Under the top bar */
+    z-index: 5;
+}
+/* The columns give way as the lines get narrower, whatever else is on the screen beside them */
+#builderLines {
+    container-type: inline-size;
+    position: relative;
+    z-index: 1; /* So its menus open over the cards after it */
+    --builderColumns: minmax(0, 1fr) 4.5rem;
+}
+.builderCanSelect #builderLines {
+    --builderColumns: 3.25rem minmax(0, 1fr) 4.5rem 3rem;
+}
+.builderHasFinance #builderLines {
+    --builderColumns: minmax(0, 1fr) 4.5rem 7.5rem 4.75rem 7.5rem;
+}
+.builderHasFinance.builderCanSelect #builderLines {
+    --builderColumns: 3.25rem minmax(0, 1fr) 4.5rem 7.5rem 4.75rem 7.5rem 3rem;
+}
+.builderReady {
+    display: none;
+}
+.builderColumns,
+.builderSectionHead,
+.builderLine {
+    display: grid;
+    grid-template-columns: var(--builderColumns);
+    align-items: center;
+    column-gap: .6rem;
+    padding: .3rem .5rem;
+    border-top: 1px solid var(--theme-border);
+}
+.builderColumns {
+    font-size: .8rem;
+    font-weight: bold;
+    color: var(--theme-text-muted);
+}
+.builderSectionHead {
+    background-color: var(--theme-surface-raised);
+    color: var(--theme-text);
+    font-weight: bold;
+}
+.builderSectionHead h3 {
+    display: inline;
+    margin: 0;
+    font-size: 1rem;
+    font-weight: bold;
+}
+.builderName {
+    overflow-wrap: anywhere;
+    min-width: 0;
+}
+.builderCount {
+    color: var(--theme-text-muted);
+}
+.builderQuantity,
+.builderDiscount,
+.builderPrice,
+.builderActions {
+    text-align: right;
+}
+.builderPrice {
+    overflow-wrap: anywhere;
+}
+.builderSelect {
+    white-space: nowrap;
+}
+.builderGrip {
+    display: inline-block;
+    padding: .25rem .4rem;
+    color: var(--theme-text-muted);
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+}
+.builderToggle {
+    padding: 0 .35rem;
+    color: inherit;
+}
+.builderSection.builderClosed .builderBucket {
+    display: none;
+}
+.builderFiltering .builderClosed .builderBucket {
+    display: block;
+}
+.builderFilteredOut,
+.builderFiltering .builderEmpty {
+    display: none !important;
+}
+.builderKindName,
+.builderEmpty {
+    padding: .5rem .75rem;
+    border-top: 1px solid var(--theme-border);
+    color: var(--theme-text-muted);
+}
+.builderKindName {
+    font-size: .8rem;
+    font-weight: bold;
+}
+#builderLines .sortable-ghost {
+    opacity: .4;
+}
+/* A value that can be changed looks like one, and becomes a field when it is pressed */
+.builderValue {
+    max-width: 100%;
+    padding: .15rem .3rem;
+    color: inherit;
+    border: 1px dashed var(--theme-border);
+    white-space: normal;
+    text-align: inherit;
+    overflow-wrap: anywhere;
+}
+.builderValue:hover,
+.builderValue:focus {
+    color: inherit;
+    border-style: solid;
+    background-color: var(--theme-hover);
+}
+.builderCellField {
+    width: 100%;
+    padding: .15rem .3rem;
+    text-align: inherit;
+}
+.builderEditor {
+    grid-column: 1 / -1;
+    padding: .5rem;
+}
+.builderFound {
+    outline: 2px solid var(--theme-accent);
+    outline-offset: -2px;
+}
+.builderNarrowOnly {
+    display: none;
+}
+@container (max-width: 640px) {
+    .builderCharge,
+    .builderDiscount {
+        display: none;
+    }
+    .builderHasFinance .builderColumns,
+    .builderHasFinance .builderSectionHead,
+    .builderHasFinance .builderLine {
+        grid-template-columns: minmax(0, 1fr) 3rem 5.75rem;
+    }
+    .builderCanSelect .builderColumns,
+    .builderCanSelect .builderSectionHead,
+    .builderCanSelect .builderLine {
+        grid-template-columns: 1.6rem minmax(0, 1fr) 3rem 2.25rem;
+    }
+    .builderHasFinance.builderCanSelect .builderColumns,
+    .builderHasFinance.builderCanSelect .builderSectionHead,
+    .builderHasFinance.builderCanSelect .builderLine {
+        grid-template-columns: 1.6rem minmax(0, 1fr) 3rem 5.75rem 2.25rem;
+    }
+    .builderColumns,
+    .builderSectionHead,
+    .builderLine {
+        padding: .4rem .25rem;
+        column-gap: .25rem;
+    }
+    .builderSelect {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+    .builderKind {
+        display: block;
+        width: max-content;
+        margin-bottom: .15rem;
+    }
+    .builderNarrowOnly {
+        display: block;
+    }
+}
+#builderLines .dropdown-menu,
+.builderSelected .dropdown-menu {
+    max-height: 60vh;
+    overflow-y: auto;
+}
+.builderCosts {
+    margin-top: .5rem;
+    padding-top: .5rem;
+    border-top: 1px solid var(--theme-border);
+}
+.builderCheckItem + .builderCheckItem {
+    margin-top: .75rem;
+}

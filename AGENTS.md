@@ -345,7 +345,7 @@ The sidebar and the phone's bottom bar are drawn from `sidebarLayout` (`src/comm
 
 ### Beta Features
 
-A feature that isn't ready for everyone goes behind `BetaFeatures` (`src/common/libs/BetaFeatures/BetaFeatures.php`). Add an entry to `betas.php` beside it and ask `BetaFeatures::enabledFor('its-id')` in PHP or `betaFeature('its-id')` in Twig, never the tables. The server admin's Beta features page, the business settings card, the invitation (`twigIncludes/betaFeatures/invitation.twig`) and the account menu's switch all read that list. Leave what the beta replaces unchanged for those without it. In tests, `e2e/betaFeatures.ts` turns one on; put it back afterwards, as every other test expects them hidden. The first is the Quote Builder (`src/project/builder.php`)
+A feature that isn't ready for everyone goes behind `BetaFeatures` (`src/common/libs/BetaFeatures/BetaFeatures.php`). Add an entry to `betas.php` beside it and ask `BetaFeatures::enabledFor('its-id')` in PHP or `betaFeature('its-id')` in Twig, never the tables. The server admin's Beta features page, the business settings card, the invitation (`twigIncludes/betaFeatures/invitation.twig`) and the account menu's switch all read that list. Leave what the beta replaces unchanged for those without it. In tests, `e2e/betaFeatures.ts` turns one on; put it back afterwards, as every other test expects them hidden. The first is the Quote Builder (`src/project/builder.php`): its own code is in `src/common/libs/QuoteBuilder/` and `src/api/projects/builder/`, its Quote lens is drawn by `quoteLens()` and changed with the classic endpoints by `src/static-assets/js/quoteBuilderQuote.js`
 
 ### Database Migrations
 

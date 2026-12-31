@@ -1,59 +1,165 @@
-{# The Quote lens: every line where the quote prints it (quoteBoard() in quoteLayout.php) and what it all comes to. For now it only shows them #}
-{% macro line(row, hasFinance) %}
-    <tr class="builderLine{{ row.hidden ? ' text-muted' }}" data-kind="{{ row.kind }}" data-items="{{ row.items }}">
-        <td class="builderName">
+{#
+    The Quote lens: every line where the quote prints it, to lay out and price, and what it all comes to (quoteLens() in
+    common/libs/QuoteBuilder/quoteLens.php). quoteBuilderQuote.js runs it, and draws it again from
+    api/projects/builder/quoteLens.php after each change. A column to the left of the lines goes first in .builderLayout.
+#}
+{# A value that can be changed where it is: its button becomes a field (quoteBuilderQuote.js) #}
+{% macro cell(row, field, class, text, label, empty) %}
+    <div class="{{ class }}">
+        {%- if row.fields[field] is defined -%}
+            <button type="button" class="btn btn-sm builderValue" data-field="{{ field }}" aria-label="{{ label }} of {{ row.name }}: {{ text is same as("") ? empty : text }}">{{ text is same as("") ? "—" : text }}</button>
+        {%- else -%}
+            {{ text }}
+        {%- endif -%}
+    </div>
+{% endmacro %}
+{% macro line(row, section, hasFinance, can) %}
+    <div class="builderLine{{ row.hidden ? ' text-muted' }}" role="listitem" data-kind="{{ row.kind }}" data-items="{{ row.items }}" data-section="{{ section }}" data-units="{{ row.units }}" data-name="{{ row.name }}" data-line="{{ {'edit': row.edit, 'fields': row.fields, 'remove': row.remove, 'tab': row.tab}|json_encode }}">
+        {% if can.select %}
+            <div class="builderSelect">
+                {% if can.layout %}<span class="builderGrip builderLineGrip" title="Drag to move"><i class="fas fa-grip-vertical" aria-hidden="true"></i></span>{% endif %}
+                <input type="checkbox" class="builderCheck" aria-label="Select {{ row.name }}">
+            </div>
+        {% endif %}
+        <div class="builderName">
             <span class="badge badge-secondary builderKind">{{ row.tag }}</span>
             {% if row.hidden %}<span class="badge badge-warning" title="{{ row.hidden }}">Hidden</span>{% endif %}
-            {{ row.name }}
+            <span class="builderLineName">{{ row.name }}</span>
             {% if row.detail %}<small class="text-muted d-block">{{ row.detail }}</small>{% endif %}
             {% if row.notes %}<small class="text-muted d-block">{{ row.notes|join(" · ") }}</small>{% endif %}
-        </td>
-        <td class="builderQuantity">{{ row.quantity }}</td>
-        {% if hasFinance %}<td class="builderPrice">{{ row.price is not null ? row.price|money }}</td>{% endif %}
-    </tr>
+            {% if row.shortNotes %}<small class="text-muted builderNarrowOnly">{{ row.shortNotes|join(" · ") }}</small>{% endif %}
+            {% if row.comment %}<small class="text-muted d-block builderComment"><i class="far fa-comment" aria-hidden="true"></i> {{ row.comment }}</small>{% endif %}
+        </div>
+        {{ _self.cell(row, "quantity", "builderQuantity", row.quantity, "Quantity", "") }}
+        {% if hasFinance %}
+            {{ _self.cell(row, "charge", "builderCharge", row.charge, "Charge", "none") }}
+            {{ _self.cell(row, "discount", "builderDiscount", row.discount, "Discount", "none") }}
+            {{ _self.cell(row, "price", "builderPrice", row.price is not null ? row.price|money : "", "Price", "none") }}
+        {% endif %}
+        <div class="builderReady"></div>{# Hidden until there is something to say in it: whether the line can be supplied #}
+        {% if can.select %}<div class="builderActions">{% if can.layout or row.edit or row.remove or row.tab %}{{ _self.menu("builderLineMenu", "Options for " ~ row.name) }}{% endif %}</div>{% endif %}
+    </div>
+{% endmacro %}
+{# Filled as it opens, as there is one on every line #}
+{% macro menu(class, label) %}
+    <div class="btn-group {{ class }}">
+        <button type="button" class="btn btn-sm btn-default" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" aria-label="{{ label }}"><i class="fas fa-ellipsis-h" aria-hidden="true"></i></button>
+        <div class="dropdown-menu dropdown-menu-right"></div>
+    </div>
+{% endmacro %}
+{% macro section(section, hasFinance, can) %}
+    <section class="builderSection" data-section="{{ section.id }}" data-name="{{ section.name }}" id="builderSection-{{ section.id }}">
+        <div class="builderSectionHead">
+            {% if can.select %}<div class="builderSelect">{% if can.layout %}<span class="builderGrip builderSectionGrip" title="Drag to move this heading"><i class="fas fa-grip-vertical" aria-hidden="true"></i></span>{% endif %}</div>{% endif %}
+            <div class="builderName">
+                <button type="button" class="btn btn-sm builderToggle" aria-expanded="true" aria-label="Show or hide the lines under {{ section.name }}"><i class="fas fa-chevron-down" aria-hidden="true"></i></button>
+                <h3>{{ section.name }}</h3>
+                <small class="builderCount">{{ section.lines }} line{{ section.lines != 1 ? 's' }}</small>
+            </div>
+            <div class="builderQuantity"{% if section.units %} title="Units of equipment, subrentals and sales">{{ section.units }}{% else %}>{% endif %}</div>
+            {% if hasFinance %}
+                <div class="builderCharge"></div>
+                <div class="builderDiscount"></div>
+                <div class="builderPrice"{% if section.partTotal %} title="Doesn't include the lines you can't see the price of"{% endif %}>{{ section.total|money }}</div>
+            {% endif %}
+            <div class="builderReady"></div>
+            {% if can.select %}<div class="builderActions">{% if can.layout %}{{ _self.menu("builderSectionMenu", "Options for the heading " ~ section.name) }}{% endif %}</div>{% endif %}
+        </div>
+        <div class="builderBucket" data-section="{{ section.id }}" role="list" aria-label="{{ section.name }}">
+            {% for row in section.rows %}{{ _self.line(row, section.id, hasFinance, can) }}{% else %}<div class="builderEmpty">Nothing here yet, so this heading isn't printed</div>{% endfor %}
+        </div>
+    </section>
 {% endmacro %}
 {% macro total(name, amount, id) %}
     <div class="builderTotal" id="{{ id }}"><span>{{ name }}</span><span>{{ amount }}</span></div>
 {% endmacro %}
+{% set board = quoteLens.board %}
+{% set can = quoteLens.can %}
 {% set hasFinance = project.features.finance %}
-{% set columns = hasFinance ? 3 : 2 %}
-{% set partTitle = "Doesn't include the lines you can't see the price of" %}
-<div class="row">
-    <div class="{{ hasFinance ? 'col-lg-8 col-xl-9' : 'col-12' }}">
+<div class="builderLayout{{ hasFinance ? ' builderHasFinance' }}{{ can.select ? ' builderCanSelect' }}" id="builderLens" data-project="{{ project.projects_id }}" data-money="{{ hasFinance ? moneySymbol() }}" data-period="{{ quoteLens.period }}">
+    <div class="builderMain">
         <div class="card" id="builderQuote">
-            <div class="card-body p-0">
-                <p class="px-3 pt-3 mb-2 text-muted">These are the lines of this project's quote, under its headings. You can look for now: editing arrives in the next beta update.</p>
-                {% if quoteBoard.hiddenStaff > 0 %}<p class="px-3 mb-2 text-muted">{{ quoteBoard.hiddenStaff }} crew {{ quoteBoard.hiddenStaff == 1 ? "line isn't" : "lines aren't" }} shown, as you can't see what crew are charged at.</p>{% endif %}
-                <table class="table table-sm mb-0" id="builderLines">
-                    <thead><tr><th>Line</th><th class="builderQuantity">Qty</th>{% if hasFinance %}<th class="builderPrice">Price</th>{% endif %}</tr></thead>
-                    {% for section in quoteBoard.sections %}
-                        <tbody class="builderSection" data-section="{{ section.id }}">
-                            <tr class="table-active">
-                                <th scope="rowgroup" class="builderName">{{ section.name }}</th>
-                                <td class="builderQuantity"{% if section.units %} title="Units of equipment">{{ section.units }}{% else %}>{% endif %}</td>
-                                {% if hasFinance %}<td class="builderPrice"{% if section.partTotal %} title="{{ partTitle }}"{% endif %}><b>{{ section.total|money }}</b></td>{% endif %}
-                            </tr>
-                            {% for row in section.rows %}{{ _self.line(row, hasFinance) }}{% else %}<tr><td colspan="{{ columns }}" class="text-muted">Nothing here yet, so this heading isn't printed</td></tr>{% endfor %}
-                        </tbody>
-                    {% endfor %}
-                    <tbody class="builderSection" data-section="0">
-                        <tr class="table-active">
-                            <th scope="rowgroup" class="builderName" colspan="2">Unplaced <small class="text-muted">Printed after the headings</small></th>
-                            {% if hasFinance %}<td class="builderPrice"{% if not project.crewMoney.seePrice %} title="{{ partTitle }}"{% endif %}><b>{{ unplacedTotal|money }}</b></td>{% endif %}
-                        </tr>
-                        {% for group in quoteBoard.unplaced %}
-                            <tr><td colspan="{{ columns }}" class="builderName text-muted"><small>{{ group.name }}</small></td></tr>
-                            {% for row in group.rows %}{{ _self.line(row, hasFinance) }}{% endfor %}
+            <div class="builderTools">
+                <input type="search" class="form-control" id="builderFilter" placeholder="Filter lines" aria-label="Filter lines by name">
+                {% if can.layout %}
+                    <button type="button" class="btn btn-default" id="builderNewSection"><i class="fas fa-plus" aria-hidden="true"></i> Heading</button>
+                    <button type="button" class="btn btn-default" id="builderNewNote"><i class="fas fa-plus" aria-hidden="true"></i> Note line</button>
+                {% endif %}
+            </div>
+            {% if can.select %}
+                <div class="builderSelected bg-primary d-none" id="builderSelected">
+                    <span id="builderSelectedCount" role="status"></span>
+                    {% if can.layout %}<div class="btn-group builderSelectedMove">
+                        <button type="button" class="btn btn-sm btn-default dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">Move to…</button>
+                        <div class="dropdown-menu"></div>
+                    </div>{% endif %}
+                    {% if can.discount %}<button type="button" class="btn btn-sm btn-default" id="builderSelectedDiscount">Discount…</button>{% endif %}
+                    {% if can.remove %}<button type="button" class="btn btn-sm btn-default" id="builderSelectedRemove">Remove</button>{% endif %}
+                    <button type="button" class="btn btn-sm btn-default" id="builderSelectedClear">Clear</button>
+                </div>
+            {% endif %}
+            {% if quoteLens.period is not null or board.published is not null %}
+                <div class="builderSettings">
+                    {% if quoteLens.period is not null %}
+                        <span>Equipment is charged for <b id="builderPeriod">{{ quoteLens.period }}</b>{% if can.period %} <button type="button" class="btn btn-sm btn-link p-0 align-baseline" id="builderPeriodChange" data-weeks="{{ FINANCIALS.priceMaths.weeks }}" data-days="{{ FINANCIALS.priceMaths.days }}" data-dates="{{ quoteLens.periodDates ? 1 : 0 }}" data-calendar="{{ FINANCIALS.priceMaths.calendarDays }}">Change</button>{% endif %}</span>
+                    {% endif %}
+                    {% if can.layout and board.published is not null %}
+                        <div class="custom-control custom-switch">
+                            <input type="checkbox" class="custom-control-input" id="builderPublished"{{ board.published ? ' checked' }}>
+                            <label class="custom-control-label font-weight-normal" for="builderPublished">Use published names for every asset</label>
+                        </div>
+                    {% endif %}
+                </div>
+            {% endif %}
+            {% if not project.features.assets and board.sections %}<p class="builderSettings mb-0">This type of project doesn't list equipment, so its documents have no headings: every line is printed with others of its kind.</p>{% endif %}
+            {% if board.hiddenStaff > 0 %}<p class="builderSettings mb-0">{{ board.hiddenStaff }} crew {{ board.hiddenStaff == 1 ? "line isn't" : "lines aren't" }} shown, as you can't see what crew are charged at.</p>{% endif %}
+            <div id="builderLines">
+                <div class="builderColumns" aria-hidden="true">
+                    {% if can.select %}<div class="builderSelect"></div>{% endif %}
+                    <div class="builderName">Line</div>
+                    <div class="builderQuantity">Qty</div>
+                    {% if hasFinance %}
+                        <div class="builderCharge">Charge for</div>
+                        <div class="builderDiscount">Disc.</div>
+                        <div class="builderPrice">Price</div>
+                    {% endif %}
+                    <div class="builderReady">Ready?</div>
+                    {% if can.select %}<div class="builderActions"></div>{% endif %}
+                </div>
+                <div id="builderSections">
+                    {% for section in board.sections %}{{ _self.section(section, hasFinance, can) }}{% endfor %}
+                </div>
+                <section class="builderSection builderUnplaced" data-section="0" data-name="Unplaced" id="builderSection-0">
+                    <div class="builderSectionHead">
+                        {% if can.select %}<div class="builderSelect"></div>{% endif %}
+                        <div class="builderName">
+                            <button type="button" class="btn btn-sm builderToggle" aria-expanded="true" aria-label="Show or hide the lines under no heading"><i class="fas fa-chevron-down" aria-hidden="true"></i></button>
+                            <h3>Unplaced</h3>
+                            <small class="builderCount">{{ board.sections ? "Printed after the headings, with others of its kind" : "Printed in these groups" }}</small>
+                        </div>
+                        <div class="builderQuantity"></div>
+                        {% if hasFinance %}
+                            <div class="builderCharge"></div>
+                            <div class="builderDiscount"></div>
+                            <div class="builderPrice"{% if not project.crewMoney.seePrice %} title="Doesn't include the lines you can't see the price of"{% endif %}>{{ quoteLens.unplacedTotal|money }}</div>
+                        {% endif %}
+                        <div class="builderReady"></div>
+                        {% if can.select %}<div class="builderActions"></div>{% endif %}
+                    </div>
+                    <div class="builderBucket" data-section="0">
+                        {% for group in board.unplaced %}
+                            <div class="builderKindName">{{ group.name }}</div>
+                            <div class="builderKindLines" role="list" aria-label="{{ group.name }}">{% for row in group.rows %}{{ _self.line(row, 0, hasFinance, can) }}{% endfor %}</div>
                         {% else %}
-                            <tr><td colspan="{{ columns }}" class="text-muted">{{ quoteBoard.sections ? "Every line is under a heading" : "Nothing on this quote yet" }}</td></tr>
+                            <div class="builderEmpty">{{ board.sections ? "Every line is under a heading" : "Nothing on this quote yet" }}{% if board.sections and can.layout %}. Drop a line here to take it out of one{% endif %}</div>
                         {% endfor %}
-                    </tbody>
-                </table>
+                    </div>
+                </section>
             </div>
         </div>
     </div>
-    {% if hasFinance %}
-        <div class="col-lg-4 col-xl-3">
+    <div class="builderRail">
+        {% if hasFinance %}
             <div class="card" id="builderTotals">
                 <div class="card-header"><h3 class="card-title">Totals</h3></div>
                 <div class="card-body">
@@ -65,11 +171,31 @@
                         {{ _self.total("Labor", FINANCIALS.payments.staff.total|money, "builderTotal-staff") }}
                         {% if FINANCIALS.payments.discount.total|moneyPositive %}{{ _self.total("Project discounts", "-" ~ FINANCIALS.payments.discount.total|money, "builderTotal-discount") }}{% endif %}
                         {{ _self.total("Total", FINANCIALS.payments.subTotal|money, "builderTotal-total") }}
+                        {% if quoteLens.margin is defined %}
+                            <div class="builderCosts">
+                                {{ _self.total("Costs", FINANCIALS.costs|money, "builderTotal-costs") }}
+                                {{ _self.total("Margin", quoteLens.margin|money ~ (quoteLens.marginPercent ? " · " ~ quoteLens.marginPercent), "builderTotal-margin") }}
+                            </div>
+                            <p class="text-muted small mb-0">Costs are as on the Finance tab, and never printed.</p>
+                        {% endif %}
                     {% else %}
                         <p class="text-muted small mt-2 mb-0">You can't see the rest of this project's finances.</p>
                     {% endif %}
                 </div>
             </div>
+        {% endif %}
+        <div class="card" id="builderChecks">
+            <div class="card-header"><h3 class="card-title">Before you send{% if quoteLens.checks %} <span class="badge badge-warning">{{ quoteLens.checks|length }}</span>{% endif %}</h3></div>
+            <div class="card-body">
+                {% for check in quoteLens.checks %}
+                    <div class="builderCheckItem" data-check="{{ check.id }}">
+                        <button type="button" class="btn btn-link p-0 text-left builderCheckShow" data-targets="{{ check.targets|json_encode }}">{{ check.text }}</button>
+                        <small class="text-muted d-block">{{ check.detail }}</small>
+                    </div>
+                {% else %}
+                    <p class="text-muted mb-0">Nothing to look at.</p>
+                {% endfor %}
+            </div>
         </div>
-    {% endif %}
+    </div>
 </div>

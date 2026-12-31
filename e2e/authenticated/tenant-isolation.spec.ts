@@ -27,6 +27,9 @@ type ReadCase = {
   /** Endpoints that read $_GET rather than $_POST */
   method?: "GET";
   fixme?: string;
+  /** Turns on a setting the endpoint is behind for the caller's business, and `after` puts it back */
+  before?: (a: Tenant) => void;
+  after?: () => void;
 };
 
 type WriteCase = {
@@ -60,6 +63,7 @@ type PageCase = { file: string; label?: string; url: (t: Tenant) => string; show
 
 const readCases: ReadCase[] = [
   { endpoint: "/api/projects/list.php", params: () => ({}) },
+  { endpoint: "/api/projects/builder/quoteLens.php", params: (t) => ({ projects_id: t.projectId }), ...withBeta("quote-builder") },
   { endpoint: "/api/projects/data.php", params: (t) => ({ id: t.projectId }), shows: (t) => `${t.marker} project description` },
   { endpoint: "/api/projects/documents/compare.php", params: (t) => ({ projects_id: t.projectId, from: t.quoteDocumentId, to: "current" }), shows: (t) => `${t.marker} asset type` },
   { endpoint: "/api/projects/documents/imported.php", params: (t) => ({ documents_id: t.importedQuoteId }), shows: (t) => `${t.marker} project` },
@@ -517,9 +521,11 @@ const maybeFixme = (fixme: string | undefined) => (fixme ? test.fixme : test);
 test.describe("reading another business's records", () => {
   for (const c of readCases) {
     maybeFixme(c.fixme)(`${c.endpoint} returns nothing of B's${c.label ? ` (${c.label})` : ""}`, async ({ asA, tenants: { a, b } }) => {
+      c.before?.(a);
       const control = await asA.api(c.endpoint, c.params(a), c.method);
-      expect(mentions(control, (c.shows ?? ((t) => t.marker))(a)), `control: A's own data\n${control.body.slice(0, 500)}`).toBe(true);
       const response = await asA.api(c.endpoint, c.params(b), c.method);
+      c.after?.();
+      expect(mentions(control, (c.shows ?? ((t) => t.marker))(a)), `control: A's own data\n${control.body.slice(0, 500)}`).toBe(true);
       expect(mentions(response, (c.hides ?? ((t) => t.marker))(b)), response.body.slice(0, 1000)).toBe(false);
     });
   }
