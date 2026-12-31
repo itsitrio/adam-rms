@@ -1,0 +1,345 @@
+{# The Crew lens: the project's crew as the classic Crew tab has them (project_crew.twig), with who is still needed, their purchase orders and the open vacancies. Given builderCrew (QuoteBuilder/crew.php). Its forms are the classic tab's own #}
+{% set canAdd = "PROJECTS:PROJECT_CREW:CREATE"|instancePermissions %}
+{% set canEdit = "PROJECTS:PROJECT_CREW:EDIT"|instancePermissions %}
+{% set canRank = "PROJECTS:PROJECT_CREW:EDIT:CREW_RANKS"|instancePermissions %}
+{% set hasCrew = project.crewAssignments|length > 0 %}
+{# The money columns only appear once someone has a cost or price #}
+{% set showPrice = project.crewMoney.seePrice and project.crewAssignments|filter(crew => crew.priceTotal|default(0) > 0 or crew.costTotal|default(0) > 0)|length > 0 %}
+{% set showCost = showPrice and project.crewMoney.seeCost %}
+<link rel="stylesheet" href="{{ CONFIG.ROOTURL }}/static-assets/css/quoteBuilderCrew.css">
+<div class="card" id="builderCrew">
+    <div class="card-header builderCrewHead">
+        <h3 class="card-title">Crew</h3>
+        <div class="builderCrewActions">
+            {% if canAdd %}<button type="button" class="btn btn-default btn-sm" data-toggle="modal" data-target="#addCrewModal">Add crew</button>{% endif %}
+            {% if hasCrew and "PROJECTS:PROJECT_CREW:VIEW:EMAIL_CREW"|instancePermissions %}<button type="button" class="btn btn-default btn-sm" data-toggle="modal" data-target="#emailCrewModal">Email crew</button>{% endif %}
+            {% if hasCrew %}<button type="button" class="btn btn-default btn-sm" data-toggle="modal" data-target="#callSheetModal">{{ documentName('callSheet', 'Call Sheet') }}</button>{% endif %}
+            {% if hasCrew and canPurchaseLines %}<button type="button" class="btn btn-primary btn-sm purchaseFromLines" id="builderCrewPurchase">Create labor PO</button>{% endif %}
+        </div>
+    </div>
+    <div class="card-body p-0">
+        {% if not hasCrew %}
+            <p class="text-muted p-3 mb-0">Nobody is on the crew yet.{% if canAdd %} Add people, or the roles you still need to fill.{% endif %}</p>
+        {% else %}
+        <div class="table-responsive">
+        <table class="table table-stack mb-0" id="builderCrewTable">
+            <thead>
+                <tr>
+                    {% if canRank %}<th style="width: 1px;"><span class="sr-only">Order</span></th>{% endif %}
+                    <th>Role</th>
+                    <th>Person</th>
+                    <th>Calls</th>
+                    {% if showCost %}<th class="text-right">Cost</th>{% endif %}
+                    {% if showPrice %}<th class="text-right">Price</th>{% endif %}
+                    <th>Status</th>
+                    {% if canEdit %}<th><span class="sr-only">Actions</span></th>{% endif %}
+                </tr>
+            </thead>
+            <tbody id="builderCrewList">
+            {% for crew in project.crewAssignments %}
+                {% set name = crew.users_name1 ? crew.users_name1 ~ " " ~ crew.users_name2 : crew.crewAssignments_personName %}
+                {% set unfilled = crew.users_userid is null and crew.crewAssignments_personName|default("")|trim is empty %}
+                {% set perUnit = crew.crewAssignments_rateUnit in ["hour", "day", "week"] ? "/" ~ crew.crewAssignments_rateUnit : "" %}
+                {% set lineKey = "crew:" ~ crew.crewAssignments_id %}
+                <tr data-assignment="{{ crew.crewAssignments_id }}"{{ crew.crewAssignments_muted ? ' class="purchaseMuted"'|raw }}>
+                    {% if canRank %}<td class="handle stack-hide text-nowrap" title="Drag to change the order"><i class="fas fa-ellipsis-v" aria-hidden="true"></i> <i class="fas fa-ellipsis-v" aria-hidden="true"></i></td>{% endif %}
+                    <td class="stack-title builderCrewRole">{% include 'project/twigIncludes/purchaseLineCheck.twig' with {'key': lineKey} %}<b>{{ crew.crewAssignments_role }}</b>{% if crew.crewAssignments_comment|length > 0 %}<small class="text-muted d-block" style="white-space: pre-line;">{{ crew.crewAssignments_comment }}</small>{% endif %}</td>
+                    <td class="stack-meta builderCrewPerson">
+                        {% if unfilled %}
+                            {% if canAdd and canEdit %}<button type="button" class="btn btn-sm btn-default builderCrewFill" data-assignment="{{ crew.crewAssignments_id }}" data-role="{{ crew.crewAssignments_role }}">Assign…</button>{% else %}Unfilled{% endif %}
+                        {% elseif crew.users_name1 and "BUSINESS:USERS:VIEW:INDIVIDUAL_USER"|instancePermissions %}
+                            <a href="{{ CONFIG.ROOTURL }}/user.php?id={{ crew.users_userid }}">{{ name }}</a>
+                        {% else %}
+                            {{ name }}
+                        {% endif %}
+                    </td>
+                    <td class="stack-meta builderCrewCalls">
+                        {%- if crew.crewAssignments_rateUnit == "flat" %}Flat rate{% elseif crew.crewAssignments_quantity is not null %}{{ crew.crewAssignments_quantity + 0 }} {{ crew.crewAssignments_rateUnit }}{{ crew.crewAssignments_quantity + 0 == 1 ? "" : "s" }}{% if crew.crewAssignments_actualQuantity|default %} quoted / {{ crew.crewAssignments_actualQuantity + 0 }} {{ crew.crewAssignments_rateUnit }}{{ crew.crewAssignments_actualQuantity + 0 == 1 ? "" : "s" }} actual{% endif %}{% endif %}
+                        {%- if crew.crewAssignments_estimate %} <span class="badge badge-info" title="The client is told this is an estimate, and that they'll pay for the actual time">Estimate</span>{% endif %}
+                        {%- if crew.crewAssignments_start or crew.crewAssignments_end %}<small class="d-block text-muted">{% if crew.crewAssignments_start %}{{ crew.crewAssignments_start|localDate("datetime") }}{% endif %}{% if crew.crewAssignments_end %} to {{ crew.crewAssignments_end|localDate("datetime") }}{% endif %}</small>{% endif %}
+                        {%- if crew.crewAssignments_mealPenalties > 0 and crew.crewAssignments_rateUnit == "hour" %}<small class="text-muted d-block">{{ crew.crewAssignments_mealPenalties }} meal penalt{{ crew.crewAssignments_mealPenalties == 1 ? "y" : "ies" }}</small>{% endif -%}
+                    </td>
+                    {% if showCost %}<td class="text-md-right" data-label="Cost">{% if crew.costTotal is not null %}<span>{{ crew.costTotal|money }}{% if perUnit %} <small class="text-muted d-md-block">{{ crew.crewAssignments_cost|money ~ perUnit }}</small>{% endif %}</span>{% endif %}</td>{% endif %}
+                    {% if showPrice %}<td class="text-md-right" data-label="Price">{% if crew.priceTotal is not null %}<span><b>{{ crew.priceTotal|money }}</b>{% if perUnit %} <small class="text-muted d-md-block">{{ crew.crewAssignments_price|money ~ perUnit }}</small>{% endif %}{% if crew.crewAssignments_discount > 0 %} <small class="text-muted d-block">{{ crew.crewAssignments_discount + 0 }}% off</small>{% endif %}{% if crew.margin|default(null) is not null %} <small class="text-muted d-block">Margin {{ crew.margin|money }}{% if crew.priceTotal > 0 %} ({{ (crew.margin / crew.priceTotal * 100)|round(1) }}%){% endif %}</small>{% endif %}</span>{% endif %}</td>{% endif %}
+                    <td class="builderCrewStatus" data-label="Status"><div>{% if unfilled %}<span class="badge badge-warning">Unfilled</span>{% else %}<span class="badge badge-success">Assigned</span>{% if crew.users_email|length < 1 %} <span class="badge badge-warning">No email</span>{% endif %}{% endif %}{% include 'project/twigIncludes/purchaseLineTags.twig' with {'key': lineKey} %}</div></td>
+                    {% if canEdit %}
+                    <td class="text-right text-nowrap stack-end">
+                        {# As project_crew.twig gives crewScript.twig #}
+                        {% set details = {"id": crew.crewAssignments_id, "name": name ?: "Unfilled role", "role": crew.crewAssignments_role, "comment": crew.crewAssignments_comment, "start": crew.crewAssignments_start ? crew.crewAssignments_start|date("Y-m-d\\TH:i") : "", "end": crew.crewAssignments_end ? crew.crewAssignments_end|date("Y-m-d\\TH:i") : "", "quantity": crew.crewAssignments_quantity is not null ? crew.crewAssignments_quantity + 0 : null, "rateUnit": crew.crewAssignments_rateUnit, "priced": crew.payments_id is not null, "rate": crew.crewRates_id, "meals": crew.crewAssignments_mealPenalties, "overtime": crew.overtimeForm|default(""), "rulesChanged": crew.rulesChanged|default(false), "showName": crew.crewAssignments_showName ?? "", "estimate": crew.crewAssignments_estimate == 1} %}
+                        {% if project.crewMoney.setPrice %}{% set details = details|merge({"price": crew.crewAssignments_price|moneyDecimal, "discount": crew.crewAssignments_discount > 0 ? crew.crewAssignments_discount + 0 : ""}) %}{% endif %}
+                        {% if project.crewMoney.setCost %}{% set details = details|merge({"cost": crew.crewAssignments_cost|moneyDecimal, "actual": crew.crewAssignments_actualQuantity is not null ? crew.crewAssignments_actualQuantity + 0 : null, "priceMode": crew.crewAssignments_priceMode, "markup": crew.crewAssignments_priceMode == "percent" ? crew.crewAssignments_markupPercent + 0 : crew.crewAssignments_markupAmount|moneyDecimal}) %}{% endif %}
+                        <button type="button" title="Edit" aria-label="Edit {{ crew.crewAssignments_role }}" class="btn btn-sm btn-default editCrewAssignment" data-crew="{{ details|json_encode }}"><i class="fa fa-pen"></i></button>
+                        <button type="button" title="Remove from the crew" aria-label="Remove {{ crew.crewAssignments_role }} from the crew" class="btn btn-sm btn-danger {{ unfilled ? "builderCrewRemove" : "deleteCrewAssignment" }}" data-assignment="{{ crew.crewAssignments_id }}" data-priced="{{ crew.payments_id is not null ? 1 : 0 }}"><i class="fa fa-trash"></i></button>
+                    </td>
+                    {% endif %}
+                </tr>
+                {# How overtime, a minimum call or meal penalties make up the row's totals #}
+                {% set priceLines = crew.breakdown.price|default([]) %}
+                {% set costLines = crew.breakdown.cost|default([]) %}
+                {% if priceLines|merge(costLines)|filter(line => line.key != "regular")|length > 0 %}
+                {% for key in ["regular", "overtime", "doubletime", "weeklyovertime", "minimum", "meal"] %}
+                {% set price = priceLines|filter(line => line.key == key)|first %}
+                {% set cost = costLines|filter(line => line.key == key)|first %}
+                {% set line = price ?: cost %}
+                {% if line %}
+                {% set quantity = (line.quantity + 0) ~ (line.unit == "hour" ? (line.quantity + 0 == 1 ? " hour" : " hours")) %}
+                <tr class="builderCrewBreakdown small text-muted" data-breakdown="{{ crew.crewAssignments_id }}">
+                    <td colspan="{{ canRank ? 3 : 2 }}" class="stack-title border-0 py-0 pl-md-4">{{ line.label }}<span class="stack-only">: {{ quantity }}</span></td>
+                    <td class="stack-hide border-0 py-0">{{ quantity }}</td>
+                    {% if showCost %}<td class="text-md-right border-0 py-0" data-label="Cost">{% if cost %}<span>{{ cost.total|money }} at {{ cost.rate|money }}{% if cost.quantity != line.quantity %} for {{ cost.quantity + 0 }} {{ cost.quantity + 0 == 1 ? "hour" : "hours" }}{% endif %}</span>{% endif %}</td>{% endif %}
+                    {% if showPrice %}<td class="text-md-right border-0 py-0" data-label="Price">{% if price %}<span>{{ price.total|money }} at {{ price.rate|money }}</span>{% endif %}</td>{% endif %}
+                    <td class="stack-hide border-0 py-0" colspan="{{ canEdit ? 2 : 1 }}"></td>
+                </tr>
+                {% endif %}
+                {% endfor %}
+                {% endif %}
+            {% endfor %}
+            </tbody>
+            {% if showPrice %}
+            <tbody>
+                <tr id="builderCrewTotals" class="font-weight-bold">
+                    <td colspan="{{ canRank ? 4 : 3 }}" class="stack-title">Crew total{% if project.crewTotals.withoutCost|default(0) > 0 %} <small class="text-muted">{{ project.crewTotals.withoutCost }} priced without a cost, so the margin is less than this</small>{% endif %}{% if project.crewAssignments|filter(crew => crew.crewAssignments_muted)|length > 0 %} <small class="text-muted">Muted crew aren't in the price{{ showCost ? ", and what they cost is counted once they're on a purchase order" }}</small>{% endif %}</td>
+                    {% if showCost %}<td class="text-md-right" data-label="Cost"><span>{{ project.crewTotals.cost|money }}</span></td>{% endif %}
+                    <td class="text-md-right" data-label="Price"><span>{{ project.crewTotals.price|money }}</span></td>
+                    {% if showCost %}<td colspan="{{ canEdit ? 2 : 1 }}"><span>Margin {{ project.crewTotals.margin|money }}{% if project.crewTotals.price > 0 %} ({{ (project.crewTotals.margin / project.crewTotals.price * 100)|round(1) }}%){% endif %}</span></td>{% else %}<td class="stack-hide" colspan="{{ canEdit ? 2 : 1 }}"></td>{% endif %}
+                </tr>
+            </tbody>
+            {% endif %}
+        </table>
+        </div>
+        {% endif %}
+        {% if otherLabor %}<p class="text-muted small px-3 py-2 mb-0" id="builderCrewOther">The quote's labor is {{ FINANCIALS.payments.staff.total|money }}, with {{ otherLabor|money }} of staff lines from the Finance tab that aren't crew.</p>{% endif %}
+    </div>
+</div>
+{% if project.features.vacancies %}
+{% set canRecruit = "PROJECTS:PROJECT_CREW:EDIT:CREW_RECRUITMENT"|instancePermissions %}
+{% if canRecruit or crewRecruitment is not null %}
+<div class="card" id="builderVacancies">
+    <div class="card-header builderCrewHead">
+        <h3 class="card-title">Vacancies</h3>
+        {% if canRecruit %}<div class="builderCrewActions"><a href="{{ CONFIG.ROOTURL }}/project/crew/vacantCrew.php?id={{ project.projects_id }}" class="btn btn-default btn-sm">Manage vacancies</a></div>{% endif %}
+    </div>
+    {% if crewRecruitment is not null %}
+    <ul class="list-group list-group-flush">
+        {% for vacancy in crewRecruitment %}
+        {% set places = vacancy.projectsVacantRoles_slots - vacancy.projectsVacantRoles_slotsFilled %}
+        <li class="list-group-item builderVacancy" data-vacancy="{{ vacancy.projectsVacantRoles_id }}">
+            <div class="builderVacancyText">
+                <b>{{ vacancy.projectsVacantRoles_name }}</b>
+                <small class="text-muted d-block">{{ places }} place{{ places == 1 ? "" : "s" }} left{% if vacancy.projectsVacantRoles_deadline %} · deadline {{ vacancy.projectsVacantRoles_deadline|localDate("datetime") }}{% endif %}</small>
+                {% if vacancy.projectsVacantRoles_description %}<div class="mt-1" style="white-space: pre-line;">{{ vacancy.projectsVacantRoles_description }}</div>{% endif %}
+                {% if vacancy.projectsVacantRoles_personSpecification %}<div class="mt-1" style="white-space: pre-line;"><small class="text-muted d-block">Person specification</small>{{ vacancy.projectsVacantRoles_personSpecification }}</div>{% endif %}
+            </div>
+            <div class="builderVacancyActions">
+                {% if vacancy.waiting is not null %}
+                <span class="badge badge-{{ vacancy.waiting ? "info" : "secondary" }}">{{ vacancy.waiting }} applicant{{ vacancy.waiting == 1 ? "" : "s" }} waiting</span>
+                <a class="btn btn-default btn-sm" href="{{ CONFIG.ROOTURL }}/project/crew/applications.php?id={{ vacancy.projectsVacantRoles_id }}">Review and assign</a>
+                {% endif %}
+                <a class="btn btn-default btn-sm" href="{{ CONFIG.ROOTURL }}/project/crew/vacancy.php?id={{ vacancy.projectsVacantRoles_id }}&from=project">More info and {{ vacancy.projectsVacantRoles_firstComeFirstServed ? "sign up" : "apply" }}</a>
+            </div>
+        </li>
+        {% else %}
+        <li class="list-group-item text-muted">There are no open vacancies for this project.</li>
+        {% endfor %}
+    </ul>
+    {% endif %}
+</div>
+{% endif %}
+{% endif %}
+{% if canAdd %}
+<div class="modal fade" id="addCrewModal">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title">Add crew to {{ project.projects_name }}</h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+            </div>
+            <div class="modal-body">
+                <form id="addCrewModal-form">
+                    <input type="hidden" name="projects_id" value="{{ project.projects_id }}"/>
+                    <div class="form-group">
+                        <label for="addCrewModal-users">People</label>
+                        <select class="form-control" multiple="multiple" id="addCrewModal-users"></select>
+                        <small class="form-text text-muted">Leave empty to add a role nobody has yet, and assign someone later.</small>
+                    </div>
+                    <div class="form-group" id="addCrewModal-places">
+                        <label for="addCrewModal-count">Places to fill</label>
+                        <input class="form-control" type="number" min="1" max="20" step="1" id="addCrewModal-count" value="1" required>
+                    </div>
+                    {% include 'project/twigIncludes/crewFields.twig' with {'prefix': 'addCrewModal', 'mutedName': 'crewAssignments_muted'} %}
+                </form>
+            </div>
+            <div class="modal-footer justify-content-between">
+                <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+                <button type="submit" form="addCrewModal-form" class="btn btn-primary" id="addCrewModal-button">Add</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% if canEdit %}
+<div class="modal fade" id="editCrewModal">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title">Edit <span id="editCrewModal-name"></span></h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+            </div>
+            <div class="modal-body">
+                <form id="editCrewModal-form">
+                    <input type="hidden" name="crewAssignments_id" value=""/>
+                    {% include 'project/twigIncludes/crewFields.twig' with {'prefix': 'editCrewModal', 'actualTime': true} %}
+                </form>
+            </div>
+            <div class="modal-footer justify-content-between">
+                <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+                <button type="submit" form="editCrewModal-form" class="btn btn-primary" id="editCrewModal-button">Save</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% if canAdd and canEdit %}
+<div class="modal fade" id="builderCrewFillModal">
+    <div class="modal-dialog">
+        <form class="modal-content" id="builderCrewFillForm">
+            <div class="modal-header">
+                <h4 class="modal-title">Assign <span id="builderCrewFillRole"></span></h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+            </div>
+            <div class="modal-body">
+                <label for="builderCrewFillPerson">Person</label>
+                <select class="form-control" id="builderCrewFillPerson"></select>
+                <small class="form-text text-muted">The role's calls and rates stay as they are. Someone with an account is told by email.</small>
+            </div>
+            <div class="modal-footer justify-content-between">
+                <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+                <button type="submit" class="btn btn-primary">Assign</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+{% if hasCrew and "PROJECTS:PROJECT_CREW:VIEW:EMAIL_CREW"|instancePermissions %}
+{% set withEmail = project.crewAssignments|filter(crew => crew.users_email) %}
+<div class="modal fade" id="emailCrewModal">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title">Crew emails for {{ project.projects_name }}</h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+            </div>
+            <div class="modal-body">
+                {% if withEmail %}<p class="mb-0 text-break" id="builderCrewEmails">{% for crew in withEmail %}{{ crew.users_name1 }} {{ crew.users_name2 }} &lt;{{ crew.users_email }}&gt;{{ loop.last ? "" : ", " }}{% endfor %}</p>{% else %}<p class="mb-0 text-muted">None of the crew have an email address.</p>{% endif %}
+            </div>
+            <div class="modal-footer justify-content-between">
+                <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+                {% if withEmail %}<a href="mailto:?subject={{ project.projects_name|url_encode }}&bcc={{ withEmail|map(crew => crew.users_email|url_encode)|join(",") }}" class="btn btn-primary">Launch email client</a>{% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{# Only its call sheet dialog, which is all it has without a contract #}
+{% if hasCrew %}{% include 'project/twigIncludes/quoteRevisionModals.twig' with {'contract': null} %}{% endif %}
+{% if purchaseLines|length > 0 or canAdd %}{% include 'project/twigIncludes/purchaseOrderFromLines.twig' %}{% endif %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.6/Sortable.min.js" integrity="sha512-csIng5zcB+XpulRUa+ev1zKo7zRNGpEaVfNB9On1no9KYTEY/rLGAEEpvgdw6nim1WdTuihZY1eqZ31K7/fZjw==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script>
+$(document).ready(function () {
+    // Purchase orders made from several people at once are listed on the project's Documents tab
+    if (location.hash === "#file-view") location.replace("{{ classicUrl|escape('js') }}#file-view");
+    {% if canAdd or canEdit %}
+    {% include 'project/twigIncludes/crewScript.twig' %}
+    {% endif %}
+    {% if canAdd %}
+    // Chooses people who have an account, or names typed in
+    function personPicker(select, options) {
+        select.select2($.extend({
+            tags: true,
+            theme: "bootstrap4",
+            width: "100%",
+            dropdownParent: select.closest(".modal"),
+            placeholder: "Search for people, or type a name",
+            createTag: function (params) {
+                var name = $.trim(params.term);
+                return name === "" ? null : {id: name, text: name};
+            },
+            templateSelection: function (person) {
+                if (!person.id) return person.text;
+                return person.email ? person.text + (person.clashes.length ? " (clash)" : "") : "Name: " + person.text;
+            },
+            templateResult: function (person) {
+                if (!person.id || person.loading) return person.text;
+                if (!person.email) return "Add name: " + person.text;
+                var result = $("<span>").text(person.text + " (" + person.email + ") ");
+                return person.clashes.length ? result.append($('<span class="badge badge-danger">').text("Clash with " + person.clashes.join(", "))) : result;
+            },
+            ajax: {
+                url: "{{ CONFIG.ROOTURL }}/api/projects/crew/searchUser.php",
+                dataType: "json",
+                type: "POST",
+                delay: 250,
+                data: function (params) { return {term: params.term || "", projects_id: {{ project.projects_id }}}; },
+                processResults: function (data) {
+                    return {results: $.map((data && data.result && data.response) || [], function (person) {
+                        return {id: person.users_userid, text: person.users_name1 + " " + person.users_name2, email: person.users_email, clashes: person.clashes};
+                    })};
+                }
+            }
+        }, options));
+        // Select2 measured its search box while the modal was hidden, which left it no width: measure it again
+        select.closest(".modal").on("shown.bs.modal", function () { select.trigger("change"); });
+    }
+    personPicker($("#addCrewModal-users"), {multiple: true, tokenSeparators: [","]});
+    $("#addCrewModal-users").on("change", function () {
+        var empty = $(this).val().length === 0;
+        $("#addCrewModal-places").toggle(empty).find("input").prop("disabled", !empty);
+    });
+    $("#addCrewModal-form").on("submit", function (event) {
+        event.preventDefault();
+        var people = $("#addCrewModal-users").val(), formData = crewFormData($(this));
+        if (people.length) ajaxcall("projects/crew/assign.php", {formData: formData, users: people}, function () { location.reload(); }, false);
+        else ajaxcall("projects/builder/crew/addRole.php", {formData: formData, count: $("#addCrewModal-count").val()}, function () { location.reload(); }, false);
+    });
+    {% if canEdit %}
+    personPicker($("#builderCrewFillPerson"), {});
+    $(".builderCrewFill").click(function () {
+        $("#builderCrewFillForm").data("assignment", $(this).data("assignment"));
+        $("#builderCrewFillRole").text($(this).data("role"));
+        $("#builderCrewFillPerson").empty().trigger("change");
+        $("#builderCrewFillModal").modal("show");
+    });
+    $("#builderCrewFillForm").on("submit", function (event) {
+        event.preventDefault();
+        var person = $("#builderCrewFillPerson").val();
+        if (person) ajaxcall("projects/builder/crew/fill.php", {crewAssignments_id: $(this).data("assignment"), person: person}, function () { location.reload(); }, false);
+    });
+    {% endif %}
+    {% endif %}
+    {% if canEdit %}
+    // As crewScript.twig does for a person, with nobody to tell
+    $(".builderCrewRemove").click(function () {
+        var id = $(this).data("assignment");
+        bootbox.confirm("Remove this role" + ($(this).data("priced") ? " and take its price off the quote" : "") + "?", function (yes) {
+            if (yes) ajaxcall("projects/crew/unassign.php", {crewAssignments_id: id}, function () { location.reload(); });
+        });
+    });
+    {% endif %}
+    {% if canRank %}
+    var list = $("#builderCrewList");
+    if (list.length) Sortable.create(list[0], {
+        handle: ".handle",
+        draggable: "tr[data-assignment]",
+        animation: 150,
+        onUpdate: function () {
+            // The lines that make up someone's total follow them
+            list.children("[data-assignment]").each(function () { $(this).after(list.children("[data-breakdown=" + $(this).data("assignment") + "]")); });
+            ajaxcall("projects/crew/sortRank.php", {
+                order: list.children("[data-assignment]").map(function () { return $(this).data("assignment"); }).get(),
+                projects_id: {{ project.projects_id }}
+            }, null, true);
+        }
+    });
+    {% endif %}
+});
+</script>

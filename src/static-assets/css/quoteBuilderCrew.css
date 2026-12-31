@@ -1,0 +1,50 @@
+/* The Quote Builder's Crew lens (project/twigIncludes/quoteBuilder/crewLens.twig). Colors come from the theme (themes.css) */
+.builderCrewHead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem 1rem;
+}
+.builderCrewHead::after {
+    content: none;
+}
+.builderCrewActions,
+.builderVacancyActions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+}
+#builderCrewTable td {
+    vertical-align: middle;
+}
+#builderCrewTable .handle {
+    cursor: move;
+}
+#builderCrewTable .builderCrewRole,
+.builderVacancyText {
+    overflow-wrap: anywhere;
+}
+#builderCrewTotals {
+    border-top: 1px solid var(--theme-border);
+}
+.builderVacancy {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem 1.5rem;
+}
+.builderVacancyText {
+    flex: 1 1 16rem;
+    min-width: 0;
+}
+@media (max-width: 599.98px) {
+    #builderCrewTable > tbody > tr.builderCrewBreakdown {
+        border-top: 0;
+    }
+}
+@media (min-width: 600px) {
+    #builderCrewTable .builderCrewRole {
+        min-width: 11rem;
+    }
+}

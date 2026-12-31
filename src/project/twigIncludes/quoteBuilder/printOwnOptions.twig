@@ -1,0 +1,41 @@
+{# Print or send: what a change order and a call sheet ask for, as their dialogs on the classic page do (quoteRevisionModals.twig) #}
+{% if USERDATA.instance.instances_logo %}<input type="hidden" name="instancelogo" value="on">{% endif %}
+<div class="card">
+    <div class="card-body">
+        {% if type == 'changeOrder' %}
+            <p class="mb-0">{{ contract.open ? "This is a new revision of " ~ contract.open.printed ~ ". It" : "This" }} lists everything that has changed since {{ contract.tip.printed }} was accepted: {{ contract.unissued.delta|moneyChange }}{{ contract.unissued.dates ? ", with new dates" }}. It becomes part of the contract once you mark it as accepted.</p>
+        {% else %}
+            {% set canEditNotes = "PROJECTS:PROJECT_CREW:EDIT"|instancePermissions %}
+            <div class="form-group">
+                <div class="font-weight-bold">Days</div>
+                {# Sent even when no day is ticked, so that none are listed rather than all of them #}
+                <input type="hidden" name="days[]" value="">
+                {% for day in callSheetDays %}
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="days[]" value="{{ day }}" id="callSheetDay{{ loop.index }}" checked>
+                        <label class="form-check-label" for="callSheetDay{{ loop.index }}">{{ day == "none" ? "Crew without a start time" : day|localDate("weekdayDate") }}</label>
+                    </div>
+                {% else %}
+                    <p class="text-muted mb-0">Nobody is on the crew yet.</p>
+                {% endfor %}
+            </div>
+            <div class="form-group">
+                <div class="font-weight-bold">Show</div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="vacancies" id="callSheetVacancies" checked>
+                    <label class="form-check-label" for="callSheetVacancies">Vacancies, as Open</label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="phones" id="callSheetPhones">
+                    <label class="form-check-label" for="callSheetPhones">Phone numbers</label>
+                    <small class="form-text text-muted">Those crew gave when they applied for a role on this project.</small>
+                </div>
+            </div>
+            <div class="form-group mb-0">
+                <label for="callSheetNotes">Notes</label>
+                <textarea class="form-control" id="callSheetNotes" rows="8" maxlength="5000" placeholder="Parking, dress code, what to bring..." {{ canEditNotes ? '' : 'readonly' }}>{{ project.projects_callSheetNotes }}</textarea>
+                <small class="form-text text-muted" id="callSheetNotesState">{{ canEditNotes ? "Kept for this project's next call sheet." : "Only people who can edit the crew can change these." }}</small>
+            </div>
+        {% endif %}
+    </div>
+</div>

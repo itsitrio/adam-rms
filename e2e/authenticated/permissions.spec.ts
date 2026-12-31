@@ -45,6 +45,7 @@ const writeCases: ApiCase[] = [
   { endpoint: "/api/projects/assets/unassign.php", permission: "PROJECTS:PROJECT_ASSETS:CREATE:ASSIGN_AND_UNASSIGN", params: (a) => ({ assetsAssignments: [a.assignmentId] }) },
   { endpoint: "/api/projects/crew/edit.php", permission: "PROJECTS:PROJECT_CREW:EDIT", params: (a) => ({ crewAssignments_id: a.crewAssignmentId, crewAssignments_comment: "Changed by e2e" }) },
   { endpoint: "/api/projects/crew/sortRank.php", permission: "PROJECTS:PROJECT_CREW:EDIT:CREW_RANKS", params: (a) => ({ projects_id: a.projectId, order: [a.crewAssignmentId] }) },
+  { endpoint: "/api/projects/builder/crew/addRole.php", permission: "PROJECTS:PROJECT_CREW:CREATE", params: (a) => ({ formData: formData({ projects_id: a.projectId, crewAssignments_role: "Role by e2e" }) }), ...withBeta("quote-builder") },
   { endpoint: "/api/projects/crew/crewRoles/apply.php", permission: "PROJECTS:PROJECT_CREW:VIEW:VIEW_AND_APPLY_FOR_CREW_ROLES", params: (a) => ({ formData: formData({ projectsVacantRoles_id: a.vacantRoleId }) }) },
   { endpoint: "/api/projects/crew/crewRoles/accept.php", permission: "PROJECTS:PROJECT_CREW:EDIT:CREW_RECRUITMENT", params: (a) => ({ projectsVacantRolesApplications_id: a.vacancyApplicationId }) },
   { endpoint: "/api/projects/crew/crewRoles/reject.php", permission: "PROJECTS:PROJECT_CREW:EDIT:CREW_RECRUITMENT", params: (a) => ({ projectsVacantRolesApplications_id: a.vacancyApplicationId, message: "e2e" }) },

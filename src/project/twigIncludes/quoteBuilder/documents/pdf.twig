@@ -1,0 +1,103 @@
+{# The Quote Builder's documents (builderPdf.php). These templates started as a copy of classic's (project/pdf.twig), and print the same for a project without groups #}<!doctype html>
+<html lang='en'>
+<head>
+    <meta charset='utf-8'>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.6/pdfmake.min.js" integrity="sha512-7BzHjLXs8xehClrkJEtJtAwXxcbLast87k+XekuItHxrMr/v6POWkoKS2/8CU6DHdIjY+A4NwvsBQ8PxoRH7xQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.6/vfs_fonts.min.js" integrity="sha512-P0bOMePRS378NwmPDVPU455C/TuxDS+8QwJozdc7PGgN8kLqR4ems0U/3DeJkmiE31749vYWHvBOtR+37qDCZQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script>
+    window.addEventListener("DOMContentLoaded", function () {
+        {% set boxed = DOCUMENTS.layout != 'current' %}
+        {% set printInvoice = INVOICE and (not INVOICE.plain or GET['projectAccount'] or GET['previouslyInvoiced'] or GET['notYetInvoiced']) %}
+        {% include 'project/twigIncludes/pdfSetup.twig' %}
+        {% if boxed or printInvoice %}{% include 'project/twigIncludes/quoteBuilder/documents/blocks.twig' %}{% endif %}
+        {# The document's number and revision, or its version where it has no number: with the client and project on every page #}
+        {% set runningReference = DOCUMENTNUMBERPRINTED ?: (fileNumber ? documentReference(DOCUMENTS, documentType, project.projects_id, fileNumber, DOCUMENTNUMBER) : '') %}
+        {% set issued = (INVOICEDATES ? INVOICEDATES.issue : "now")|date(DOCUMENTS.dateFormat) %}
+        {% set projectTemplate = 'project/twigIncludes/quoteBuilder/documents/' ~ ({changeOrder: 'changeOrder.twig', callSheet: 'callSheet.twig'}[documentType] ?? (boxed ? 'projectBoxed.twig' : 'project.twig')) %}
+        {# The column of prices after discounts: only if something printed has a discount, as otherwise it repeats the prices. It stays if the prices aren't printed, as it is then the only price on each line #}
+        {% set discountColumn = GET['discounts'] and (not GET['prices'] or [{project: project, FINANCIALS: FINANCIALS}]|merge(CHILDREN)|filter(part => part.project.projectsTypes_config_finance == 1 and (
+            (GET['assets'] and part.project.projectsTypes_config_assets == 1 and part.FINANCIALS.quote.discounted)
+            or (GET['subHires'] and part.FINANCIALS.payments.subHire.discounts|moneyPositive) or (GET['sales'] and part.FINANCIALS.payments.sales.discounts|moneyPositive) or (GET['staff'] and part.FINANCIALS.payments.staff.discounts|moneyPositive)
+        ))|length > 0) %}
+        var docDefinition = {
+            content: [
+                {% if GET['coverPage'] %}
+                    {% include 'project/twigIncludes/quoteBuilder/documents/cover.twig' %}
+                {% endif %}
+                {% if CHILDREN|length > 0 %}
+                    {% include 'project/twigIncludes/quoteBuilder/documents/summary.twig' %}
+                    { text: "", pageBreak: 'after' },
+                {% endif %}
+                {% for part in [{project: project, FINANCIALS: FINANCIALS, printInvoice: printInvoice}]|merge(CHILDREN|default([])|map(child => {project: child.project, FINANCIALS: child.FINANCIALS, printInvoice: false})) %}
+                    {% if not loop.first %}{ text: "", pageBreak: 'after' },{% endif %}
+                    docSetup.part({
+                        reference: {{ (runningReference ?: GET['fileType'])|jsString }},
+                        names: [{{ part.project.projects_name|jsString }}, {{ (part.project.projectsTypes_config_client == 1 ? part.project.clients_name : '')|jsString }}],
+                        date: {{ issued|jsString }}
+                    }, [
+                        {% include projectTemplate with {"project": part.project, "FINANCIALS": part.FINANCIALS, "printInvoice": part.printInvoice} %}
+                    ]),
+                {% endfor %}
+            ],
+            {# On every page but the first, which is the cover if there is one. Without a cover the business chooses whether the first page has them #}
+            {% set onFirstPage = DOCUMENTS.firstPage and not GET['coverPage'] %}
+            {% set runningNames = (project.projectsTypes_config_client == 1 and project['clients_name'] ? project['clients_name']|u.truncate(22, '…') ~ " - ") ~ project['projects_name']|u.truncate(28, '…') %}
+            header: function(currentPage) {
+                return docSetup.running(currentPage, currentPage === 1 && !{{ onFirstPage ? 'true' : 'false' }} ? null : {
+                    columns: [
+                        {text: "{{ (DOCUMENTS.headerText != "" ? DOCUMENTS.headerText : USERDATA['instance']['instances_name'])|escape("js") }}", width: "38%"},
+                        {text: "{{ GET['fileType']|escape("js") }}", alignment: 'center', width: "14%"},
+                        { text: [{ text: {{ runningNames|jsString }}, noWrap: true }{% if runningReference %}, "\n", { text: {{ runningReference|jsString }}, bold: true }{% endif %}], alignment: 'right', width: "48%"}
+                    ],
+                    {# Small enough for the number to go under the names: anything that doesn't fit in the page's margin isn't printed #}
+                    {% if boxed %}fontSize: 8, margin: [40, 15, 40, 0]{% else %}fontSize: 9, margin: [40, 13, 40, 0]{% endif %}
+                });
+            },
+            footer: function(currentPage, pageCount) {
+                return docSetup.running(0, currentPage === 1 && !{{ onFirstPage ? 'true' : 'false' }} ? null : {
+                    columns: [
+                        {text: "{{ "now"|date(DOCUMENTS.dateTimeFormat)|escape("js") }}", width: "40%"},
+                        {text: {% if boxed %}'Page ' + currentPage + ' of ' + pageCount{% else %}currentPage.toString() + '/' + pageCount{% endif %}, alignment: 'center', width: "20%"},
+                        {text: "{{ (DOCUMENTS.footerText != "" ? DOCUMENTS.footerText : "Generated by AnthroRMS")|escape("js") }}", alignment: 'right', width: "40%" }]
+                    {% if boxed %}, fontSize: 8{% endif %}, margin: [40, 20, 40, 20]
+                });
+            },
+            pageBreakBefore: docSetup.pageBreakBefore,
+            defaultStyle: docSetup.style(),
+            {% if GET['draft'] %}watermark: { text: 'DRAFT', opacity: 0.2, bold: true, italics: false },{% endif %}
+            pageSize: '{{ DOCUMENTS.pageSize == 'LETTER' ? 'LETTER' : 'A4' }}',
+            pageOrientation: 'portrait',
+            pageMargins: [ 40, 40, 40, 40 ],
+            info: {
+                title: "{% if project.projectsTypes_config_client == 1 and project['clients_name'] %}{{  project['clients_name']|escape("js") }} - {% endif %}{{ project['projects_name']|escape("js") }}",
+                author: "{{ USERDATA['instance']['instances_name']|escape("js") }}",
+                subject: "{{ project['projects_name']|escape("js") }}",
+                keywords: 'AnthroRMS',
+            },
+            compress: true,
+        };
+        {% set name = project['projects_name'] ~ " - " %}
+        {% include 'project/twigIncludes/pdfOutput.twig' with {
+            draftName: name ~ "Draft " ~ GET['fileType'], storedName: name ~ GET['fileType'] ~ " " ~ DOCUMENTNUMBERPRINTED,
+            uploadTo: "s3files/uploadProjectInvoice.php",
+            uploadFields: {type: GET['type'], fileNumber: fileNumber, documents_id: DOCUMENTNUMBER.documents_id ?? '', snapshot: SNAPSHOTHASH, same: SAMEREVISION ? '1' : '', id: project['projects_id']}
+        } %}
+    });
+    </script>
+</head>
+<body>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pace/1.0.2/pace.min.js" integrity="sha256-EPrkNjGEmCWyazb3A/Epj+W7Qm2pB9vnfXw+X6LImPM=" crossorigin="anonymous"></script>
+    <link rel="stylesheet" href="{{ CONFIG.ROOTURL }}/static-assets/libs/pace/pace.css">
+    <!--Pace Loader-->
+    <script>
+        window.paceOptions = {
+            startOnPageLoad: false,
+            document: false,
+            eventLag: false,
+            ajax: false,
+        };
+        Pace.start();
+    </script>
+    Generating PDF, please wait...
+</body>
+</html>
