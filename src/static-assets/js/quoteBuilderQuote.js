@@ -319,6 +319,22 @@ $(document).ready(function () {
         save(changeCalls(line, values), { "items": line.attr("data-items"), "field": "" });
     });
 
+    /* Keeping equipment on the project without printing it. Other lines have no such choice */
+    function hideable(lines) {
+        return lines.filter(function () { return lineData($(this)).fields.hidden !== undefined; });
+    }
+    /** Whether these lines are all hidden now, so are to be shown */
+    function areHidden(lines) {
+        return lines.filter(function () { return lineData($(this)).fields.hidden != 1; }).length < 1;
+    }
+    function hideLines(lines, hide, focus) {
+        var assignments = [];
+        lines.each(function () {
+            assignments = assignments.concat(lineData($(this)).edit.assignments.filter(function (id) { return assignments.indexOf(id) < 0; }));
+        });
+        save([["projects/assets/setHidden.php", { "assetsAssignments": assignments, "assetsAssignments_hidden": hide ? 1 : 0 }]], focus);
+    }
+
     /* Taking lines off the project */
     function removeLines(lines) {
         var calls = [], equipment = [], elsewhere = false, left = 0;
@@ -397,9 +413,13 @@ $(document).ready(function () {
                 menuChoice(menu, "Split…", "fa-cut", function () { splitDialog(line); });
             }
         }
+        if (data.remove || hideable(line).length) divide(menu);
+        if (hideable(line).length) {
+            var hidden = areHidden(line);
+            menuChoice(menu, hidden ? "Show on quote" : "Hide on quote", hidden ? "fa-eye" : "fa-eye-slash", function () { hideLines(line, !hidden, { "items": line.attr("data-items"), "field": "" }); });
+        }
         if (data.remove) {
-            divide(menu);
-            menuChoice(menu, "Remove…", "fa-trash", function () { removeLines(line); });
+            menuChoice(menu, "Remove from project…", "fa-trash", function () { removeLines(line); });
         }
     });
     function splitDialog(line) {
@@ -545,11 +565,17 @@ $(document).ready(function () {
         var count = selected().length;
         $("#builderSelected").toggleClass("d-none", count < 1);
         $("#builderSelectedCount").text(plural(count, "line") + " selected");
+        var able = hideable(selected());
+        $("#builderSelectedHide").toggleClass("d-none", able.length < 1).text(areHidden(able) ? "Show on quote" : "Hide on quote");
     }
     $(document).on("change", ".builderCheck", showSelected);
     $(document).on("click", "#builderSelectedClear", function () {
         $(".builderCheck").prop("checked", false);
         showSelected();
+    });
+    $(document).on("click", "#builderSelectedHide", function () {
+        var able = hideable(selected());
+        hideLines(able, !areHidden(able));
     });
     $(document).on("click", "#builderSelectedRemove", function () { removeLines(selected()); });
     $(document).on("click", "#builderSelectedDiscount", function () {

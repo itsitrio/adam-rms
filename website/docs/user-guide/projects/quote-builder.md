@@ -72,7 +72,7 @@ A group holds several headings, such as **Main stage** with Video, Audio and Lig
 - Drag a heading into a group or out of it, or use **Move to group** in its **⋯** menu. Drag a group to move everything in it.
 - **Duplicate** makes a group with the same headings, empty. Lines aren't copied, as that would book the equipment twice.
 - Deleting a group keeps its headings, outside a group, unless you choose to delete them too.
-- **Start from a template** adds a group with your usual headings. **Save as a template** in a group's **⋯** menu makes one for everyone in your business, and needs permission to edit business settings.
+- **Start from a template** adds a group with your usual headings. **Save as a template** in a group's **⋯** menu makes one for everyone in your business. Anyone who can change headings can save and delete templates.
 - **Outline** lists the groups and headings with their totals. Click one to go to it.
 
 Only the Quote Builder has groups. The classic tabs, and documents printed from them, show the same headings in the same order without them.
@@ -88,7 +88,14 @@ Click a value with a dashed outline to change it, then press Enter. **Edit** in 
 
 Crew are priced in [**Crew**](#crew), which their **⋯** menu opens.
 
-Tick several lines to move, discount or remove them together. Removing equipment takes it off the project, not only its quote.
+Tick several lines to move, discount, hide or remove them together.
+
+### Hide or remove
+
+A line's **⋯** menu has two ways to take equipment off the quote:
+
+- **Hide on quote** keeps it on the project and on delivery notes, but leaves it off quotes and invoices. It is marked **Hidden**, and **Show on quote** puts it back. It is still charged for, so it stays in the quote's total. To change that too, set **Charge for** to **Don't charge for it**.
+- **Remove from project** takes it off the project altogether, so others can book it.
 
 ### Totals and checks
 
@@ -118,7 +125,8 @@ Equipment is grouped under your quote headings, then by category for what is und
 - Tick assets, or a whole line, and use the buttons above the list to set their status, comment, custom price, discount or quote heading, to hide them from the quote, or to remove them. With nothing ticked, **Set status** changes every asset on the project.
 - **Swap** replaces an asset with another of the same type that is free, and the bin removes it.
 - For an [unserialized asset](../assets/unserialized-assets), click the number of units to change how many the project needs.
-- **Update to current rates** and **Asset Dispatch** work as on the classic tabs.
+- **Update to current rates** re-prices equipment at the day and week rates it has now, after showing you what changes. Set prices and discount percentages stay as they are.
+- **Asset Dispatch** works as on the classic tab.
 
 ## Print or send
 
