@@ -67,6 +67,18 @@ const menu = async (of: Locator, choice: string) => {
   await of.locator("[data-toggle=dropdown]").first().click();
   await of.locator(".dropdown-menu.show").getByText(choice, { exact: true }).click();
 };
+/** The lines under each heading of the classic Quote Layout tab, and those under none, by what kind they are and their names */
+async function classicBoard(session: Session, project: number) {
+  const { body } = await session.page(`/project/?id=${project}`);
+  const from = body.indexOf('id="quoteBoard"');
+  const board: Record<string, string[]> = {};
+  let lines: string[] = [];
+  for (const [, heading, name, unplaced] of body.slice(from, body.indexOf("</table>", from)).matchAll(/data-sectionid="\d+" data-name="([^"]*)"|<tr class="quoteRow[^>]*data-name="([^"]*)"|class="(quoteUnplaced)"/g)) {
+    if (name === undefined) board[unplaced ? "Unplaced" : heading] = lines = [];
+    else lines.push(name);
+  }
+  return board;
+}
 const lineMenu = (page: Page, name: string | RegExp, choice: string) => menu(line(page, name).locator(".builderLineMenu"), choice);
 /** Changes a value where it is in the line */
 async function change(page: Page, name: string | RegExp, field: string, value: string) {
@@ -95,13 +107,43 @@ test("a quote is laid out and priced in the lens", async ({ browser, asA, tenant
   await expect(total("margin")).toHaveText("£205.00 · 40.6%");
   await expect(check("unplaced")).toContainText("2 lines under no heading");
 
+  await test.step("the filter, and what there is to check before sending", async () => {
+    const filter = page.locator("#builderFilter");
+    const shown = page.locator(".builderLine:visible .builderLineName");
+    const close = async (name: string) => { await heading(page, name).locator(".builderToggle").click(); await expect(heading(page, name).locator(".builderBucket")).toBeHidden(); };
+    await close("Audio");
+    await filter.fill("tested ON"); // Those under a heading that is shut are found too
+    await expect(shown).toHaveText(["Tested on site"]);
+    await expect(heading(page, "Unplaced")).toBeHidden();
+    await filter.fill(" led wall ");
+    await expect(shown).toHaveText(["LED wall panels"]);
+    await expect(heading(page, "Audio")).toBeHidden();
+    await expect(page.locator(".builderKindName:visible")).toHaveCount(1);
+    await change(page, "LED wall panels", "quantity", "2");
+    await expect(filter, "it stays through a change").toHaveValue(" led wall ");
+    await expect(shown).toHaveText(["LED wall panels"]);
+    await filter.fill("nothing like this");
+    await expect(shown).toHaveCount(0);
+    await filter.fill("");
+    await expect(heading(page, "Audio")).toBeVisible();
+    await expect(heading(page, "Audio").locator(".builderBucket"), "and is shut again after").toBeHidden();
+
+    await close("Unplaced");
+    await filter.fill("tested");
+    await check("unplaced").getByRole("button").click();
+    await expect(filter).toHaveValue("");
+    await expect(page.locator(".builderFound .builderLineName"), "the two lines it is about, and no others").toHaveText([type, "LED wall panels"]);
+    await expect(line(page, type)).toBeInViewport();
+    await expect(heading(page, "Audio").locator(".builderBucket"), "what it isn't about stays shut").toBeHidden();
+    await heading(page, "Audio").locator(".builderToggle").click();
+  });
+
   await test.step("values are changed where they are", async () => {
     await change(page, type, "discount", "10");
     await expect(line(page, type)).toHaveText(/1 day\s+10%\s+£90\.00/);
     await expect(line(page, type).locator("[data-field=discount]"), "the focus stays where it was").toBeFocused();
     await change(page, type, "price", "20");
     await expect(line(page, type)).toHaveText(/Set price: £20\.00 each[^]*Set price\s+10%\s+£180\.00/);
-    await change(page, "LED wall panels", "quantity", "2");
     await change(page, "LED wall panels", "price", "350.50");
     await expect(line(page, "LED wall panels")).toHaveText(/Subrental[^]*2\s+Fixed\s+—\s+£701\.00/);
     expect(dbQuery("SELECT payments_supplier, payments_cost FROM payments WHERE projects_id = ?", [project]), "what the lens doesn't show is kept").toEqual([{ payments_supplier: "Some Rental House", payments_cost: 30000 }]);
@@ -155,9 +197,17 @@ test("a quote is laid out and priced in the lens", async ({ browser, asA, tenant
     await answer(page, "Haze is subject to the venue", "Save");
     expect(await page.locator("#builderSections h3").allInnerTexts()).toEqual(["Audio", "Light & <b>haze</b>", "Video"]);
     expect(await under(page, "Light & <b>haze</b>")).toEqual(["Haze is subject to the venue"]);
+    await page.locator("#builderNewNote").click();
+    const note = page.locator(".bootbox");
+    await note.getByLabel("Text").fill("Haze fluid");
+    await note.getByLabel("Heading").selectOption("Video");
+    await note.getByLabel("Quantity").fill("3");
+    await note.getByLabel("Price each").fill("2.50");
+    await saved(page, () => note.getByRole("button", { name: "Save" }).click());
+    await expect(line(heading(page, "Video"), "Haze fluid")).toHaveText(/3\s+Fixed\s+£7\.50/);
     await menu(heading(page, "Video").locator(".builderSectionMenu"), "Delete…");
     await saved(page, () => page.locator(".bootbox").getByRole("button", { name: "Delete" }).click());
-    expect(await under(page, "Unplaced")).toEqual(["LED wall panels"]);
+    expect((await under(page, "Unplaced")).sort()).toEqual(["Haze fluid", "LED wall panels"]);
   });
 
   await test.step("lines and headings are dragged", async () => {
@@ -185,12 +235,33 @@ test("a quote is laid out and priced in the lens", async ({ browser, asA, tenant
   await test.step("several lines at once", async () => {
     for (const name of [type, "LED wall panels", "Haze is subject"]) await line(page, name).locator(".builderCheck").check();
     await expect(page.locator("#builderSelectedCount")).toHaveText("3 lines selected");
+    await page.locator("#builderSelectedClear").click();
+    await expect(page.locator("#builderSelected")).toBeHidden();
+    await expect(page.locator(".builderCheck:checked")).toHaveCount(0);
+    for (const name of [type, "LED wall panels", "Haze is subject"]) await line(page, name).locator(".builderCheck").check();
     await page.locator("#builderSelectedDiscount").click();
     await expect(page.locator(".bootbox")).toContainText("1 line can't be discounted");
     await answer(page, "50");
     await expect(line(page, type)).toHaveText(/50%\s+£120\.00/);
     await expect(line(page, "LED wall panels")).toHaveText(/50%\s+£350\.50/);
+    expect(one("SELECT assetsAssignments_discount v FROM assetsAssignments WHERE assetsAssignments_id = ?", [assignment])).toBe(50);
+    expect(dbQuery("SELECT payments_discount d, payments_amount a, payments_quantity q FROM payments WHERE projects_id = ?", [project])).toEqual([{ d: "50.00", a: 35050, q: 2 }]);
+
+    // Moved together, then one by one
     for (const name of ["LED wall panels", "Haze is subject"]) await line(page, name).locator(".builderCheck").check();
+    await saved(page, () => menu(page.locator(".builderSelectedMove"), "Audio"));
+    await expect(page.locator("#builderSelected")).toBeHidden();
+    const both = await under(page, "Audio");
+    expect([both.slice(0, 2), both.slice(2).sort()]).toEqual([[expect.stringMatching(type), "Tested on site"], ["Haze is subject to the venue", "LED wall panels"]]);
+    await saved(page, () => lineMenu(page, "LED wall panels", "To the top"));
+    await saved(page, () => lineMenu(page, "LED wall panels", "Down"));
+    const order = [expect.stringMatching(type), "LED wall panels", "Tested on site", "Haze is subject to the venue"];
+    expect(await under(page, "Audio")).toEqual(order);
+    expect(await classicBoard(asA, project), "as classic has them").toEqual({ "Light &amp; &lt;b&gt;haze&lt;/b&gt;": [], Audio: order, Unplaced: ["Haze fluid"] });
+    await check("empty").getByRole("button").click();
+    await expect(page.locator(".builderFound h3")).toHaveText(["Light & <b>haze</b>"]);
+
+    for (const name of ["LED wall panels", "Haze fluid", "Haze is subject"]) await line(page, name).locator(".builderCheck").check();
     await page.locator("#builderSelectedRemove").click();
     await saved(page, () => page.locator(".bootbox").getByRole("button", { name: "Remove" }).click());
     await expect(line(page, /LED|Haze/)).toHaveCount(0);
@@ -209,7 +280,7 @@ test("a quote is laid out and priced in the lens", async ({ browser, asA, tenant
 
   await test.step("on a phone it fits, with the same menus", async () => {
     await page.setViewportSize(PHONE);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "once the sidebar has slid away").toBe(true);
     const [name, price, total] = await Promise.all([line(page, type).locator(".builderName"), line(page, type).locator(".builderPrice"), page.locator(".builderPhoneTotal")].map((part) => part.boundingBox()));
     expect(name!.width, "names have most of the width").toBeGreaterThan(PHONE.width / 2);
     expect(price!.y, "with the values under them").toBeGreaterThanOrEqual(name!.y + name!.height);
@@ -313,6 +384,14 @@ test("equipment is hidden on the quote and stays on the project", async ({ brows
     await expect(line(page, "Wash light")).toHaveCount(1);
     await saved(page, () => page.locator('label[for="builderPublished"]').click());
     await expect(line(page, "Wash light")).toHaveCount(0);
+    await lineMenu(page, type, "Edit…");
+    await page.getByLabel("Name to print").selectOption("Published name: Wash light");
+    await saved(page, () => page.locator(".builderEditor").getByRole("button", { name: "Save" }).click());
+    await expect(line(page, "Wash light")).toHaveCount(1);
+    expect(dbQuery("SELECT assetsAssignments_publishedName asset, projects_publishedNames whole FROM assetsAssignments JOIN projects USING (projects_id) WHERE assetsAssignments_id = ?", [assignment]), "this one, not the whole project").toEqual([{ asset: 1, whole: 0 }]);
+    await lineMenu(page, "Wash light", "Edit…");
+    await page.getByLabel("Name to print").selectOption({ value: "0" });
+    await saved(page, () => page.locator(".builderEditor").getByRole("button", { name: "Save" }).click());
     for (const [button, period, price] of [["Save", "2 days", "£200.00"], ["Use the project's dates (1 day)", "1 day", "£100.00"]]) {
       await page.locator("#builderPeriodChange").click();
       await page.locator("#builderPeriodDays").fill("2");

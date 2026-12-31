@@ -4,7 +4,7 @@ import { cacheCdn } from "../cdn";
 import { BASE_URL } from "../env";
 import { loggedInState } from "../fixtures";
 import { PHONE } from "../pages";
-import { newProject } from "../projects";
+import { expectFinances, newProject } from "../projects";
 import { startSmtp } from "../smtp";
 import { dbQuery, expect, formData, type Params, type Session, type Tenant, test } from "../tenants";
 
@@ -96,6 +96,43 @@ test("someone adds, fills, edits, orders and removes crew in the lens, and the c
     await expect(page.locator("#builderCrewTotals")).toContainText(/£240\.00[^]*£360\.00/);
   });
 
+  await test.step("whoever has an email address can be written to", async () => {
+    const [who] = dbQuery<{ name: string; email: string }>("SELECT CONCAT(users_name1, ' ', users_name2) name, users_email email FROM users WHERE users_userid = ?", [a.users.limited.id]);
+    const [{ name }] = dbQuery<{ name: string }>("SELECT projects_name name FROM projects WHERE projects_id = ?", [id]);
+    await page.getByRole("button", { name: "Email crew" }).click();
+    const email = page.locator("#emailCrewModal");
+    await expect(email.locator("#builderCrewEmails"), "not Casey, who has no account").toHaveText(`${who.name} <${who.email}>`);
+    const link = new URL((await email.getByRole("link", { name: "Launch email client" }).getAttribute("href"))!);
+    expect([link.protocol, link.pathname, link.searchParams.get("subject"), link.searchParams.get("bcc")]).toEqual(["mailto:", "", name, who.email]);
+    const { body } = await asA.page(`/project/?id=${id}`);
+    const classic = body.slice(body.indexOf('id="emailCrewModal"'));
+    expect(classic.slice(0, classic.indexOf("</pre>")), "as classic lists them").toContain(`<pre>${who.name} &lt;${who.email}&gt;,`);
+    await email.getByRole("button", { name: "Close" }).last().click();
+    await expect(email).toBeHidden();
+  });
+
+  await test.step("a role is muted, which takes it off the quote, and put back", async () => {
+    const muted = () => dbQuery("SELECT crewAssignments_muted crew, payments_muted payment FROM crewAssignments LEFT JOIN payments USING (payments_id) WHERE crewAssignments.projects_id = ? AND crewAssignments_role = 'Stagehand' ORDER BY users_userid IS NULL", [id]);
+    const bar = page.locator("#purchaseBar");
+    const finances = (staff: number) => expectFinances(asA, a, id, { subTotal: 0, discounts: 0, total: 0, received: 0, sales: 0, subHire: 0, staff, grandTotal: staff, value: 0, mass: 0 });
+    await row("Assigned").filter({ hasText: "Stagehand" }).locator(".purchaseLineCheck").check();
+    await expect(page.locator("#purchaseBarCount")).toHaveText("1 line selected");
+    await reloads(() => bar.getByRole("button", { name: "Mute", exact: true }).click());
+    await expect(row("Muted")).toContainText(/Stagehand[^]*Assigned[^]*Muted/);
+    await expect(page.locator("#builderCrewTotals")).toContainText(/£300\.00[^]*Muted crew aren't in the price|Muted crew aren't in the price[^]*£300\.00/);
+    await expect(page.locator("#builderTotal-staff"), "as the Quote lens has it").toContainText("£300.00");
+    expect(muted(), "only the one selected").toEqual([{ crew: 1, payment: 1 }, { crew: 0, payment: 0 }]);
+    await finances(30000);
+    const { body } = await asA.page(`/project/?id=${id}`);
+    const tab = body.slice(body.indexOf('id="crewList"'), body.indexOf("Crew Role Vacancies"));
+    expect(tab.match(/class="purchaseMuted"[^]*?<\/tr>/g), "as the classic tab has it").toEqual([expect.stringMatching(/Stagehand[^]*>Muted</)]);
+    await row("Muted").locator(".purchaseLineCheck").check();
+    await reloads(() => bar.getByRole("button", { name: "Unmute" }).click());
+    await expect(row("Muted")).toHaveCount(0);
+    expect(muted()).toEqual([{ crew: 0, payment: 0 }, { crew: 0, payment: 0 }]);
+    await finances(36000);
+  });
+
   await test.step("edited", async () => {
     await row("Casey Rigger").getByRole("button", { name: "Edit Rigger" }).click();
     const edit = page.locator("#editCrewModal");
@@ -125,7 +162,7 @@ test("someone adds, fills, edits, orders and removes crew in the lens, and the c
   await test.step("it fits a phone", async () => {
     await page.setViewportSize(PHONE);
     await expect(row("Casey Rigger")).toBeVisible();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "once the sidebar has slid away").toBe(true);
     expect(await page.locator("#builderCrewTable").evaluate((table) => table.parentElement!.scrollWidth <= table.parentElement!.clientWidth), "nor does the table scroll").toBe(true);
   });
   await page.context().close();
@@ -258,7 +295,7 @@ test("vacancies are listed with who is waiting, for a type of project that has t
   }
 });
 
-test("a labor PO is made from the crew chosen in the lens", async ({ browser, asA, tenants: { a } }) => {
+test("a labor PO is made from the crew chosen in the lens, and vendors asked for quotes", async ({ browser, asA, tenants: { a } }) => {
   const id = await project(asA, a);
   const crew = await person(asA, id, "Casey Rigger", "Rigger", PRICED);
   await asA.api("/api/projects/newPayment.php", { formData: formData({ projects_id: id, payments_type: 4, payments_amount: "50.00", payments_quantity: 1, payments_date: "2036-10-01", payments_comment: "By hand" }) });
@@ -273,8 +310,44 @@ test("a labor PO is made from the crew chosen in the lens", async ({ browser, as
   await page.goto(`/project/builder.php?id=${id}#crew`);
   await expect(page.locator(`#builderCrewTable tr[data-assignment="${crew}"] .purchaseLinePo`)).toContainText("Draft");
 
+  await test.step("two vendors are asked to quote for the same shift", async () => {
+    await page.getByLabel("Select Rigger, Casey Rigger").check();
+    await page.locator("#purchaseBar").getByRole("button", { name: "Request quotes" }).click();
+    const modal = page.locator("#purchaseModal");
+    await expect(modal.getByLabel("Rigger, Casey Rigger"), "though it is on a purchase order already").toBeChecked();
+    await expect(page.locator("#purchaseCreate")).toBeDisabled();
+    for (const vendor of [`Crew Co ${id}`, `Labor Co ${id}`]) {
+      await modal.locator("#purchaseQuoteGroup .select2-selection").click();
+      await page.keyboard.type(vendor);
+      await page.locator(".select2-results__option--highlighted", { hasText: vendor }).click();
+    }
+    await expect(page.locator("#purchaseSummary")).toHaveText(`This makes 2 purchase orders: Labor for Crew Co ${id}; Labor for Labor Co ${id}.`);
+    await page.locator("#purchaseCreate").click();
+    // Several are listed on the classic page's Documents tab, so it goes there
+    await expect(page.locator("#projectPurchaseOrders tbody tr")).toHaveCount(3);
+    expect(dbQuery("SELECT purchaseOrders_payeeName who, purchaseOrders_status status, purchaseOrderLines_timeQuantity hours, purchaseOrderLines_rate rate FROM purchaseOrders JOIN purchaseOrderLines USING (purchaseOrders_id) WHERE projects_id = ? AND purchaseOrders_status = 'quoteRequested' ORDER BY 1", [id]), "with no word of what it costs now")
+      .toEqual([`Crew Co ${id}`, `Labor Co ${id}`].map((who) => ({ who, status: "quoteRequested", hours: "8.000", rate: null })));
+    await page.goto(`/project/builder.php?id=${id}#crew`);
+    for (const said of ["Other quotes:", `Crew Co ${id}`, `Labor Co ${id}`]) await expect(page.locator(`#builderCrewTable tr[data-assignment="${crew}"] .purchaseLineQuotes`)).toContainText(said);
+    expect(crewRow(crew), "what they cost stays until one is chosen").toMatchObject({ crewAssignments_cost: 2000 });
+  });
+
   await page.getByRole("button", { name: "Call Sheet" }).click();
   await expect(page.locator("#callSheetModal")).toContainText("Crew without a start time");
   await page.context().close();
   dbQuery("UPDATE purchaseOrders SET purchaseOrders_deleted = 1 WHERE projects_id = ?", [id]); // So the first page of the list stays the seeded one
+});
+
+// Select2 measures its search box while the dialog is hidden, so it has no width and the placeholder in it can't be seen until someone
+// is chosen. Clicking and typing work. It is so on the classic page too, as the dialog is classic's (project/twigIncludes/purchaseOrderFromLines.twig)
+test.fixme("the quote request dialog says that vendors can be chosen or names typed", async ({ browser, asA, tenants: { a } }) => {
+  const id = await project(asA, a);
+  await person(asA, id, "Casey Rigger", "Rigger", PRICED);
+  resetBetas();
+  const page = await open(browser, `/project/?id=${id}`);
+  await page.locator('#nav-bar a[href="#crew-view"]').click();
+  await page.locator("#crew-view").getByLabel("Select Rigger, Casey Rigger").check();
+  await page.locator("#purchaseBar").getByRole("button", { name: "Request quotes" }).click();
+  await expect(page.getByPlaceholder("Choose vendors or type names")).toBeVisible();
+  await page.context().close();
 });
