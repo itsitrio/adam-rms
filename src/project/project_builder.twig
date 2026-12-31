@@ -59,6 +59,8 @@
             <div class="tab-pane{{ loop.first ? ' active' }}" id="{{ lens.id }}" role="tabpanel" aria-labelledby="lens-{{ lens.id }}-tab">
                 {% if lens.id == "quote" %}
                     {% include 'project/twigIncludes/quoteBuilder/quoteLens.twig' %}
+                {% elseif lens.id == "crew" %}
+                    {% include 'project/twigIncludes/quoteBuilder/crewLens.twig' with builderCrew %}
                 {% else %}
                     <div class="card">
                         <div class="card-body text-center">

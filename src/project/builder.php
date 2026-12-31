@@ -33,6 +33,10 @@ foreach ($PAGEDATA['quoteBoard']['unplaced'] as $group) foreach ($group['rows'] 
     if ($row['price'] !== null and $row['hidden'] === null) $PAGEDATA['unplacedTotal'] = $PAGEDATA['unplacedTotal']->add($row['price']);
 }
 
+//The Crew lens
+require_once __DIR__ . '/../common/libs/QuoteBuilder/crew.php';
+$PAGEDATA['builderCrew'] = quoteBuilderCrew($PAGEDATA);
+
 //Whether the classic page has a Comments & History tab
 $DBLIB->where("auditLog_deleted", 0);
 $DBLIB->where("projects_id", $PAGEDATA['project']['projects_id']);
