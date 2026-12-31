@@ -804,13 +804,55 @@ function assetLatestScan($assetid)
     return $DBLIB->getone("assetsBarcodesScans", ["assetsBarcodesScans.*", "users.users_name1", "users.users_name2", "locations.locations_name", "locations.locations_id", "assets.assetTypes_id", "assetTypes.assetTypes_name", "assets.assets_tag"]);
 }
 /**
+ * Where the equipment is at each of a business's statuses: in the warehouse until one that leaves it, out on the job
+ * until one that returns it, and so on - the same headings as the asset statuses page gives its steps. Each status
+ * gets "phase", the number of its part of the journey counting from 0, and "phaseName". A deleted status has no
+ * effect, so it is in the part its place in the order falls in.
+ *
+ * @param int $instancesId The business the statuses are of
+ * @param array $statuses Its statuses, in order
+ * @return array The statuses, each with "phase" and "phaseName"
+ */
+function assetStatusPhases($instancesId, $statuses)
+{
+    global $DBLIB;
+    $locationIds = [];
+    foreach ($statuses as $status) {
+        if ($status['assetsAssignmentsStatus_effect'] == "MOVES_TO_LOCATION" and $status['assetsAssignmentsStatus_locations_id']) $locationIds[] = $status['assetsAssignmentsStatus_locations_id'];
+    }
+    $locations = [];
+    if (count($locationIds) > 0) {
+        $DBLIB->where("instances_id", $instancesId);
+        $DBLIB->where("locations_id", $locationIds, "IN");
+        $locations = array_column($DBLIB->get("locations", null, ["locations_id", "locations_name"]) ?: [], "locations_name", "locations_id");
+    }
+    $phase = 0;
+    $name = "In the warehouse";
+    foreach ($statuses as &$status) {
+        $place = null;
+        if (!$status['assetsAssignmentsStatus_deleted']) {
+            if ($status['assetsAssignmentsStatus_effect'] == "LEAVES_WAREHOUSE") $place = "Out on the job";
+            elseif ($status['assetsAssignmentsStatus_effect'] == "RETURNS_TO_WAREHOUSE") $place = "Back in the warehouse";
+            elseif ($status['assetsAssignmentsStatus_effect'] == "MOVES_TO_LOCATION") $place = "At " . ($locations[$status['assetsAssignmentsStatus_locations_id']] ?? "a location");
+        }
+        if ($place !== null and $place !== $name) {
+            $phase++;
+            $name = $place;
+        }
+        $status['phase'] = $phase;
+        $status['phaseName'] = $name;
+    }
+    unset($status);
+    return $statuses;
+}
+/**
  * Build the asset dispatch board columns for an instance.
  * Asset assignment statuses are soft-deleted, so a status that's been deleted can still be referenced
  * by assets that were assigned to it before deletion (matched here by ID, so a later reorder of the
  * active statuses can never collide with a deleted one). An asset with no status at all (NULL) is
  * always shown in whichever status is currently first - if they have all been deleted, the one that was
  * first is included here too, so those assets aren't lost from the board.
- * Columns are keyed by assetsAssignmentsStatus_id.
+ * Columns are keyed by assetsAssignmentsStatus_id, and each says which part of the journey it is in (assetStatusPhases()).
  * @param int $instancesId The instance that owns the statuses
  * @param array $assetsList The assigned assets to place onto the board, grouped by assetType (as built in projects/data.php)
  * @return array Board columns keyed by assetsAssignmentsStatus_id, each including an "assets" key
@@ -857,6 +899,7 @@ function buildAssetsAssignmentsBoard($instancesId, $assetsList)
     usort($statuses, function ($a, $b) {
         return $a['assetsAssignmentsStatus_order'] <=> $b['assetsAssignmentsStatus_order'];
     });
+    $statuses = assetStatusPhases($instancesId, $statuses);
 
     $board = [];
     foreach ($statuses as $status) {
