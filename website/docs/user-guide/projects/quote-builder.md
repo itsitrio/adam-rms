@@ -9,7 +9,7 @@ The Quote Builder is a new way to work on a project's quote, with its equipment,
 It works on the same project as the classic tabs. Nothing is copied or converted, and you can switch between the two at any time.
 
 :::note
-For now you can change a project's crew and the equipment already on it here, but only look at the quote. To add equipment or change the layout, switch back to classic. That arrives in a later update.
+You can build a whole quote here: add equipment and crew, lay it out, price it and print it. Subrentals and sales are still added on the [Finance](./finance) tab, and then you can lay them out and price them here. To add a single asset by its tag, or a whole asset group, switch back to classic.
 :::
 
 ## Turn it on and off
@@ -28,11 +28,24 @@ If your server has a feedback address, **Send feedback** beside that button open
 
 **Quote** lists everything on the project's quote, in the order it is printed: each heading with its lines and total, then the lines under no heading, as **Unplaced**. Lines marked **Hidden** aren't printed. You can change what your permissions allow, and everything you change here shows in the classic tabs too.
 
+### Add equipment
+
+Click **Equipment** to search your equipment by name, manufacturer or category. On a large screen the search stays open beside the quote until you close it. You need permission to assign assets to projects, and the project needs its delivery dates.
+
+Each result says how many are free for the project's dates, how many are already on this quote, and what the rest are booked on if none are free. It counts them as the classic **Add Assets** tab does.
+
+1. Choose a heading in **Add to**, or leave it at **Unplaced**.
+2. Enter how many you need and click **+**. You can also drag a result by its handle to where you want it.
+
+The Quote Builder chooses which assets to use, leaving those with a warning on them until last. To use a different one, click **Swap** in [Gear](#gear). If fewer are free than you ask for, nothing is added. Assets linked to the ones you add come too, under the same heading.
+
+**Add equipment** in a heading's **⋯** menu opens the search with that heading chosen.
+
 ### Headings and order
 
 - **Heading** and **Note line** add one. A note line can have a price, or just say something.
 - Drag a line by its handle to put it under a heading, or in another order. Drag a heading by its handle to move it with its lines.
-- The **⋯** menu of a line does the same without dragging, and **Split** puts some of its units under another heading.
+- The **⋯** menu of a line does the same without dragging, which is how it is done on a phone, and **Split** puts some of its units under another heading.
 - The **⋯** menu of a heading renames, moves or deletes it. Deleting a heading leaves its lines, as **Unplaced**.
 
 ### Groups
@@ -57,7 +70,7 @@ Click a value with a dashed outline to change it, then press Enter. **Edit** in 
 - **Disc.** is a percentage off the line.
 - **Price** is the line's total. Changing it sets the price of each one. Clear it to go back to the usual rates.
 
-Crew are priced on the **Crew** tab, which their **⋯** menu opens.
+Crew are priced in [**Crew**](#crew), which their **⋯** menu opens.
 
 Tick several lines to move, discount or remove them together. Removing equipment takes it off the project, not only its quote.
 
@@ -85,6 +98,7 @@ Tick several lines to move, discount or remove them together. Removing equipment
 
 Equipment is grouped under your quote headings, then by category for what is under none. Click a line to see its assets, or **Expand all** to open every line. Each asset shows its tag, comment, custom fields, any flags or blocks, dispatch status, where it was last scanned, weight and price. If the units of one asset are split between headings, it is listed under the first, with how many are under each.
 
+- **Add equipment** opens the same search as in **Quote**.
 - Tick assets, or a whole line, and use the buttons above the list to set their status, comment, custom price, discount or quote heading, to hide them from the quote, or to remove them. With nothing ticked, **Set status** changes every asset on the project.
 - **Swap** replaces an asset with another of the same type that is free, and the bin removes it.
 - For an [unserialized asset](../assets/unserialized-assets), click the number of units to change how many the project needs.
@@ -92,7 +106,7 @@ Equipment is grouped under your quote headings, then by category for what is und
 
 ## Print or send
 
-**Print or send...** at the top of the Quote Builder makes the project's quotes, invoices, delivery notes, change orders and call sheets. Pick the document at the top, then choose what it shows. On a large screen, a preview beside the options updates as you change them.
+**Print or send...** at the top of the Quote Builder makes the project's quotes, invoices, delivery notes, change orders and call sheets. Pick the document at the top, then choose what it shows. On a large screen, a preview beside the options updates as you change them. On a phone, tap **Preview** to see it and **Options** to go back, if your browser can show PDFs.
 
 The options are the same as in classic, and so are the defaults: options you save as your default here are ticked in classic too. See [Documents](./documents) for what they do.
 
@@ -102,7 +116,7 @@ The options are the same as in classic, and so are the defaults: options you sav
 If the project's headings are in groups, **Groups** sets how they are printed:
 
 - **Summary of groups on the first page** lists what each group comes to. A document without prices lists how many items are in each.
-- **Subtotal for each group** and **Subtotal for each section** add totals after them.
+- **Subtotal for each group** and **Subtotal for each heading** add totals after them.
 - **Start each group on a new page** suits handing each part of an event to a different person.
 - **Print one group only** leaves out everything else on the project. For a quote this is only a draft printout, as a quote's number is for the whole project.
 

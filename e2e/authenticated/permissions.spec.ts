@@ -82,6 +82,7 @@ const writeCases: ApiCase[] = [
   ] as const).map(([name, params]) => ({
     endpoint: `/api/projects/builder/${name}.php`, permission: name.endsWith("Template") ? "BUSINESS:BUSINESS_SETTINGS:EDIT" : "PROJECTS:PROJECT_ASSETS:EDIT:QUOTE_SECTIONS_AND_LINES", params, ...withBeta("quote-builder"),
   })),
+  { endpoint: "/api/projects/builder/addEquipment.php", permission: "PROJECTS:PROJECT_ASSETS:CREATE:ASSIGN_AND_UNASSIGN", params: (a) => ({ projects_id: a.projectId, assetTypes_id: a.assetTypeId }), ...withBeta("quote-builder") },
   // Assets
   { endpoint: "/api/assets/newAssetFromType.php", permission: "ASSETS:CREATE", params: (a) => ({ formData: formData({ assetTypes_id: a.assetTypeId }) }) },
   { endpoint: "/api/assets/editAsset.php", permission: "ASSETS:EDIT", params: (a) => ({ assets_id: a.assetId, assets_notes: "Changed by e2e" }) },

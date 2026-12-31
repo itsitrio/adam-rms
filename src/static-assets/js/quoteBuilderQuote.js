@@ -372,7 +372,11 @@ $(document).ready(function () {
     $(document).on("show.bs.dropdown", ".builderLineMenu", function () {
         var menu = $(this).children(".dropdown-menu").empty(), line = $(this).closest(".builderLine"), data = lineData(line), from = line.attr("data-section");
         if (data.edit) menuChoice(menu, "Edit…", "fa-pencil-alt", function () { openEditor(line); });
-        if (data.tab) menuChoice(menu, "Edit on the " + data.tab.name + " tab", "fa-external-link-alt", function () { location.href = data.tab.url; });
+        if (data.tab && data.tab.lens) menuChoice(menu, "Edit in " + data.tab.name, "fa-users", function () {
+            $("#lens-" + data.tab.lens + "-tab").tab("show");
+            $("#quoteBuilderLenses")[0].scrollIntoView();
+        });
+        else if (data.tab) menuChoice(menu, "Edit on the " + data.tab.name + " tab", "fa-external-link-alt", function () { location.href = data.tab.url; });
         if ($("#builderNewSection").length) {
             divide(menu);
             moveChoices(menu, line, from);

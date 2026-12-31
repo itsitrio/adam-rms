@@ -37,11 +37,11 @@
             <h3 class="card-title">Gear</h3>
             <div class="builderGearSummary text-muted">
                 <span id="builderGearTotals">{{ FINANCIALS.assetsAssignedQuantity }} asset{{ FINANCIALS.assetsAssignedQuantity == 1 ? "" : "s" }} · {{ FINANCIALS.mass|mass }}{% if hasFinance %} · {{ total|money }}{% endif %}</span>
-                {%- if hasFinance %} · priced for {{ FINANCIALS.priceMaths.weeks }} week{{ FINANCIALS.priceMaths.weeks == 1 ? "" : "s" }} and {{ FINANCIALS.priceMaths.days }} day{{ FINANCIALS.priceMaths.days == 1 ? "" : "s" }}{% if "PROJECTS:EDIT:DATES"|instancePermissions %} (<a href="{{ classicUrl }}#details-view">change</a>){% endif %}{% endif %}
+                {%- if hasFinance %} · priced for {{ quoteLens.period|lower }}{% if "PROJECTS:EDIT:DATES"|instancePermissions %} (<a href="{{ classicUrl }}#details-view">change</a>){% endif %}{% endif %}
             </div>
         </div>
         <div class="builderGearActions">
-            <span id="builderGearAddEquipment">{# "Add equipment" goes here, with the panel that searches for it #}</span>
+            <span id="builderGearAddEquipment">{% if canAssign %}<button type="button" class="btn btn-primary btn-sm builderAddEquipment"><i class="fas fa-plus" aria-hidden="true"></i> Add equipment</button>{% endif %}</span>
             {% if groups %}
                 <button type="button" class="btn btn-default btn-sm" id="builderGearExpand" aria-expanded="false">Expand all</button>
                 {% if canPrice %}<button type="button" class="btn btn-default btn-sm refreshProjectAssetRates" title="Assets are priced at the rates in effect when they were added">Update to current rates</button>{% endif %}

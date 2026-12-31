@@ -173,6 +173,12 @@ test("it has classic's options and actions for each document, and the numbers an
     await page.goto(`/project/builderPrint.php?id=${id}&type=quote`);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await expect(page.getByRole("button", { name: "Generate PDF" })).toBeVisible();
+    await expect(page.locator("#pdfPreviewFrame")).toBeHidden();
+    await page.getByRole("button", { name: "Preview" }).click();
+    await expect(page.locator('input[name="coverPage"]')).toBeHidden();
+    await expect(page.frameLocator("#pdfPreviewFrame").locator("body[data-preview-bytes]")).toBeAttached({ timeout: 15_000 });
+    await page.getByRole("button", { name: "Options" }).click();
+    await expect(page.locator('input[name="coverPage"]')).toBeVisible();
   });
 });
 

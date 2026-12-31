@@ -39,6 +39,16 @@
     min-width: 0;
 }
 @media (max-width: 599.98px) {
+    .builderCrewHead {
+        padding: .75rem;
+    }
+    #builderCrewTable > tbody > tr {
+        padding-right: .75rem;
+        padding-left: .75rem;
+    }
+    #builderCrewTable > tbody > tr > td[data-label] {
+        text-align: right;
+    }
     #builderCrewTable > tbody > tr.builderCrewBreakdown {
         border-top: 0;
     }

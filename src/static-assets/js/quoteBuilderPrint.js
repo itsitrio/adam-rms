@@ -33,6 +33,13 @@ $(document).ready(function () {
     $("#pdfOnlyGroup").change(oneGroup);
     form.on("change", 'input[type="checkbox"], select', pdfPreviewRefresh);
     pdfPreviewRefresh();
+    //Without room for both, one button swaps the options for the preview. Most Android browsers can't show a PDF in a page
+    $("#builderPrintPreview").toggleClass("d-none", navigator.pdfViewerEnabled === false).click(function () {
+        var previewing = form.toggleClass("builderPrintPreviewing").hasClass("builderPrintPreviewing");
+        $(this).text(previewing ? "Options" : "Preview").attr("aria-pressed", previewing ? "true" : "false");
+        window.scrollTo(0, 0);
+        if (previewing) pdfPreviewRefresh();
+    });
     var resized;
     $(window).on("resize", function () { //The preview isn't made while there is no room to show it
         clearTimeout(resized);

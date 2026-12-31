@@ -62,20 +62,17 @@
         {% for lens in lenses %}
             <div class="tab-pane{{ loop.first ? ' active' }}" id="{{ lens.id }}" role="tabpanel" aria-labelledby="lens-{{ lens.id }}-tab">
                 {% if lens.id == "quote" %}
-                    {% include 'project/twigIncludes/quoteBuilder/quoteLens.twig' %}
+                    <div class="builderWithAdd" id="builderWithAdd">
+                        <div class="builderAddColumn" id="builderAddColumn"></div>
+                        {% include 'project/twigIncludes/quoteBuilder/quoteLens.twig' %}
+                    </div>
                 {% elseif lens.id == "crew" %}
                     {% include 'project/twigIncludes/quoteBuilder/crewLens.twig' with builderCrew %}
                 {% elseif lens.id == "gear" %}
                     {% include 'project/twigIncludes/quoteBuilder/gearLens.twig' with builderGear %}
-                {% else %}
-                    <div class="card">
-                        <div class="card-body text-center">
-                            <h5>{{ lens.name }} is coming in a later beta update</h5>
-                            <p class="text-muted mb-0">{{ lens.id == "gear" ? "It will open each line to the assets booked for it." : "It will show the project's crew, their calls and what they are charged at." }}</p>
-                        </div>
-                    </div>
                 {% endif %}
             </div>
         {% endfor %}
     </div>
+    {% if builderAdd %}{% include 'project/twigIncludes/quoteBuilder/addPanel.twig' %}{% endif %}
 {% endblock %}

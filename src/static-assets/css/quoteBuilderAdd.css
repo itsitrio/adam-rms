@@ -1,0 +1,117 @@
+/* The Quote Builder's "Add equipment" panel (project/twigIncludes/quoteBuilder/addPanel.twig). Colors come from the theme (themes.css) */
+.builderWithAdd {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+}
+.builderWithAdd > .builderLayout {
+    flex: 1 1 0;
+    min-width: 0;
+}
+.builderAddColumn {
+    display: none;
+}
+@media (min-width: 1200px) {
+    .builderAddOpen > .builderAddColumn {
+        display: block;
+        flex: 0 0 19rem;
+        position: sticky;
+        top: 4.25rem; /* Under the top bar */
+    }
+    .builderAddColumn .builderAddPanel {
+        max-height: calc(100vh - 5.25rem);
+    }
+}
+/* No room for three columns: the totals go under the lines while the panel is open */
+@media (min-width: 1200px) and (max-width: 1599.98px) {
+    .builderAddOpen > .builderLayout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+.builderAddPanel {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    margin-bottom: 0;
+}
+.builderAddPanel .card-header {
+    flex: none;
+}
+.builderAddSearch {
+    flex: none;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: .4rem .5rem;
+    padding: .75rem;
+    border-bottom: 1px solid var(--theme-border);
+}
+.builderAddSearch > input,
+.builderAddSearch > small,
+.builderAddSearch > div {
+    grid-column: 1 / -1;
+}
+.builderAddSearch label {
+    margin: 0;
+}
+#builderAddStatus:empty {
+    display: none;
+}
+.builderAddResults {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 0 .75rem .75rem;
+}
+.builderAddBusy .builderAddResults {
+    opacity: .6;
+}
+.builderAddItem {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .5rem 0;
+    border-bottom: 1px solid var(--theme-border);
+}
+.builderAddWhat {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.builderAddName {
+    font-weight: bold;
+}
+.builderAddItem .builderAddQuantity {
+    flex: none;
+    width: 3.75rem;
+}
+.builderAddItem .builderAddGrip {
+    padding-left: 0;
+}
+.modal .builderAddGrip {
+    display: none; /* Nowhere to drag it to */
+}
+#builderAddModalContent {
+    overflow: hidden;
+}
+#builderAddModal .builderAddPanel {
+    max-height: inherit;
+    box-shadow: none;
+}
+@media (max-width: 575.98px) {
+    #builderAddModal .modal-dialog {
+        max-width: none;
+        height: 100%;
+        max-height: none;
+        margin: 0;
+    }
+    #builderAddModalContent {
+        height: 100%;
+        max-height: none;
+        border: 0;
+        border-radius: 0;
+    }
+    #builderAddModal .builderAddPanel {
+        flex: 1 1 auto;
+    }
+}

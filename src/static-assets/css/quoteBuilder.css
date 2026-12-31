@@ -40,3 +40,22 @@
     font-size: 1.15rem;
     font-weight: bold;
 }
+#quoteBuilderLenses {
+    scroll-margin-top: 4.5rem;
+}
+@media (max-width: 575.98px) {
+    .quoteBuilderBar {
+        padding: .5rem .75rem;
+        font-size: .875rem;
+    }
+    /* On one line with the button to print */
+    #quoteBuilderLenses .nav-link {
+        padding: .5rem .75rem;
+    }
+    #quoteBuilderLenses .fas {
+        display: none;
+    }
+    .quoteBuilderHead h2 {
+        flex-basis: 100%;
+    }
+}

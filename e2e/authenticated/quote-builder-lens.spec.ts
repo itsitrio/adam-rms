@@ -209,10 +209,21 @@ test("a quote is laid out and priced in the lens", async ({ browser, asA, tenant
   await test.step("on a phone it fits, with the same menus", async () => {
     await page.setViewportSize(PHONE);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-    await expect(line(page, type).locator(".builderNarrowOnly"), "what its hidden columns say").toHaveText("50% off");
+    const [name, price, total] = await Promise.all([line(page, type).locator(".builderName"), line(page, type).locator(".builderPrice"), page.locator(".builderPhoneTotal")].map((part) => part.boundingBox()));
+    expect(name!.width, "names have most of the width").toBeGreaterThan(PHONE.width / 2);
+    expect(price!.y, "with the values under them").toBeGreaterThanOrEqual(name!.y + name!.height);
+    expect(total!.y + total!.height, "the total is above the app's bar").toBeLessThanOrEqual((await page.locator(".bottom-bar").boundingBox())!.y);
+    await expect(line(page, type).locator("[data-field=discount]")).toHaveText("50%");
     await lineMenu(page, type, "Edit…");
     await expect(page.locator(".builderEditor").getByLabel("Discount (%)")).toHaveValue("50");
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
+  await test.step("a crew line's menu opens the Crew lens, with what has changed since the page was loaded", async () => {
+    await ok(asA, "/api/projects/crew/assign.php", { formData: formData({ projects_id: project, crewAssignments_role: "Stagehand", crewAssignments_quantity: "10", crewAssignments_rateUnit: "hour", crewAssignments_price: "45.00" }), users: ["Crew One"] });
+    await saved(page, () => page.evaluate(() => (window as any).quoteLens.refresh()));
+    await lineMenu(page, "Stagehand", "Edit in Crew");
+    await expect(page.locator("#builderCrewList")).toContainText("Crew One");
+    expect(new URL(page.url()).hash).toBe("#crew");
   });
   await page.context().close();
 });

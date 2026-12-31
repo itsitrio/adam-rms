@@ -1,0 +1,39 @@
+{#
+    "Add equipment": searches the business's equipment and puts it on the quote (QuoteBuilder/addPanel.php). There is one, which
+    quoteBuilderAdd.js moves into #builderAddColumn, beside the Quote lens, where there is room for it. Everywhere else it opens here,
+    in the modal. Given builderAdd (quoteBuilderAddPanel()).
+#}
+<link rel="stylesheet" href="{{ CONFIG.ROOTURL }}/static-assets/css/quoteBuilderAdd.css">
+<div class="modal fade" id="builderAddModal" tabindex="-1" role="dialog" aria-labelledby="builderAddTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable" role="document">
+        <div class="modal-content" id="builderAddModalContent">
+            <section class="card builderAddPanel" id="builderAdd" aria-labelledby="builderAddTitle" data-project="{{ project.projects_id }}" data-api="{{ CONFIG.ROOTURL }}/api/">
+                <div class="card-header">
+                    <h3 class="card-title" id="builderAddTitle">Add equipment</h3>
+                    <button type="button" class="close" id="builderAddClose" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                </div>
+                {% if builderAdd.problem %}
+                    <div class="card-body">
+                        <p>{{ builderAdd.problem }}.</p>
+                        <a class="btn btn-default btn-sm" href="{{ classicUrl }}#details-view">Go to Overview</a>
+                    </div>
+                {% else %}
+                    <div class="builderAddSearch">
+                        <input type="search" class="form-control" id="builderAddFind" placeholder="Name, manufacturer or category" aria-label="Search equipment">
+                        {% if builderAdd.layout %}
+                            <label class="font-weight-normal" for="builderAddHeading">Add to</label>
+                            <select class="form-control form-control-sm" id="builderAddHeading"></select>
+                        {% endif %}
+                        <small class="text-muted">Free from {{ project.projects_dates_deliver_start|localDate("datetime") }} to {{ project.projects_dates_deliver_end|localDate("datetime") }}</small>
+                        <div class="small" id="builderAddStatus" role="status"></div>
+                    </div>
+                    <div class="builderAddResults">
+                        <div id="builderAddResults" role="list" aria-label="Equipment"></div>
+                        <button type="button" class="btn btn-default btn-sm btn-block d-none" id="builderAddMore">Show more</button>
+                    </div>
+                {% endif %}
+            </section>
+        </div>
+    </div>
+</div>
+<script src="{{ CONFIG.ROOTURL }}/static-assets/js/quoteBuilderAdd.js"></script>

@@ -241,56 +241,159 @@
     outline: 2px solid var(--theme-accent);
     outline-offset: -2px;
 }
-.builderNarrowOnly {
+.builderPhoneTotal {
     display: none;
 }
+/* Too narrow for the columns: each line is a card, with its values in a row under its name */
 @container (max-width: 640px) {
-    .builderCharge,
-    .builderDiscount {
+    .builderColumns,
+    .builderLine .builderDiscount:empty,
+    .builderLine .builderPrice:empty,
+    .builderLine .builderCharge:empty,
+    .builderSectionHead .builderCharge,
+    .builderSectionHead .builderDiscount,
+    .builderSectionHead .builderQuantity,
+    .builderGroupDuplicate { /* It is in the group's menu too */
         display: none;
     }
-    .builderHasFinance .builderColumns,
-    .builderHasFinance .builderSectionHead,
-    .builderHasFinance .builderLine {
-        grid-template-columns: minmax(0, 1fr) 3rem 5.75rem;
-    }
-    .builderCanSelect .builderColumns,
-    .builderCanSelect .builderSectionHead,
-    .builderCanSelect .builderLine {
-        grid-template-columns: 1.6rem minmax(0, 1fr) 3rem 2.25rem;
-    }
-    .builderHasFinance.builderCanSelect .builderColumns,
-    .builderHasFinance.builderCanSelect .builderSectionHead,
-    .builderHasFinance.builderCanSelect .builderLine {
-        grid-template-columns: 1.6rem minmax(0, 1fr) 3rem 5.75rem 2.25rem;
-    }
-    .builderColumns,
     .builderSectionHead,
     .builderLine {
-        padding: .4rem .25rem;
-        column-gap: .25rem;
-    }
-    .builderGroupDuplicate {
-        display: none; /* It is in the group's menu too */
-    }
-    .builderSelect {
         display: flex;
-        flex-direction: column;
+        flex-wrap: wrap;
+        gap: .35rem .5rem;
+        padding: .5rem;
+    }
+    .builderSectionHead {
+        flex-wrap: nowrap;
+    }
+    .builderSectionHead .builderName {
+        flex: 1 1 0;
+    }
+    .builderLine {
+        align-items: flex-start;
+    }
+    .builderLine .builderSelect {
+        flex: 0 0 auto;
+    }
+    .builderLine .builderName {
+        flex: 1 1 calc(100% - 9rem); /* So that only its menu fits beside it */
+    }
+    .builderLine .builderActions {
+        margin-left: auto;
+    }
+    .builderLine .builderQuantity,
+    .builderLine .builderCharge,
+    .builderLine .builderDiscount,
+    .builderLine .builderPrice {
+        order: 1;
+        display: flex;
         align-items: center;
+        gap: .3rem;
+        min-height: 2.25rem;
     }
-    .builderKind {
-        display: block;
-        width: max-content;
-        margin-bottom: .15rem;
+    .builderLine::after { /* The break before the values */
+        content: "";
+        flex-basis: 100%;
+        order: 0;
     }
-    .builderNarrowOnly {
+    .builderLine .builderQuantity::before,
+    .builderLine .builderDiscount::before {
+        content: "Qty";
+        color: var(--theme-text-muted);
+        font-size: .8rem;
+    }
+    .builderLine .builderDiscount::before {
+        content: "Disc.";
+    }
+    .builderLine .builderPrice {
+        margin-left: auto;
+        font-weight: bold;
+    }
+    .builderLine .builderValue {
+        min-width: 2.25rem;
+        min-height: 2.25rem;
+        text-align: center;
+    }
+    .builderLine .builderCellField {
+        width: 6rem;
+        min-height: 2.25rem;
+    }
+    .builderLine .builderCharge .builderCellField {
+        width: auto;
+    }
+    .builderEditor {
+        order: 2;
+        flex: 1 1 100%;
+    }
+    .builderGroupHead small,
+    .builderUnplaced .builderCount {
         display: block;
+    }
+    .builderUnplaced .builderCount {
+        padding-left: 1.75rem; /* Under its name */
+    }
+}
+/* Phones */
+@media (max-width: 767.98px) {
+    .builderGrip, /* The menus move things instead */
+    .builderSectionHead .builderSelect {
+        display: none;
+    }
+    .builderTools {
+        gap: .4rem;
+        padding: .6rem;
+    }
+    .builderTools #builderFilter {
+        flex-basis: 100%;
+    }
+    .builderTools .btn {
+        flex: 1 1 auto;
+        padding: .45rem .4rem;
+        font-size: .875rem;
+    }
+    .builderCheck {
+        width: 1.35rem;
+        height: 1.35rem;
+    }
+    /* Above the app's own bar (.bottom-bar) for as long as there are lines above it */
+    .builderPhoneTotal {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: .5rem;
+        position: sticky;
+        bottom: calc(57px + env(safe-area-inset-bottom));
+        z-index: 4;
+        margin: -.25rem -.5rem 1rem;
+        padding: .35rem .75rem;
+        background-color: var(--theme-surface);
+        color: var(--theme-text);
+        border: 1px solid var(--theme-border);
+        border-radius: .25rem;
+        box-shadow: 0 -.15rem .5rem rgba(0, 0, 0, .15);
+    }
+    .builderPhoneTotal .btn-link {
+        padding: .35rem 0;
+        color: inherit;
+    }
+    .builderRail > .card {
+        scroll-margin-top: 4.5rem;
     }
 }
 #builderLines .dropdown-menu,
 .builderSelected .dropdown-menu {
     max-height: 60vh;
     overflow-y: auto;
+}
+@media (max-width: 767.98px) {
+    /* Fits above or below its line, between the bars */
+    #builderLines .dropdown-menu,
+    .builderSelected .dropdown-menu {
+        max-height: 40vh;
+    }
+    .builderMain:has(.dropdown-menu.show) .builderPhoneTotal {
+        visibility: hidden;
+    }
 }
 .builderCosts {
     margin-top: .5rem;

@@ -1,0 +1,27 @@
+{# What the "Add equipment" panel found (api/projects/builder/equipment.php): given types (quoteBuilderEquipment()), hasFinance, page and searched #}
+{% for type in types %}
+    <form class="builderAddItem" data-type="{{ type.id }}" data-name="{{ type.name }}" role="listitem" novalidate>
+        {% if type.free > 0 %}<span class="builderGrip builderAddGrip" title="Drag to a heading"><i class="fas fa-grip-vertical" aria-hidden="true"></i></span>{% endif %}
+        <div class="builderAddWhat">
+            <div class="builderAddName">{{ type.name }}</div>
+            <small class="text-muted d-block">
+                {{- type.category }}
+                {%- if type.counted %} · counted{% endif %}
+                {%- if hasFinance and type.dayRate %} · {{ type.dayRate|money }}/day{% endif %}
+                {%- if hasFinance and type.weekRate %} · {{ type.weekRate|money }}/week{% endif -%}
+            </small>
+            <span class="badge badge-{{ type.free > 0 ? 'success' : 'warning' }}">{{ type.free }} of {{ type.owned }} free</span>
+            {% if type.here %}<small class="text-muted">{{ type.here }} on this quote</small>{% endif %}
+            {% if type.free < 1 %}
+                {% if type.elsewhere %}<small class="text-muted d-block">Booked on {{ type.elsewhere|slice(0, 2)|join(", ") }}{% if type.elsewhere|length > 2 %} and {{ type.elsewhere|length - 2 }} more{% endif %}</small>
+                {% elseif type.here < type.owned %}<small class="text-muted d-block">Blocked by maintenance or a hold</small>{% endif %}
+            {% endif %}
+        </div>
+        {% if type.free > 0 %}
+            <input type="number" class="form-control form-control-sm builderAddQuantity" min="1" max="{{ type.free }}" step="1" value="1" required aria-label="How many {{ type.name }}">
+            <button type="submit" class="btn btn-primary btn-sm" aria-label="Add {{ type.name }}" title="Add"><i class="fas fa-plus" aria-hidden="true"></i></button>
+        {% endif %}
+    </form>
+{% else %}
+    {% if page == 1 %}<p class="text-muted mb-0 py-2">{{ searched ? "No equipment matches that." : "Your business has no equipment yet." }}</p>{% endif %}
+{% endfor %}

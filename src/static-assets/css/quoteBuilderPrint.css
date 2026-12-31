@@ -57,12 +57,47 @@
     border: 1px solid var(--theme-border);
     background-color: #fff;
 }
-@media (max-width: 575.98px) {
+@media (min-width: 992px) {
+    #builderPrintPreview {
+        display: none;
+    }
+}
+@media (max-width: 991.98px) {
+    .builderPrintPane,
+    .builderPrintPreviewing .builderPrintOptions {
+        display: none;
+    }
+    .builderPrintPreviewing .builderPrintPane {
+        display: block;
+    }
+}
+@media (max-width: 767.98px) {
+    /* The buttons stay in reach, above the app's own bar (.bottom-bar) */
     .builderPrintActions {
-        width: 100%;
-        margin-left: 0;
+        position: fixed;
+        right: 0;
+        bottom: calc(57px + env(safe-area-inset-bottom));
+        left: 0;
+        z-index: 1032;
+        margin: 0;
+        padding: .5rem;
+        background-color: var(--theme-surface);
+        border-top: 1px solid var(--theme-border);
     }
     .builderPrintActions .btn {
         flex: 1;
+        min-height: 44px;
+        padding-right: .25rem;
+        padding-left: .25rem;
+    }
+    .builderPrint {
+        padding-bottom: 4rem;
+    }
+    #builderPrintTypes .nav-link {
+        padding: .5rem .65rem;
+    }
+    #pdfPreviewFrame {
+        position: static;
+        height: calc(100vh - 13rem);
     }
 }
