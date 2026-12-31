@@ -1,0 +1,9 @@
+{# The account menu's switch for each beta feature this person can turn on and off here, and the script the other beta buttons use. Nothing at all if there are none #}
+{% set betas = betaFeatures()|filter(beta => beta.optIn and (beta.canSwitchBack or not beta.enabled)) %}
+{% for beta in betas %}
+    <button type="button" class="dropdown-item betaSwitch" role="switch" aria-checked="{{ beta.enabled ? 'true' : 'false' }}" data-beta="{{ beta.id }}" data-beta-choice="{{ beta.enabled ? 'out' : 'in' }}">
+        <i class="fas fa-toggle-{{ beta.enabled ? 'on' : 'off' }} fa-fw mr-2" aria-hidden="true"></i>{{ beta.name }} {% include 'twigIncludes/betaFeatures/chip.twig' %}
+        <span class="sr-only">{{ beta.enabled ? "On" : "Off" }}</span>
+    </button>
+{% endfor %}
+{% if betas %}<script src="{{ CONFIG.ROOTURL }}/static-assets/js/betaFeatures.js"></script>{% endif %}

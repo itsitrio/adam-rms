@@ -1,7 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { BASE_URL, TEST_USER } from "../env";
-import { businessPages, placeholders, serverPages } from "../pages";
+import { businessPages, placeholders, prepared, serverPages } from "../pages";
 import { dbQuery, expect, newSession, type Params, seedTenants, Session, test, type Tenant } from "../tenants";
 
 /**
@@ -202,7 +202,7 @@ test.describe("pages", () => {
     (fixme ? test.fixme : test)(`${c.url(placeholders)} doesn't paste its parameters into SQL`, async ({ playwright, seeded, tenants: { a } }) => {
       const context = await playwright.request.newContext({ baseURL: BASE_URL });
       const session = await newSession(context, seeded.a.users.full.email, seeded.password);
-      const broken = await brokenPage(session, c.url(a));
+      const broken = await prepared(c, a, () => brokenPage(session, c.url(a)));
       await context.dispose();
       expect(broken).toEqual([]);
     });

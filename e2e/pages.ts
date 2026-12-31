@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { withBeta } from "./betaFeatures";
 import type { Tenant } from "./tenants";
 
 /**
@@ -7,8 +8,21 @@ import type { Tenant } from "./tenants";
  * pages-render.spec.ts, sql-injection.spec.ts and xss.spec.ts. Add new pages here.
  */
 
-/** `fixme`: a note on a known bug that breaks the page, which marks its test test.fixme until it's fixed */
-export type PageCase = { url: (t: Tenant) => string; fixme?: string };
+/**
+ * `fixme`: a note on a known bug that breaks the page, which marks its test test.fixme until it's fixed.
+ * `before` and `after`: for a page behind a setting, what turns it on and puts it back (see prepared())
+ */
+export type PageCase = { url: (t: Tenant) => string; fixme?: string; before?: (t: Tenant) => void; after?: () => void };
+
+/** Runs `open` with whatever the page needs set up, and puts it back afterwards */
+export async function prepared<T>(c: PageCase, t: Tenant, open: () => Promise<T>): Promise<T> {
+  c.before?.(t);
+  try {
+    return await open();
+  } finally {
+    c.after?.();
+  }
+}
 
 export const businessPages: PageCase[] = [
   { url: () => "/" },
@@ -127,6 +141,7 @@ export const businessPages: PageCase[] = [
   { url: (t) => `/project/?id=${t.projectId}` },
   { url: (t) => `/project/?id=${t.projectId}&list` },
   { url: (t) => `/project/?id=${t.subProjectId}` },
+  { url: (t) => `/project/builder.php?id=${t.projectId}`, ...withBeta("quote-builder") },
   { url: (t) => `/project/noteExport.php?id=${t.projectId}` },
   { url: (t) => `/project/projectInvoice.php?id=${t.projectId}` },
   { url: (t) => `/project/projectInvoice.php?id=${t.projectId}&type=quote` },
@@ -154,6 +169,7 @@ export const serverPages: string[] = [
   "/server/branding.php",
   "/server/brandingPreview.php",
   "/server/config.php",
+  "/server/betaFeatures.php",
   "/server/fileStorage.php",
   "/server/files.php",
   "/server/importDocuments.php?id=1",

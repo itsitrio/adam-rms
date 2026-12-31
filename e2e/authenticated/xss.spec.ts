@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 import { cacheCdn } from "../cdn";
 import { TEST_USER } from "../env";
 import { login, loggedInState } from "../fixtures";
-import { businessPages, placeholders, serverPages } from "../pages";
+import { businessPages, placeholders, prepared, serverPages } from "../pages";
 import { dbQuery, expect, formData, succeeded, test, type Tenant } from "../tenants";
 
 /**
@@ -146,7 +146,7 @@ test.describe("record names and notes containing script", () => {
   for (const c of businessPages) {
     test(`${c.url(placeholders)} doesn't run it`, async ({ page, tenants: { a } }) => {
       await page.context().addCookies(asA.cookies);
-      expect(await scriptsRunOpening(page, c.url(a))).toEqual([]);
+      expect(await prepared(c, a, () => scriptsRunOpening(page, c.url(a)))).toEqual([]);
     });
   }
   // A vendor's page has no scripts of its own either, so nothing at all may run on it

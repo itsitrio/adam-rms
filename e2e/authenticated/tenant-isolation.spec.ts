@@ -1,6 +1,7 @@
 import { test, expect, formData, mentions, newSession, seedTenants, snapshot, dbQuery, succeeded, Session, type Params, type Tenant } from "../tenants";
 import { createHash } from "crypto";
 import { BASE_URL, TEST_USER } from "../env";
+import { withBeta } from "../betaFeatures";
 import { startFakeS3, uploadFile, type FakeS3 } from "../s3";
 
 /**
@@ -39,6 +40,9 @@ type WriteCase = {
   fixme?: string;
   /** SQL that undoes the request if it moved A's record into B, so later tests still find it */
   restore?: (a: Tenant) => [string, unknown[]];
+  /** Turns on a setting the endpoint is behind for a business, and `after` puts it back */
+  before?: (t: Tenant) => void;
+  after?: () => void;
 };
 
 type LinkCase = {
@@ -52,7 +56,7 @@ type LinkCase = {
   fixme?: string;
 };
 
-type PageCase = { file: string; label?: string; url: (t: Tenant) => string; shows: (t: Tenant) => string; hides?: (t: Tenant) => string; fixme?: string };
+type PageCase = { file: string; label?: string; url: (t: Tenant) => string; shows: (t: Tenant) => string; hides?: (t: Tenant) => string; fixme?: string; before?: (t: Tenant) => void; after?: () => void };
 
 const readCases: ReadCase[] = [
   { endpoint: "/api/projects/list.php", params: () => ({}) },
@@ -94,6 +98,7 @@ const readCases: ReadCase[] = [
 
 const pageCases: PageCase[] = [
   { file: "project/index.php", url: (t) => `/project/?id=${t.projectId}`, shows: (t) => `${t.marker} project description` },
+  { file: "project/builder.php", url: (t) => `/project/builder.php?id=${t.projectId}`, shows: (t) => `${t.marker} project`, ...withBeta("quote-builder") },
   { file: "project/noteExport.php", url: (t) => `/project/noteExport.php?id=${t.projectId}`, shows: (t) => `${t.marker} note` },
   { file: "project/projectInvoice.php", url: (t) => `/project/projectInvoice.php?id=${t.projectId}`, shows: (t) => `${t.marker}\\u0020project` }, // the PDF data is JS-escaped
   { file: "project/projectInvoice.php", label: "preview", url: (t) => `/project/projectInvoice.php?id=${t.projectId}&type=quote&preview=1`, shows: (t) => `${t.marker}\\u0020project` },
@@ -313,6 +318,8 @@ const writeCases: WriteCase[] = [
   // The dashboard default for one of the business's roles
   { endpoint: "/api/instances/dashboardDefault.php", params: (t) => ({ layout: JSON.stringify([{ widget: "myCalendar", width: "full" }]), instancePositions_id: t.positions.limited }) },
   { endpoint: "/api/instances/sidebarDefault.php", params: (t) => ({ layout: JSON.stringify({ sections: [{ name: "Mine", items: [{ link: "assets" }] }] }), instancePositions_id: t.positions.limited }) },
+  { endpoint: "/api/instances/betaFeature.php", label: "roles", params: (t) => ({ beta: "quote-builder", mode: "offer", to: "roles", ids: [t.positions.limited] }), ...withBeta("quote-builder") },
+  { endpoint: "/api/instances/betaFeature.php", label: "people", params: (t) => ({ beta: "quote-builder", mode: "offer", to: "people", ids: [t.users.limited.id] }), ...withBeta("quote-builder") },
   { endpoint: "/api/instances/crewRates/save.php", params: (t) => ({ crewRates_id: t.crewRateId, crewRates_name: "Renamed by e2e", crewRates_priceHour: "1.00" }) },
   { endpoint: "/api/instances/crewRates/delete.php", params: (t) => ({ crewRates_id: t.crewRateId }) },
   { endpoint: "/api/instances/crewRates/sort.php", params: (t) => ({ order: ["", t.crewRateId] }) },
@@ -518,9 +525,11 @@ test.describe("reading another business's records", () => {
   }
   for (const c of pageCases) {
     maybeFixme(c.fixme)(`page ${c.file}${c.label ? ` (${c.label})` : ""} shows nothing of B's`, async ({ asA, tenants: { a, b } }) => {
+      c.before?.(a);
       const control = await asA.page(c.url(a));
-      expect(mentions(control, c.shows(a)), `control: A's own page`).toBe(true);
       const response = await asA.page(c.url(b));
+      c.after?.();
+      expect(mentions(control, c.shows(a)), `control: A's own page`).toBe(true);
       expect(mentions(response, (c.hides ?? ((t) => t.marker))(b))).toBe(false);
     });
   }
@@ -530,6 +539,7 @@ test.describe("changing another business's records", () => {
   for (const c of [...writeCases, ...moveCases.map((m) => ({ ...m, move: true }))]) {
     const name = "move" in c ? `${c.endpoint} can't move A's record into B` : `${c.endpoint} leaves B's records alone${c.label ? ` (${c.label})` : ""}`;
     maybeFixme(c.fixme)(name, async ({ asA, tenants: { a, b } }) => {
+      if ("before" in c) for (const t of [a, b]) c.before?.(t);
       const before = snapshot(b.instanceId);
       await asA.api(c.endpoint, c.params(b, a));
       const after = snapshot(b.instanceId);
@@ -541,6 +551,7 @@ test.describe("changing another business's records", () => {
         await asA.api(c.endpoint, c.params(a, a));
         expect(snapshot(a.instanceId), "control: the same request changes A's own records").not.toEqual(ownBefore);
       }
+      if ("after" in c) c.after?.();
       seedTenants();
     });
   }

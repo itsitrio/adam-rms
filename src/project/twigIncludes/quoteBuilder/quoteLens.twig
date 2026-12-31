@@ -1,0 +1,75 @@
+{# The Quote lens: every line where the quote prints it (quoteBoard() in quoteLayout.php) and what it all comes to. For now it only shows them #}
+{% macro line(row, hasFinance) %}
+    <tr class="builderLine{{ row.hidden ? ' text-muted' }}" data-kind="{{ row.kind }}" data-items="{{ row.items }}">
+        <td class="builderName">
+            <span class="badge badge-secondary builderKind">{{ row.tag }}</span>
+            {% if row.hidden %}<span class="badge badge-warning" title="{{ row.hidden }}">Hidden</span>{% endif %}
+            {{ row.name }}
+            {% if row.detail %}<small class="text-muted d-block">{{ row.detail }}</small>{% endif %}
+            {% if row.notes %}<small class="text-muted d-block">{{ row.notes|join(" · ") }}</small>{% endif %}
+        </td>
+        <td class="builderQuantity">{{ row.quantity }}</td>
+        {% if hasFinance %}<td class="builderPrice">{{ row.price is not null ? row.price|money }}</td>{% endif %}
+    </tr>
+{% endmacro %}
+{% macro total(name, amount, id) %}
+    <div class="builderTotal" id="{{ id }}"><span>{{ name }}</span><span>{{ amount }}</span></div>
+{% endmacro %}
+{% set hasFinance = project.features.finance %}
+{% set columns = hasFinance ? 3 : 2 %}
+{% set partTitle = "Doesn't include the lines you can't see the price of" %}
+<div class="row">
+    <div class="{{ hasFinance ? 'col-lg-8 col-xl-9' : 'col-12' }}">
+        <div class="card" id="builderQuote">
+            <div class="card-body p-0">
+                <p class="px-3 pt-3 mb-2 text-muted">These are the lines of this project's quote, under its headings. You can look for now: editing arrives in the next beta update.</p>
+                {% if quoteBoard.hiddenStaff > 0 %}<p class="px-3 mb-2 text-muted">{{ quoteBoard.hiddenStaff }} crew {{ quoteBoard.hiddenStaff == 1 ? "line isn't" : "lines aren't" }} shown, as you can't see what crew are charged at.</p>{% endif %}
+                <table class="table table-sm mb-0" id="builderLines">
+                    <thead><tr><th>Line</th><th class="builderQuantity">Qty</th>{% if hasFinance %}<th class="builderPrice">Price</th>{% endif %}</tr></thead>
+                    {% for section in quoteBoard.sections %}
+                        <tbody class="builderSection" data-section="{{ section.id }}">
+                            <tr class="table-active">
+                                <th scope="rowgroup" class="builderName">{{ section.name }}</th>
+                                <td class="builderQuantity"{% if section.units %} title="Units of equipment">{{ section.units }}{% else %}>{% endif %}</td>
+                                {% if hasFinance %}<td class="builderPrice"{% if section.partTotal %} title="{{ partTitle }}"{% endif %}><b>{{ section.total|money }}</b></td>{% endif %}
+                            </tr>
+                            {% for row in section.rows %}{{ _self.line(row, hasFinance) }}{% else %}<tr><td colspan="{{ columns }}" class="text-muted">Nothing here yet, so this heading isn't printed</td></tr>{% endfor %}
+                        </tbody>
+                    {% endfor %}
+                    <tbody class="builderSection" data-section="0">
+                        <tr class="table-active">
+                            <th scope="rowgroup" class="builderName" colspan="2">Unplaced <small class="text-muted">Printed after the headings</small></th>
+                            {% if hasFinance %}<td class="builderPrice"{% if not project.crewMoney.seePrice %} title="{{ partTitle }}"{% endif %}><b>{{ unplacedTotal|money }}</b></td>{% endif %}
+                        </tr>
+                        {% for group in quoteBoard.unplaced %}
+                            <tr><td colspan="{{ columns }}" class="builderName text-muted"><small>{{ group.name }}</small></td></tr>
+                            {% for row in group.rows %}{{ _self.line(row, hasFinance) }}{% endfor %}
+                        {% else %}
+                            <tr><td colspan="{{ columns }}" class="text-muted">{{ quoteBoard.sections ? "Every line is under a heading" : "Nothing on this quote yet" }}</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% if hasFinance %}
+        <div class="col-lg-4 col-xl-3">
+            <div class="card" id="builderTotals">
+                <div class="card-header"><h3 class="card-title">Totals</h3></div>
+                <div class="card-body">
+                    {% if project.features.assets %}{{ _self.total("Equipment", FINANCIALS.prices.total|money, "builderTotal-equipment") }}{% endif %}
+                    {# The rest is on the Finance tab, for those who can see that #}
+                    {% if project.crewMoney.seePrice %}
+                        {% if project.features.subrentals or FINANCIALS.payments.subHire.ledger %}{{ _self.total(subrentalLabel('Subrentals'), FINANCIALS.payments.subHire.total|money, "builderTotal-subHire") }}{% endif %}
+                        {% if project.features.sales or FINANCIALS.payments.sales.ledger %}{{ _self.total("Sales", FINANCIALS.payments.sales.total|money, "builderTotal-sales") }}{% endif %}
+                        {{ _self.total("Labor", FINANCIALS.payments.staff.total|money, "builderTotal-staff") }}
+                        {% if FINANCIALS.payments.discount.total|moneyPositive %}{{ _self.total("Project discounts", "-" ~ FINANCIALS.payments.discount.total|money, "builderTotal-discount") }}{% endif %}
+                        {{ _self.total("Total", FINANCIALS.payments.subTotal|money, "builderTotal-total") }}
+                    {% else %}
+                        <p class="text-muted small mt-2 mb-0">You can't see the rest of this project's finances.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    {% endif %}
+</div>

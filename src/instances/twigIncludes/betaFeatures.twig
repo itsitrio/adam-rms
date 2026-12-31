@@ -1,0 +1,96 @@
+{# Who in the business has each beta feature the server lets it have (betaSettings, from BetaFeatures::businessSettings()) #}
+{% set states = {"using": ["Using the beta", "badge-success"], "switchedBack": ["Tried it, switched back", "badge-secondary"], "offered": ["Offered", "badge-info"], "notOffered": ["Not offered", "badge-secondary"]} %}
+<div class="card" id="betaFeatures">
+    <div class="card-header">
+        <h3 class="card-title">Beta features</h3>
+        <div class="card-tools">
+            <a href="{{ helpUrl('user-guide/business/business-settings', 'beta-features') }}" class="btn btn-default btn-sm">Help</a>
+        </div>
+    </div>
+    {% for beta in betaSettings %}
+        <div class="betaFeature{{ loop.first ? '' : ' border-top' }}" data-beta="{{ beta.id }}">
+            <div class="card-body">
+                <h5>{{ beta.name }} {% include 'twigIncludes/betaFeatures/chip.twig' %}</h5>
+                <p class="text-muted">{{ beta.description }}</p>
+                {% if beta.mode == "only" %}
+                    <p class="mb-0">Everyone in this business uses it.</p>
+                {% else %}
+                <form>
+                    {% for mode, text in {
+                        "off": ["Off", "Nobody sees it, and everything stays exactly as it is."],
+                        "offer": beta.optIn ? ["Offer it", "People are invited to try it, and choose for themselves."] : ["On for some", "Only the people you choose have it."],
+                        "on": ["On for everyone", beta.optIn ? "Everyone has it unless they switch back, which each of them always can." : "Everyone has it."],
+                        "only": ["On for everyone, for good", "Everyone uses it, and nobody can switch back."]
+                    }|filter((text, mode) => mode in beta.options) %}
+                        <div class="custom-control custom-radio mb-2">
+                            <input type="radio" class="custom-control-input" name="mode" value="{{ mode }}" id="{{ beta.id }}-{{ mode }}" {{ beta.mode == mode ? 'checked' }}>
+                            <label class="custom-control-label" for="{{ beta.id }}-{{ mode }}">{{ text[0] }} <small class="text-muted d-block font-weight-normal">{{ text[1] }}</small></label>
+                        </div>
+                    {% endfor %}
+                    <div class="form-group mt-3 mb-0 betaOffer">
+                        <label for="{{ beta.id }}-to">Offer it to</label>
+                        <select class="form-control" name="to" id="{{ beta.id }}-to">
+                            {% for to, text in {"everyone": "Everyone", "roles": "Chosen roles", "people": "Chosen people"} %}
+                                <option value="{{ to }}" {{ beta.offer.to == to ? 'selected' }}>{{ text }}</option>
+                            {% endfor %}
+                        </select>
+                        <div class="mt-2 betaChoices" data-to="roles">
+                            {% for role in betaRoles %}
+                                <div class="custom-control custom-checkbox">
+                                    <input type="checkbox" class="custom-control-input" value="{{ role.instancePositions_id }}" id="{{ beta.id }}-role-{{ role.instancePositions_id }}" {{ beta.offer.to == "roles" and role.instancePositions_id in beta.offer.ids ? 'checked' }}>
+                                    <label class="custom-control-label font-weight-normal" for="{{ beta.id }}-role-{{ role.instancePositions_id }}">{{ role.instancePositions_displayName }}</label>
+                                </div>
+                            {% endfor %}
+                        </div>
+                        <div class="mt-2 betaChoices" data-to="people">
+                            {% for person in beta.people %}
+                                <div class="custom-control custom-checkbox">
+                                    <input type="checkbox" class="custom-control-input" value="{{ person.users_userid }}" id="{{ beta.id }}-person-{{ person.users_userid }}" {{ beta.offer.to == "people" and person.users_userid in beta.offer.ids ? 'checked' }}>
+                                    <label class="custom-control-label font-weight-normal" for="{{ beta.id }}-person-{{ person.users_userid }}">{{ person.users_name1 }} {{ person.users_name2 }}</label>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-default mt-3">Save</button>
+                </form>
+                {% endif %}
+            </div>
+            <div class="table-responsive border-top">
+                <table class="table table-sm table-stack mb-0 betaPeople">
+                    <thead><tr><th class="pl-3">Person</th><th>{{ beta.name }}</th><th>Last used</th></tr></thead>
+                    <tbody>
+                    {% for person in beta.people %}
+                        <tr data-user="{{ person.users_userid }}">
+                            <td class="stack-title pl-3">{{ person.users_name1 }} {{ person.users_name2 }} <small class="text-muted">{{ person.instancePositions_displayName }}</small></td>
+                            <td class="stack-end"><span class="badge {{ states[person.state][1] }}">{{ states[person.state][0] }}</span></td>
+                            <td class="stack-meta">{{ person.lastUsed ? person.lastUsed|localDate : "Never" }}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    {% endfor %}
+</div>
+<script>
+    $(document).ready(function () {
+        $("#betaFeatures form").each(function () {
+            var form = $(this);
+            function show() {
+                form.find(".betaOffer").toggle(form.find("[name=mode]:checked").val() === "offer");
+                form.find(".betaChoices").each(function () { $(this).toggle($(this).attr("data-to") === form.find("[name=to]").val()); });
+            }
+            form.on("change", show);
+            show();
+            form.on("submit", function (e) {
+                e.preventDefault();
+                var data = { "beta": form.closest("[data-beta]").attr("data-beta"), "mode": form.find("[name=mode]:checked").val() };
+                if (data.mode === "offer") {
+                    data.to = form.find("[name=to]").val();
+                    data.ids = form.find('.betaChoices[data-to="' + data.to + '"] :checked').map(function () { return this.value; }).get();
+                }
+                ajaxcall("instances/betaFeature.php", data, function () { location.reload(); }, false);
+            });
+        });
+    });
+</script>
