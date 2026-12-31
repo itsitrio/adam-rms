@@ -170,6 +170,8 @@ test("it has classic's options and actions for each document, and the numbers an
   });
   await test.step("it fits a phone", async () => {
     await page.setViewportSize(PHONE);
+    //CI's headless browser has no PDF viewer, and the Preview button is only for browsers with one
+    await page.addInitScript(() => Object.defineProperty(navigator, "pdfViewerEnabled", { get: () => true }));
     await page.goto(`/project/builderPrint.php?id=${id}&type=quote`);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await expect(page.getByRole("button", { name: "Generate PDF" })).toBeVisible();
