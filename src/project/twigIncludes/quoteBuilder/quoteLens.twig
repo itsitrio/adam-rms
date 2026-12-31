@@ -66,6 +66,7 @@
         </div>
         <div class="builderBucket" data-section="{{ section.id }}" role="list" aria-label="{{ section.name }}">
             {% for row in section.rows %}{{ _self.line(row, section.id, hasFinance, can) }}{% else %}<div class="builderEmpty">Nothing here yet, so this heading isn't printed</div>{% endfor %}
+            {% include 'project/twigIncludes/quoteBuilder/shortLines.twig' with {'lines': section.short, 'can': can} only %}
         </div>
     </section>
 {% endmacro %}
@@ -187,6 +188,7 @@
                         {% else %}
                             <div class="builderEmpty">{{ board.sections ? "Every line is under a heading" : "Nothing on this quote yet" }}{% if board.sections and can.layout %}. Drop a line here to take it out of one{% endif %}</div>
                         {% endfor %}
+                        {% include 'project/twigIncludes/quoteBuilder/shortLines.twig' with {'lines': quoteLens.unplacedShort, 'can': can} only %}
                     </div>
                 </section>
             </div>

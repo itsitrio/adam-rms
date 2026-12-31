@@ -6,6 +6,7 @@
  */
 require_once __DIR__ . '/../bCMS/quoteLayout.php';
 require_once __DIR__ . '/groups.php';
+require_once __DIR__ . '/demand.php';
 
 use Money\Currencies\ISOCurrencies;
 use Money\Currency;
@@ -34,13 +35,14 @@ function quoteLensPeriod(array $priceMaths): string
  *                 edit       what the endpoints need to change those: its kind and ids
  *                 remove     what the endpoint needs to take it off the project, or null if they can't
  *                 tab        where else it is changed, or null: [url, name] of a classic tab, or [lens, name] of another lens
- *             and each section its count of lines
+ *             and each section its count of lines, and short, what is wanted under it that wasn't free (demand.php)
  *   items     The board's sections in their groups (quoteGroups()): [id, name, sections], and each group also has its lines and
  *             its total. grouped is whether there are any groups, and templates are what one can be started from
  *   can       What they can do: layout (headings, and where lines are), period (how long equipment is charged for), and
  *             discount, remove and select, if there are any lines to do that to. templates is saving and deleting them
  *   period    How long equipment is charged for, or null if that doesn't apply. periodDates is whether that is from the project's dates
  *   unplacedTotal, margin (Money, and marginPercent) if they can see what the project costs
+ *   short     Everything the project is short of, whichever heading it is under, and unplacedShort those under none
  *   checks    What to look at before sending it: [id, text, detail, targets (the lines or headings it is about)]
  */
 function quoteLens(array $project, array $financials, string $classicUrl): array
@@ -135,7 +137,13 @@ function quoteLens(array $project, array $financials, string $classicUrl): array
         //A line that isn't charged for, a note without a price and one that isn't printed are all meant to be like that
         if ($row['price'] !== null and $row['price']->isZero() and $row['hidden'] === null and $row['charge'] !== "Not charged" and $row['kind'] != "note") $checks['unpriced'][$row['items']] = $row['name'];
     };
+    $short = quoteBuilderShort($project);
+    $can['short'] = $short['can'];
+    $can['subrent'] = ($project['features']['subrentals'] and $AUTH->instancePermissionCheck("PROJECTS:PROJECT_PAYMENTS:CREATE")) ? $classicUrl . "#payments-view" : null;
+    $shortUnder = [];
+    foreach ($short['lines'] as $line) $shortUnder[in_array($line['section'], array_column($board['sections'], "id")) ? $line['section'] : 0][] = $line;
     foreach ($board['sections'] as $index => $section) {
+        $section['short'] = $shortUnder[$section['id']] ?? [];
         $section['rows'] = array_map($row, $section['rows']);
         array_map($check, $section['rows']);
         $section['lines'] = count($section['rows']);
@@ -177,7 +185,12 @@ function quoteLens(array $project, array $financials, string $classicUrl): array
         ];
     }
 
-    $lens = ["board" => $board, "items" => $items, "grouped" => count(array_filter(array_column($items, "id"))) > 0, "templates" => $can['layout'] ? quoteGroupTemplates() : [], "can" => $can, "period" => ($project['features']['assets'] and $hasFinance) ? $period : null,
+    if ($short['lines']) array_unshift($list, [
+        "id" => "short", "text" => array_sum(array_column($short['lines'], "quantity")) . " short", "targets" => array_map(fn($line) => "short:" . $line['id'], $short['lines']),
+        "detail" => implode(", ", array_map(fn($line) => $line['quantity'] . " × " . $line['name'], array_slice($short['lines'], 0, 3))) . (count($short['lines']) > 3 ? " and more" : "") . ". Not priced or printed.",
+    ]);
+
+    $lens = ["short" => $short['lines'], "unplacedShort" => $shortUnder[0] ?? [], "board" => $board, "items" => $items, "grouped" => count(array_filter(array_column($items, "id"))) > 0, "templates" => $can['layout'] ? quoteGroupTemplates() : [], "can" => $can, "period" => ($project['features']['assets'] and $hasFinance) ? $period : null,
         "periodDates" => ($project['projects_dates_finances_days'] === null and $project['projects_dates_finances_weeks'] === null), "unplacedTotal" => $unplacedTotal, "checks" => $list];
     //What the Finance tab says the project costs, off what the client is charged
     if (isset($financials['costs'])) {

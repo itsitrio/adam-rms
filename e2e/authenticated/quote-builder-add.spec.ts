@@ -69,7 +69,7 @@ test("equipment is searched for and added from the Quote and Gear lenses", async
   const status = page.locator("#builderAddStatus");
   const add = async (name: string, quantity: number) => {
     await item(name).getByRole("spinbutton").fill(String(quantity));
-    await item(name).getByRole("button", { name: "Add" }).click();
+    await item(name).locator(".builderAddSubmit").click();
   };
   const fits = (of: Page) => of.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 
@@ -82,7 +82,7 @@ test("equipment is searched for and added from the Quote and Gear lenses", async
     await add("Add light", 9);
     await expect(status).toContainText("Only 4 free");
     await add("Add light", 2);
-    await expect(status).toHaveText(new RegExp(`Added 2x .*Add light ${project} to Audio\\. 1 linked asset came too\\.`));
+    await expect(status).toHaveText(new RegExp(`Added 2x .*Add light ${project} to Audio: \\S+, \\S+\\. 1 linked asset came too\\.`));
     await expect(line("Add light", audio)).toContainText(/2\s+1 day/);
     await expect(line("Add case", audio)).toBeVisible();
     await expect(item("Add light")).toContainText(/2 of 4 free\s+2 on this quote/);
@@ -111,7 +111,7 @@ test("equipment is searched for and added from the Quote and Gear lenses", async
     await expect.poll(async () => page.locator("#builderAdd").boundingBox()).toMatchObject({ x: 0, y: 0, width: PHONE.width, height: PHONE.height });
     expect(await fits(page)).toBe(true);
     await add("Add light", 1);
-    await expect(status).toContainText("to Video.");
+    await expect(status).toContainText("to Video: ");
     await page.locator("#builderAdd").getByRole("button", { name: "Close" }).click();
     await expect(line("Add light", video)).toBeVisible();
   });
@@ -125,7 +125,7 @@ test("equipment is searched for and added from the Quote and Gear lenses", async
     await expect(item("Add cable")).toHaveCount(0);
     await add("Add light", 1);
     await expect(item("Add light")).toContainText(/0 of 4 free\s+4 on this quote/);
-    await expect(item("Add light").getByRole("button")).toHaveCount(0);
+    await expect(item("Add light").locator(".builderAddSubmit")).toHaveCount(0);
     await Promise.all([page.waitForEvent("load"), page.locator("#builderAddClose").click()]);
     await expect(page.locator("#builderGearTotals")).toContainText("13 assets");
   });
@@ -209,7 +209,7 @@ test("what isn't free is shown as that and refused", async ({ asA, asLimitedA, t
   expect(bookings(light.assets[1])).toEqual([project]);
   const none = await item(light);
   expect(none).toMatch(new RegExp(`0 of 2 free[^]*1 on this quote[^]*Booked on Other show ${project}`));
-  expect(none).not.toContain("<button");
+  expect(none).not.toContain("builderAddSubmit");
   await refused(light, 1, "None of these are free");
   expect(bookings(light.assets[0])).toEqual([other]);
   // The classic endpoint says the same

@@ -407,6 +407,10 @@ function tenant(string $letter): array {
     $t['quoteGroupTemplateId'] = upsert("projectsQuoteGroupTemplates", "projectsQuoteGroupTemplates_id", ["instances_id" => $instance, "projectsQuoteGroupTemplates_name" => "$marker group template"], [
         "projectsQuoteGroupTemplates_sections" => json_encode(["$marker template heading"]), "projectsQuoteGroupTemplates_deleted" => 0,
     ], $remembered['quoteGroupTemplateId'] ?? null);
+    // Equipment the Quote Builder has noted the project is short of
+    $t['quoteDemandId'] = upsert("projectsQuoteDemand", "projectsQuoteDemand_id", ["projects_id" => $t['projectId'], "assetTypes_id" => $t['assetTypeId']], [
+        "projectsQuoteSections_id" => $t['quoteSectionId'], "projectsQuoteDemand_quantity" => 2, "users_userid" => null, "projectsQuoteDemand_timestamp" => "2030-01-01 09:00:00", "projectsQuoteDemand_deleted" => 0,
+    ], $remembered['quoteDemandId'] ?? null);
     $t['crewRateId'] = upsert("crewRates", "crewRates_id", ["instances_id" => $instance, "crewRates_name" => "$marker rate card role"], [
         "crewRates_costHour" => 2000, "crewRates_priceHour" => 3000, "crewRates_costDay" => null, "crewRates_priceDay" => null, "crewRates_costWeek" => null, "crewRates_priceWeek" => null,
         "crewRates_overtime" => null, "crewRates_rank" => 5, "crewRates_deleted" => 0,

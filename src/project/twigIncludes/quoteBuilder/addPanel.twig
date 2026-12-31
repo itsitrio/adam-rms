@@ -19,7 +19,10 @@
                     </div>
                 {% else %}
                     <div class="builderAddSearch">
-                        <input type="search" class="form-control" id="builderAddFind" placeholder="Name, manufacturer or category" aria-label="Search equipment">
+                        <div class="input-group">
+                            <input type="search" class="form-control" id="builderAddFind" placeholder="Name, category or tag" aria-label="Search equipment">
+                            <div class="input-group-append"><button type="button" class="btn btn-default" id="builderAddScan" title="Scan an asset" aria-label="Scan an asset"><i class="fas fa-barcode" aria-hidden="true"></i></button></div>
+                        </div>
                         {% if builderAdd.layout %}
                             <label class="font-weight-normal" for="builderAddHeading">Add to</label>
                             <select class="form-control form-control-sm" id="builderAddHeading"></select>
@@ -36,4 +39,21 @@
         </div>
     </div>
 </div>
+{% if not builderAdd.problem %}
+<div class="modal fade" id="builderAddScanModal" tabindex="-1" role="dialog" aria-labelledby="builderAddScanTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title" id="builderAddScanTitle">Scan an asset</h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+            </div>
+            <div class="modal-body" id="builderAddScanner"></div>
+        </div>
+    </div>
+</div>
+{# Only put in the page once it is asked for, as it loads a library and looks for cameras #}
+<template id="builderAddScannerTemplate">
+    {% include 'assets/widgets/barcodeScanner.twig' with {'scannerCallback': 'builderAddScanned', 'scannerIdSuffix': 'BuilderAdd', 'scannerTextHelp': "Use a USB or Bluetooth barcode scanner, or type an asset's tag or barcode and press Enter.", 'scannerTextPlaceholder': 'Scan, or type a tag'} %}
+</template>
+{% endif %}
 <script src="{{ CONFIG.ROOTURL }}/static-assets/js/quoteBuilderAdd.js"></script>
