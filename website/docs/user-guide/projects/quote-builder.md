@@ -46,7 +46,7 @@ A group holds several headings, such as **Main stage** with Video, Audio and Lig
 - **Start from a template** adds a group with your usual headings. **Save as a template** in a group's **⋯** menu makes one for everyone in your business, and needs permission to edit business settings.
 - **Outline** lists the groups and headings with their totals. Click one to go to it.
 
-Only the Quote Builder has groups. The classic tabs and printed documents show the same headings in the same order, without them.
+Only the Quote Builder has groups. The classic tabs, and documents printed from them, show the same headings in the same order without them.
 
 ### Prices
 

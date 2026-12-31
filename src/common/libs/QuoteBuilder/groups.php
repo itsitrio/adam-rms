@@ -64,6 +64,13 @@ function quoteGroups(int $projectId, ?array $sections = null, string $key = "pro
     return array_values($items);
 }
 
+/** A project's groups in order for its documents (documents.php): [id, name, sections (ids)]. Headings outside a group are in none of them */
+function quoteBuilderGroups(int $projectId): array
+{
+    $groups = array_filter(quoteGroups($projectId), fn($item) => $item['id'] > 0);
+    return array_values(array_map(fn($group) => ["sections" => array_map("intval", array_column($group['sections'], "projectsQuoteSections_id"))] + $group, $groups));
+}
+
 /** The same with only ids, to change and give to quoteGroupsSave(): [id, sections] */
 function quoteGroupIds(int $projectId): array
 {
