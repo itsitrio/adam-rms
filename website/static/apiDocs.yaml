@@ -7936,7 +7936,7 @@ paths:
       tags:
         - project_quote
       summary: 'Add Equipment in the Quote Builder'
-      description: "Assigns a number of units of an asset type to a project, from those free for its dates, or none if there aren't enough. Returns the new assignments, and in more the units to add to assignments the project already has with projects/assets/setQuantity.php. Part of the Quote Builder beta, and refused to anyone who doesn't have it\nRequires Instance Permission PROJECTS:PROJECT_ASSETS:CREATE:ASSIGN_AND_UNASSIGN\n"
+      description: "Assigns chosen assets, or a number of units of an asset type, to a project, from those free for its dates, or none if there aren't enough. With noteShort, adds those that are free and notes the rest as short. Returns the new assignments, the tags of the assets it took, and in more the units to add to assignments the project already has with projects/assets/setQuantity.php. Part of the Quote Builder beta, and refused to anyone who doesn't have it\nRequires Instance Permission PROJECTS:PROJECT_ASSETS:CREATE:ASSIGN_AND_UNASSIGN\n"
       operationId: projectQuoteBuilderAddEquipment
       parameters:
         -
@@ -7957,6 +7957,27 @@ paths:
           name: quantity
           in: query
           description: 'How many units to add. Defaults to 1'
+          required: 'false'
+          schema:
+            type: number
+        -
+          name: assets_ids
+          in: query
+          description: 'The assets to add, with commas between their ids, in place of quantity'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: projectsQuoteSections_id
+          in: query
+          description: 'The quote heading they are for, whose shortages they meet first'
+          required: 'false'
+          schema:
+            type: number
+        -
+          name: noteShort
+          in: query
+          description: '1 to add what is free and note the rest as short'
           required: 'false'
           schema:
             type: number
@@ -8108,6 +8129,35 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SimpleResponse'
+  /projects/builder/editDemand.php:
+    post:
+      tags:
+        - project_quote
+      summary: 'Change What a Project Is Short Of'
+      description: "Change how many units of an asset type a project is noted as short of in the Quote Builder. Nothing is booked, priced or printed for these. Part of the Quote Builder beta, and refused to anyone who doesn't have it\nRequires Instance Permission PROJECTS:PROJECT_ASSETS:CREATE:ASSIGN_AND_UNASSIGN\n"
+      operationId: projectQuoteBuilderEditDemand
+      parameters:
+        -
+          name: projectsQuoteDemand_id
+          in: query
+          description: 'ID of what is short'
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: projectsQuoteDemand_quantity
+          in: query
+          description: 'How many units it is short of, or 0 to dismiss it'
+          required: 'true'
+          schema:
+            type: number
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
   /projects/builder/editGroup.php:
     post:
       tags:
@@ -8163,6 +8213,20 @@ paths:
           name: page
           in: query
           description: 'Page of the results, from 1'
+          required: 'false'
+          schema:
+            type: number
+        -
+          name: open
+          in: query
+          description: 'The ids of the asset types whose assets are listed too, with commas between them'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: assetTypes_id
+          in: query
+          description: 'Only this asset type, whatever the search'
           required: 'false'
           schema:
             type: number
