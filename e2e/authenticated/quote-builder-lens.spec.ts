@@ -332,6 +332,10 @@ test("equipment is hidden on the quote and stays on the project", async ({ brows
       expect(html).toContain("builderSelectedHide");
       expect(html).toMatch(/id="builderTemplates" data-manage="1"/);
       expect(html).toMatch(/data-kind="equipment"[^>]*&quot;remove&quot;:null/);
+      const { projectsQuoteGroups_id: group } = await ok(asLimitedA, "/api/projects/builder/newGroup.php", { projects_id: project, projectsQuoteGroups_name: "Stage" }) as { projectsQuoteGroups_id: number };
+      await ok(asLimitedA, "/api/projects/builder/newSection.php", { projectsQuoteGroups_id: group, projectsQuoteSections_name: "Video" });
+      const { projectsQuoteGroupTemplates_id: template } = await ok(asLimitedA, "/api/projects/builder/newGroupTemplate.php", { projectsQuoteGroups_id: group, projectsQuoteGroupTemplates_name: "Layout only" }) as { projectsQuoteGroupTemplates_id: number };
+      await ok(asLimitedA, "/api/projects/builder/deleteGroupTemplate.php", { projectsQuoteGroupTemplates_id: template });
     } finally {
       dbQuery("UPDATE instancePositions SET instancePositions_actions = ? WHERE instancePositions_id = ?", [actions, a.positions.limited]);
     }
