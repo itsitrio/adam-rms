@@ -116,6 +116,9 @@ function tenant(string $letter): array {
     $db->prepare("DELETE FROM dashboardLayouts WHERE instances_id = ?")->execute([$instance]);
     // Nor their sidebar
     $db->prepare("DELETE FROM sidebarLayouts WHERE instances_id = ?")->execute([$instance]);
+    // Nor has it, or anyone in it, any beta features
+    $db->prepare("DELETE FROM betaFeaturesInstances WHERE instances_id = ?")->execute([$instance]);
+    $db->prepare("DELETE FROM betaFeaturesUsers WHERE instances_id = ?")->execute([$instance]);
 
     $fullPosition = upsert("instancePositions", "instancePositions_id", ["instances_id" => $instance, "instancePositions_displayName" => "$marker full access"], [
         "instancePositions_rank" => 1, "instancePositions_deleted" => 0, "instancePositions_actions" => implode(",", array_keys($instanceActions)), "cmsPages_id" => null,

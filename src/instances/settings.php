@@ -23,5 +23,9 @@ foreach ($PAGEDATA['businessAddresses'] as &$address) {
 }
 unset($address);
 
+//The Beta features card, for those who can change it: each beta the server lets this business have
+$PAGEDATA['betaSettings'] = $AUTH->instancePermissionCheck("BUSINESS:BUSINESS_SETTINGS:EDIT") ? BetaFeatures::businessSettings() : [];
+if ($PAGEDATA['betaSettings']) $PAGEDATA['betaRoles'] = BetaFeatures::roles((int) $AUTH->data['instance']['instances_id']);
+
 echo $TWIG->render('instances/instances_settings.twig', $PAGEDATA);
 ?>

@@ -1,0 +1,37 @@
+{#
+    The Quote Builder beta on the classic project page. All of it is here, so that page is otherwise as it was: nothing
+    unless the beta is offered to this person, an invitation if they haven't answered one, and, once they're in the beta,
+    a Quote Builder tab in place of the four tabs it replaces. Those tabs are only hidden, so what's in them still opens
+    from links elsewhere on the page. Goes straight after the tab bar, so its tabs are right before the page is drawn;
+    the bar fits itself to its width again once the page has loaded.
+#}
+{% set quoteBuilder = betaFeature('quote-builder') %}
+{# As in builder.php: a type of project without any of these has nothing for it #}
+{% if quoteBuilder and (project.features.assets or project.features.finance or project.features.crew) %}
+    {% if quoteBuilder.enabled %}
+        <style>
+            #nav-bar a[href="#assets-view"],
+            #nav-bar a[href="#quote-layout"],
+            #nav-bar a[href="#crew-view"],
+            #nav-bar a[href*="/assets.php?project="] {
+                display: none;
+            }
+            /* No "More" if it would only have those in it */
+            #nav-bar .tab-bar-more:not(:has(.dropdown-item:not([href="#quote-layout"], [href="#crew-view"], [href*="/assets.php?project="]))) {
+                display: none;
+            }
+            {{ include('project/twigIncludes/quoteBuilder/tabStyle.twig') }}
+        </style>
+        <template id="quoteBuilderTab">
+            <li class="nav-item">{% include 'project/twigIncludes/quoteBuilder/tab.twig' %}</li>
+        </template>
+        <script>
+            (function () {
+                var overview = document.querySelector('#nav-bar a[href="#details-view"]').parentNode;
+                overview.parentNode.insertBefore(document.getElementById("quoteBuilderTab").content.cloneNode(true), overview.nextSibling);
+            })();
+        </script>
+    {% elseif quoteBuilder.invites %}
+        {% include 'twigIncludes/betaFeatures/invitation.twig' with {'beta': quoteBuilder, 'next': CONFIG.ROOTURL ~ "/project/builder.php?id=" ~ project.projects_id} %}
+    {% endif %}
+{% endif %}

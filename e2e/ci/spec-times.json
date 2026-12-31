@@ -12,6 +12,7 @@
   "authenticated/barcode-print.spec.ts": 1,
   "authenticated/barcode-reprint.spec.ts": 1,
   "authenticated/barcode-scans.spec.ts": 6,
+  "authenticated/beta-features.spec.ts": 25,
   "authenticated/branding.spec.ts": 7,
   "authenticated/business-addresses.spec.ts": 18,
   "authenticated/business-limits.spec.ts": 3,

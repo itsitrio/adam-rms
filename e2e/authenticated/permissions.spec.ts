@@ -1,4 +1,5 @@
 import { test, expect, dbQuery, formData, mentions, seedTenants, snapshot, succeeded, type Params, type Tenant } from "../tenants";
+import { withBeta } from "../betaFeatures";
 import { startFakeS3 } from "../s3";
 
 /**
@@ -10,7 +11,7 @@ import { startFakeS3 } from "../s3";
  * Characterisation tests: a case that currently lets the limited user through is marked test.fixme.
  */
 
-type ApiCase = { endpoint: string; /** Tells apart cases for the same endpoint */ label?: string; permission: string; params: (a: Tenant) => Params; fixme?: string };
+type ApiCase = { endpoint: string; /** Tells apart cases for the same endpoint */ label?: string; permission: string; params: (a: Tenant) => Params; fixme?: string; /** Turns on a setting the endpoint is behind, and `after` puts it back */ before?: (a: Tenant) => void; after?: () => void };
 
 const writeCases: ApiCase[] = [
   // Projects
@@ -108,6 +109,7 @@ const writeCases: ApiCase[] = [
   { endpoint: "/api/instances/dashboardNotice.php", permission: "BUSINESS:BUSINESS_SETTINGS:EDIT", params: () => ({ notice: "Changed by e2e" }) },
   { endpoint: "/api/instances/dashboardDefault.php", permission: "BUSINESS:BUSINESS_SETTINGS:EDIT", params: () => ({ layout: JSON.stringify([{ widget: "myCalendar", width: "full" }]), instancePositions_id: "" }) },
   { endpoint: "/api/instances/sidebarDefault.php", permission: "BUSINESS:BUSINESS_SETTINGS:EDIT", params: () => ({ layout: JSON.stringify({ sections: [{ name: "Mine", items: [{ link: "assets" }] }] }), instancePositions_id: "" }) },
+  { endpoint: "/api/instances/betaFeature.php", permission: "BUSINESS:BUSINESS_SETTINGS:EDIT", params: () => ({ beta: "quote-builder", mode: "offer", to: "everyone" }), ...withBeta("quote-builder") },
   { endpoint: "/api/instances/editInstanceMfaPolicy.php", permission: "BUSINESS:SETTINGS:EDIT:REQUIRE_MFA", params: () => ({ instances_mfaRequired: 1, instances_mfaRememberDays: 7 }) },
   { endpoint: "/api/instances/editInstanceTrustedDomains.php", permission: "BUSINESS:SETTINGS:EDIT:TRUSTED_DOMAINS", params: (a) => ({ formData: formData({ domains: "example.org", instancePositions_id: a.positions.limited, userInstances_label: "e2e" }) }) },
   { endpoint: "/api/instances/assetAssignmentStatus/new.php", permission: "BUSINESS:BUSINESS_SETTINGS:EDIT", params: () => ({ statusName: "E2E_TENANT_A_SECRET status by e2e", statusOrder: 5 }) },
@@ -270,6 +272,7 @@ const maybeFixme = (fixme: string | undefined) => (fixme ? test.fixme : test);
 test.describe("a user without the permission", () => {
   for (const c of writeCases) {
     maybeFixme(c.fixme)(`is refused ${c.endpoint}${c.label ? ` ${c.label}` : ""} (${c.permission})`, async ({ asA, asLimitedA, tenants: { a } }) => {
+      c.before?.(a);
       const before = snapshot(a.instanceId);
       const response = await asLimitedA.api(c.endpoint, c.params(a));
       expect(succeeded(response), response.body.slice(0, 500)).toBe(false);
@@ -277,6 +280,7 @@ test.describe("a user without the permission", () => {
 
       const control = await asA.api(c.endpoint, c.params(a));
       expect(snapshot(a.instanceId), `control: the full-access user can\n${control.body.slice(0, 500)}`).not.toEqual(before);
+      c.after?.();
       seedTenants();
     });
   }

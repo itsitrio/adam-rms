@@ -5,6 +5,8 @@ use Money\Currencies\ISOCurrencies;
 use Money\Formatter\IntlMoneyFormatter;
 use Money\Formatter\DecimalMoneyFormatter;
 
+require_once __DIR__ . '/BetaFeatures/BetaFeatures.php';
+
 $TWIG->addFilter(new \Twig\TwigFilter('timeago', function ($datetime) {
     $time = time() - strtotime($datetime);
     $units = array (
@@ -331,6 +333,14 @@ $TWIG->addFunction(new \Twig\TwigFunction('serverMenu', function () {
 //The sidebar as this user has arranged it (or their business has), with only what they may open - see sidebarLayout
 $TWIG->addFunction(new \Twig\TwigFunction('sidebarMenu', function ($projects = [], $cmsPages = []) {
     return sidebarLayout::forUser(is_array($projects) ? $projects : [], is_array($cmsPages) ? count($cmsPages) : 0);
+}));
+//A beta feature, if the current user is offered it: whether they are using it, can switch back and are to be invited to try it - see BetaFeatures
+$TWIG->addFunction(new \Twig\TwigFunction('betaFeature', function ($id) {
+    return BetaFeatures::forTemplates($id);
+}));
+//Every one they are offered
+$TWIG->addFunction(new \Twig\TwigFunction('betaFeatures', function () {
+    return array_values(array_filter(array_map([BetaFeatures::class, "forTemplates"], array_keys(BetaFeatures::all()))));
 }));
 //The business's addresses besides its main one - see businessAddresses()
 $TWIG->addFunction(new \Twig\TwigFunction('businessAddresses', function () {

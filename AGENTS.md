@@ -343,6 +343,10 @@ Quotes, invoices, delivery notes, change orders and call sheets (`src/project/pd
 
 The sidebar and the phone's bottom bar are drawn from `sidebarLayout` (`src/common/libs/Sidebar/Sidebar.php`): each person can arrange their own per business, and a business can set a default for everyone or for a role (`sidebarLayouts` table, edited in place by `src/static-assets/js/sidebarEditor.js`). To add a link, add it to `sidebarLayout::LINKS` with the permissions its page checks, not to `src/assets/template.twig`; it then shows in sidebars people have already arranged too
 
+### Beta Features
+
+A feature that isn't ready for everyone goes behind `BetaFeatures` (`src/common/libs/BetaFeatures/BetaFeatures.php`). Add an entry to `betas.php` beside it and ask `BetaFeatures::enabledFor('its-id')` in PHP or `betaFeature('its-id')` in Twig, never the tables. The server admin's Beta features page, the business settings card, the invitation (`twigIncludes/betaFeatures/invitation.twig`) and the account menu's switch all read that list. Leave what the beta replaces unchanged for those without it. In tests, `e2e/betaFeatures.ts` turns one on; put it back afterwards, as every other test expects them hidden. The first is the Quote Builder (`src/project/builder.php`)
+
 ### Database Migrations
 
 Use Phinx with the `change()` method for reversible migrations. File naming: `YYYYMMDDHHmmss_description.php`.

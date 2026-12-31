@@ -20,7 +20,7 @@ test.afterEach(() => {
 const NOT_FOUND = "Oops! Page not found.";
 const pages = [
   "server/index.php", "server/analytics/index.php", "server/analytics/pageViews.php", "server/analytics/tables.php", "server/auditLog.php",
-  "server/config.php", "server/fileStorage.php", "server/importDocuments.php?id=1", "server/instances.php", "server/permissions.php", "server/users.php",
+  "server/betaFeatures.php", "server/config.php", "server/fileStorage.php", "server/importDocuments.php?id=1", "server/instances.php", "server/permissions.php", "server/users.php",
 ];
 for (const file of pages) {
   test(`${file} is only for server admins`, async ({ asA }) => {
@@ -282,6 +282,7 @@ const sections: [string, string][] = [
   ["Branding", "/server/branding.php"],
   ["File storage", "/server/fileStorage.php"],
   ["Stored files", "/server/files.php"],
+  ["Beta features", "/server/betaFeatures.php"],
   ["Businesses", "/server/instances.php"],
   ["Users", "/server/users.php"],
   ["Permissions", "/server/permissions.php"],

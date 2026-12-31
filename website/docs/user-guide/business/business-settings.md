@@ -44,6 +44,20 @@ Below the basics, **Addresses** lists the business's addresses: the **Main addre
 
 To add one, click **Add an address**, fill in its **Name**, **Address** and, if it has its own, **Phone number** and **Email address** (left empty, the business's own are printed), and click **Save**. Use **Edit** and **Remove** on an address to change or remove it. Projects that used a removed address use the main address instead, and documents already generated keep the address they were made with.
 
+### Beta features {#beta-features}
+
+Beta features are parts of AnthroRMS that are still being built and that you can try early. The **Beta features** card is only there when your server administrator has made one available to your business, and you need permission to edit the business's settings to see it. Nothing changes for anyone until you turn one on. The first is the [Quote Builder](../projects/quote-builder).
+
+For each beta feature, choose:
+
+- **Off**: nobody sees it. This is how each one starts.
+- **Offer it**: people are invited to try it, and each chooses for themselves. Under **Offer it to**, choose **Everyone**, **Chosen roles** or **Chosen people**.
+- **On for everyone**: everyone has it to start with, and each person can still switch back.
+
+Below that is a list of the people in the business, whether each is using it, has tried it and switched back, has been offered it or hasn't, and when they last used it. Someone's choice only applies to them, and only in this business.
+
+If you turn a beta feature off again, everyone goes back to how things were before. Work done with it is kept.
+
 ## Branding {#branding}
 
 **Settings > Branding** sets the business's **Logo**, printed on documents and location barcodes, and its **Email Header**, the picture at the top of emails sent from the business. Upload a picture under each one. Both pictures can be seen by anyone with their link.

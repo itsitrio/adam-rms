@@ -1,7 +1,7 @@
 import type { BrowserContext, Page } from "@playwright/test";
 import { cacheCdn } from "../cdn";
 import { BASE_URL, TEST_USER } from "../env";
-import { businessPages, modalProblems, placeholders, problemsOpening, serverPages } from "../pages";
+import { businessPages, modalProblems, placeholders, prepared, problemsOpening, serverPages } from "../pages";
 import { dbQuery, expect, formData, succeeded, test as base } from "../tenants";
 import { THEMES } from "../themes";
 
@@ -288,9 +288,11 @@ test.describe("as business A's full user", () => {
   for (const c of businessPages.filter((c) => wanted(c.url(placeholders)))) {
     const url = c.url(placeholders);
     (c.fixme ? test.fixme : test)(`${url} renders without errors and fits ${REPRESENTATIVE_PAGES.includes(url) ? "every theme" : "Light, Dark and Black"}`, async ({ page, tenants: { a } }) => {
-      expect(await problemsOpening(page, c.url(a))).toEqual([]);
-      expect(await modalProblems(page)).toEqual([]); // before the audit, which leaves another tab open: modals in hidden tabs are skipped
-      expect(await auditEach(page, themesFor(url))).toEqual([]);
+      await prepared(c, a, async () => {
+        expect(await problemsOpening(page, c.url(a))).toEqual([]);
+        expect(await modalProblems(page)).toEqual([]); // before the audit, which leaves another tab open: modals in hidden tabs are skipped
+        expect(await auditEach(page, themesFor(url))).toEqual([]);
+      });
     });
   }
 

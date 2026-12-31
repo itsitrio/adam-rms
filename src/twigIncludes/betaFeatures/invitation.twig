@@ -1,0 +1,9 @@
+{# Invites someone to try a beta feature (`beta`, from betaFeature()), and takes them to `next` if they do. For whichever page the beta is for: show it if beta.invites #}
+<div class="card card-primary card-outline betaInvitation" data-beta="{{ beta.id }}">
+    <div class="card-body">
+        <h5>{{ beta.invitation.title }} {% include 'twigIncludes/betaFeatures/chip.twig' %}</h5>
+        <p>{{ beta.invitation.text }}</p>
+        <button type="button" class="btn btn-primary" data-beta-choice="in" data-beta="{{ beta.id }}" data-beta-next="{{ next }}">Try the beta</button>
+        <button type="button" class="btn btn-default" data-beta-choice="dismiss" data-beta="{{ beta.id }}">Not now</button>
+    </div>
+</div>
