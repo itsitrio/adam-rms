@@ -7931,6 +7931,42 @@ paths:
                 type: object
         '404':
           description: 'Permission Error'
+  /projects/builder/addEquipment.php:
+    post:
+      tags:
+        - project_quote
+      summary: 'Add Equipment in the Quote Builder'
+      description: "Assigns a number of units of an asset type to a project, from those free for its dates, or none if there aren't enough. Returns the new assignments, and in more the units to add to assignments the project already has with projects/assets/setQuantity.php. Part of the Quote Builder beta, and refused to anyone who doesn't have it\nRequires Instance Permission PROJECTS:PROJECT_ASSETS:CREATE:ASSIGN_AND_UNASSIGN\n"
+      operationId: projectQuoteBuilderAddEquipment
+      parameters:
+        -
+          name: projects_id
+          in: query
+          description: 'Project ID'
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: assetTypes_id
+          in: query
+          description: 'Asset Type ID'
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: quantity
+          in: query
+          description: 'How many units to add. Defaults to 1'
+          required: 'false'
+          schema:
+            type: number
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
   /projects/builder/arrange.php:
     post:
       tags:
@@ -8094,6 +8130,42 @@ paths:
           required: 'true'
           schema:
             type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
+  /projects/builder/equipment.php:
+    post:
+      tags:
+        - project_quote
+      summary: 'Search Equipment for the Quote Builder'
+      description: "A page of the business's asset types that match a search, as HTML, with how many of each are free for a project's dates. Part of the Quote Builder beta, and refused to anyone who doesn't have it\nRequires Instance Permission PROJECTS:PROJECT_ASSETS:CREATE:ASSIGN_AND_UNASSIGN\n"
+      operationId: projectQuoteBuilderEquipment
+      parameters:
+        -
+          name: projects_id
+          in: query
+          description: 'Project ID'
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: search
+          in: query
+          description: 'Words to find in the name, manufacturer, description or category. Lists everything if left out'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: page
+          in: query
+          description: 'Page of the results, from 1'
+          required: 'false'
+          schema:
+            type: number
       responses:
         '200':
           description: Success
