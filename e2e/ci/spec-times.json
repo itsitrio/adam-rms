@@ -81,6 +81,7 @@
   "authenticated/purchasing-reports.spec.ts": 16,
   "authenticated/quote-builder-add.spec.ts": 13,
   "authenticated/quote-builder-crew.spec.ts": 14,
+  "authenticated/quote-builder-demand.spec.ts": 13,
   "authenticated/quote-builder-gear.spec.ts": 16,
   "authenticated/quote-builder-groups.spec.ts": 12,
   "authenticated/quote-builder-lens.spec.ts": 15,

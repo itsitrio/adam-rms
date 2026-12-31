@@ -9,7 +9,7 @@ The Quote Builder is a new way to work on a project's quote, with its equipment,
 It works on the same project as the classic tabs. Nothing is copied or converted, and you can switch between the two at any time.
 
 :::note
-You can build a whole quote here: add equipment and crew, lay it out, price it and print it. Subrentals and sales are still added on the [Finance](./finance) tab, and then you can lay them out and price them here. To add a single asset by its tag, or a whole asset group, switch back to classic.
+You can build a whole quote here: add equipment and crew, lay it out, price it and print it. Subrentals and sales are still added on the [Finance](./finance) tab, and then you can lay them out and price them here. To add a whole asset group at once, switch back to classic.
 :::
 
 ## Turn it on and off
@@ -30,16 +30,32 @@ If your server has a feedback address, **Send feedback** beside that button open
 
 ### Add equipment
 
-Click **Equipment** to search your equipment by name, manufacturer or category. On a large screen the search stays open beside the quote until you close it. You need permission to assign assets to projects, and the project needs its delivery dates.
+Click **Equipment** to search your equipment by name, manufacturer, category or an asset's tag. On a large screen the search stays open beside the quote until you close it. You need permission to assign assets to projects, and the project needs its delivery dates.
 
 Each result says how many are free for the project's dates, how many are already on this quote, and what the rest are booked on if none are free. It counts them as the classic **Add Assets** tab does.
 
 1. Choose a heading in **Add to**, or leave it at **Unplaced**.
-2. Enter how many you need and click **+**. You can also drag a result by its handle to where you want it.
+2. Add the assets you want:
+   - **By tag:** click **Choose assets** to list each one with its tag, and whether it is free, booked on another project or held. Tick the ones you want and click **Add chosen**. Exactly those are added.
+   - **By number:** enter how many you need and click **+**. This takes the first that are free, leaving those with a warning on them until last, and tells you the tags it took. Assets you count rather than tag are always added this way.
 
-The Quote Builder chooses which assets to use, leaving those with a warning on them until last. To use a different one, click **Swap** in [Gear](#gear). If fewer are free than you ask for, nothing is added. Assets linked to the ones you add come too, under the same heading.
+You can also drag a result by its handle to where you want it, with the assets you ticked or the number you entered.
+
+To find one asset, type its whole tag, or click the barcode button to scan it. Its type is listed with that asset already ticked, if it is free. Assets linked to the ones you add come too, under the same heading.
 
 **Add equipment** in a heading's **⋯** menu opens the search with that heading chosen.
+
+### When there aren't enough
+
+If you enter more than are free, you can still record what the project wants: click **Add the 2 free and note 3 short**, or **Note all 5 as short** if none are free.
+
+What is short isn't booked, priced or printed, and isn't in any total. Only the Quote Builder shows it:
+
+- in **Quote** as a **Short** line under its heading, and in **Before you send**
+- in **Gear** as a **Short** row
+- in the search, which also says how many other projects at the same time are short of
+
+A **Short** line says when some have become free. Click **Add now** to add them. Its **⋯** menu lets you choose which assets to add, change the quantity, go to the Finance tab to add a subrental, or dismiss it. Adding more of the same equipment in the Quote Builder reduces what is short, but adding it in classic doesn't.
 
 ### Headings and order
 
@@ -78,7 +94,7 @@ Tick several lines to move, discount or remove them together. Removing equipment
 
 **Totals** adds up the equipment, subrentals, sales and labor, less any project discounts. If you can see the payments ledger, it also shows what the project costs and the margin. You only see the prices your permissions allow, and a type of project without finance has none.
 
-**Before you send** points out lines under no heading, lines with no price and empty headings. Click one to find it.
+**Before you send** points out equipment you are short of, lines under no heading, lines with no price and empty headings. Click one to find it.
 
 ## Crew
 

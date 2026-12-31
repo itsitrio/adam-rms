@@ -1,6 +1,6 @@
 {# What the "Add equipment" panel found (api/projects/builder/equipment.php): given types (quoteBuilderEquipment()), hasFinance, page and searched #}
 {% for type in types %}
-    <form class="builderAddItem" data-type="{{ type.id }}" data-name="{{ type.name }}" role="listitem" novalidate>
+    <form class="builderAddItem" data-type="{{ type.id }}" data-name="{{ type.name }}" data-free="{{ type.free }}" role="listitem" novalidate>
         {% if type.free > 0 %}<span class="builderGrip builderAddGrip" title="Drag to a heading"><i class="fas fa-grip-vertical" aria-hidden="true"></i></span>{% endif %}
         <div class="builderAddWhat">
             <div class="builderAddName">{{ type.name }}</div>
@@ -16,11 +16,33 @@
                 {% if type.elsewhere %}<small class="text-muted d-block">Booked on {{ type.elsewhere|slice(0, 2)|join(", ") }}{% if type.elsewhere|length > 2 %} and {{ type.elsewhere|length - 2 }} more{% endif %}</small>
                 {% elseif type.here < type.owned %}<small class="text-muted d-block">Blocked by maintenance or a hold</small>{% endif %}
             {% endif %}
+            {% if type.short %}<small class="d-block"><span class="badge badge-warning">{{ type.short }} short</span> on this project</small>{% endif %}
+            {% if type.shortElsewhere %}<small class="text-muted d-block">{{ type.shortElsewhere }} short on other projects at the same time</small>{% endif %}
+            {% if type.tagged %}<button type="button" class="btn btn-sm btn-link d-block p-0 text-left builderAddToggle" aria-expanded="{{ type.open ? 'true' : 'false' }}" aria-label="Choose assets: {{ type.name }}"><i class="fas fa-chevron-{{ type.open ? 'down' : 'right' }} fa-fw" aria-hidden="true"></i>Choose assets</button>{% endif %}
         </div>
-        {% if type.free > 0 %}
-            <input type="number" class="form-control form-control-sm builderAddQuantity" min="1" max="{{ type.free }}" step="1" value="1" required aria-label="How many {{ type.name }}">
-            <button type="submit" class="btn btn-primary btn-sm" aria-label="Add {{ type.name }}" title="Add"><i class="fas fa-plus" aria-hidden="true"></i></button>
+        <input type="number" class="form-control form-control-sm builderAddQuantity" min="1" step="1" value="1" required aria-label="How many {{ type.name }}">
+        {% if type.free > 0 %}<button type="submit" class="btn btn-primary btn-sm builderAddSubmit" aria-label="Add {{ type.name }}" title="{{ type.tagged ? 'Add the first that are free' : 'Add' }}"><i class="fas fa-plus" aria-hidden="true"></i></button>{% endif %}
+        {% if type.tagged and type.open %}
+            <ul class="builderAddUnits list-unstyled" aria-label="Assets: {{ type.name }}">
+                {% for asset in type.assets|filter(asset => asset.assets_unserialized != 1) %}
+                    {% set usable = asset.free > 0 and asset.assignment is null %}
+                    <li{% if asset.assets_id in type.found %} class="builderAddFound"{% endif %}>
+                        <label class="font-weight-normal mb-0">
+                            <input type="checkbox" class="builderAddUnit" value="{{ asset.assets_id }}"{{ usable ? '' : ' disabled' }}{% if asset.assets_id in type.found %} data-found{% endif %}>
+                            <span><b>{{ asset.assets_tag }}</b>
+                            {% if asset.assignment is not null %}<small class="text-muted">On this quote</small>
+                            {% elseif asset.blocks %}<small class="text-muted"><i class="fas fa-ban" aria-hidden="true"></i> {{ asset.blocks|join(", ") }}</small>
+                            {% elseif not usable %}<small class="text-muted">On {{ asset.bookedOn|join(", ") }}</small>
+                            {% else %}<small class="text-success">Free</small>{% endif %}
+                            {% if asset.flags %}<small class="d-block"><i class="fas fa-flag" aria-hidden="true"></i> {{ asset.flags|join(", ") }}</small>{% endif %}</span>
+                        </label>
+                    </li>
+                {% endfor %}
+            </ul>
         {% endif %}
+        {# Shown when there are any ticked, or more wanted than are free #}
+        {% if type.tagged %}<button type="submit" class="btn btn-primary btn-sm btn-block builderAddPicked d-none"></button>{% endif %}
+        <button type="button" class="btn btn-default btn-sm btn-block builderAddShort d-none"></button>
     </form>
 {% else %}
     {% if page == 1 %}<p class="text-muted mb-0 py-2">{{ searched ? "No equipment matches that." : "Your business has no equipment yet." }}</p>{% endif %}

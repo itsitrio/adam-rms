@@ -17,7 +17,10 @@ if (is_string($project)) finish(false, ["message" => $project]);
 $search = (isset($_POST['search']) and is_string($_POST['search'])) ? $_POST['search'] : "";
 $page = (isset($_POST['page']) and is_scalar($_POST['page'])) ? min(100000, max(1, intval($_POST['page']))) : 1;
 
-$found = quoteBuilderEquipment($project, $search, $page);
+$open = (isset($_POST['open']) and is_string($_POST['open'])) ? array_map("intval", explode(",", $_POST['open'])) : [];
+$only = (isset($_POST['assetTypes_id']) and is_scalar($_POST['assetTypes_id'])) ? intval($_POST['assetTypes_id']) : null;
+
+$found = quoteBuilderEquipment($project, $search, $page, $open, $only);
 finish(true, null, ["html" => $TWIG->render('project/twigIncludes/quoteBuilder/addPanelResults.twig', ["types" => $found['types'], "hasFinance" => projectTypeFeaturesOf($id)['finance'], "page" => $page, "searched" => trim($search) !== ""] + $PAGEDATA), "more" => $found['more']]);
 
 /**
@@ -59,6 +62,24 @@ Requires Instance Permission PROJECTS:PROJECT_ASSETS:CREATE:ASSIGN_AND_UNASSIGN
  *          name="page",
  *          in="query",
  *          description="Page of the results, from 1",
+ *          required="false",
+ *          @OA\Schema(
+ *              type="number",
+ *          ),
+ *      ),
+ *      @OA\Parameter(
+ *          name="open",
+ *          in="query",
+ *          description="The ids of the asset types whose assets are listed too, with commas between them",
+ *          required="false",
+ *          @OA\Schema(
+ *              type="string",
+ *          ),
+ *      ),
+ *      @OA\Parameter(
+ *          name="assetTypes_id",
+ *          in="query",
+ *          description="Only this asset type, whatever the search",
  *          required="false",
  *          @OA\Schema(
  *              type="number",

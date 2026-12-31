@@ -12,6 +12,7 @@ use Money\Money;
  * What the lens needs, from the page data of api/projects/data.php, or null for a type of project without equipment:
  *   groups   the project's quote headings with equipment under them, in order, then the rest by category as the quote prints it,
  *            this business's before others'. Each has id, name, heading (whether it is one), icon, types, quantity, mass and statuses
+ *            short      what is wanted there that wasn't free (demand.php), which is no part of the rest
  *            types      asset types: key (no other type row has it), name, business (null for this one), assets, quantity, mass, price, discountPrice and statuses
  *            assets     as FINANCIALS has them, with instanceId, statusName and fields (those filled in, [name, value] each)
  *            statuses   how many units are at each dispatch status (name => units)
@@ -68,10 +69,19 @@ function quoteBuilderGear(array $page): ?array
             unset($group, $row, $sum);
         }
     }
-    return ["groups" => array_values(array_filter(array_merge($headings, $categories), fn($group) => $group['types'])), "total" => $total, "blocked" => $blocked];
+    foreach ($page['quoteLens']['short'] ?? [] as $line) {
+        if (isset($headings[$line['section']])) {
+            $headings[$line['section']]['short'][] = $line;
+            continue;
+        }
+        $key = $AUTH->data['instance']['instances_id'] . "-" . $line['category']['id'];
+        $categories[$key] ??= quoteBuilderGearGroup("category" . $key, (string) $line['category']['name'], false, $line['category']['icon']);
+        $categories[$key]['short'][] = $line;
+    }
+    return ["groups" => array_values(array_filter(array_merge($headings, $categories), fn($group) => $group['types'] or $group['short'])), "total" => $total, "blocked" => $blocked];
 }
 
 function quoteBuilderGearGroup(string $id, string $name, bool $heading, ?string $icon = null): array
 {
-    return ["id" => $id, "name" => $name, "heading" => $heading, "icon" => $icon, "types" => [], "quantity" => 0, "mass" => 0.0, "statuses" => []];
+    return ["id" => $id, "name" => $name, "heading" => $heading, "icon" => $icon, "types" => [], "short" => [], "quantity" => 0, "mass" => 0.0, "statuses" => []];
 }

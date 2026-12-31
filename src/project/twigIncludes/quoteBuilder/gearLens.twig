@@ -1,4 +1,5 @@
 {# The Gear lens: the quote's equipment, opened up to the assets on it, with everything the classic Assets List (project_assets.twig) shows and does. Given groups, total and blocked (QuoteBuilder/gear.php). Its buttons are in static-assets/js/quoteBuilderGear.js #}
+{% import 'project/twigIncludes/quoteBuilder/shortMenu.twig' as short %}
 {% set hasFinance = project.features.finance %}
 {% set canComment = "PROJECTS:PROJECT_ASSETS:EDIT:ASSIGNMNET_COMMENT"|instancePermissions %}
 {% set canDiscount = hasFinance and "PROJECTS:PROJECT_ASSETS:EDIT:DISCOUNT"|instancePermissions %}
@@ -152,6 +153,16 @@
                     {% endif %}
                 </tr>
                 {% endfor %}
+                {% endfor %}
+                {% for line in group.short %}
+                <tr class="builderGearShort" data-items="short:{{ line.id }}">
+                    <td class="stack-title builderGearName">{{ line.quantity }}x {{ line.name }}</td>
+                    <td class="stack-meta builderGearDetails">{% if line.by %}<small class="text-muted">Noted by {{ line.by }}, {{ line.at|localDate }}</small>{% endif %}</td>
+                    <td class="stack-meta"><span class="badge badge-warning">Short</span> {{ short.free(line) }}</td>
+                    <td class="stack-hide"></td>
+                    {% if hasFinance %}<td class="stack-hide"></td>{% endif %}
+                    {% if canAssign %}<td class="text-right stack-end">{{ short.buttons(line, quoteLens.can.subrent) }}</td>{% endif %}
+                </tr>
                 {% endfor %}
             </tbody>
             {% endfor %}
