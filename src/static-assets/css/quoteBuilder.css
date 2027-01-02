@@ -1,0 +1,61 @@
+/* The Quote Builder (project/project_builder.twig). Colors come from the theme (themes.css) */
+.quoteBuilderBar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem 1rem;
+    margin-bottom: 1rem;
+    padding: .6rem 1rem;
+    background-color: var(--theme-surface);
+    color: var(--theme-text);
+    border: 1px solid var(--theme-border);
+    border-left: 4px solid #ff8c00;
+    border-radius: .25rem;
+}
+.quoteBuilderBarText {
+    flex: 1 1 18rem;
+}
+.quoteBuilderHead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem 1rem;
+    margin-bottom: 1rem;
+}
+.quoteBuilderHead h2 {
+    margin: 0;
+    min-width: 0;
+}
+.builderTotal {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: .25rem 0;
+}
+#builderTotal-total {
+    margin-top: .25rem;
+    padding-top: .5rem;
+    border-top: 1px solid var(--theme-border);
+    font-size: 1.15rem;
+    font-weight: bold;
+}
+#quoteBuilderLenses {
+    scroll-margin-top: 4.5rem;
+}
+@media (max-width: 575.98px) {
+    .quoteBuilderBar {
+        padding: .5rem .75rem;
+        font-size: .875rem;
+    }
+    /* On one line with the button to print */
+    #quoteBuilderLenses .nav-link {
+        padding: .5rem .75rem;
+    }
+    #quoteBuilderLenses .fas {
+        display: none;
+    }
+    .quoteBuilderHead h2 {
+        flex-basis: 100%;
+    }
+}

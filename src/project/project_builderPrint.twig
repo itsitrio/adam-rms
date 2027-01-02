@@ -1,0 +1,73 @@
+{% extends "assets/template.twig" %}
+{% block htmlIncludes %}
+    <link rel="stylesheet" href="{{ CONFIG.ROOTURL }}/static-assets/css/quoteBuilderPrint.css">
+    <script src="{{ CONFIG.ROOTURL }}/static-assets/js/quoteBuilderPrint.js"></script>
+{% endblock %}
+{# A document of the project, with its options and a preview (builderPrint.php). The form and what is around it have the names of
+   classic's dialog (#pdfGenerateModal), as the invoice's own options are the same template and script as there #}
+{% block content %}
+    {% set builderUrl = CONFIG.ROOTURL ~ "/project/builder.php?id=" ~ project.projects_id %}
+    {% set saved = (documentSettings().defaults[type] ?? {})|merge(documentUserDefaults()[type] ?? {}) %}
+    {% set hasOptions = type in ['quote', 'invoice', 'deliveryNote'] %}
+    <div id="pdfGenerateModal" class="builderPrint">
+        <form id="pdfGenerate" method="GET" action="{{ CONFIG.ROOTURL }}/project/builderPdf.php" target="_blank" data-project="{{ project.projects_id }}">
+            <input type="hidden" name="type" value="{{ type }}">
+            <input type="hidden" name="id" value="{{ project.projects_id }}">
+            <div class="card">
+                <div class="card-body builderPrintBar">
+                    <div class="builderPrintTitle">
+                        <h2 class="h4 mb-0">Print or send</h2>
+                        <a href="{{ builderUrl }}" class="text-break" id="builderPrintBack"><i class="fas fa-arrow-left" aria-hidden="true"></i> {{ project.projects_name }}</a>
+                    </div>
+                    <ul class="nav nav-pills" id="builderPrintTypes" aria-label="Document">
+                        {% for id, name in documentTypes %}
+                            <li class="nav-item"><a class="nav-link{{ id == type ? ' active' }}" href="{{ CONFIG.ROOTURL }}/project/builderPrint.php?id={{ project.projects_id }}&type={{ id }}"{% if id == type %} aria-current="page"{% endif %}>{{ name }}</a></li>
+                        {% endfor %}
+                    </ul>
+                    {% if type == 'quote' and contract and contract.latest %}
+                        <div id="pdfNumbering">
+                            <label for="pdfNumberingSelect">Number</label>
+                            <select class="form-control form-control-sm" name="numbering" id="pdfNumberingSelect" data-same="{{ contract.remake and not contract.remake.problem ? 1 : 0 }}" data-same-subprojects="{{ contract.remake.subProjects ?? false ? 1 : 0 }}">
+                                <option value="revise">New revision of {{ contract.latest.documents_prefix ~ contract.latest.documents_number }}</option>
+                                <option value="same">Same revision again ({{ contract.latest.printed }})</option>
+                                <option value="new">New number</option>
+                            </select>
+                            <small class="form-text text-muted" id="pdfNumberingProblem">{% if contract.remake.problem %}{{ contract.remake.problem }}.{% endif %}</small>
+                        </div>
+                    {% endif %}
+                    <div class="builderPrintActions">
+                        <button type="button" class="btn btn-default" id="builderPrintPreview" aria-pressed="false">Preview</button>
+                        <button type="submit" name="draft" value="true" class="btn btn-default">Draft Printout</button>
+                        <button type="submit" name="upload" value="true" class="btn btn-success">Generate PDF</button>
+                    </div>
+                </div>
+            </div>
+            {% if type == 'invoice' and projectInvoices.canChoose %}<div class="card"><div class="card-body pb-1">{% include 'project/twigIncludes/invoiceGenerateOptions.twig' %}</div></div>{% endif %}
+            <div class="row">
+                <div class="col-lg-6 col-xl-5 builderPrintOptions">
+                    {% if hasOptions %}
+                        {% include 'project/twigIncludes/quoteBuilder/printOptions.twig' %}
+                    {% else %}
+                        {% include 'project/twigIncludes/quoteBuilder/printOwnOptions.twig' %}
+                    {% endif %}
+                    <p class="small text-muted">
+                        What you generate is kept on the project's <a href="{{ classicUrl }}#file-view">Documents tab</a>.
+                        {% if project.features.purchasing and "PURCHASE_ORDERS:VIEW"|instancePermissions %}<a href="{{ classicUrl }}#file-view" id="builderPrintPurchaseOrders">Purchase orders</a> are printed from their own pages.{% endif %}
+                    </p>
+                </div>
+                <div class="col-lg-6 col-xl-7 builderPrintPane">
+                    <iframe id="pdfPreviewFrame" title="Preview"></iframe>
+                </div>
+            </div>
+        </form>
+    </div>
+    {% if hasOptions %}
+    <script>
+        //What is saved for this type of document: the invoice's own options ask (invoiceGenerateOptions.twig)
+        var pdfGenerateDefaults = {
+            business: {{ documentSettings().defaults|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_FORCE_OBJECT'))|raw }},
+            mine: {{ documentUserDefaults()|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_FORCE_OBJECT'))|raw }}
+        };
+    </script>
+    {% endif %}
+{% endblock %}

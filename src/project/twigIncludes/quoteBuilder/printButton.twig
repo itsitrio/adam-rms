@@ -1,0 +1,5 @@
+{# To Print or send (builderPrint.php), if there may be anything to print there #}
+{% set features = project.features %}
+{% if features.finance or (features.crew and "PROJECTS:PROJECT_CREW:VIEW"|instancePermissions) or (features.delivery and (features.assets or features.subrentals or features.sales)) %}
+    <a class="btn btn-default" id="quoteBuilderPrint" href="{{ CONFIG.ROOTURL }}/project/builderPrint.php?id={{ project.projects_id }}"><i class="fas fa-print" aria-hidden="true"></i> Print or send...</a>
+{% endif %}

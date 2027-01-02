@@ -1,0 +1,405 @@
+/* The Quote Builder's Quote lens (project/twigIncludes/quoteBuilder/quoteLens.twig). Colors come from the theme (themes.css) */
+.builderLayout {
+    display: grid;
+    gap: 0 1rem;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+}
+@media (min-width: 1200px) {
+    .builderLayout {
+        grid-template-columns: minmax(0, 1fr) 18rem;
+    }
+}
+.builderBusy #builderQuote {
+    opacity: .6;
+    pointer-events: none;
+}
+.builderTools,
+.builderSettings,
+.builderSelected {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+    padding: .75rem;
+}
+.builderTools #builderFilter {
+    flex: 1 1 12rem;
+    width: auto;
+}
+.builderSettings {
+    gap: .25rem 1.5rem;
+    padding-top: 0;
+}
+.builderSelected {
+    position: sticky;
+    top: calc(3.5rem + 1px); /* Under the top bar */
+    z-index: 5;
+}
+/* The columns give way as the lines get narrower, whatever else is on the screen beside them */
+#builderLines {
+    container-type: inline-size;
+    position: relative;
+    z-index: 1; /* So its menus open over the cards after it */
+    --builderColumns: minmax(0, 1fr) 4.5rem;
+}
+.builderCanSelect #builderLines {
+    --builderColumns: 3.25rem minmax(0, 1fr) 4.5rem 3rem;
+}
+.builderHasFinance #builderLines {
+    --builderColumns: minmax(0, 1fr) 4.5rem 7.5rem 4.75rem 7.5rem;
+}
+.builderHasFinance.builderCanSelect #builderLines {
+    --builderColumns: 3.25rem minmax(0, 1fr) 4.5rem 7.5rem 4.75rem 7.5rem 3rem;
+}
+#builderLines:has(.dropdown-menu.show) {
+    z-index: 6; /* Over the bar for the selected lines, too */
+}
+.builderReady {
+    display: none;
+}
+.builderColumns,
+.builderSectionHead,
+.builderLine {
+    display: grid;
+    grid-template-columns: var(--builderColumns);
+    align-items: center;
+    column-gap: .6rem;
+    padding: .3rem .5rem;
+    border-top: 1px solid var(--theme-border);
+}
+.builderColumns {
+    font-size: .8rem;
+    font-weight: bold;
+    color: var(--theme-text-muted);
+}
+.builderSectionHead {
+    background-color: var(--theme-surface-raised);
+    color: var(--theme-text);
+    font-weight: bold;
+}
+.builderSectionHead h3 {
+    display: inline;
+    margin: 0;
+    font-size: 1rem;
+    font-weight: bold;
+}
+.builderName {
+    overflow-wrap: anywhere;
+    min-width: 0;
+}
+.builderCount {
+    color: var(--theme-text-muted);
+}
+.builderQuantity,
+.builderDiscount,
+.builderPrice,
+.builderActions {
+    text-align: right;
+}
+.builderPrice {
+    overflow-wrap: anywhere;
+}
+.builderSelect {
+    white-space: nowrap;
+}
+.builderGrip {
+    display: inline-block;
+    padding: .25rem .4rem;
+    color: var(--theme-text-muted);
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+}
+.builderToggle {
+    padding: 0 .35rem;
+    color: inherit;
+}
+.builderSection.builderClosed .builderBucket,
+.builderGroup.builderClosed > .builderGroupSections,
+.builderGroup.builderClosed > .builderGroupAdd {
+    display: none;
+}
+.builderFiltering .builderClosed .builderBucket,
+.builderFiltering .builderGroup.builderClosed > .builderGroupSections {
+    display: block;
+}
+/* A group of headings: a band, with an edge down to the end of what is in it */
+.builderGroup {
+    margin-top: .75rem;
+    border-left: .3rem solid var(--theme-primary);
+    border-bottom: 1px solid var(--theme-border);
+}
+.builderGroup + .builderSection {
+    margin-top: .75rem;
+}
+.builderGroupHead {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .4rem .5rem .4rem .2rem;
+}
+.builderGroupHead .builderName {
+    flex: 1 1 0;
+}
+.builderGroupHead h2 {
+    display: inline;
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: bold;
+}
+.builderGroupHead .builderPrice {
+    font-weight: bold;
+}
+.builderGroupHead .builderGrip,
+.builderGroupHead .builderToggle {
+    color: inherit;
+}
+.builderGroupSections {
+    min-height: .5rem; /* Somewhere to drop the first heading */
+}
+.builderGroupAdd,
+.builderAdd {
+    padding: .5rem .75rem;
+    border-top: 1px solid var(--theme-border);
+}
+.builderAdd {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem 1.25rem;
+}
+.builderUnplaced {
+    margin-top: .75rem;
+}
+.builderGroup,
+.builderSection {
+    scroll-margin-top: 7rem;
+}
+.builderJump {
+    overflow-wrap: anywhere;
+}
+.builderOutlineGroup,
+.builderOutlineGroup .builderJump {
+    font-weight: bold;
+}
+.builderOutlineInside {
+    padding-left: 1rem;
+}
+.builderTemplate {
+    display: flex;
+    gap: .35rem;
+    margin-bottom: .5rem;
+}
+.builderTemplateUse {
+    flex: 1 1 0;
+    min-width: 0;
+    white-space: normal;
+}
+.builderFilteredOut,
+.builderFiltering .builderEmpty {
+    display: none !important;
+}
+.builderKindName,
+.builderEmpty {
+    padding: .5rem .75rem;
+    border-top: 1px solid var(--theme-border);
+    color: var(--theme-text-muted);
+}
+.builderKindName {
+    font-size: .8rem;
+    font-weight: bold;
+}
+#builderLines .sortable-ghost {
+    opacity: .4;
+}
+/* A value that can be changed looks like one, and becomes a field when it is pressed */
+.builderValue {
+    max-width: 100%;
+    padding: .15rem .3rem;
+    color: inherit;
+    border: 1px dashed var(--theme-border);
+    white-space: normal;
+    text-align: inherit;
+    overflow-wrap: anywhere;
+}
+.builderValue:hover,
+.builderValue:focus {
+    color: inherit;
+    border-style: solid;
+    background-color: var(--theme-hover);
+}
+.builderCellField {
+    width: 100%;
+    padding: .15rem .3rem;
+    text-align: inherit;
+}
+.builderEditor {
+    grid-column: 1 / -1;
+    padding: .5rem;
+}
+.builderFound {
+    outline: 2px solid var(--theme-accent);
+    outline-offset: -2px;
+}
+.builderPhoneTotal {
+    display: none;
+}
+/* Too narrow for the columns: each line is a card, with its values in a row under its name */
+@container (max-width: 640px) {
+    .builderColumns,
+    .builderLine .builderDiscount:empty,
+    .builderLine .builderPrice:empty,
+    .builderLine .builderCharge:empty,
+    .builderSectionHead .builderCharge,
+    .builderSectionHead .builderDiscount,
+    .builderSectionHead .builderQuantity,
+    .builderGroupDuplicate { /* It is in the group's menu too */
+        display: none;
+    }
+    .builderSectionHead,
+    .builderLine {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .35rem .5rem;
+        padding: .5rem;
+    }
+    .builderSectionHead {
+        flex-wrap: nowrap;
+    }
+    .builderSectionHead .builderName {
+        flex: 1 1 0;
+    }
+    .builderLine {
+        align-items: flex-start;
+    }
+    .builderLine .builderSelect {
+        flex: 0 0 auto;
+    }
+    .builderLine .builderName {
+        flex: 1 1 calc(100% - 9rem); /* So that only its menu fits beside it */
+    }
+    .builderLine .builderActions {
+        margin-left: auto;
+    }
+    .builderLine .builderQuantity,
+    .builderLine .builderCharge,
+    .builderLine .builderDiscount,
+    .builderLine .builderPrice {
+        order: 1;
+        display: flex;
+        align-items: center;
+        gap: .3rem;
+        min-height: 2.25rem;
+    }
+    .builderLine::after { /* The break before the values */
+        content: "";
+        flex-basis: 100%;
+        order: 0;
+    }
+    .builderLine .builderQuantity::before,
+    .builderLine .builderDiscount::before {
+        content: "Qty";
+        color: var(--theme-text-muted);
+        font-size: .8rem;
+    }
+    .builderLine .builderDiscount::before {
+        content: "Disc.";
+    }
+    .builderLine .builderPrice {
+        margin-left: auto;
+        font-weight: bold;
+    }
+    .builderLine .builderValue {
+        min-width: 2.25rem;
+        min-height: 2.25rem;
+        text-align: center;
+    }
+    .builderLine .builderCellField {
+        width: 6rem;
+        min-height: 2.25rem;
+    }
+    .builderLine .builderCharge .builderCellField {
+        width: auto;
+    }
+    .builderEditor {
+        order: 2;
+        flex: 1 1 100%;
+    }
+    .builderGroupHead small,
+    .builderUnplaced .builderCount {
+        display: block;
+    }
+    .builderUnplaced .builderCount {
+        padding-left: 1.75rem; /* Under its name */
+    }
+}
+/* Phones */
+@media (max-width: 767.98px) {
+    .builderGrip, /* The menus move things instead */
+    .builderSectionHead .builderSelect {
+        display: none;
+    }
+    .builderTools {
+        gap: .4rem;
+        padding: .6rem;
+    }
+    .builderTools #builderFilter {
+        flex-basis: 100%;
+    }
+    .builderTools .btn {
+        flex: 1 1 auto;
+        padding: .45rem .4rem;
+        font-size: .875rem;
+    }
+    .builderCheck {
+        width: 1.35rem;
+        height: 1.35rem;
+    }
+    /* Above the app's own bar (.bottom-bar) for as long as there are lines above it */
+    .builderPhoneTotal {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: .5rem;
+        position: sticky;
+        bottom: calc(57px + env(safe-area-inset-bottom));
+        z-index: 4;
+        margin: -.25rem -.5rem 1rem;
+        padding: .35rem .75rem;
+        background-color: var(--theme-surface);
+        color: var(--theme-text);
+        border: 1px solid var(--theme-border);
+        border-radius: .25rem;
+        box-shadow: 0 -.15rem .5rem rgba(0, 0, 0, .15);
+    }
+    .builderPhoneTotal .btn-link {
+        padding: .35rem 0;
+        color: inherit;
+    }
+    .builderRail > .card {
+        scroll-margin-top: 4.5rem;
+    }
+}
+#builderLines .dropdown-menu,
+.builderSelected .dropdown-menu {
+    max-height: 60vh;
+    overflow-y: auto;
+}
+@media (max-width: 767.98px) {
+    /* Fits above or below its line, between the bars */
+    #builderLines .dropdown-menu,
+    .builderSelected .dropdown-menu {
+        max-height: 40vh;
+    }
+    .builderMain:has(.dropdown-menu.show) .builderPhoneTotal {
+        visibility: hidden;
+    }
+}
+.builderCosts {
+    margin-top: .5rem;
+    padding-top: .5rem;
+    border-top: 1px solid var(--theme-border);
+}
+.builderCheckItem + .builderCheckItem {
+    margin-top: .75rem;
+}

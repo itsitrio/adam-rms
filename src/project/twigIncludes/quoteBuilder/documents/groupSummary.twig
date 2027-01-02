@@ -1,0 +1,24 @@
+{# What each of the project's groups comes to, on the first page (quoteDocumentGrouped()). With how many things are in each if prices aren't printed (byPrice) #}
+{% set rows = FINANCIALS.quote.groupSummary|map(row => {name: row.name ?? DOCUMENTS.labels.otherItems, value: byPrice ? (discountColumn ? row.discountPrice : row.price)|money : row.quantity}) %}
+{% set valueLabel = byPrice ? DOCUMENTS.labels.priceExtended : DOCUMENTS.labels.quantity %}
+{% if boxed %}
+docBlocks.lineTable([
+    { key: "item", label: {{ DOCUMENTS.labels.summary|jsString }}, width: "*" },
+    { key: "value", label: {{ valueLabel|jsString }}, width: 80, align: "right" },
+], [
+    {% for row in rows %}{ cells: { item: {{ row.name|jsString }}, value: {{ row.value|jsString }} } },{% endfor %}
+]),
+{% else %}
+{
+    table: {
+        headerRows: 1,
+        widths: ['*', 'auto'],
+        body: [
+            [{ text: {{ DOCUMENTS.labels.summary|jsString }}, style: { bold: true } }, { text: {{ valueLabel|jsString }}, style: { bold: true, alignment: 'right' } }],
+            {% for row in rows %}[{{ row.name|jsString }}, { text: {{ row.value|jsString }}, style: { alignment: 'right' } }],{% endfor %}
+        ],
+    },
+    layout: 'lightHorizontalLines',
+    margin: [ 0, 10, 0, 10 ]
+},
+{% endif %}

@@ -1,6 +1,7 @@
 import { test, expect, formData, mentions, newSession, seedTenants, snapshot, dbQuery, succeeded, Session, type Params, type Tenant } from "../tenants";
 import { createHash } from "crypto";
 import { BASE_URL, TEST_USER } from "../env";
+import { withBeta } from "../betaFeatures";
 import { startFakeS3, uploadFile, type FakeS3 } from "../s3";
 
 /**
@@ -26,6 +27,9 @@ type ReadCase = {
   /** Endpoints that read $_GET rather than $_POST */
   method?: "GET";
   fixme?: string;
+  /** Turns on a setting the endpoint is behind for the caller's business, and `after` puts it back */
+  before?: (a: Tenant) => void;
+  after?: () => void;
 };
 
 type WriteCase = {
@@ -39,6 +43,9 @@ type WriteCase = {
   fixme?: string;
   /** SQL that undoes the request if it moved A's record into B, so later tests still find it */
   restore?: (a: Tenant) => [string, unknown[]];
+  /** Turns on a setting the endpoint is behind for a business, and `after` puts it back */
+  before?: (t: Tenant) => void;
+  after?: () => void;
 };
 
 type LinkCase = {
@@ -52,10 +59,12 @@ type LinkCase = {
   fixme?: string;
 };
 
-type PageCase = { file: string; label?: string; url: (t: Tenant) => string; shows: (t: Tenant) => string; hides?: (t: Tenant) => string; fixme?: string };
+type PageCase = { file: string; label?: string; url: (t: Tenant) => string; shows: (t: Tenant) => string; hides?: (t: Tenant) => string; fixme?: string; before?: (t: Tenant) => void; after?: () => void };
 
 const readCases: ReadCase[] = [
   { endpoint: "/api/projects/list.php", params: () => ({}) },
+  { endpoint: "/api/projects/builder/quoteLens.php", params: (t) => ({ projects_id: t.projectId }), ...withBeta("quote-builder") },
+  { endpoint: "/api/projects/builder/equipment.php", params: (t) => ({ projects_id: t.projectId, search: `${t.marker} asset type` }), shows: (t) => `${t.marker} asset type`, ...withBeta("quote-builder") },
   { endpoint: "/api/projects/data.php", params: (t) => ({ id: t.projectId }), shows: (t) => `${t.marker} project description` },
   { endpoint: "/api/projects/documents/compare.php", params: (t) => ({ projects_id: t.projectId, from: t.quoteDocumentId, to: "current" }), shows: (t) => `${t.marker} asset type` },
   { endpoint: "/api/projects/documents/imported.php", params: (t) => ({ documents_id: t.importedQuoteId }), shows: (t) => `${t.marker} project` },
@@ -94,6 +103,9 @@ const readCases: ReadCase[] = [
 
 const pageCases: PageCase[] = [
   { file: "project/index.php", url: (t) => `/project/?id=${t.projectId}`, shows: (t) => `${t.marker} project description` },
+  { file: "project/builder.php", url: (t) => `/project/builder.php?id=${t.projectId}`, shows: (t) => `${t.marker} project`, ...withBeta("quote-builder") },
+  { file: "project/builderPrint.php", url: (t) => `/project/builderPrint.php?id=${t.projectId}`, shows: (t) => `${t.marker} project`, ...withBeta("quote-builder") },
+  { file: "project/builderPdf.php", url: (t) => `/project/builderPdf.php?id=${t.projectId}&type=quote&preview=1`, shows: (t) => `${t.marker}\\u0020project`, ...withBeta("quote-builder") },
   { file: "project/noteExport.php", url: (t) => `/project/noteExport.php?id=${t.projectId}`, shows: (t) => `${t.marker} note` },
   { file: "project/projectInvoice.php", url: (t) => `/project/projectInvoice.php?id=${t.projectId}`, shows: (t) => `${t.marker}\\u0020project` }, // the PDF data is JS-escaped
   { file: "project/projectInvoice.php", label: "preview", url: (t) => `/project/projectInvoice.php?id=${t.projectId}&type=quote&preview=1`, shows: (t) => `${t.marker}\\u0020project` },
@@ -236,6 +248,7 @@ const writeCases: WriteCase[] = [
   { endpoint: "/api/projects/assets/setStatus.php", params: (t) => ({ assetsAssignments_id: t.assignmentId, assetsAssignments_status: t.assignmentStatusId }) },
   { endpoint: "/api/projects/assets/unassign.php", params: (t) => ({ assetsAssignments: [t.assignmentId] }) },
   { endpoint: "/api/projects/crew/edit.php", params: (t) => ({ crewAssignments_id: t.crewAssignmentId, crewAssignments_comment: "Changed by e2e", crewAssignments_quantity: "8", crewAssignments_price: "35.00" }) },
+  { endpoint: "/api/projects/builder/crew/addRole.php", params: (t) => ({ formData: formData({ projects_id: t.projectId, crewAssignments_role: "Role by e2e" }) }), ...withBeta("quote-builder") },
   { endpoint: "/api/projects/crew/unassign.php", params: (t) => ({ crewAssignments_id: t.crewAssignmentId }) },
   {
     endpoint: "/api/projects/crew/crewRoles/edit.php",
@@ -260,6 +273,19 @@ const writeCases: WriteCase[] = [
   { endpoint: "/api/projects/quote/deleteLine.php", params: (t) => ({ projectsQuoteLines_id: t.quoteLineId }) },
   { endpoint: "/api/projects/quote/allocate.php", params: (t) => ({ assetsAssignments: [t.assignmentId], projectsQuoteSections_id: t.quoteSectionId }) },
   { endpoint: "/api/projects/quote/place.php", params: (t) => ({ projects_id: t.projectId, projectsQuoteSections_id: t.quoteSectionId, items: `asset:${t.assignmentId},crew:${t.crewAssignmentId}`, order: `note:${t.quoteLineId}|asset:${t.assignmentId}` }) },
+  ...([
+    ["newGroup", (t: Tenant) => ({ projects_id: t.projectId, projectsQuoteGroups_name: "Group by e2e" })],
+    ["editGroup", (t: Tenant) => ({ projectsQuoteGroups_id: t.quoteGroupId, projectsQuoteGroups_name: "Renamed by e2e" })],
+    ["deleteGroup", (t: Tenant) => ({ projectsQuoteGroups_id: t.quoteGroupId, deleteSections: 1 })],
+    ["arrange", (t: Tenant) => ({ projects_id: t.projectId, order: `0:${t.quoteSectionId}|${t.quoteGroupId}:` })],
+    ["newSection", (t: Tenant) => ({ projectsQuoteGroups_id: t.quoteGroupId, projectsQuoteSections_name: "Section by e2e" })],
+    ["newGroupTemplate", (t: Tenant) => ({ projectsQuoteGroups_id: t.quoteGroupId, projectsQuoteGroupTemplates_name: "Template by e2e" })],
+    ["deleteGroupTemplate", (t: Tenant) => ({ projectsQuoteGroupTemplates_id: t.quoteGroupTemplateId })],
+  ] as const).map(([name, params]) => ({ endpoint: `/api/projects/builder/${name}.php`, params, ...withBeta("quote-builder") })),
+  { endpoint: "/api/projects/builder/addEquipment.php", params: (t) => ({ projects_id: t.projectId, assetTypes_id: t.assetTypeId, assets_ids: String(t.spareAssetId) }), ...withBeta("quote-builder") },
+  { endpoint: "/api/projects/builder/addEquipment.php", label: "note what is short", params: (t, self) => ({ projects_id: t.projectId, assetTypes_id: self.assetTypeId, quantity: 100000, noteShort: 1 }), ...withBeta("quote-builder") },
+  { endpoint: "/api/projects/builder/addEquipment.php", label: "chosen asset", params: (t, self) => ({ projects_id: self.projectId, assetTypes_id: t.assetTypeId, assets_ids: String(t.spareAssetId) }), ...withBeta("quote-builder") },
+  { endpoint: "/api/projects/builder/editDemand.php", params: (t) => ({ projectsQuoteDemand_id: t.quoteDemandId, projectsQuoteDemand_quantity: 0 }), ...withBeta("quote-builder") },
   { endpoint: "/api/projects/quote/orderSections.php", params: (t) => ({ projects_id: t.projectId, order: String(t.quoteSectionId) }) },
   // Assets
   { endpoint: "/api/assets/editAsset.php", params: (t) => ({ assets_id: t.assetId, assets_notes: "Changed by e2e", assets_value: "9999.00" }) },
@@ -313,6 +339,8 @@ const writeCases: WriteCase[] = [
   // The dashboard default for one of the business's roles
   { endpoint: "/api/instances/dashboardDefault.php", params: (t) => ({ layout: JSON.stringify([{ widget: "myCalendar", width: "full" }]), instancePositions_id: t.positions.limited }) },
   { endpoint: "/api/instances/sidebarDefault.php", params: (t) => ({ layout: JSON.stringify({ sections: [{ name: "Mine", items: [{ link: "assets" }] }] }), instancePositions_id: t.positions.limited }) },
+  { endpoint: "/api/instances/betaFeature.php", label: "roles", params: (t) => ({ beta: "quote-builder", mode: "offer", to: "roles", ids: [t.positions.limited] }), ...withBeta("quote-builder") },
+  { endpoint: "/api/instances/betaFeature.php", label: "people", params: (t) => ({ beta: "quote-builder", mode: "offer", to: "people", ids: [t.users.limited.id] }), ...withBeta("quote-builder") },
   { endpoint: "/api/instances/crewRates/save.php", params: (t) => ({ crewRates_id: t.crewRateId, crewRates_name: "Renamed by e2e", crewRates_priceHour: "1.00" }) },
   { endpoint: "/api/instances/crewRates/delete.php", params: (t) => ({ crewRates_id: t.crewRateId }) },
   { endpoint: "/api/instances/crewRates/sort.php", params: (t) => ({ order: ["", t.crewRateId] }) },
@@ -510,17 +538,21 @@ const maybeFixme = (fixme: string | undefined) => (fixme ? test.fixme : test);
 test.describe("reading another business's records", () => {
   for (const c of readCases) {
     maybeFixme(c.fixme)(`${c.endpoint} returns nothing of B's${c.label ? ` (${c.label})` : ""}`, async ({ asA, tenants: { a, b } }) => {
+      c.before?.(a);
       const control = await asA.api(c.endpoint, c.params(a), c.method);
-      expect(mentions(control, (c.shows ?? ((t) => t.marker))(a)), `control: A's own data\n${control.body.slice(0, 500)}`).toBe(true);
       const response = await asA.api(c.endpoint, c.params(b), c.method);
+      c.after?.();
+      expect(mentions(control, (c.shows ?? ((t) => t.marker))(a)), `control: A's own data\n${control.body.slice(0, 500)}`).toBe(true);
       expect(mentions(response, (c.hides ?? ((t) => t.marker))(b)), response.body.slice(0, 1000)).toBe(false);
     });
   }
   for (const c of pageCases) {
     maybeFixme(c.fixme)(`page ${c.file}${c.label ? ` (${c.label})` : ""} shows nothing of B's`, async ({ asA, tenants: { a, b } }) => {
+      c.before?.(a);
       const control = await asA.page(c.url(a));
-      expect(mentions(control, c.shows(a)), `control: A's own page`).toBe(true);
       const response = await asA.page(c.url(b));
+      c.after?.();
+      expect(mentions(control, c.shows(a)), `control: A's own page`).toBe(true);
       expect(mentions(response, (c.hides ?? ((t) => t.marker))(b))).toBe(false);
     });
   }
@@ -530,6 +562,7 @@ test.describe("changing another business's records", () => {
   for (const c of [...writeCases, ...moveCases.map((m) => ({ ...m, move: true }))]) {
     const name = "move" in c ? `${c.endpoint} can't move A's record into B` : `${c.endpoint} leaves B's records alone${c.label ? ` (${c.label})` : ""}`;
     maybeFixme(c.fixme)(name, async ({ asA, tenants: { a, b } }) => {
+      if ("before" in c) for (const t of [a, b]) c.before?.(t);
       const before = snapshot(b.instanceId);
       await asA.api(c.endpoint, c.params(b, a));
       const after = snapshot(b.instanceId);
@@ -541,6 +574,7 @@ test.describe("changing another business's records", () => {
         await asA.api(c.endpoint, c.params(a, a));
         expect(snapshot(a.instanceId), "control: the same request changes A's own records").not.toEqual(ownBefore);
       }
+      if ("after" in c) c.after?.();
       seedTenants();
     });
   }

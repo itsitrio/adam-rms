@@ -1,0 +1,22 @@
+{# What the lines for what is short have in both the Quote and Gear lenses (shortLines.twig and gearLens.twig). line is one of quoteBuilderShort()'s #}
+{% macro free(line) %}
+    {% if line.free is null %}<small class="text-muted">Set the project's dates to add any</small>
+    {%- elseif line.free > 0 %}<span class="badge badge-success">{{ line.free < line.quantity ? line.free ~ " of " ~ line.quantity : (line.quantity == 1 ? "1" : "All " ~ line.quantity) }} free now</span>
+    {%- else %}<small class="text-muted">None free yet</small>{% endif %}
+{% endmacro %}
+{# subrent is the address of the Finance tab, or null if they can't add subrentals #}
+{% macro buttons(line, subrent) %}
+    <div class="builderShortButtons" data-short="{{ line.id }}" data-type="{{ line.typeId }}" data-name="{{ line.name }}" data-section="{{ line.section }}" data-quantity="{{ line.quantity }}" data-free="{{ line.free ?? 0 }}">
+        {% if line.free > 0 %}<button type="button" class="btn btn-sm btn-primary builderShortAdd" aria-label="Add {{ min(line.free, line.quantity) }} {{ line.name }} now">Add {{ min(line.free, line.quantity) < line.quantity ? min(line.free, line.quantity) ~ " " }}now</button>{% endif %}
+        <div class="btn-group">
+            <button type="button" class="btn btn-sm btn-default" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" aria-label="Options for the {{ line.name }} that are short"><i class="fas fa-ellipsis-h" aria-hidden="true"></i></button>
+            <div class="dropdown-menu dropdown-menu-right">
+                <button type="button" class="dropdown-item builderShortFind"><i class="fas fa-fw fa-search mr-2" aria-hidden="true"></i>Choose which assets…</button>
+                <button type="button" class="dropdown-item builderShortChange"><i class="fas fa-fw fa-pencil-alt mr-2" aria-hidden="true"></i>Change quantity…</button>
+                {% if subrent %}<a class="dropdown-item" href="{{ subrent }}"><i class="fas fa-fw fa-external-link-alt mr-2" aria-hidden="true"></i>Add a subrental on the Finance tab</a>{% endif %}
+                <div class="dropdown-divider"></div>
+                <button type="button" class="dropdown-item builderShortDismiss"><i class="fas fa-fw fa-times mr-2" aria-hidden="true"></i>Dismiss</button>
+            </div>
+        </div>
+    </div>
+{% endmacro %}

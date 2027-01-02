@@ -1,4 +1,5 @@
 import { test, expect, dbQuery, formData, mentions, seedTenants, snapshot, succeeded, type Params, type Tenant } from "../tenants";
+import { withBeta } from "../betaFeatures";
 import { startFakeS3 } from "../s3";
 
 /**
@@ -10,7 +11,7 @@ import { startFakeS3 } from "../s3";
  * Characterisation tests: a case that currently lets the limited user through is marked test.fixme.
  */
 
-type ApiCase = { endpoint: string; /** Tells apart cases for the same endpoint */ label?: string; permission: string; params: (a: Tenant) => Params; fixme?: string };
+type ApiCase = { endpoint: string; /** Tells apart cases for the same endpoint */ label?: string; permission: string; params: (a: Tenant) => Params; fixme?: string; /** Turns on a setting the endpoint is behind, and `after` puts it back */ before?: (a: Tenant) => void; after?: () => void };
 
 const writeCases: ApiCase[] = [
   // Projects
@@ -44,6 +45,7 @@ const writeCases: ApiCase[] = [
   { endpoint: "/api/projects/assets/unassign.php", permission: "PROJECTS:PROJECT_ASSETS:CREATE:ASSIGN_AND_UNASSIGN", params: (a) => ({ assetsAssignments: [a.assignmentId] }) },
   { endpoint: "/api/projects/crew/edit.php", permission: "PROJECTS:PROJECT_CREW:EDIT", params: (a) => ({ crewAssignments_id: a.crewAssignmentId, crewAssignments_comment: "Changed by e2e" }) },
   { endpoint: "/api/projects/crew/sortRank.php", permission: "PROJECTS:PROJECT_CREW:EDIT:CREW_RANKS", params: (a) => ({ projects_id: a.projectId, order: [a.crewAssignmentId] }) },
+  { endpoint: "/api/projects/builder/crew/addRole.php", permission: "PROJECTS:PROJECT_CREW:CREATE", params: (a) => ({ formData: formData({ projects_id: a.projectId, crewAssignments_role: "Role by e2e" }) }), ...withBeta("quote-builder") },
   { endpoint: "/api/projects/crew/crewRoles/apply.php", permission: "PROJECTS:PROJECT_CREW:VIEW:VIEW_AND_APPLY_FOR_CREW_ROLES", params: (a) => ({ formData: formData({ projectsVacantRoles_id: a.vacantRoleId }) }) },
   { endpoint: "/api/projects/crew/crewRoles/accept.php", permission: "PROJECTS:PROJECT_CREW:EDIT:CREW_RECRUITMENT", params: (a) => ({ projectsVacantRolesApplications_id: a.vacancyApplicationId }) },
   { endpoint: "/api/projects/crew/crewRoles/reject.php", permission: "PROJECTS:PROJECT_CREW:EDIT:CREW_RECRUITMENT", params: (a) => ({ projectsVacantRolesApplications_id: a.vacancyApplicationId, message: "e2e" }) },
@@ -69,6 +71,19 @@ const writeCases: ApiCase[] = [
     ["place", (a: Tenant) => ({ projects_id: a.projectId, projectsQuoteSections_id: a.quoteSectionId, items: `asset:${a.assignmentId}` })],
     ["orderSections", (a: Tenant) => ({ projects_id: a.projectId, order: String(a.quoteSectionId) })],
   ] as const).map(([name, params]) => ({ endpoint: `/api/projects/quote/${name}.php`, permission: "PROJECTS:PROJECT_ASSETS:EDIT:QUOTE_SECTIONS_AND_LINES", params })),
+  ...([
+    ["newGroup", (a: Tenant) => ({ projects_id: a.projectId, projectsQuoteGroups_name: "Group by e2e" })],
+    ["editGroup", (a: Tenant) => ({ projectsQuoteGroups_id: a.quoteGroupId, projectsQuoteGroups_name: "Renamed by e2e" })],
+    ["deleteGroup", (a: Tenant) => ({ projectsQuoteGroups_id: a.quoteGroupId })],
+    ["arrange", (a: Tenant) => ({ projects_id: a.projectId, order: `0:${a.quoteSectionId}|${a.quoteGroupId}:` })],
+    ["newSection", (a: Tenant) => ({ projectsQuoteGroups_id: a.quoteGroupId, projectsQuoteSections_name: "Section by e2e" })],
+    ["newGroupTemplate", (a: Tenant) => ({ projectsQuoteGroups_id: a.quoteGroupId, projectsQuoteGroupTemplates_name: "Template by e2e" })],
+    ["deleteGroupTemplate", (a: Tenant) => ({ projectsQuoteGroupTemplates_id: a.quoteGroupTemplateId })],
+  ] as const).map(([name, params]) => ({
+    endpoint: `/api/projects/builder/${name}.php`, permission: "PROJECTS:PROJECT_ASSETS:EDIT:QUOTE_SECTIONS_AND_LINES", params, ...withBeta("quote-builder"),
+  })),
+  { endpoint: "/api/projects/builder/addEquipment.php", permission: "PROJECTS:PROJECT_ASSETS:CREATE:ASSIGN_AND_UNASSIGN", params: (a) => ({ projects_id: a.projectId, assetTypes_id: a.assetTypeId }), ...withBeta("quote-builder") },
+  { endpoint: "/api/projects/builder/editDemand.php", permission: "PROJECTS:PROJECT_ASSETS:CREATE:ASSIGN_AND_UNASSIGN", params: (a) => ({ projectsQuoteDemand_id: a.quoteDemandId, projectsQuoteDemand_quantity: 3 }), ...withBeta("quote-builder") },
   // Assets
   { endpoint: "/api/assets/newAssetFromType.php", permission: "ASSETS:CREATE", params: (a) => ({ formData: formData({ assetTypes_id: a.assetTypeId }) }) },
   { endpoint: "/api/assets/editAsset.php", permission: "ASSETS:EDIT", params: (a) => ({ assets_id: a.assetId, assets_notes: "Changed by e2e" }) },
@@ -108,6 +123,7 @@ const writeCases: ApiCase[] = [
   { endpoint: "/api/instances/dashboardNotice.php", permission: "BUSINESS:BUSINESS_SETTINGS:EDIT", params: () => ({ notice: "Changed by e2e" }) },
   { endpoint: "/api/instances/dashboardDefault.php", permission: "BUSINESS:BUSINESS_SETTINGS:EDIT", params: () => ({ layout: JSON.stringify([{ widget: "myCalendar", width: "full" }]), instancePositions_id: "" }) },
   { endpoint: "/api/instances/sidebarDefault.php", permission: "BUSINESS:BUSINESS_SETTINGS:EDIT", params: () => ({ layout: JSON.stringify({ sections: [{ name: "Mine", items: [{ link: "assets" }] }] }), instancePositions_id: "" }) },
+  { endpoint: "/api/instances/betaFeature.php", permission: "BUSINESS:BUSINESS_SETTINGS:EDIT", params: () => ({ beta: "quote-builder", mode: "offer", to: "everyone" }), ...withBeta("quote-builder") },
   { endpoint: "/api/instances/editInstanceMfaPolicy.php", permission: "BUSINESS:SETTINGS:EDIT:REQUIRE_MFA", params: () => ({ instances_mfaRequired: 1, instances_mfaRememberDays: 7 }) },
   { endpoint: "/api/instances/editInstanceTrustedDomains.php", permission: "BUSINESS:SETTINGS:EDIT:TRUSTED_DOMAINS", params: (a) => ({ formData: formData({ domains: "example.org", instancePositions_id: a.positions.limited, userInstances_label: "e2e" }) }) },
   { endpoint: "/api/instances/assetAssignmentStatus/new.php", permission: "BUSINESS:BUSINESS_SETTINGS:EDIT", params: () => ({ statusName: "E2E_TENANT_A_SECRET status by e2e", statusOrder: 5 }) },
@@ -270,6 +286,7 @@ const maybeFixme = (fixme: string | undefined) => (fixme ? test.fixme : test);
 test.describe("a user without the permission", () => {
   for (const c of writeCases) {
     maybeFixme(c.fixme)(`is refused ${c.endpoint}${c.label ? ` ${c.label}` : ""} (${c.permission})`, async ({ asA, asLimitedA, tenants: { a } }) => {
+      c.before?.(a);
       const before = snapshot(a.instanceId);
       const response = await asLimitedA.api(c.endpoint, c.params(a));
       expect(succeeded(response), response.body.slice(0, 500)).toBe(false);
@@ -277,6 +294,7 @@ test.describe("a user without the permission", () => {
 
       const control = await asA.api(c.endpoint, c.params(a));
       expect(snapshot(a.instanceId), `control: the full-access user can\n${control.body.slice(0, 500)}`).not.toEqual(before);
+      c.after?.();
       seedTenants();
     });
   }

@@ -1,0 +1,59 @@
+{#
+    "Add equipment": searches the business's equipment and puts it on the quote (QuoteBuilder/addPanel.php). There is one, which
+    quoteBuilderAdd.js moves into #builderAddColumn, beside the Quote lens, where there is room for it. Everywhere else it opens here,
+    in the modal. Given builderAdd (quoteBuilderAddPanel()).
+#}
+<link rel="stylesheet" href="{{ CONFIG.ROOTURL }}/static-assets/css/quoteBuilderAdd.css">
+<div class="modal fade" id="builderAddModal" tabindex="-1" role="dialog" aria-labelledby="builderAddTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable" role="document">
+        <div class="modal-content" id="builderAddModalContent">
+            <section class="card builderAddPanel" id="builderAdd" aria-labelledby="builderAddTitle" data-project="{{ project.projects_id }}" data-api="{{ CONFIG.ROOTURL }}/api/">
+                <div class="card-header">
+                    <h3 class="card-title" id="builderAddTitle">Add equipment</h3>
+                    <button type="button" class="close" id="builderAddClose" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                </div>
+                {% if builderAdd.problem %}
+                    <div class="card-body">
+                        <p>{{ builderAdd.problem }}.</p>
+                        <a class="btn btn-default btn-sm" href="{{ classicUrl }}#details-view">Go to Overview</a>
+                    </div>
+                {% else %}
+                    <div class="builderAddSearch">
+                        <div class="input-group">
+                            <input type="search" class="form-control" id="builderAddFind" placeholder="Name, category or tag" aria-label="Search equipment">
+                            <div class="input-group-append"><button type="button" class="btn btn-default" id="builderAddScan" title="Scan an asset" aria-label="Scan an asset"><i class="fas fa-barcode" aria-hidden="true"></i></button></div>
+                        </div>
+                        {% if builderAdd.layout %}
+                            <label class="font-weight-normal" for="builderAddHeading">Add to</label>
+                            <select class="form-control form-control-sm" id="builderAddHeading"></select>
+                        {% endif %}
+                        <small class="text-muted">Free from {{ project.projects_dates_deliver_start|localDate("datetime") }} to {{ project.projects_dates_deliver_end|localDate("datetime") }}</small>
+                        <div class="small" id="builderAddStatus" role="status"></div>
+                    </div>
+                    <div class="builderAddResults">
+                        <div id="builderAddResults" role="list" aria-label="Equipment"></div>
+                        <button type="button" class="btn btn-default btn-sm btn-block d-none" id="builderAddMore">Show more</button>
+                    </div>
+                {% endif %}
+            </section>
+        </div>
+    </div>
+</div>
+{% if not builderAdd.problem %}
+<div class="modal fade" id="builderAddScanModal" tabindex="-1" role="dialog" aria-labelledby="builderAddScanTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title" id="builderAddScanTitle">Scan an asset</h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+            </div>
+            <div class="modal-body" id="builderAddScanner"></div>
+        </div>
+    </div>
+</div>
+{# Only put in the page once it is asked for, as it loads a library and looks for cameras #}
+<template id="builderAddScannerTemplate">
+    {% include 'assets/widgets/barcodeScanner.twig' with {'scannerCallback': 'builderAddScanned', 'scannerIdSuffix': 'BuilderAdd', 'scannerTextHelp': "Use a USB or Bluetooth barcode scanner, or type an asset's tag or barcode and press Enter.", 'scannerTextPlaceholder': 'Scan, or type a tag'} %}
+</template>
+{% endif %}
+<script src="{{ CONFIG.ROOTURL }}/static-assets/js/quoteBuilderAdd.js"></script>

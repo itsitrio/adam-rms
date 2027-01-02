@@ -1,0 +1,17 @@
+{#
+    What the project is short of, as lines under a heading of the Quote lens: given lines (quoteBuilderShort() in QuoteBuilder/demand.php) and
+    can (quoteLens()). They aren't .builderLine, as they are no part of the quote. The buttons, which are the Gear lens's too, are in quoteBuilderAdd.js
+#}
+{% from 'project/twigIncludes/quoteBuilder/shortMenu.twig' import free, buttons %}
+{% for line in lines %}
+    <div class="builderShort" role="listitem" data-items="short:{{ line.id }}" data-name="{{ line.name }}">
+        {% if can.select %}<div class="builderSelect"></div>{% endif %}
+        <div class="builderName">
+            <span class="badge badge-warning builderKind">Short</span>
+            <span class="builderLineName">{{ line.name }}</span>
+            <small class="text-muted d-block">Not priced or printed{% if line.by %} · noted by {{ line.by }}, {{ line.at|localDate }}{% endif %}</small>
+        </div>
+        <div class="builderQuantity">{{ line.quantity }}</div>
+        <div class="builderReady">{{ free(line) }}{% if can.short %}{{ buttons(line, can.subrent) }}{% endif %}</div>
+    </div>
+{% endfor %}

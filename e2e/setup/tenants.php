@@ -116,6 +116,9 @@ function tenant(string $letter): array {
     $db->prepare("DELETE FROM dashboardLayouts WHERE instances_id = ?")->execute([$instance]);
     // Nor their sidebar
     $db->prepare("DELETE FROM sidebarLayouts WHERE instances_id = ?")->execute([$instance]);
+    // Nor has it, or anyone in it, any beta features
+    $db->prepare("DELETE FROM betaFeaturesInstances WHERE instances_id = ?")->execute([$instance]);
+    $db->prepare("DELETE FROM betaFeaturesUsers WHERE instances_id = ?")->execute([$instance]);
 
     $fullPosition = upsert("instancePositions", "instancePositions_id", ["instances_id" => $instance, "instancePositions_displayName" => "$marker full access"], [
         "instancePositions_rank" => 1, "instancePositions_deleted" => 0, "instancePositions_actions" => implode(",", array_keys($instanceActions)), "cmsPages_id" => null,
@@ -396,6 +399,18 @@ function tenant(string $letter): array {
     ], $remembered['quoteLineId'] ?? null);
     $db->prepare("DELETE FROM projectsQuoteAllocations WHERE projectsQuoteSections_id = ?")->execute([$t['quoteSectionId']]);
     $db->prepare("DELETE FROM projectsQuotePlacements WHERE projects_id = ?")->execute([$t['projectId']]);
+    // The Quote Builder's group with that heading in it, and a template for groups
+    $t['quoteGroupId'] = upsert("projectsQuoteGroups", "projectsQuoteGroups_id", ["projects_id" => $t['projectId'], "projectsQuoteGroups_name" => "$marker quote group"], [
+        "projectsQuoteGroups_sectionsBefore" => 0, "projectsQuoteGroups_rank" => 0, "projectsQuoteGroups_deleted" => 0,
+    ], $remembered['quoteGroupId'] ?? null);
+    $db->prepare("REPLACE INTO projectsQuoteSectionGroups (projectsQuoteSections_id, projectsQuoteGroups_id) VALUES (?, ?)")->execute([$t['quoteSectionId'], $t['quoteGroupId']]);
+    $t['quoteGroupTemplateId'] = upsert("projectsQuoteGroupTemplates", "projectsQuoteGroupTemplates_id", ["instances_id" => $instance, "projectsQuoteGroupTemplates_name" => "$marker group template"], [
+        "projectsQuoteGroupTemplates_sections" => json_encode(["$marker template heading"]), "projectsQuoteGroupTemplates_deleted" => 0,
+    ], $remembered['quoteGroupTemplateId'] ?? null);
+    // Equipment the Quote Builder has noted the project is short of
+    $t['quoteDemandId'] = upsert("projectsQuoteDemand", "projectsQuoteDemand_id", ["projects_id" => $t['projectId'], "assetTypes_id" => $t['assetTypeId']], [
+        "projectsQuoteSections_id" => $t['quoteSectionId'], "projectsQuoteDemand_quantity" => 2, "users_userid" => null, "projectsQuoteDemand_timestamp" => "2030-01-01 09:00:00", "projectsQuoteDemand_deleted" => 0,
+    ], $remembered['quoteDemandId'] ?? null);
     $t['crewRateId'] = upsert("crewRates", "crewRates_id", ["instances_id" => $instance, "crewRates_name" => "$marker rate card role"], [
         "crewRates_costHour" => 2000, "crewRates_priceHour" => 3000, "crewRates_costDay" => null, "crewRates_priceDay" => null, "crewRates_costWeek" => null, "crewRates_priceWeek" => null,
         "crewRates_overtime" => null, "crewRates_rank" => 5, "crewRates_deleted" => 0,

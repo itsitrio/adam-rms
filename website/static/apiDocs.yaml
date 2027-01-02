@@ -94,6 +94,35 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SimpleResponse'
+  /account/betaFeature.php:
+    post:
+      tags:
+        - account
+      summary: 'Switch a Beta Feature On or Off'
+      description: "Set whether you use a beta feature in the current business, or turn down the invitation to try it. Refused if it isn't offered to you there, or if everyone in the business has it without a choice"
+      operationId: betaFeatureChoice
+      parameters:
+        -
+          name: beta
+          in: query
+          description: "The beta feature's ID, such as quote-builder"
+          required: 'true'
+          schema:
+            type: string
+        -
+          name: choice
+          in: query
+          description: 'in, out or dismiss'
+          required: 'true'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
   /account/calendar-export.php:
     get:
       tags:
@@ -4106,6 +4135,51 @@ paths:
                 properties:
                   result: { description: 'Whether the request was successful', type: boolean }
                 type: object
+  /instances/betaFeature.php:
+    post:
+      tags:
+        - instances
+      summary: 'Set Who Has a Beta Feature'
+      description: 'Set whether the current business offers a beta feature, and to whom. Requires Instance Permission BUSINESS:BUSINESS_SETTINGS:EDIT, and the server to allow the beta for the business'
+      operationId: instanceBetaFeature
+      parameters:
+        -
+          name: beta
+          in: query
+          description: "The beta feature's ID, such as quote-builder"
+          required: 'true'
+          schema:
+            type: string
+        -
+          name: mode
+          in: query
+          description: 'off, offer (people are invited to try it) or on (everyone has it until they switch back)'
+          required: 'true'
+          schema:
+            type: string
+        -
+          name: to
+          in: query
+          description: 'Who it is offered to: everyone, roles or people. Leave it out to keep what is set'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: ids
+          in: query
+          description: 'Array of the instancePositions_ids or users_userids it is offered to'
+          required: 'false'
+          schema:
+            type: array
+            items:
+              type: number
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
   /instances/calendar-export.php:
     post:
       tags:
@@ -7857,6 +7931,435 @@ paths:
                 type: object
         '404':
           description: 'Permission Error'
+  /projects/builder/addEquipment.php:
+    post:
+      tags:
+        - project_quote
+      summary: 'Add Equipment in the Quote Builder'
+      description: "Assigns chosen assets, or a number of units of an asset type, to a project, from those free for its dates, or none if there aren't enough. With noteShort, adds those that are free and notes the rest as short. Returns the new assignments, the tags of the assets it took, and in more the units to add to assignments the project already has with projects/assets/setQuantity.php. Part of the Quote Builder beta, and refused to anyone who doesn't have it\nRequires Instance Permission PROJECTS:PROJECT_ASSETS:CREATE:ASSIGN_AND_UNASSIGN\n"
+      operationId: projectQuoteBuilderAddEquipment
+      parameters:
+        -
+          name: projects_id
+          in: query
+          description: 'Project ID'
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: assetTypes_id
+          in: query
+          description: 'Asset Type ID'
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: quantity
+          in: query
+          description: 'How many units to add. Defaults to 1'
+          required: 'false'
+          schema:
+            type: number
+        -
+          name: assets_ids
+          in: query
+          description: 'The assets to add, with commas between their ids, in place of quantity'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: projectsQuoteSections_id
+          in: query
+          description: 'The quote heading they are for, whose shortages they meet first'
+          required: 'false'
+          schema:
+            type: number
+        -
+          name: noteShort
+          in: query
+          description: '1 to add what is free and note the rest as short'
+          required: 'false'
+          schema:
+            type: number
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
+  /projects/builder/arrange.php:
+    post:
+      tags:
+        - project_quote
+      summary: 'Arrange Quote Headings in Groups'
+      description: "Set the order of a project's groups and quote headings, and which headings are in which group. The headings' own order, which its documents are printed in, is the same read from top to bottom. Requires Instance Permission PROJECTS:PROJECT_ASSETS:EDIT:QUOTE_SECTIONS_AND_LINES. Part of the Quote Builder beta, and refused to anyone who doesn't have it"
+      operationId: projectQuoteBuilderArrange
+      parameters:
+        -
+          name: projects_id
+          in: query
+          description: 'Project ID'
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: order
+          in: query
+          description: 'The groups in order, separated by |, each as its ID, a colon and the IDs of its headings in order. 0 is headings outside a group: 12:34,35|0:36|13:'
+          required: 'true'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
+  /projects/builder/crew/addRole.php:
+    post:
+      tags:
+        - projects
+      summary: 'Add Unfilled Crew Roles'
+      description: "Add a role to a project's crew that nobody has yet, for the Quote Builder. It can have times, a cost and a price as in projects/crew/assign.php, and is on the quote if it has a price. Requires Instance Permission PROJECTS:PROJECT_CREW:CREATE"
+      operationId: builderAddCrewRole
+      parameters:
+        -
+          name: formData
+          in: query
+          description: 'The role, as a list of names and values: projects_id, crewAssignments_role and any of the others projects/crew/assign.php takes'
+          required: 'true'
+          schema:
+            type: object
+        -
+          name: count
+          in: query
+          description: 'How many people the role needs, each of which is a line. 1 unless given'
+          required: 'false'
+          schema:
+            type: number
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
+                  response: { properties: { crewAssignments: { description: 'The IDs of the roles added', type: array, items: { type: number } } }, type: object }
+                type: object
+  /projects/builder/crew/fill.php:
+    post:
+      tags:
+        - projects
+      summary: 'Fill a Crew Role'
+      description: "Give a role on a project's crew that nobody has yet to someone, for the Quote Builder. Its times, cost and price stay as they are, and they are emailed as if they had been added. Requires Instance Permissions PROJECTS:PROJECT_CREW:CREATE and PROJECTS:PROJECT_CREW:EDIT"
+      operationId: builderFillCrewRole
+      parameters:
+        -
+          name: crewAssignments_id
+          in: query
+          description: "The role's crew assignment"
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: person
+          in: query
+          description: "The user's ID, or the name of someone who doesn't have an account"
+          required: 'true'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
+  /projects/builder/deleteGroup.php:
+    post:
+      tags:
+        - project_quote
+      summary: 'Delete a Group of Quote Headings'
+      description: "Delete a group of quote headings. Its headings are kept, outside any group, unless deleteSections is 1. Lines under those that are deleted stay on the project, under no heading. Requires Instance Permission PROJECTS:PROJECT_ASSETS:EDIT:QUOTE_SECTIONS_AND_LINES. Part of the Quote Builder beta, and refused to anyone who doesn't have it"
+      operationId: projectQuoteBuilderDeleteGroup
+      parameters:
+        -
+          name: projectsQuoteGroups_id
+          in: query
+          description: 'Group ID'
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: deleteSections
+          in: query
+          description: '1 to delete its headings too'
+          required: 'false'
+          schema:
+            type: number
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
+  /projects/builder/deleteGroupTemplate.php:
+    post:
+      tags:
+        - project_quote
+      summary: 'Delete a Template for Groups'
+      description: "Delete one of the business's templates for groups of quote headings. Requires Instance Permission PROJECTS:PROJECT_ASSETS:EDIT:QUOTE_SECTIONS_AND_LINES. Part of the Quote Builder beta, and refused to anyone who doesn't have it"
+      operationId: projectQuoteBuilderDeleteGroupTemplate
+      parameters:
+        -
+          name: projectsQuoteGroupTemplates_id
+          in: query
+          description: 'Template ID'
+          required: 'true'
+          schema:
+            type: number
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
+  /projects/builder/editDemand.php:
+    post:
+      tags:
+        - project_quote
+      summary: 'Change What a Project Is Short Of'
+      description: "Change how many units of an asset type a project is noted as short of in the Quote Builder. Nothing is booked, priced or printed for these. Part of the Quote Builder beta, and refused to anyone who doesn't have it\nRequires Instance Permission PROJECTS:PROJECT_ASSETS:CREATE:ASSIGN_AND_UNASSIGN\n"
+      operationId: projectQuoteBuilderEditDemand
+      parameters:
+        -
+          name: projectsQuoteDemand_id
+          in: query
+          description: 'ID of what is short'
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: projectsQuoteDemand_quantity
+          in: query
+          description: 'How many units it is short of, or 0 to dismiss it'
+          required: 'true'
+          schema:
+            type: number
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
+  /projects/builder/editGroup.php:
+    post:
+      tags:
+        - project_quote
+      summary: 'Rename a Group of Quote Headings'
+      description: "Rename a group of quote headings. Requires Instance Permission PROJECTS:PROJECT_ASSETS:EDIT:QUOTE_SECTIONS_AND_LINES. Part of the Quote Builder beta, and refused to anyone who doesn't have it"
+      operationId: projectQuoteBuilderEditGroup
+      parameters:
+        -
+          name: projectsQuoteGroups_id
+          in: query
+          description: 'Group ID'
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: projectsQuoteGroups_name
+          in: query
+          description: Name
+          required: 'true'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
+  /projects/builder/equipment.php:
+    post:
+      tags:
+        - project_quote
+      summary: 'Search Equipment for the Quote Builder'
+      description: "A page of the business's asset types that match a search, as HTML, with how many of each are free for a project's dates. Part of the Quote Builder beta, and refused to anyone who doesn't have it\nRequires Instance Permission PROJECTS:PROJECT_ASSETS:CREATE:ASSIGN_AND_UNASSIGN\n"
+      operationId: projectQuoteBuilderEquipment
+      parameters:
+        -
+          name: projects_id
+          in: query
+          description: 'Project ID'
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: search
+          in: query
+          description: 'Words to find in the name, manufacturer, description or category. Lists everything if left out'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: page
+          in: query
+          description: 'Page of the results, from 1'
+          required: 'false'
+          schema:
+            type: number
+        -
+          name: open
+          in: query
+          description: 'The ids of the asset types whose assets are listed too, with commas between them'
+          required: 'false'
+          schema:
+            type: string
+        -
+          name: assetTypes_id
+          in: query
+          description: 'Only this asset type, whatever the search'
+          required: 'false'
+          schema:
+            type: number
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
+  /projects/builder/newGroup.php:
+    post:
+      tags:
+        - project_quote
+      summary: 'Add a Group of Quote Headings'
+      description: "Add a group of quote headings to a project, at the end of its quote, with the headings of a template if one is given. With copy it goes after that group instead, and gets empty headings with the same names. Requires Instance Permission PROJECTS:PROJECT_ASSETS:EDIT:QUOTE_SECTIONS_AND_LINES. Part of the Quote Builder beta, and refused to anyone who doesn't have it"
+      operationId: projectQuoteBuilderNewGroup
+      parameters:
+        -
+          name: projects_id
+          in: query
+          description: 'Project ID'
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: projectsQuoteGroups_name
+          in: query
+          description: Name
+          required: 'true'
+          schema:
+            type: string
+        -
+          name: projectsQuoteGroupTemplates_id
+          in: query
+          description: 'Template ID'
+          required: 'false'
+          schema:
+            type: number
+        -
+          name: copy
+          in: query
+          description: "ID of a group of the project's to copy the headings of"
+          required: 'false'
+          schema:
+            type: number
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
+  /projects/builder/newGroupTemplate.php:
+    post:
+      tags:
+        - project_quote
+      summary: 'Save a Group as a Template'
+      description: "Save the names of a group's quote headings as a template for the business. Requires Instance Permission PROJECTS:PROJECT_ASSETS:EDIT:QUOTE_SECTIONS_AND_LINES. Part of the Quote Builder beta, and refused to anyone who doesn't have it"
+      operationId: projectQuoteBuilderNewGroupTemplate
+      parameters:
+        -
+          name: projectsQuoteGroups_id
+          in: query
+          description: 'Group ID'
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: projectsQuoteGroupTemplates_name
+          in: query
+          description: Name
+          required: 'true'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
+  /projects/builder/newSection.php:
+    post:
+      tags:
+        - project_quote
+      summary: 'Add a Quote Heading to a Group'
+      description: "Add a quote heading to the end of a group. Requires Instance Permission PROJECTS:PROJECT_ASSETS:EDIT:QUOTE_SECTIONS_AND_LINES. Part of the Quote Builder beta, and refused to anyone who doesn't have it"
+      operationId: projectQuoteBuilderNewSection
+      parameters:
+        -
+          name: projectsQuoteGroups_id
+          in: query
+          description: 'Group ID'
+          required: 'true'
+          schema:
+            type: number
+        -
+          name: projectsQuoteSections_name
+          in: query
+          description: Name
+          required: 'true'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
+  /projects/builder/quoteLens.php:
+    post:
+      tags:
+        - project_quote
+      summary: "Get the Quote Builder's Quote Lens"
+      description: "The Quote lens of a project as HTML, with the lines, prices and controls the user has permission for. Part of the Quote Builder beta, and refused to anyone who doesn't have it"
+      operationId: projectQuoteBuilderLens
+      parameters:
+        -
+          name: projects_id
+          in: query
+          description: 'Project ID'
+          required: 'true'
+          schema:
+            type: number
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResponse'
   /projects/changeBrand.php:
     post:
       tags:

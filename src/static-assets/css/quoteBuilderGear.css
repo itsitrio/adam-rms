@@ -1,0 +1,134 @@
+/* The Quote Builder's Gear lens (project/twigIncludes/quoteBuilder/gearLens.twig). Colors come from the theme (themes.css) */
+.builderGearHead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem 1rem;
+}
+.builderGearHead::after {
+    content: none;
+}
+.builderGearSummary {
+    clear: both;
+}
+.builderGearActions,
+.builderGearBar,
+.builderGearGroupLine {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+}
+#builderGearAddEquipment:empty {
+    display: none;
+}
+.builderGearBar {
+    padding: .5rem 1.25rem;
+    border-bottom: 1px solid var(--theme-border);
+}
+/* Stays in reach while there are assets selected */
+.builderGearBar:has([data-gear-action]:not([data-always]):enabled) {
+    position: sticky;
+    top: calc(3.5rem + 1px); /* Under the top bar */
+    z-index: 5;
+    background-color: var(--theme-surface);
+}
+#builderGearSelected {
+    display: inline-block;
+    min-width: 7rem;
+}
+#builderGearTable td {
+    vertical-align: middle;
+}
+#builderGearTable .badge {
+    white-space: normal;
+}
+.builderGearGroupStatus {
+    margin-left: auto;
+}
+.builderGearName,
+.builderGearDetails,
+.builderGearGroupLine {
+    overflow-wrap: anywhere;
+}
+.builderGearToggle {
+    max-width: calc(100% - 2.5rem); /* Beside its checkbox */
+    padding: 0;
+    text-align: left;
+    font-weight: 600;
+    white-space: normal;
+}
+.builderGearToggle .fas {
+    width: 1em;
+    transition: transform .15s;
+}
+.builderGearToggle[aria-expanded="true"] .fas {
+    transform: rotate(90deg);
+}
+.builderGearComment {
+    white-space: pre-line;
+}
+@media (min-width: 600px) {
+    #builderGearTable .builderGearName {
+        min-width: 14rem;
+    }
+    #builderGearTable .builderGearDetails {
+        min-width: 10rem;
+    }
+    #builderGearTable .builderGearNested > .builderGearName {
+        padding-left: 2.75rem;
+    }
+}
+@media (max-width: 599.98px) {
+    .builderGearHead {
+        padding: .75rem;
+    }
+    /* One row to swipe along, of what can be done now */
+    .builderGearBar {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding: .5rem .75rem;
+    }
+    .builderGearBar > * {
+        flex: none;
+    }
+    .builderGearBar .btn:disabled {
+        display: none;
+    }
+    #builderGearTable > tbody > tr {
+        padding-right: .75rem;
+        padding-left: .75rem;
+    }
+    .builderGearNested > .builderGearName,
+    .builderGearType > .builderGearName {
+        line-height: 1.35;
+    }
+    #builderGearTable input[type="checkbox"] {
+        margin-right: .25rem;
+        vertical-align: top !important;
+    }
+    #builderGearTable .builderGearName > a {
+        display: inline-block; /* A tag stays whole */
+    }
+    /* Its weight and price share a line */
+    #builderGearTable > tbody > tr > td[data-label] {
+        flex: 1 1 auto;
+        justify-content: flex-start;
+    }
+    #builderGearTable > tbody > tr > td[data-label="Price"] {
+        justify-content: flex-end;
+        text-align: right;
+    }
+    /* A line of its own, as a comment can be long */
+    #builderGearTable > tbody > tr > td.builderGearDetails {
+        flex-basis: 100%;
+    }
+    /* The row has the color already */
+    #builderGearTable > tbody > tr.builderGearGroup > td {
+        background-color: transparent;
+    }
+    #builderGearTable > tbody > tr.builderGearNested {
+        padding-left: 2.25rem;
+    }
+}

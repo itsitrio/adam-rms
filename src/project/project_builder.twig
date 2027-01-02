@@ -1,0 +1,78 @@
+{% extends "assets/template.twig" %}
+{% block htmlIncludes %}
+    <link rel="stylesheet" href="{{ CONFIG.ROOTURL }}/static-assets/css/quoteBuilder.css">
+    <link rel="stylesheet" href="{{ CONFIG.ROOTURL }}/static-assets/css/quoteBuilderQuote.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.6/Sortable.min.js" integrity="sha512-csIng5zcB+XpulRUa+ev1zKo7zRNGpEaVfNB9On1no9KYTEY/rLGAEEpvgdw6nim1WdTuihZY1eqZ31K7/fZjw==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="{{ CONFIG.ROOTURL }}/static-assets/js/quoteBuilder.js"></script>
+    <script src="{{ CONFIG.ROOTURL }}/static-assets/js/quoteBuilderQuote.js"></script>
+{% endblock %}
+{% block content %}
+    {% set quoteBuilder = betaFeature('quote-builder') %}
+    {% set lenses = [] %}
+    {% if project.features.assets or project.features.finance %}{% set lenses = lenses|merge([{"id": "quote", "name": "Quote", "icon": "fa-file-invoice-dollar"}]) %}{% endif %}
+    {% if project.features.assets %}{% set lenses = lenses|merge([{"id": "gear", "name": "Gear", "icon": "fa-boxes"}]) %}{% endif %}
+    {% if project.features.crew and "PROJECTS:PROJECT_CREW:VIEW"|instancePermissions %}{% set lenses = lenses|merge([{"id": "crew", "name": "Crew", "icon": "fa-users"}]) %}{% endif %}
+    {# The classic page's other tabs, which are links to it from here. The same ones, in the same order, as project_index.twig #}
+    <div class="card">
+        <div class="card-header">
+            {% set moreTabs %}
+                {% if project.subProjects and project.features.subprojects %}
+                    <a class="dropdown-item" href="{{ classicUrl }}#calendar-view"><i class="fas fa-sitemap"></i> Sub-Projects ({{ project.subProjects|length }})</a>
+                {% endif %}
+                {% if (FINANCIALS['assetsAssigned'] or FINANCIALS['assetsAssignedSUB']) and project.projectsTypes_config_assets == 1 %}
+                    <a class="dropdown-item" href="{{ classicUrl }}#assets-board"><i class="fas fa-shipping-fast"></i> Asset Dispatch</a>
+                {% endif %}
+                {% if hasHistory %}
+                    <a class="dropdown-item" href="{{ classicUrl }}#log-view"><i class="fas fa-comments"></i> Comments & History</a>
+                {% endif %}
+            {% endset %}
+            <style>{{ include('project/twigIncludes/quoteBuilder/tabStyle.twig') }}</style>
+            <ul class="nav nav-pills tab-bar" id="nav-bar">
+                <li class="nav-item"><a class="nav-link" href="{{ classicUrl }}#details-view"><i class="fas fa-info-circle"></i> Overview</a></li>
+                <li class="nav-item">{% include 'project/twigIncludes/quoteBuilder/tab.twig' with {'active': true} %}</li>
+                <li class="nav-item"><a class="nav-link" href="{{ classicUrl }}#file-view"><i class="fas fa-file-alt"></i> Documents</a></li>
+                {% if "PROJECTS:PROJECT_PAYMENTS:VIEW"|instancePermissions and project.projectsTypes_config_finance == 1 %}
+                    <li class="nav-item"><a class="nav-link" href="{{ classicUrl }}#payments-view"><i class="fas fa-coins"></i> Finance</a></li>
+                {% endif %}
+                {% if moreTabs|trim %}
+                    {% include 'twigIncludes/tabBarMore.twig' with {'barId': 'nav-bar', 'moreTabs': moreTabs} %}
+                {% endif %}
+            </ul>
+        </div>
+    </div>
+    <div class="quoteBuilderBar" id="quoteBuilderBar">
+        <div class="quoteBuilderBarText">{% include 'twigIncludes/betaFeatures/chip.twig' %} You are using the beta Quote Builder on this project. Anything you do here shows in the classic tabs too.</div>
+        {% if quoteBuilder.feedbackUrl or quoteBuilder.canSwitchBack %}
+            <div class="quoteBuilderBarActions">
+                {% if quoteBuilder.feedbackUrl %}<a href="{{ quoteBuilder.feedbackUrl }}" class="btn btn-sm btn-default" id="quoteBuilderFeedback" target="_blank" rel="noopener">Send feedback</a>{% endif %}
+                {% if quoteBuilder.canSwitchBack %}<button type="button" class="btn btn-sm btn-default" id="quoteBuilderSwitchBack" data-beta="quote-builder" data-beta-choice="out" data-beta-next="{{ classicUrl }}">Switch back to classic</button>{% endif %}
+            </div>
+        {% endif %}
+    </div>
+    <div class="quoteBuilderHead">
+        <h2 class="h4 text-break" id="quoteBuilderProject">{{ project.projects_name }}</h2>
+        <ul class="nav nav-pills" id="quoteBuilderLenses" role="tablist" aria-label="View">
+            {% for lens in lenses %}
+                <li class="nav-item"><a class="nav-link{{ loop.first ? ' active' }}" id="lens-{{ lens.id }}-tab" data-toggle="pill" href="#{{ lens.id }}" role="tab" aria-controls="{{ lens.id }}" aria-selected="{{ loop.first ? 'true' : 'false' }}"><i class="fas {{ lens.icon }}" aria-hidden="true"></i> {{ lens.name }}</a></li>
+            {% endfor %}
+        </ul>
+        {% include 'project/twigIncludes/quoteBuilder/printButton.twig' %}
+    </div>
+    <div class="tab-content">
+        {% for lens in lenses %}
+            <div class="tab-pane{{ loop.first ? ' active' }}" id="{{ lens.id }}" role="tabpanel" aria-labelledby="lens-{{ lens.id }}-tab">
+                {% if lens.id == "quote" %}
+                    <div class="builderWithAdd" id="builderWithAdd">
+                        <div class="builderAddColumn" id="builderAddColumn"></div>
+                        {% include 'project/twigIncludes/quoteBuilder/quoteLens.twig' %}
+                    </div>
+                {% elseif lens.id == "crew" %}
+                    {% include 'project/twigIncludes/quoteBuilder/crewLens.twig' with builderCrew %}
+                {% elseif lens.id == "gear" %}
+                    {% include 'project/twigIncludes/quoteBuilder/gearLens.twig' with builderGear %}
+                {% endif %}
+            </div>
+        {% endfor %}
+    </div>
+    {% if builderAdd %}{% include 'project/twigIncludes/quoteBuilder/addPanel.twig' %}{% endif %}
+{% endblock %}

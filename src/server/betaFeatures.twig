@@ -1,0 +1,61 @@
+{% extends "assets/serverTemplate.twig" %}
+{% block settings %}
+    <p class="text-muted">Features still being built, which businesses can try early. Each business a beta is available to then chooses who it is offered to, on its Business profile page.</p>
+    {% for beta in betas %}
+        <form class="card betaFeatureServer" data-beta="{{ beta.id }}">
+            <div class="card-header"><h3 class="card-title">{{ beta.name }} {% include 'twigIncludes/betaFeatures/chip.twig' %}</h3></div>
+            <div class="card-body">
+                <p>{{ beta.description }}</p>
+                {% for mode, text in {
+                    "hidden": ["Hidden", "Nobody sees it, and businesses have no setting for it."],
+                    "all": ["Available to all businesses", "Each business can turn it on. It starts off."],
+                    "chosen": ["Chosen businesses only", "Only the businesses you choose can turn it on."],
+                    "only": ["On for every business, for good", "Everyone uses it, whatever their business has set, and nobody can switch back."]
+                }|filter((text, mode) => mode in beta.options or mode == beta.mode) %}
+                    <div class="custom-control custom-radio mb-2">
+                        <input type="radio" class="custom-control-input" name="mode" value="{{ mode }}" id="{{ beta.id }}-{{ mode }}" {{ beta.mode == mode ? 'checked' }}>
+                        <label class="custom-control-label" for="{{ beta.id }}-{{ mode }}">{{ text[0] }} <small class="text-muted d-block font-weight-normal">{{ text[1] }}</small></label>
+                    </div>
+                {% endfor %}
+                <div class="form-group betaFeatureBusinesses">
+                    <label for="{{ beta.id }}-businesses">Businesses</label>
+                    <select multiple class="form-control" name="businesses" id="{{ beta.id }}-businesses" style="width: 100%;">
+                        {% for business in businesses %}
+                            <option value="{{ business.instances_id }}" {{ business.instances_id in beta.businesses ? 'selected' }}>{{ business.instances_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                {% if beta.feedback %}
+                    <div class="form-group mt-3 mb-0">
+                        <label for="{{ beta.id }}-feedback">Feedback link</label>
+                        <input type="text" class="form-control" name="feedbackUrl" id="{{ beta.id }}-feedback" value="{{ beta.feedbackUrl }}" maxlength="255" placeholder="https:// or mailto:" autocomplete="off">
+                        <small class="form-text text-muted">Where its Send feedback link goes: a web address, or mailto: followed by an email address. Leave it empty to show no link.</small>
+                    </div>
+                {% endif %}
+            </div>
+            <div class="card-footer"><button type="submit" class="btn btn-primary">Save</button></div>
+        </form>
+    {% endfor %}
+    <script>
+        $(document).ready(function () {
+            $(".betaFeatureServer").each(function () {
+                var form = $(this);
+                var businesses = form.find("[name=businesses]").select2({ placeholder: "Choose businesses" });
+                function show() {
+                    form.find(".betaFeatureBusinesses").toggle(form.find("[name=mode]:checked").val() === "chosen");
+                }
+                form.on("change", show);
+                show();
+                form.on("submit", function (e) {
+                    e.preventDefault();
+                    ajaxcall("server/betaFeature.php", {
+                        "beta": form.attr("data-beta"),
+                        "mode": form.find("[name=mode]:checked").val(),
+                        "feedbackUrl": form.find("[name=feedbackUrl]").val() || "",
+                        "businesses": businesses.val()
+                    }, function () { location.reload(); }, false);
+                });
+            });
+        });
+    </script>
+{% endblock %}
